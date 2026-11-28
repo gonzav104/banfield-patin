@@ -1,0 +1,230 @@
+package com.banfieldpatin.backend.db;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.sql.SQLException;
+import java.util.UUID;
+
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+
+@Tag("db")
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class V23SolicitudesFamiliaresDbTest {
+	private static final String OWNER = "banfield_schema_owner";
+	private static final String MIGRADOR = "banfield_migrator";
+	private static final String RUNTIME = "banfield_runtime";
+	private static final String CLAVE = "solo-en-testcontainers";
+
+	private String bd;
+	private JdbcClient propietario;
+	private JdbcClient runtime;
+	private DatosDb datos;
+	private UUID escuela;
+	private UUID familia;
+	private UUID solicitante;
+
+	@BeforeAll
+	void migrarDesdeV22ConDatos() throws Exception {
+		bd = PostgresDescartable.crearBase("c3");
+		var admin = fuente(PostgresDescartable.usuario(), PostgresDescartable.clave());
+		try (var c = admin.getConnection(); var s = c.createStatement()) {
+			s.execute("CREATE ROLE " + OWNER + " NOLOGIN");
+			s.execute("CREATE ROLE " + MIGRADOR + " LOGIN PASSWORD '" + CLAVE + "'");
+			s.execute("CREATE ROLE " + RUNTIME + " LOGIN PASSWORD '" + CLAVE + "'");
+			s.execute(Files.readString(Path.of("ops/postgresql/preparar-migracion.sql")));
+		}
+		var flyway = Flyway.configure().dataSource(fuente(MIGRADOR, CLAVE)).initSql("SET ROLE " + OWNER)
+				.schemas("gestion_patin").defaultSchema("gestion_patin").cleanDisabled(true);
+		flyway.target("22").load().migrate();
+		propietario = JdbcClient.create(admin);
+		datos = new DatosDb(propietario);
+		escuela = datos.escuela("C3");
+		familia = datos.familia(escuela, "C3", true);
+		solicitante = datos.usuarioFamilia(escuela, familia, "solicitante@c3.invalid");
+		assertThat(flyway.target("23").load().migrate().migrationsExecuted).isEqualTo(1);
+		flyway.load().validate();
+		try (var c = fuente(MIGRADOR, CLAVE).getConnection(); var s = c.createStatement()) {
+			s.execute("SET ROLE " + OWNER);
+			for (String corte : new String[] {"c1", "c2a", "c2b", "c3a"}) {
+				s.execute(Files.readString(Path.of("ops/postgresql/autorizar-runtime-" + corte + ".sql")));
+			}
+		}
+		runtime = JdbcClient.create(fuente(RUNTIME, CLAVE));
+	}
+
+	@AfterAll
+	void limpiar() throws SQLException {
+		if (bd != null) {
+			PostgresDescartable.eliminarBase(bd);
+			var global = new DriverManagerDataSource(PostgresDescartable.url(), PostgresDescartable.usuario(),
+					PostgresDescartable.clave());
+			try (var c = global.getConnection(); var s = c.createStatement()) {
+				s.execute("DROP ROLE IF EXISTS " + RUNTIME + ", " + MIGRADOR + ", " + OWNER);
+			}
+		}
+	}
+
+	@Test
+	void proyectaEstadosYPermiteRetirarElDetalleTerminalSinPerderElReenvio() {
+		var id = abrir(escuela, familia, solicitante);
+		detalle(id, escuela, familia, "20598300");
+		runtime.sql("""
+				INSERT INTO gestion_patin.solicitud_idempotencia
+					(escuela_id, familia_id, solicitante_id, clave, huella, solicitud_id, respuesta_estado, respuesta_http)
+				VALUES (:e, :f, :u, :k, :h, :id, 'PENDIENTE', 201)
+				""").param("e", escuela).param("f", familia).param("u", solicitante).param("k", UUID.randomUUID())
+				.param("h", "a".repeat(64)).param("id", id).update();
+
+		var admin = datos.admin(escuela, "admin@c3.invalid", true);
+		propietario.sql("""
+				UPDATE gestion_patin.solicitud_familiar SET estado = 'OBSERVADA', motivo_codigo = 'DATOS_INCOMPLETOS',
+					resuelta_por = :a, resuelta_en = now(), version = version + 1 WHERE id = :id
+				""").param("a", admin).param("id", id).update();
+		assertThat(estadoDetalle(id)).isEqualTo("OBSERVADA");
+		var otro = abrir(escuela, familia, solicitante);
+		falla("23505", () -> detalle(otro, escuela, familia, "20598300"));
+
+		propietario.sql("""
+				UPDATE gestion_patin.solicitud_familiar SET estado = 'PENDIENTE', motivo_codigo = NULL,
+					resuelta_por = NULL, resuelta_en = NULL, version = version + 1 WHERE id = :id
+				""").param("id", id).update();
+		assertThat(estadoDetalle(id)).isEqualTo("PENDIENTE");
+		propietario.sql("UPDATE gestion_patin.solicitud_familiar SET estado = 'CANCELADA', version = version + 1 WHERE id = :id")
+				.param("id", id).update();
+		assertThat(estadoDetalle(id)).isEqualTo("CANCELADA");
+		detalle(otro, escuela, familia, "20598300");
+		assertThat(propietario.sql("DELETE FROM gestion_patin.solicitud_deportista WHERE solicitud_id = :id")
+				.param("id", id).update()).isEqualTo(1);
+		assertThat(runtime.sql("SELECT respuesta_http FROM gestion_patin.solicitud_idempotencia WHERE solicitud_id = :id")
+				.param("id", id).query(Integer.class).single()).isEqualTo(201);
+	}
+
+	@Test
+	void elIndiceTambienVerificaCorreccionesDeDni() {
+		var primera = abrir(escuela, familia, solicitante);
+		var segunda = abrir(escuela, familia, solicitante);
+		detalle(primera, escuela, familia, "20598303");
+		detalle(segunda, escuela, familia, "20598304");
+
+		falla("23505", () -> propietario.sql("""
+				UPDATE gestion_patin.solicitud_deportista SET dni = '20598303' WHERE solicitud_id = :id
+				""").param("id", segunda).update());
+		assertThat(propietario.sql("SELECT dni FROM gestion_patin.solicitud_deportista WHERE solicitud_id = :id")
+				.param("id", segunda).query(String.class).single()).isEqualTo("20598304");
+
+		propietario.sql("UPDATE gestion_patin.solicitud_familiar SET estado = 'CANCELADA' WHERE id = :id")
+				.param("id", primera).update();
+		assertThat(propietario.sql("UPDATE gestion_patin.solicitud_deportista SET dni = '20598303' WHERE solicitud_id = :id")
+				.param("id", segunda).update()).isEqualTo(1);
+	}
+
+	@Test
+	void verificaAislamientoDeClavesYPrivilegiosDelRuntime() {
+		var ajena = datos.familia(escuela, "Ajena", true);
+		falla("23503", () -> abrir(escuela, ajena, solicitante));
+		var usuarioAjeno = datos.usuarioFamilia(escuela, ajena, "otro@c3.invalid");
+		var id = abrir(escuela, familia, solicitante);
+		detalle(id, escuela, familia, "20598301");
+		var otro = abrir(escuela, ajena, usuarioAjeno);
+		falla("23503", () -> detalle(otro, escuela, familia, "20598302"));
+		detalle(otro, escuela, ajena, "20598301");
+		falla("42501", () -> runtime.sql("UPDATE gestion_patin.solicitud_familiar SET estado = 'CANCELADA'").update());
+		falla("42501", () -> runtime.sql("UPDATE gestion_patin.solicitud_deportista SET estado = 'CANCELADA'").update());
+		falla("42501", () -> runtime.sql("DELETE FROM gestion_patin.solicitud_deportista").update());
+		falla("42501", () -> runtime.sql("TRUNCATE gestion_patin.solicitud_idempotencia").update());
+	}
+
+	@Test
+	void impideMezclarEscuelasSinAfectarSolicitudesExistentes() {
+		var otraEscuela = datos.escuela("c3-otra-escuela");
+		var otraFamilia = datos.familia(otraEscuela, "Otra", true);
+		var otroActor = datos.usuarioFamilia(otraEscuela, otraFamilia, "otra-escuela@c3.invalid");
+		falla("23503", () -> abrir(otraEscuela, familia, solicitante));
+
+		var id = abrir(escuela, familia, solicitante);
+		var otroId = abrir(otraEscuela, otraFamilia, otroActor);
+		detalle(id, escuela, familia, "20598305");
+		detalle(otroId, otraEscuela, otraFamilia, "20598305");
+		var antes = estadoV23();
+		falla("23503", () -> runtime.sql("""
+				INSERT INTO gestion_patin.solicitud_idempotencia
+				    (escuela_id, familia_id, solicitante_id, clave, huella, solicitud_id, respuesta_estado, respuesta_http)
+				VALUES (:e, :f, :u, :k, :h, :id, 'PENDIENTE', 200)
+				""").param("e", otraEscuela).param("f", otraFamilia).param("u", otroActor)
+				.param("k", UUID.randomUUID()).param("h", "b".repeat(64)).param("id", id).update());
+		assertThat(estadoV23()).isEqualTo(antes);
+	}
+
+	private String estadoV23() {
+		return propietario.sql("""
+				SELECT md5(jsonb_build_array(
+				    (SELECT jsonb_agg(to_jsonb(s) ORDER BY id) FROM gestion_patin.solicitud_familiar s),
+				    (SELECT jsonb_agg(to_jsonb(d) ORDER BY solicitud_id) FROM gestion_patin.solicitud_deportista d),
+				    (SELECT jsonb_agg(to_jsonb(i) ORDER BY escuela_id, solicitante_id, clave)
+				        FROM gestion_patin.solicitud_idempotencia i)
+				)::text)
+				""").query(String.class).single();
+	}
+
+	@Test
+	void runtimeSoloTieneLasConcesionesEfectivasDeAltaYLectura() {
+		assertThat(propietario.sql("""
+				SELECT c.table_name || '.' || c.column_name
+				FROM information_schema.columns c
+				WHERE c.table_schema = 'gestion_patin'
+				  AND c.table_name IN ('solicitud_familiar', 'solicitud_deportista', 'solicitud_idempotencia')
+				  AND has_column_privilege('banfield_runtime', format('%I.%I', c.table_schema, c.table_name),
+				                           c.column_name, 'UPDATE, REFERENCES')
+				""").query(String.class).list()).isEmpty();
+		assertThat(propietario.sql("""
+				SELECT c.relname::text
+				FROM pg_class c
+				WHERE c.relnamespace = 'gestion_patin'::regnamespace
+				  AND c.relname IN ('solicitud_familiar', 'solicitud_deportista', 'solicitud_idempotencia')
+				  AND has_table_privilege('banfield_runtime', c.oid,
+				        'INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, SELECT WITH GRANT OPTION')
+				""").query(String.class).list()).isEmpty();
+		falla("42501", () -> runtime.sql("""
+				INSERT INTO gestion_patin.solicitud_familiar (escuela_id, familia_id, solicitante_id, estado)
+				VALUES (:e, :f, :u, 'CANCELADA')
+				""").param("e", escuela).param("f", familia).param("u", solicitante).update());
+	}
+
+	private UUID abrir(UUID e, UUID f, UUID u) {
+		var id = UUID.randomUUID();
+		runtime.sql("INSERT INTO gestion_patin.solicitud_familiar (id, escuela_id, familia_id, solicitante_id) VALUES (:id,:e,:f,:u)")
+				.param("id", id).param("e", e).param("f", f).param("u", u).update();
+		return id;
+	}
+
+	private void detalle(UUID id, UUID e, UUID f, String dni) {
+		runtime.sql("""
+				INSERT INTO gestion_patin.solicitud_deportista (solicitud_id, escuela_id, familia_id, dni, nombre, apellido, relacion_declarada)
+				VALUES (:id, :e, :f, :dni, 'Caso', 'Sintetico', 'Tutor')
+				""").param("id", id).param("e", e).param("f", f).param("dni", dni).update();
+	}
+
+	private String estadoDetalle(UUID id) {
+		return runtime.sql("SELECT estado FROM gestion_patin.solicitud_deportista WHERE solicitud_id = :id")
+				.param("id", id).query(String.class).single();
+	}
+
+	private DriverManagerDataSource fuente(String usuario, String clave) {
+		return new DriverManagerDataSource(PostgresDescartable.urlDeBase(bd), usuario, clave);
+	}
+
+	private static void falla(String estadoSql, Runnable accion) {
+		assertThatThrownBy(accion::run).rootCause().isInstanceOfSatisfying(SQLException.class,
+				e -> assertThat(e.getSQLState()).isEqualTo(estadoSql));
+	}
+}
