@@ -111,7 +111,8 @@ class RutasDocumentadasTest {
 						"GET /api/familia/documentos/disponibilidad",
 						"POST /api/familia/deportistas/{id}/documentos", "POST /api/familia/deportistas/{id}/documentos/{documentoId}/reemplazo", "POST /api/familia/tutores/{id}/documentos", "POST /api/familia/tutores/{id}/documentos/{documentoId}/reemplazo",
 						// U21-BIS C2: otros adultos de la propia familia (declaración, sin cuenta ni permisos).
-						"GET /api/familia/tutores", "POST /api/familia/tutores", "PUT /api/familia/tutores/{id}");
+						"GET /api/familia/tutores", "POST /api/familia/tutores", "PUT /api/familia/tutores/{id}",
+						"GET /api/familia/solicitudes/deportistas", "GET /api/familia/solicitudes/deportistas/{id}", "POST /api/familia/solicitudes/deportistas", "PUT /api/familia/solicitudes/deportistas/{id}", "DELETE /api/familia/solicitudes/deportistas/{id}");
 	}
 
 	@Test

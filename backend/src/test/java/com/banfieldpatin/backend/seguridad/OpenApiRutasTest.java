@@ -28,12 +28,20 @@ class OpenApiRutasTest extends BaseOpenApiWebMvc {
 	static final Set<String> CREAN = Set.of("POST /api/familia/deportistas/{id}/documentos", "POST /api/familia/deportistas/{id}/documentos/{documentoId}/reemplazo", "POST /api/familia/tutores/{id}/documentos", "POST /api/familia/tutores/{id}/documentos/{documentoId}/reemplazo", "POST /api/admin/invitaciones", "POST /api/auth/registro/invitacion",
 			"POST /api/admin/familias", "POST /api/admin/familias/{familiaId}/tutores", "POST /api/admin/deportistas",
 			"POST /api/admin/temporadas", "POST /api/admin/deportistas/{deportistaId}/temporadas",
-			"POST /api/admin/deportistas/{deportistaId}/vinculos-tutores", "POST /api/familia/tutores");
+			"POST /api/admin/deportistas/{deportistaId}/vinculos-tutores", "POST /api/familia/tutores", "POST /api/familia/solicitudes/deportistas");
 	/** Rutas que responden 204 sin cuerpo. */
-	static final Set<String> SIN_CONTENIDO = Set.of("POST /api/auth/logout", "POST /api/admin/usuarios/{id}/mfa/reiniciar");
+	static final Set<String> SIN_CONTENIDO = Set.of("POST /api/auth/logout", "POST /api/admin/usuarios/{id}/mfa/reiniciar", "DELETE /api/familia/solicitudes/deportistas/{id}");
 
 	private static final Set<String> PUBLICAS = Set.of("GET /api/auth/csrf", "POST /api/auth/login",
 			"POST /api/auth/admin/login", "POST /api/auth/invitaciones/validar", "POST /api/auth/registro/invitacion");
+
+	@Test
+	void laVersionDeCorreccionFamiliarSePublicaComoDecimalEnCadena() throws Exception {
+		var version = arbol().path("components").path("schemas").path("SolicitudDeportistaCorreccion")
+				.path("properties").path("versionEsperada");
+		assertThat(version.path("type").asString()).isEqualTo("string");
+		assertThat(version.path("pattern").asString()).isEqualTo("^[0-9]{1,19}$");
+	}
 
 	@Test
 	void cadaRutaApiMapeadaApareceEnLaEspecificacionConSuMetodoYNoSobraNinguna() throws Exception {
@@ -74,7 +82,7 @@ class OpenApiRutasTest extends BaseOpenApiWebMvc {
 		}));
 
 		exitos.forEach((operacion, codigos) -> {
-			String esperado = operacion.equals("POST /api/familia/deportistas/{id}/documentos") || operacion.equals("POST /api/familia/deportistas/{id}/documentos/{documentoId}/reemplazo") || operacion.equals("POST /api/familia/tutores/{id}/documentos") || operacion.equals("POST /api/familia/tutores/{id}/documentos/{documentoId}/reemplazo") ? "200,201" : CREAN.contains(operacion) ? "201" : SIN_CONTENIDO.contains(operacion) ? "204" : "200";
+			String esperado = operacion.equals("POST /api/familia/solicitudes/deportistas") || operacion.equals("POST /api/familia/deportistas/{id}/documentos") || operacion.equals("POST /api/familia/deportistas/{id}/documentos/{documentoId}/reemplazo") || operacion.equals("POST /api/familia/tutores/{id}/documentos") || operacion.equals("POST /api/familia/tutores/{id}/documentos/{documentoId}/reemplazo") ? "200,201" : CREAN.contains(operacion) ? "201" : SIN_CONTENIDO.contains(operacion) ? "204" : "200";
 			assertThat(codigos).as("codigo de exito de " + operacion).isEqualTo(esperado);
 		});
 		// Los 201 llevan Location (salvo el registro, que responde 201 sin Location); los 204 no tienen cuerpo.

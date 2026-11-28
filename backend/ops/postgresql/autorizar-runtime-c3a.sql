@@ -14,4 +14,8 @@ GRANT INSERT (solicitud_id, escuela_id, familia_id, dni, nombre, apellido, cuil,
     ON gestion_patin.solicitud_deportista TO banfield_runtime;
 GRANT INSERT (escuela_id, familia_id, solicitante_id, clave, huella, solicitud_id, respuesta_estado, respuesta_http)
     ON gestion_patin.solicitud_idempotencia TO banfield_runtime;
+REVOKE ALL ON FUNCTION gestion_patin.transicionar_solicitud_deportista(uuid, uuid, uuid, uuid, bigint, jsonb)
+    FROM PUBLIC, banfield_runtime;
+GRANT EXECUTE ON FUNCTION gestion_patin.transicionar_solicitud_deportista(uuid, uuid, uuid, uuid, bigint, jsonb)
+    TO banfield_runtime;
 COMMIT;

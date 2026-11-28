@@ -1,0 +1,302 @@
+package com.banfieldpatin.backend.db;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.mockingDetails;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
+
+import com.banfieldpatin.backend.documentos.almacen.AlmacenDocumentos;
+import com.banfieldpatin.backend.seguridad.ServicioTokens;
+import com.banfieldpatin.backend.usuarios.Rol;
+import com.jayway.jsonpath.JsonPath;
+
+import jakarta.servlet.http.Cookie;
+import javax.sql.DataSource;
+
+@Tag("db")
+@SpringBootTest(properties = {"banfield.autoservicio.solicitudes.habilitado=true",
+		"banfield.autoservicio.solicitudes.tope-abiertas=2", "banfield.documentos.carga.habilitada=true",
+		"spring.datasource.hikari.maximum-pool-size=6", "banfield.vinculos.lock-timeout=PT8S"})
+@AutoConfigureMockMvc
+@ActiveProfiles({"test", "e2e"})
+@Import(SesionVigenteHttpDbTest.Soporte.class)
+class SolicitudesFamiliaHttpDbTest extends BaseDbTest {
+
+	static final String RUTA = "/api/familia/solicitudes/deportistas";
+	static final String DNI = "20599001";
+	@Autowired MockMvc mvc;
+	@Autowired ServicioTokens tokens;
+	@Autowired DataSource fuente;
+	@MockitoSpyBean JdbcClient jdbc;
+	@MockitoBean AlmacenDocumentos almacen;
+	private DatosDb datos;
+	private Actor propia;
+	private Actor ajena;
+	private Actor otraEscuela;
+
+	private record Actor(UUID escuela, UUID familia, UUID usuario) { }
+
+	@BeforeEach
+	void preparar() {
+		datos = new DatosDb(jdbc);
+		var escuela = datos.escuela("solicitudes-" + UUID.randomUUID());
+		propia = actor(escuela);
+		ajena = actor(escuela);
+		otraEscuela = actor(datos.escuela("solicitudes-" + UUID.randomUUID()));
+	}
+
+	@AfterEach
+	void limpiar() {
+		for (UUID e : List.of(propia.escuela(), otraEscuela.escuela())) {
+			for (String t : List.of("solicitud_idempotencia", "solicitud_deportista", "solicitud_familiar")) {
+				if (jdbc.sql("SELECT to_regclass(:t) IS NOT NULL").param("t", "gestion_patin." + t).query(Boolean.class).single()) {
+					jdbc.sql("DELETE FROM gestion_patin." + t + " WHERE escuela_id=:e").param("e", e).update();
+				}
+			}
+			datos.limpiarEscuela(e);
+		}
+	}
+
+	@Test
+	void altaEsUniformeConDniExistenteOInexistenteYNoConcedeAcceso() throws Exception {
+		var atleta = datos.deportista(propia.escuela(), DNI, "Atleta", "Sintético");
+		var con = altaMedida(propia, DNI);
+		var sin = altaMedida(propia, "20599002");
+		assertThat(con).isEqualTo(sin);
+		assertThat(con).isNotEmpty().noneMatch(sql -> sql.matches("(?s).*gestion_patin\\.deportista\\b.*"));
+
+		mvc.perform(get("/api/familia/deportistas/{id}/ficha", atleta).cookie(sesion(propia))).andExpect(status().isNotFound());
+		var archivo = new org.springframework.mock.web.MockMultipartFile("archivo", "sintetico.pdf", "application/pdf", new byte[]{1});
+		mvc.perform(csrf(multipart("/api/familia/deportistas/{id}/documentos", atleta).file(archivo)
+				.param("tipo", "DNI_DEPORTISTA_FRENTE").header("Idempotency-Key", UUID.randomUUID().toString()), propia))
+				.andExpect(status().isNotFound());
+		org.mockito.Mockito.verifyNoInteractions(almacen);
+		assertThat(jdbc.sql("SELECT count(*) FROM gestion_patin.familia_deportista WHERE familia_id=:f")
+				.param("f", propia.familia()).query(Long.class).single()).isZero();
+	}
+
+	@Test
+	void lasSolicitudesAjenasYLasInexistentesSonIndistinguibles() throws Exception {
+		var id = idDe(alta(propia, DNI, UUID.randomUUID()).andExpect(status().isCreated()).andReturn());
+		for (Actor actor : List.of(ajena, otraEscuela)) {
+			var existe = mvc.perform(get(RUTA + "/{id}", id).cookie(sesion(actor))).andExpect(status().isNotFound()).andReturn();
+			var noExiste = mvc.perform(get(RUTA + "/{id}", UUID.randomUUID()).cookie(sesion(actor)))
+					.andExpect(status().isNotFound()).andReturn();
+			assertThat(existe.getResponse().getContentAsString()).isEqualTo(noExiste.getResponse().getContentAsString());
+			mvc.perform(csrf(put(RUTA + "/{id}", id), actor).contentType(MediaType.APPLICATION_JSON)
+					.content(correccion(DNI, 0))).andExpect(status().isNotFound());
+			mvc.perform(csrf(delete(RUTA + "/{id}", id).param("versionEsperada", "0"), actor)).andExpect(status().isNotFound());
+			alta(actor, DNI, UUID.randomUUID()).andExpect(status().isCreated()).andExpect(jsonPath("$.id").value(
+					org.hamcrest.Matchers.not(id)));
+		}
+		mvc.perform(get(RUTA).cookie(sesion(propia))).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+	}
+
+	@Test
+	void resuelveReenviosAntesDeLaCuotaYReproduceElEstadoOriginal() throws Exception {
+		var k1 = UUID.randomUUID();
+		var id = idDe(alta(propia, DNI, k1).andExpect(status().isCreated()).andReturn());
+		alta(propia, "20599002", UUID.randomUUID()).andExpect(status().isCreated());
+		var a = datos.admin(propia.escuela(), "observa-" + UUID.randomUUID() + "@example.invalid", true);
+		jdbc.sql("""
+				UPDATE gestion_patin.solicitud_familiar SET estado='OBSERVADA', motivo_codigo='DATOS_INCOMPLETOS',
+				    resuelta_por=:a, resuelta_en=now(), version=version+1 WHERE id=:id
+				""").param("a", a).param("id", UUID.fromString(id)).update();
+
+		alta(propia, "20599003", UUID.randomUUID()).andExpect(status().isConflict());
+		alta(propia, "20599002", k1).andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("OPERACION_NO_REPETIBLE"));
+		alta(propia, DNI, k1).andExpect(status().isCreated()).andExpect(jsonPath("$.estado").value("PENDIENTE"));
+		var k2 = UUID.randomUUID();
+		alta(propia, DNI, k2).andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id))
+				.andExpect(jsonPath("$.estado").value("OBSERVADA"));
+		mvc.perform(get(RUTA + "/{id}", id).cookie(sesion(propia))).andExpect(status().isOk())
+				.andExpect(jsonPath("$.version").value("1")).andExpect(jsonPath("$.dniEnmascarado").exists())
+				.andExpect(jsonPath("$.dni").doesNotExist());
+		mvc.perform(csrf(delete(RUTA + "/{id}", id).param("versionEsperada", "1"), propia)).andExpect(status().isNoContent());
+		jdbc.sql("DELETE FROM gestion_patin.solicitud_deportista WHERE solicitud_id=:id").param("id", UUID.fromString(id)).update();
+		alta(propia, DNI, k2).andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id))
+				.andExpect(jsonPath("$.estado").value("OBSERVADA"));
+		alta(propia, DNI, UUID.randomUUID()).andExpect(status().isCreated());
+	}
+
+	@Test
+	void unaCorreccionCompetitivaNoReescribeLaVersionYaActualizada() throws Exception {
+		var id = idDe(alta(propia, DNI, UUID.randomUUID()).andExpect(status().isCreated()).andReturn());
+		var otros = idDe(alta(propia, "20599002", UUID.randomUUID()).andExpect(status().isCreated()).andReturn());
+		actualizar(id, "20599002", 0).andExpect(status().isConflict());
+		assertThat(version(id)).isZero();
+		var resultados = competir(() -> actualizar(id, "20599003", 0).andReturn().getResponse().getStatus(),
+				() -> actualizar(id, "20599004", 0).andReturn().getResponse().getStatus());
+		assertThat(resultados).containsExactlyInAnyOrder(200, 409);
+		assertThat(version(id)).isEqualTo(1);
+		assertThat(version(otros)).isZero();
+	}
+
+	@Test
+	void dosEnviosIdempotentesConcurrentesProducenUnaSolaSolicitud() throws Exception {
+		var clave = UUID.randomUUID();
+		var resultados = competir(() -> idDe(alta(propia, DNI, clave).andExpect(status().isCreated()).andReturn()),
+				() -> idDe(alta(propia, DNI, clave).andExpect(status().isCreated()).andReturn()));
+		assertThat(resultados.get(0)).isEqualTo(resultados.get(1));
+		assertThat(cantidad()).isEqualTo(1);
+	}
+
+	@Test
+	void dosAltasConcurrentesNoSuperanLaUltimaPlaza() throws Exception {
+		alta(propia, DNI, UUID.randomUUID()).andExpect(status().isCreated());
+		var resultados = competir(() -> alta(propia, "20599002", UUID.randomUUID()).andReturn().getResponse().getStatus(),
+				() -> alta(propia, "20599003", UUID.randomUUID()).andReturn().getResponse().getStatus());
+		assertThat(resultados).containsExactlyInAnyOrder(201, 409);
+		assertThat(cantidad()).isEqualTo(2);
+	}
+
+	@Test
+	void distintosAlcancesNoCompartenLockNiClaveIdempotente() throws Exception {
+		var clave = UUID.randomUUID();
+		String idOtraEscuela;
+		try (var bloqueo = fuente.getConnection()) {
+			bloqueo.setAutoCommit(false);
+			try (var lock = bloqueo.prepareStatement("SELECT id FROM gestion_patin.familia WHERE id=? FOR UPDATE")) {
+				lock.setObject(1, propia.familia());
+				try (var fila = lock.executeQuery()) {
+					assertThat(fila.next()).isTrue();
+				}
+			}
+			idOtraEscuela = idDe(alta(otraEscuela, DNI, clave).andExpect(status().isCreated()).andReturn());
+			bloqueo.rollback();
+		}
+		var idPropio = idDe(alta(propia, DNI, clave).andExpect(status().isCreated()).andReturn());
+		assertThat(idPropio).isNotEqualTo(idOtraEscuela);
+		actualizar(idPropio, "20599002", 0).andExpect(status().isOk());
+		alta(propia, DNI, clave).andExpect(status().isCreated()).andExpect(jsonPath("$.id").value(idPropio));
+		alta(propia, "20599002", clave).andExpect(status().isConflict())
+				.andExpect(jsonPath("$.codigo").value("OPERACION_NO_REPETIBLE"));
+		alta(otraEscuela, DNI, clave).andExpect(status().isCreated()).andExpect(jsonPath("$.id").value(idOtraEscuela));
+		assertThat(cantidad()).isEqualTo(1);
+		assertThat(version(idPropio)).isEqualTo(1);
+	}
+
+	@Test
+	void cancelarYCorregirLaMismaVersionTienenUnSoloGanador() throws Exception {
+		var id = idDe(alta(propia, DNI, UUID.randomUUID()).andExpect(status().isCreated()).andReturn());
+		var resultados = competir(
+				() -> actualizar(id, "20599006", 0).andReturn().getResponse().getStatus(),
+				() -> mvc.perform(csrf(delete(RUTA + "/{id}", id).param("versionEsperada", "0"), propia))
+						.andReturn().getResponse().getStatus());
+		assertThat(resultados).contains(409).hasSize(2);
+		assertThat(resultados.stream().filter(n -> n != 409).toList()).hasSize(1).allMatch(n -> n == 200 || n == 204);
+		assertThat(version(id)).isEqualTo(1);
+		assertThat(cantidad()).isEqualTo(1);
+	}
+
+	private List<String> altaMedida(Actor actor, String dni) throws Exception {
+		var req = csrf(post(RUTA), actor).header("Idempotency-Key", UUID.randomUUID().toString())
+				.contentType(MediaType.APPLICATION_JSON).content(altaJson(dni));
+		clearInvocations(jdbc);
+		mvc.perform(req).andExpect(status().isCreated()).andExpect(jsonPath("$.estado").value("PENDIENTE"))
+				.andExpect(jsonPath("$.id").isString()).andExpect(jsonPath("$.dni").doesNotExist());
+		return mockingDetails(jdbc).getInvocations().stream().filter(i -> i.getMethod().getName().equals("sql"))
+				.map(i -> (String) i.getArgument(0)).toList();
+	}
+
+	/** Una tercera transacción retiene la familia hasta observar los dos envíos esperando un lock real. */
+	private <T> List<T> competir(Callable<T> uno, Callable<T> dos) throws Exception {
+		var barrera = new CyclicBarrier(2);
+		try (var pool = Executors.newVirtualThreadPerTaskExecutor(); var bloqueo = fuente.getConnection()) {
+			bloqueo.setAutoCommit(false);
+			try (var lock = bloqueo.prepareStatement("SELECT id FROM gestion_patin.familia WHERE id=? FOR UPDATE")) {
+				lock.setObject(1, propia.familia());
+				try (var fila = lock.executeQuery()) {
+					assertThat(fila.next()).isTrue();
+				}
+			}
+			var a = pool.submit(() -> { barrera.await(5, TimeUnit.SECONDS); return uno.call(); });
+			var b = pool.submit(() -> { barrera.await(5, TimeUnit.SECONDS); return dos.call(); });
+			int bloqueadas = 0;
+			for (int intento = 0; intento < 100 && bloqueadas != 2; intento++) {
+				bloqueadas = jdbc.sql("""
+						SELECT count(*) FROM pg_stat_activity
+						WHERE datname=current_database() AND wait_event_type='Lock'
+						  AND cardinality(pg_blocking_pids(pid)) > 0
+						  AND query LIKE '%SELECT id FROM gestion_patin.familia%FOR UPDATE%'
+						""").query(Integer.class).single();
+				if (bloqueadas != 2) Thread.sleep(40);
+			}
+			assertThat(bloqueadas).isEqualTo(2);
+			bloqueo.commit();
+			return List.of(a.get(15, TimeUnit.SECONDS), b.get(15, TimeUnit.SECONDS));
+		}
+	}
+
+	private long cantidad() {
+		return jdbc.sql("SELECT count(*) FROM gestion_patin.solicitud_familiar WHERE familia_id=:f")
+				.param("f", propia.familia()).query(Long.class).single();
+	}
+
+	private long version(String id) {
+		return jdbc.sql("SELECT version FROM gestion_patin.solicitud_familiar WHERE id=:id")
+				.param("id", UUID.fromString(id)).query(Long.class).single();
+	}
+
+	private static String idDe(org.springframework.test.web.servlet.MvcResult r) throws Exception {
+		return JsonPath.read(r.getResponse().getContentAsString(), "$.id");
+	}
+
+	private org.springframework.test.web.servlet.ResultActions alta(Actor a, String dni, UUID clave) throws Exception {
+		return mvc.perform(csrf(post(RUTA), a).header("Idempotency-Key", clave.toString())
+				.contentType(MediaType.APPLICATION_JSON).content(altaJson(dni)));
+	}
+
+	private org.springframework.test.web.servlet.ResultActions actualizar(String id, String dni, long v) throws Exception {
+		return mvc.perform(csrf(put(RUTA + "/{id}", id), propia).contentType(MediaType.APPLICATION_JSON)
+				.content(correccion(dni, v)));
+	}
+
+	static String altaJson(String dni) {
+		return """
+				{"datos":{"dni":"%s","nombre":"Persona","apellido":"Sintética"},"relacionDeclarada":"Tutor"}
+				""".formatted(dni);
+	}
+
+	private static String correccion(String dni, long v) {
+		return altaJson(dni).strip().replaceFirst("}$", ",\"versionEsperada\":\"" + v + "\"}");
+	}
+
+	private Actor actor(UUID escuela) {
+		var familia = datos.familia(escuela, "Familia", true);
+		return new Actor(escuela, familia, datos.usuarioFamilia(escuela, familia, UUID.randomUUID() + "@example.invalid"));
+	}
+
+	private <T extends AbstractMockHttpServletRequestBuilder<T>> T csrf(T req, Actor a) throws Exception {
+		Cookie csrf = mvc.perform(get("/api/auth/csrf")).andReturn().getResponse().getCookie("XSRF-TOKEN");
+		return req.cookie(csrf, sesion(a)).header("X-XSRF-TOKEN", csrf.getValue());
+	}
+
+	private Cookie sesion(Actor a) {
+		return new Cookie("BP_SESION", tokens.emitir(a.usuario(), Rol.FAMILIA, a.escuela(), a.familia(), 0));
+	}
+}

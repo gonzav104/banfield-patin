@@ -28,7 +28,7 @@ class ContratoDniTest {
 			// verificación de ADMIN (como la ficha del tutor, para verificar sin volver a tipear).
 			"AdultoAlta", "AdultoActualizacion", "TutorPorVerificar");
 	/** Records que llevan el DNI enmascarado (listados y tutores anidados). */
-	private static final Set<String> CON_DNI_ENMASCARADO = Set.of("DeportistaResumen", "TutorResumen", "PerfilDatos", "AdultoDeFamilia");
+	private static final Set<String> CON_DNI_ENMASCARADO = Set.of("DeportistaResumen", "TutorResumen", "PerfilDatos", "AdultoDeFamilia", "SolicitudDetalle");
 
 	private static Set<Class<?>> dtos() throws ClassNotFoundException {
 		ClassPathScanningCandidateComponentProvider escaner = new ClassPathScanningCandidateComponentProvider(false);

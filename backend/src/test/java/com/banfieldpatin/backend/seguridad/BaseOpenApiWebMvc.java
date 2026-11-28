@@ -81,6 +81,7 @@ import tools.jackson.databind.json.JsonMapper;
 		com.banfieldpatin.backend.usuarios.cuentas.CuentasFamiliaAdminController.class,
 		com.banfieldpatin.backend.familias.perfil.PerfilPropioController.class,
 		com.banfieldpatin.backend.familias.adultos.AdultosFamiliaController.class,
+		com.banfieldpatin.backend.familias.solicitudes.SolicitudesFamiliaController.class,
 		com.banfieldpatin.backend.familias.tutores.verificacion.VerificacionTutoresController.class })
 @Import({ SeguridadConfig.class, JwtConfig.class, CookieSesion.class, CookieBearerTokenResolver.class,
 		PuntoEntradaJson.class, ManejadorAccesoDenegadoJson.class, ManejadorGlobalErrores.class, ServicioTokens.class,
@@ -173,6 +174,8 @@ abstract class BaseOpenApiWebMvc {
 	protected com.banfieldpatin.backend.familias.perfil.PerfilPropioService perfilPropioService;
 	@MockitoBean
 	protected com.banfieldpatin.backend.familias.adultos.AdultosFamiliaService adultosFamiliaService;
+	@MockitoBean
+	protected com.banfieldpatin.backend.familias.solicitudes.SolicitudesFamiliaService solicitudesFamiliaService;
 	@MockitoBean
 	protected com.banfieldpatin.backend.familias.tutores.verificacion.VerificacionTutoresService verificacionTutoresService;
 

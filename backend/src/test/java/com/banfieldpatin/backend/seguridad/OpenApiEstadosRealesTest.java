@@ -134,6 +134,25 @@ class OpenApiEstadosRealesTest extends BaseOpenApiWebMvc {
 	}
 
 	@Test
+	void lasSolicitudesResponden201ConLocation200PorReenvioY204AlCancelar() throws Exception {
+		var r = new com.banfieldpatin.backend.familias.solicitudes.dto.SolicitudFamiliaDtos.ResultadoAlta(ID,
+				com.banfieldpatin.backend.familias.solicitudes.dto.SolicitudFamiliaDtos.Estado.PENDIENTE);
+		when(solicitudesFamiliaService.crear(any(), any(), any(), any())).thenReturn(
+				new com.banfieldpatin.backend.familias.solicitudes.SolicitudesFamiliaService.AltaHttp(201, r),
+				new com.banfieldpatin.backend.familias.solicitudes.SolicitudesFamiliaService.AltaHttp(200, r));
+		String ruta = "/api/familia/solicitudes/deportistas";
+		String cuerpo = """
+				{"datos":{"dni":"20599001","nombre":"Ana","apellido":"Prueba"},"relacionDeclarada":"Tutor"}
+				""";
+		mvc.perform(conCsrf(json(post(ruta), cuerpo), sesion(Rol.FAMILIA)).header("Idempotency-Key", ID.toString()))
+				.andExpect(status().isCreated()).andExpect(header().string("Location", ruta + "/" + ID));
+		mvc.perform(conCsrf(json(post(ruta), cuerpo), sesion(Rol.FAMILIA)).header("Idempotency-Key", ID.toString()))
+				.andExpect(status().isOk()).andExpect(header().doesNotExist("Location"));
+		mvc.perform(conCsrf(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(ruta + "/" + ID)
+				.param("versionEsperada", "0"), sesion(Rol.FAMILIA))).andExpect(status().isNoContent());
+	}
+
+	@Test
 	void postLogoutResponde204() throws Exception {
 		mvc.perform(conCsrf(post("/api/auth/logout"), sesion(Rol.ADMIN))).andExpect(status().isNoContent());
 	}
@@ -151,9 +170,9 @@ class OpenApiEstadosRealesTest extends BaseOpenApiWebMvc {
 				"POST /api/admin/familias/{familiaId}/tutores", "POST /api/admin/deportistas", "POST /api/admin/invitaciones",
 				"POST /api/auth/registro/invitacion", "POST /api/admin/temporadas",
 				"POST /api/admin/deportistas/{deportistaId}/temporadas",
-				"POST /api/admin/deportistas/{deportistaId}/vinculos-tutores", "POST /api/familia/tutores");
+				"POST /api/admin/deportistas/{deportistaId}/vinculos-tutores", "POST /api/familia/tutores", "POST /api/familia/solicitudes/deportistas");
 		assertThat(OpenApiRutasTest.SIN_CONTENIDO).containsExactlyInAnyOrder("POST /api/auth/logout",
-				"POST /api/admin/usuarios/{id}/mfa/reiniciar");
+				"POST /api/admin/usuarios/{id}/mfa/reiniciar", "DELETE /api/familia/solicitudes/deportistas/{id}");
 		assertThat(OpenApiConfig.RUTAS.entrySet().stream().filter(e -> e.getValue().exito() == 201).map(java.util.Map.Entry::getKey))
 				.containsExactlyInAnyOrderElementsOf(OpenApiRutasTest.CREAN);
 		assertThat(OpenApiConfig.RUTAS.entrySet().stream().filter(e -> e.getValue().exito() == 204).map(java.util.Map.Entry::getKey))

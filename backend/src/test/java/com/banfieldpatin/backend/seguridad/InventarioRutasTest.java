@@ -23,7 +23,10 @@ import org.springframework.web.bind.annotation.RestController;
 class InventarioRutasTest {
 
 	/** Rutas mutantes esperadas, con el formato "METODO /ruta". */
-	private static final Set<String> MUTANTES_ESPERADAS = Set.of("POST /api/familia/tutores", "PUT /api/familia/tutores/{id}", "POST /api/admin/tutores/{id}/verificacion", "POST /api/admin/tutores/verificacion-lote", "POST /api/familia/mi-perfil", "PUT /api/familia/mi-perfil", "POST /api/familia/mi-perfil/reclamar-tutor", "POST /api/familia/deportistas/{id}/documentos", "POST /api/familia/deportistas/{id}/documentos/{documentoId}/reemplazo", "POST /api/familia/tutores/{id}/documentos", "POST /api/familia/tutores/{id}/documentos/{documentoId}/reemplazo",
+	// Cancelar una solicitud cambia su estado y su versión; no borra ninguna fila ni un deportista.
+	private static final String CANCELACION_LOGICA = "DELETE /api/familia/solicitudes/deportistas/{id}";
+	private static final Set<String> MUTANTES_ESPERADAS = Set.of("POST /api/familia/solicitudes/deportistas", "PUT /api/familia/solicitudes/deportistas/{id}", "DELETE /api/familia/solicitudes/deportistas/{id}",
+			"POST /api/familia/tutores", "PUT /api/familia/tutores/{id}", "POST /api/admin/tutores/{id}/verificacion", "POST /api/admin/tutores/verificacion-lote", "POST /api/familia/mi-perfil", "PUT /api/familia/mi-perfil", "POST /api/familia/mi-perfil/reclamar-tutor", "POST /api/familia/deportistas/{id}/documentos", "POST /api/familia/deportistas/{id}/documentos/{documentoId}/reemplazo", "POST /api/familia/tutores/{id}/documentos", "POST /api/familia/tutores/{id}/documentos/{documentoId}/reemplazo",
 			"POST /api/auth/login",
 			"POST /api/auth/admin/login",
 			"POST /api/auth/logout",
@@ -173,7 +176,7 @@ class InventarioRutasTest {
 				"POST /api/admin/familias/{familiaId}/deportistas/{deportistaId}/principal",
 				// U21-BIS C0: quitar y devolver el acceso a una cuenta FAMILIA (no crea ni borra cuentas).
 				"POST /api/admin/familias/{familiaId}/cuentas/{cuentaId}/desactivar", "POST /api/admin/familias/{familiaId}/cuentas/{cuentaId}/reactivar");
-		assertThat(mutantes).noneMatch(r -> r.startsWith("DELETE ") || r.startsWith("PATCH "));
+		assertThat(mutantes).noneMatch(r -> (r.startsWith("DELETE ") && !CANCELACION_LOGICA.equals(r)) || r.startsWith("PATCH "));
 	}
 
 	@Test
@@ -197,7 +200,7 @@ class InventarioRutasTest {
 				"POST /api/admin/tutores/{tutorId}/documentos/{documentoId}/revision", "GET /api/admin/tutores/{tutorId}/documentos/{documentoId}/archivo",
 				"GET /api/admin/tutores/por-verificar", "POST /api/admin/tutores/{id}/verificacion",
 				"POST /api/admin/tutores/verificacion-lote");
-		assertThat(mutantes).noneMatch(r -> r.startsWith("DELETE ") || r.startsWith("PATCH "));
+		assertThat(mutantes).noneMatch(r -> (r.startsWith("DELETE ") && !CANCELACION_LOGICA.equals(r)) || r.startsWith("PATCH "));
 	}
 
 	@Test
@@ -230,7 +233,7 @@ class InventarioRutasTest {
 				"GET /api/admin/deportistas/{deportistaId}/documentos/{documentoId}/archivo",
 				"POST /api/admin/deportistas/{deportistaId}/documentos/{documentoId}/revision",
 				"PUT /api/admin/deportistas/{deportistaId}/documentos/{documentoId}/datos-apto");
-		assertThat(mutantes).noneMatch(r -> r.startsWith("DELETE ") || r.startsWith("PATCH "));
+		assertThat(mutantes).noneMatch(r -> (r.startsWith("DELETE ") && !CANCELACION_LOGICA.equals(r)) || r.startsWith("PATCH "));
 	}
 
 	@Test
@@ -248,7 +251,7 @@ class InventarioRutasTest {
 		// U11-A: la revision de los vinculos de un deportista se lee por una ruta GET propia (sin escritura).
 		assertThat(rutas(false).stream().filter(r -> r.endsWith("/vinculos")))
 				.containsExactly("GET /api/admin/deportistas/{deportistaId}/vinculos");
-		assertThat(mutantes).noneMatch(r -> r.startsWith("DELETE ") || r.startsWith("PATCH "));
+		assertThat(mutantes).noneMatch(r -> (r.startsWith("DELETE ") && !CANCELACION_LOGICA.equals(r)) || r.startsWith("PATCH "));
 	}
 
 	@Test
@@ -284,7 +287,8 @@ class InventarioRutasTest {
 				// crea cuentas, no concede permisos, no toca vínculos ni responsabilidades).
 				"POST /api/familia/mi-perfil", "PUT /api/familia/mi-perfil", "POST /api/familia/mi-perfil/reclamar-tutor",
 				// U21-BIS C2: la familia carga y edita a otros adultos de su familia (declaración: sin cuenta ni permisos).
-				"POST /api/familia/tutores", "PUT /api/familia/tutores/{id}");
+				"POST /api/familia/tutores", "PUT /api/familia/tutores/{id}",
+				"POST /api/familia/solicitudes/deportistas", "PUT /api/familia/solicitudes/deportistas/{id}", "DELETE /api/familia/solicitudes/deportistas/{id}");
 	}
 
 	@Test
@@ -308,6 +312,7 @@ class InventarioRutasTest {
 				"GET /api/familia/mi-perfil", "POST /api/familia/mi-perfil", "PUT /api/familia/mi-perfil",
 				"POST /api/familia/mi-perfil/reclamar-tutor",
 				// Otros adultos de la familia (U21-BIS C2).
-				"GET /api/familia/tutores", "POST /api/familia/tutores", "PUT /api/familia/tutores/{id}");
+				"GET /api/familia/tutores", "POST /api/familia/tutores", "PUT /api/familia/tutores/{id}",
+				"GET /api/familia/solicitudes/deportistas", "GET /api/familia/solicitudes/deportistas/{id}", "POST /api/familia/solicitudes/deportistas", "PUT /api/familia/solicitudes/deportistas/{id}", "DELETE /api/familia/solicitudes/deportistas/{id}");
 	}
 }

@@ -182,6 +182,19 @@ public class OpenApiConfig {
 			entry("POST /api/admin/tutores/{id}/verificacion", ruta(200, "404 TUTOR_NO_ENCONTRADO",
 					"409 EDICION_DESACTUALIZADA, ESTADO_INCOMPATIBLE, FAMILIA_INACTIVA o CONFLICTO_CONCURRENCIA")),
 			entry("POST /api/admin/tutores/verificacion-lote", ruta(200)),
+			// --- Solicitudes de deportistas de la propia familia (U21-BIS C3-A)
+			entry("GET /api/familia/solicitudes/deportistas", ruta(200, "503 AUTOSERVICIO_SOLICITUDES_DESHABILITADO")),
+			entry("GET /api/familia/solicitudes/deportistas/{id}", ruta(200, "404 SOLICITUD_NO_ENCONTRADA",
+					"503 AUTOSERVICIO_SOLICITUDES_DESHABILITADO")),
+			entry("POST /api/familia/solicitudes/deportistas", creada("404 SOLICITUD_NO_ENCONTRADA",
+					"409 OPERACION_NO_REPETIBLE, TOPE_SOLICITUDES_ALCANZADO o CONFLICTO_CONCURRENCIA",
+					"503 AUTOSERVICIO_SOLICITUDES_DESHABILITADO")),
+			entry("PUT /api/familia/solicitudes/deportistas/{id}", ruta(200, "404 SOLICITUD_NO_ENCONTRADA",
+					"409 SOLICITUD_ABIERTA_DUPLICADA, EDICION_DESACTUALIZADA, ESTADO_INCOMPATIBLE o CONFLICTO_CONCURRENCIA",
+					"503 AUTOSERVICIO_SOLICITUDES_DESHABILITADO")),
+			entry("DELETE /api/familia/solicitudes/deportistas/{id}", ruta(204, "404 SOLICITUD_NO_ENCONTRADA",
+					"409 EDICION_DESACTUALIZADA, ESTADO_INCOMPATIBLE o CONFLICTO_CONCURRENCIA",
+					"503 AUTOSERVICIO_SOLICITUDES_DESHABILITADO")),
 			// --- Cuentas de acceso de una familia (U21-BIS C0)
 			entry("GET /api/admin/familias/{familiaId}/cuentas", ruta(200, "404 FAMILIA_NO_ENCONTRADA")),
 			entry("POST /api/admin/familias/{familiaId}/cuentas/{cuentaId}/desactivar",
@@ -361,6 +374,11 @@ public class OpenApiConfig {
                 || clave.equals("POST /api/familia/tutores/{id}/documentos/{documentoId}/reemplazo")) {
             respuestas.addApiResponse("200", new ApiResponse().description("Repetición de una carga confirmada, sin duplicado.").content(exito.getContent()).headers(exito.getHeaders()));
         }
+		if (clave.equals("POST /api/familia/solicitudes/deportistas")) {
+			respuestas.addApiResponse("200", new ApiResponse()
+					.description("Solicitud abierta propia para ese DNI (o repetición de ese resultado), sin cambios.")
+					.content(exito.getContent()));
+		}
 		operacion.setResponses(respuestas);
 
 		operacion.setSecurity(seguridad(publica, csrf));

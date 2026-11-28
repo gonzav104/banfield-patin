@@ -200,6 +200,28 @@ class V23SolicitudesFamiliaresDbTest {
 				""").param("e", escuela).param("f", familia).param("u", solicitante).update());
 	}
 
+	@Test
+	void runtimeSoloTransicionaConActorDelAlcanceYVersionVigente() {
+		var ajena = datos.familia(escuela, "Otro alcance", true);
+		var actorAjeno = datos.usuarioFamilia(escuela, ajena, "transicion@c3.invalid");
+		var id = abrir(escuela, familia, solicitante);
+		detalle(id, escuela, familia, "20598306");
+		assertThat(transicionar(id, actorAjeno, 0, null)).isFalse();
+		assertThat(transicionar(id, solicitante, 1, null)).isFalse();
+		assertThat(transicionar(id, solicitante, 0,
+				"{\"dni\":\"20598307\",\"nombre\":\"Caso\",\"apellido\":\"Sintetico\",\"relacion_declarada\":\"Tutor\"}")).isTrue();
+		assertThat(transicionar(id, solicitante, 0, null)).isFalse();
+		assertThat(transicionar(id, solicitante, 1, null)).isTrue();
+		assertThat(estadoDetalle(id)).isEqualTo("CANCELADA");
+	}
+
+	private boolean transicionar(UUID id, UUID actor, long version, String cambio) {
+		return runtime.sql("""
+				SELECT gestion_patin.transicionar_solicitud_deportista(:e,:f,:a,:id,:v,cast(:c AS jsonb))
+				""").param("e", escuela).param("f", familia).param("a", actor).param("id", id)
+				.param("v", version).param("c", cambio).query(Boolean.class).single();
+	}
+
 	private UUID abrir(UUID e, UUID f, UUID u) {
 		var id = UUID.randomUUID();
 		runtime.sql("INSERT INTO gestion_patin.solicitud_familiar (id, escuela_id, familia_id, solicitante_id) VALUES (:id,:e,:f,:u)")

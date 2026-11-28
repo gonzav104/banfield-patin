@@ -12,8 +12,8 @@ Solo C3-A. C3-B/C, C4/C5/U22, Supabase y migraciones históricas quedan fuera.
 - S7 · Pruebas: «Migración V22 a V23.» «Concesiones mínimas.» «Estados y transiciones.» «Aislamiento entre familias y escuelas.» «Respuestas 404 uniformes.» «Ausencia de consultas a deportistas durante el envío.» «DNI existente e inexistente con comportamiento familiar equivalente.» «Idempotencia concurrente.» «Cuota concurrente.» «Solicitudes abiertas duplicadas.» «Corrección concurrente.» «Corrección de DNI y restricciones de unicidad.» «Protección con bandera deshabilitada.» «Ausencia de acceso a fichas y documentación sin vínculo autorizado.»
 
 ## Tasks
-- [ ] T1 · S2 S3 S4 S6 S7 · inline · V23, concesiones mínimas y prueba real de migración/proyección/retención. Riesgo 1, 2.
-- [ ] T2 · S1 S2 S3 S4 S6 S7 · inline · API familiar y contratos, con pruebas de privacidad y concurrencia. Riesgo 2, 4.
+- [x] T1 · d90dc74 · S2 S3 S4 S6 S7 · inline · V23, concesiones mínimas y prueba real de migración/proyección/retención. Riesgo 1, 2.
+- [x] T2 · S1 S2 S3 S4 S6 S7 · inline · API familiar y contratos, con pruebas de privacidad y concurrencia. Riesgo 2, 4.
 - [ ] T3 · S5 S7 · inline y verificador independiente al cierre · Integración funcional y RDD; dejar explícitas las condiciones de B.
 
 ## Log
@@ -153,3 +153,16 @@ Solo C3-A. C3-B/C, C4/C5/U22, Supabase y migraciones históricas quedan fuera.
 - PostgreSQL 17.11: 5/5 en `V23SolicitudesFamiliaresDbTest`; control estático `V2MigracionEstaticaTest`: 7/7. La suite independiente no pudo usar sockets locales ni leer documentación fuera de su copia; se ejecutó la suite real en el worktree completo.
 - El corte de persistencia queda sujeto a RDD. Cuota, bandera, API, OpenAPI y pruebas HTTP/concurrencia quedan en T2/T3.
 [INFO] Tests run: 1552, Failures: 0, Errors: 0, Skipped: 0
+
+### L4 — reconocimiento de V23 y RED de la API
+- `d90dc74` fue aprobado en cuatro lentes y reconocido por Gentle AI: `review-5b8b215ab3cef9b6`, autoridad consumida. Hallazgos no bloqueantes guardados en Engram #1685 antes del reconocimiento: alcance del rol de lectura, orden de concesiones y replay de 200/OBSERVADA.
+- RED de la API, con V23 instalado: el POST real respondía 404 en vez de 201. Se implementó el contrato familiar sin incorporar resolución administrativa. El rol runtime invoca una función acotada para corregir/cancelar; el CRUD nunca opera sobre deportistas, vínculos ni documentos.
+- El ensayo de carga documental usa el motor de preautorización activo y un almacén simulado sin interacciones. Los controles OpenAPI distinguen el único DELETE lógico permitido; se mantienen las guardas contra borrado y PATCH en las demás rutas.
+
+### L5 — contrato y sondas independientes de C3-A
+- Pruebas HTTP sobre PG17: 404 uniforme, ausencia de SQL sobre deportistas, cuota e idempotencia, reenvío 200/OBSERVADA, cancelación y DNI corregido, permisos de función y bandera apagada. Las carreras esperan dos bloqueos observados antes de liberar la fila de la familia. Se verificó ficha denegada y carga denegada con el motor activo, sin interacción con el almacén.
+- El verificador independiente reprodujo dos situaciones adicionales: misma clave y DNI en escuelas distintas mientras la familia ajena mantiene un lock, y carrera de cancelación contra corrección sobre una revisión. Las sondas se ejecutaron en PG17 y se incorporaron al test HTTP.
+- Controles corregidos antes de congelar el candidato: versión de PUT publicada como decimal de cadena, sin ejemplos, y nuevo consumidor explícito del `lock_timeout` vigente de vínculos. No se alteró el timeout ni ningún consumidor previo.
+- C3-B no se inició: aún requiere autorización propia y verificación de la semántica vigente de vínculo principal. V4 ya exige a lo sumo un vínculo activo principal y actor/fecha al activar.
+- Candidato final: suite normal 1554/1554 y lote PG17 26/26 (15 casos de C3-A con sondas y 11 de V5). El intento integral PG del verificador ejecutó 1144 casos: 1142 correctos y dos errores de conexión en V5 antes de las aserciones; sus fuentes son idénticas a la base. El lote focalizado incluyó y pasó V5. No se declara verde la corrida integral.
+- Riesgos 2 y 4: autorización por escuela/familia y concurrencia de actualización, cuota y clave. Verificación independiente sin bloqueantes funcionales reproducidos tras incorporar las sondas y los ajustes. RDD del corte API pendiente de consentimiento; C3-B y C3-C no implementados.
