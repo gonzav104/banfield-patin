@@ -13,8 +13,8 @@ Solo C3-A. C3-B/C, C4/C5/U22, Supabase y migraciones históricas quedan fuera.
 
 ## Tasks
 - [x] T1 · d90dc74 · S2 S3 S4 S6 S7 · inline · V23, concesiones mínimas y prueba real de migración/proyección/retención. Riesgo 1, 2.
-- [x] T2 · S1 S2 S3 S4 S6 S7 · inline · API familiar y contratos, con pruebas de privacidad y concurrencia. Riesgo 2, 4.
-- [ ] T3 · S5 S7 · inline y verificador independiente al cierre · Integración funcional y RDD; dejar explícitas las condiciones de B.
+- [x] T2 · 749c3f9 + 06315c5 · S1 S2 S3 S4 S6 S7 · inline · API familiar y contratos, con pruebas de privacidad y concurrencia. Riesgo 2, 4.
+- [x] T3 · 06315c5, reconocimiento nativo · S5 S7 · inline y verificador independiente al cierre · Integración funcional y RDD; dejar explícitas las condiciones de B.
 
 ## Log
 ### L1 — autorización del usuario (texto original)
@@ -166,3 +166,9 @@ Solo C3-A. C3-B/C, C4/C5/U22, Supabase y migraciones históricas quedan fuera.
 - C3-B no se inició: aún requiere autorización propia y verificación de la semántica vigente de vínculo principal. V4 ya exige a lo sumo un vínculo activo principal y actor/fecha al activar.
 - Candidato final: suite normal 1554/1554 y lote PG17 26/26 (15 casos de C3-A con sondas y 11 de V5). El intento integral PG del verificador ejecutó 1144 casos: 1142 correctos y dos errores de conexión en V5 antes de las aserciones; sus fuentes son idénticas a la base. El lote focalizado incluyó y pasó V5. No se declara verde la corrida integral.
 - Riesgos 2 y 4: autorización por escuela/familia y concurrencia de actualización, cuota y clave. Verificación independiente sin bloqueantes funcionales reproducidos tras incorporar las sondas y los ajustes. RDD del corte API pendiente de consentimiento; C3-B y C3-C no implementados.
+
+### L6 — corrección de compatibilidad y cierre local
+- RDD de `749c3f9`: R1-001, R3-001 y R4-001 señalaron el mismo bloqueo, el checksum cambiado de V23. El usuario autorizó restaurarla y agregar V23.1. RED verificó el hash distinto y la función instalada prematuramente. `06315c5` preservó el archivo original y trasladó la función sin cambios en 155 líneas, dentro del presupuesto de 200.
+- GREEN: 8/8 estáticas y 16/16 PostgreSQL 17.11. Flyway validó V22 → V23.1, y V23 original con datos → V23.1. También se comprobaron concesiones y API. La suite normal previa fue 1554/1554; la integral PostgreSQL previa registró dos rechazos de conexión en V5, no declarados verdes; el lote focalizado anterior pasó V5 (11/11).
+- El proveedor recuperó el linaje `review-672704f5d5c3041c` mediante el sucesor `review-3bdba2cd8ebd3e69`, con los mismos cuatro lentes. Aprobación reconocida: `gentle-ai.review-acknowledged/v1`, autoridad consumida. Engram #1690 conserva los tres hallazgos no bloqueantes: crecimiento de claves idempotentes para el mismo DNI abierto, claridad del resumen de rutas y cobertura de `Location` en replay. No reabren la revisión.
+- C3-A cerrado localmente, bandera apagada; sin publicación. Antes de C3-B: autorización propia y cotejo del contrato vigente de vínculo principal. Antes de producción: confirmar cuota de 5 con el club y acordar retención, respaldos, vigencia idempotente y mitigación de acumulación de claves. No se modificaron migraciones históricas ni Supabase.
