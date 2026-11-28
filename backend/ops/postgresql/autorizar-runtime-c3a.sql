@@ -1,4 +1,4 @@
--- Ejecutar como banfield_schema_owner después de V23 y de los grants vigentes.
+-- Ejecutar como banfield_schema_owner después de V23.1 y de los grants vigentes.
 -- La proyección de estado la cambia PostgreSQL; runtime no puede escribirla directamente.
 BEGIN;
 SET LOCAL search_path = pg_catalog, pg_temp;

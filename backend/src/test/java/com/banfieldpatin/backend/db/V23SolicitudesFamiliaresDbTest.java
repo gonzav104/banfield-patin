@@ -24,6 +24,8 @@ class V23SolicitudesFamiliaresDbTest {
 	private static final String MIGRADOR = "banfield_migrator";
 	private static final String RUNTIME = "banfield_runtime";
 	private static final String CLAVE = "solo-en-testcontainers";
+	private static final String FUNCION =
+			"gestion_patin.transicionar_solicitud_deportista(uuid,uuid,uuid,uuid,bigint,jsonb)";
 
 	private String bd;
 	private JdbcClient propietario;
@@ -34,7 +36,7 @@ class V23SolicitudesFamiliaresDbTest {
 	private UUID solicitante;
 
 	@BeforeAll
-	void migrarDesdeV22ConDatos() throws Exception {
+	void migrarDesdeV22YCruzarLaV23OriginalConDatos() throws Exception {
 		bd = PostgresDescartable.crearBase("c3");
 		var admin = fuente(PostgresDescartable.usuario(), PostgresDescartable.clave());
 		try (var c = admin.getConnection(); var s = c.createStatement()) {
@@ -43,8 +45,7 @@ class V23SolicitudesFamiliaresDbTest {
 			s.execute("CREATE ROLE " + RUNTIME + " LOGIN PASSWORD '" + CLAVE + "'");
 			s.execute(Files.readString(Path.of("ops/postgresql/preparar-migracion.sql")));
 		}
-		var flyway = Flyway.configure().dataSource(fuente(MIGRADOR, CLAVE)).initSql("SET ROLE " + OWNER)
-				.schemas("gestion_patin").defaultSchema("gestion_patin").cleanDisabled(true);
+		var flyway = migrador(bd);
 		flyway.target("22").load().migrate();
 		propietario = JdbcClient.create(admin);
 		datos = new DatosDb(propietario);
@@ -52,6 +53,19 @@ class V23SolicitudesFamiliaresDbTest {
 		familia = datos.familia(escuela, "C3", true);
 		solicitante = datos.usuarioFamilia(escuela, familia, "solicitante@c3.invalid");
 		assertThat(flyway.target("23").load().migrate().migrationsExecuted).isEqualTo(1);
+		assertThat(funcionDisponible(propietario)).isFalse();
+		UUID anterior = propietario.sql("""
+				INSERT INTO gestion_patin.solicitud_familiar (escuela_id, familia_id, solicitante_id)
+				VALUES (:e, :f, :u) RETURNING id
+				""").param("e", escuela).param("f", familia).param("u", solicitante).query(UUID.class).single();
+		propietario.sql("""
+				INSERT INTO gestion_patin.solicitud_deportista (solicitud_id, escuela_id, familia_id, dni, nombre, apellido, relacion_declarada)
+				VALUES (:id, :e, :f, '20598308', 'Caso', 'Sintetico', 'Tutor')
+				""").param("id", anterior).param("e", escuela).param("f", familia).update();
+		assertThat(flyway.target("23.1").load().migrate().migrationsExecuted).isEqualTo(1);
+		assertThat(funcionDisponible(propietario)).isTrue();
+		assertThat(propietario.sql("SELECT estado FROM gestion_patin.solicitud_deportista WHERE solicitud_id = :id")
+				.param("id", anterior).query(String.class).single()).isEqualTo("PENDIENTE");
 		flyway.load().validate();
 		try (var c = fuente(MIGRADOR, CLAVE).getConnection(); var s = c.createStatement()) {
 			s.execute("SET ROLE " + OWNER);
@@ -60,6 +74,34 @@ class V23SolicitudesFamiliaresDbTest {
 			}
 		}
 		runtime = JdbcClient.create(fuente(RUNTIME, CLAVE));
+	}
+
+	@Test
+	void unaBaseV22AvanzaDirectamenteHastaV23Punto1() throws Exception {
+		String otra = PostgresDescartable.crearBase("c3_v22");
+		try {
+			var admin = new DriverManagerDataSource(PostgresDescartable.urlDeBase(otra), PostgresDescartable.usuario(),
+					PostgresDescartable.clave());
+			try (var c = admin.getConnection(); var stmt = c.createStatement()) {
+				stmt.execute(Files.readString(Path.of("ops/postgresql/preparar-migracion.sql")));
+			}
+			var flyway = migrador(otra);
+			flyway.target("22").load().migrate();
+			assertThat(flyway.target("23.1").load().migrate().migrationsExecuted).isEqualTo(2);
+			assertThat(funcionDisponible(JdbcClient.create(admin))).isTrue();
+			flyway.load().validate();
+		} finally {
+			PostgresDescartable.eliminarBase(otra);
+		}
+	}
+
+	private static boolean funcionDisponible(JdbcClient jdbc) {
+		return jdbc.sql("SELECT to_regprocedure(:f) IS NOT NULL").param("f", FUNCION).query(Boolean.class).single();
+	}
+
+	private static org.flywaydb.core.api.configuration.FluentConfiguration migrador(String base) {
+		return Flyway.configure().dataSource(PostgresDescartable.urlDeBase(base), MIGRADOR, CLAVE)
+				.initSql("SET ROLE " + OWNER).schemas("gestion_patin").defaultSchema("gestion_patin").cleanDisabled(true);
 	}
 
 	@AfterAll
