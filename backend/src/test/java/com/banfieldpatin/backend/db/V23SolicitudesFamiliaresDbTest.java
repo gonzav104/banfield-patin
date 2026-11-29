@@ -188,7 +188,7 @@ class V23SolicitudesFamiliaresDbTest {
 	}
 
 	@Test
-	void migraV232YAislaResolucionPrivilegiadaDeLasEscriturasDirectas() throws Exception {
+	void migraV233YRevocaLaResolucionAlRolComunSinPerderTrazabilidad() throws Exception {
 		String otra = PostgresDescartable.crearBase("c3_v233");
 		try {
 			var admin = new DriverManagerDataSource(PostgresDescartable.urlDeBase(otra), PostgresDescartable.usuario(),
@@ -216,24 +216,57 @@ class V23SolicitudesFamiliaresDbTest {
 					VALUES(:id,:e,:f,'20598310','Caso','Sintético','Tutor')
 					""").param("id", id).param("e", e).param("f", f).update();
 			assertThat(flyway.target("23.3").load().migrate().migrationsExecuted).isOne();
-			flyway.load().validate();
 			try (var c = admin.getConnection(); var stmt = c.createStatement()) {
+				RolResolucionPrueba.crear(c);
 				stmt.execute("SET ROLE " + OWNER);
-				for (String corte : new String[]{"c1", "c2a", "c2b", "c3a", "c3a1", "c3b"}) {
+				for (String corte : new String[]{"c1", "c2a", "c2b", "c3a", "c3a1"}) {
 					stmt.execute(Files.readString(Path.of("ops/postgresql/autorizar-runtime-" + corte + ".sql")));
 				}
+				// Simula una V23.3 que ya recibió la concesión del candidato anterior.
+				stmt.execute("""
+						GRANT EXECUTE ON FUNCTION
+						    gestion_patin.resolver_solicitud_deportista_admin(uuid,uuid,uuid,bigint,text,text,text,uuid)
+						    TO banfield_runtime
+						""");
 			}
+			assertThat(flyway.target("23.4").load().migrate().migrationsExecuted).isOne();
+			flyway.load().validate();
 			var jr = JdbcClient.create(new DriverManagerDataSource(PostgresDescartable.urlDeBase(otra), RUNTIME, CLAVE));
+			try (var c = admin.getConnection(); var stmt = c.createStatement()) {
+				stmt.execute("SET ROLE " + OWNER);
+				RolResolucionPrueba.conceder(c);
+			}
+			var jd = JdbcClient.create(new DriverManagerDataSource(PostgresDescartable.urlDeBase(otra),
+					RolResolucionPrueba.ROL, RolResolucionPrueba.CLAVE));
 			falla("42501", () -> jr.sql("UPDATE gestion_patin.solicitud_familiar SET version=1").update());
 			falla("42501", () -> jr.sql("DELETE FROM gestion_patin.solicitud_deportista").update());
 			var atleta = d.deportista(e, "20598310", "Existente", "Sintético");
 			var vinculoAjeno = d.vinculo(e, fAjena, atleta, "ACTIVO", true, a);
 			var vinculoPropio = d.vinculo(e, f, atleta, "ACTIVO", false, a);
-			assertThat(aprobarComoRuntime(jr, e, u, id, vinculoPropio)).isFalse();
-			assertThat(aprobarComoRuntime(jr, e, aAjeno, id, vinculoPropio)).isFalse();
-			assertThat(aprobarComoRuntime(jr, e, a, id, vinculoAjeno)).isFalse();
-			assertThat(aprobarComoRuntime(jr, e, a, id, vinculoPropio)).isTrue();
-			assertThat(aprobarComoRuntime(jr, e, a, id, vinculoPropio)).isFalse();
+			assertThat(jr.sql("SELECT pg_has_role(session_user, :rol, 'MEMBER')")
+					.param("rol", RolResolucionPrueba.ROL).query(Boolean.class).single()).isFalse();
+			falla("42501", () -> jr.sql("SET ROLE " + RolResolucionPrueba.ROL).update());
+			falla("42501", () -> aprobarComoRuntime(jr, e, a, id, vinculoPropio));
+			falla("42501", () -> jr.sql("SELECT gestion_patin.bloquear_solicitud_deportista_admin(:e,:a,:id)")
+					.param("e", e).param("a", a).param("id", id).query(Boolean.class).single());
+			// Aun con un UPDATE directo concedido por error, el trigger excluye el login común.
+			try (var c = admin.getConnection(); var stmt = c.createStatement()) {
+				stmt.execute("GRANT UPDATE ON gestion_patin.solicitud_familiar TO banfield_runtime");
+			}
+			falla("42501", () -> jr.sql("""
+					UPDATE gestion_patin.solicitud_familiar SET estado='APROBADA',
+					    resuelta_por=:a, resuelta_en=now(), resultado_deportista_id=:d WHERE id=:id
+					""").param("a", a).param("d", atleta).param("id", id).update());
+			assertThat(aprobarComoRuntime(jd, e, u, id, vinculoPropio)).isFalse();
+			assertThat(aprobarComoRuntime(jd, e, aAjeno, id, vinculoPropio)).isFalse();
+			assertThat(aprobarComoRuntime(jd, e, a, id, vinculoAjeno)).isFalse();
+			assertThat(aprobarComoRuntime(jd, e, a, id, vinculoPropio)).isTrue();
+			assertThat(aprobarComoRuntime(jd, e, a, id, vinculoPropio)).isFalse();
+			assertThat(jo.sql("""
+					SELECT count(*) FROM gestion_patin.auditoria
+					WHERE recurso_id=:id AND accion='SOLICITUD_DEPORTISTA_APROBADA' AND usuario_id=:a
+					  AND detalle=jsonb_build_object('deportistaId',CAST(:d AS uuid))
+					""").param("id", id).param("a", a).param("d", atleta).query(Long.class).single()).isOne();
 			assertThat(jo.sql("SELECT resultado_deportista_id FROM gestion_patin.solicitud_familiar WHERE id=:id")
 					.param("id", id).query(UUID.class).single()).isEqualTo(atleta);
 			assertThat(jo.sql("SELECT count(*) FROM gestion_patin.solicitud_deportista WHERE solicitud_id=:id")

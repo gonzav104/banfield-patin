@@ -108,6 +108,25 @@ class SolicitudesAdminRepository {
 						rs.getObject("familia_id", UUID.class), Estado.valueOf(rs.getString("estado")))).list();
 	}
 
+	boolean conexionDeResolucionAutorizada() {
+		return jdbc.sql("""
+				SELECT EXISTS (
+				    SELECT 1 FROM pg_catalog.pg_roles r
+				    WHERE r.rolname = session_user AND current_user = session_user AND r.rolname = :rol
+				      AND r.rolcanlogin AND NOT r.rolinherit
+				      AND NOT (r.rolsuper OR r.rolcreatedb OR r.rolcreaterole OR r.rolreplication OR r.rolbypassrls)
+				      AND NOT EXISTS (SELECT 1 FROM pg_catalog.pg_auth_members m WHERE m.member = r.oid OR m.roleid = r.oid)
+					      AND NOT EXISTS (SELECT 1 FROM pg_catalog.pg_shdepend d
+					          WHERE d.refclassid = 'pg_catalog.pg_authid'::regclass AND d.refobjid = r.oid AND d.deptype = 'o')
+				      AND pg_catalog.has_function_privilege(r.oid, pg_catalog.to_regprocedure(
+				          'gestion_patin.bloquear_solicitud_deportista_admin(uuid,uuid,uuid)'), 'EXECUTE')
+				      AND pg_catalog.has_function_privilege(r.oid, pg_catalog.to_regprocedure(
+				          'gestion_patin.resolver_solicitud_deportista_admin(uuid,uuid,uuid,bigint,text,text,text,uuid)'), 'EXECUTE')
+				)
+				""").param("rol", com.banfieldpatin.backend.compartido.bd.ConexionesResolucionAdmin.ROL)
+				.query(Boolean.class).single();
+	}
+
 	boolean bloquearParaResolver(UUID escuela, UUID actor, UUID id) {
 		return jdbc.sql("SELECT gestion_patin.bloquear_solicitud_deportista_admin(:e,:u,:id)")
 				.param("e", escuela).param("u", actor).param("id", id).query(Boolean.class).single();

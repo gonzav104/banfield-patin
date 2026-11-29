@@ -1,19 +1,19 @@
 package com.banfieldpatin.backend.familias.solicitudes;
 
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.banfieldpatin.backend.compartido.auditoria.AccionAuditoria;
-import com.banfieldpatin.backend.compartido.auditoria.AuditoriaService;
-import com.banfieldpatin.backend.compartido.auditoria.EventoAuditoria;
+import com.banfieldpatin.backend.compartido.bd.ConexionesResolucionAdmin;
 import com.banfieldpatin.backend.compartido.error.ExcepcionNegocio;
 import com.banfieldpatin.backend.compartido.web.DatosSolicitud;
 import com.banfieldpatin.backend.deportistas.DeportistaAdminService;
@@ -39,18 +39,21 @@ public class SolicitudesAdminService {
 	private final DeportistaAdminService deportistas;
 	private final VinculoAdminService vinculos;
 	private final LockTimeoutVinculos lockTimeout;
-	private final AuditoriaService auditoria;
+	private final ConexionesResolucionAdmin conexiones;
+	private final TransactionTemplate transaccion;
 	private final Validator validator;
 
 	SolicitudesAdminService(SolicitudesAdminRepository repositorio, SolicitudesFamiliaPropiedades propiedades,
 			DeportistaAdminService deportistas, VinculoAdminService vinculos, LockTimeoutVinculos lockTimeout,
-			AuditoriaService auditoria, Validator validator) {
+			ConexionesResolucionAdmin conexiones, PlatformTransactionManager gestor, Validator validator) {
 		this.repositorio = repositorio;
 		this.propiedades = propiedades;
 		this.deportistas = deportistas;
 		this.vinculos = vinculos;
 		this.lockTimeout = lockTimeout;
-		this.auditoria = auditoria;
+		this.conexiones = conexiones;
+		this.transaccion = new TransactionTemplate(gestor);
+		this.transaccion.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
 		this.validator = validator;
 	}
 
@@ -79,10 +82,14 @@ public class SolicitudesAdminService {
 				base.resultadoDeportistaId(), base.resultadoVinculoId(), coincidencia, otras);
 	}
 
-	@Transactional(isolation = Isolation.READ_COMMITTED)
 	public Resultado resolver(UsuarioAutenticado admin, UUID id, Resolucion orden, DatosSolicitud origen) {
 		exigirDisponible(admin);
-		return SolicitudesFamiliaService.proteger(() -> resolverBajoBloqueo(admin, id, orden, origen));
+		return conexiones.resolver(() -> transaccion.execute(estado -> {
+			if (!repositorio.conexionDeResolucionAutorizada()) {
+				throw ConexionesResolucionAdmin.noDisponible();
+			}
+			return SolicitudesFamiliaService.proteger(() -> resolverBajoBloqueo(admin, id, orden, origen));
+		}));
 	}
 
 	private Resultado resolverBajoBloqueo(UsuarioAutenticado admin, UUID id, Resolucion orden, DatosSolicitud origen) {
@@ -125,15 +132,6 @@ public class SolicitudesAdminService {
 		if (!repositorio.resolver(escuela, admin.id(), id, version, estado, codigo, detalle, vinculoId)) {
 			throw new ExcepcionNegocio(HttpStatus.CONFLICT, "RESOLUCION_NO_DISPONIBLE", "Revise la solicitud antes de reintentar.");
 		}
-		AccionAuditoria accion = switch (estado) {
-			case APROBADA -> AccionAuditoria.SOLICITUD_DEPORTISTA_APROBADA;
-			case OBSERVADA -> AccionAuditoria.SOLICITUD_DEPORTISTA_OBSERVADA;
-			case RECHAZADA -> AccionAuditoria.SOLICITUD_DEPORTISTA_RECHAZADA;
-			default -> throw new IllegalStateException("Estado de resolución inválido");
-		};
-		Map<String, Object> registro = vinculoId == null ? Map.of("motivoCodigo", codigo)
-				: Map.of("vinculoId", vinculoId, "deportistaId", deportistaId, "accion", orden.accion().name());
-		auditoria.registrar(new EventoAuditoria(escuela, admin.id(), accion, "SOLICITUD_FAMILIAR", id, registro, origen));
 		return new Resultado(id, estado, Long.toString(version + 1), deportistaId, vinculoId);
 	}
 

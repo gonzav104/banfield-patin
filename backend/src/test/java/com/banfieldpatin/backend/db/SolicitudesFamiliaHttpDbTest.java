@@ -45,6 +45,7 @@ import javax.sql.DataSource;
 @SpringBootTest(properties = {"banfield.autoservicio.solicitudes.habilitado=true",
 		"banfield.autoservicio.solicitudes.tope-abiertas=2", "banfield.documentos.carga.habilitada=true",
 		"banfield.autoservicio.solicitudes.tope-claves-protegidas=4",
+		"banfield.autoservicio.solicitudes.clave-resolucion=" + RolResolucionPrueba.CLAVE,
 		"spring.datasource.hikari.maximum-pool-size=6", "banfield.vinculos.lock-timeout=PT8S"})
 @AutoConfigureMockMvc
 @ActiveProfiles({"test", "e2e"})
@@ -56,6 +57,8 @@ class SolicitudesFamiliaHttpDbTest extends BaseDbTest {
 	@Autowired MockMvc mvc;
 	@Autowired ServicioTokens tokens;
 	@Autowired DataSource fuente;
+	@jakarta.persistence.PersistenceContext jakarta.persistence.EntityManager em;
+	@MockitoSpyBean com.banfieldpatin.backend.deportistas.DeportistaAdminService deportistas;
 	@MockitoSpyBean JdbcClient jdbc;
 	@MockitoSpyBean AuditoriaService auditoria;
 	@MockitoBean AlmacenDocumentos almacen;
@@ -67,7 +70,11 @@ class SolicitudesFamiliaHttpDbTest extends BaseDbTest {
 	private record Actor(UUID escuela, UUID familia, UUID usuario) { }
 
 	@BeforeEach
-	void preparar() {
+	void preparar() throws Exception {
+		try (var c = fuente.getConnection()) {
+			RolResolucionPrueba.crear(c);
+			RolResolucionPrueba.conceder(c);
+		}
 		datos = new DatosDb(jdbc);
 		var escuela = datos.escuela("solicitudes-" + UUID.randomUUID());
 		propia = actor(escuela);
@@ -160,9 +167,20 @@ class SolicitudesFamiliaHttpDbTest extends BaseDbTest {
 		var clave = UUID.randomUUID();
 		String id = solicitud(propia, DNI, clave);
 		var admin = sesionAdmin(propia.escuela());
+		var probada = new java.util.concurrent.atomic.AtomicBoolean();
+		org.mockito.Mockito.doAnswer(invocacion -> {
+			String consulta = "SELECT session_user || ':' || pg_backend_pid() || ':' || txid_current()";
+			var jpa = (String) em.createNativeQuery(consulta).getSingleResult();
+			var jdbcId = jdbc.sql(consulta).query(String.class).single();
+			assertThat(jdbcId).startsWith(RolResolucionPrueba.ROL + ":").isEqualTo(jpa);
+			probada.set(true);
+			return invocacion.callRealMethod();
+		}).when(deportistas).crear(any(), any(), any());
 		vincular(admin, id, "CREAR_Y_VINCULAR", "").andExpect(status().isOk())
 				.andExpect(header().string("Cache-Control", "no-store")).andExpect(jsonPath("$.estado").value("APROBADA"))
 				.andExpect(jsonPath("$.version").value("1")).andExpect(jsonPath("$.vinculoId").isString());
+		assertThat(probada).isTrue();
+		assertThat(eventosResolucion(id)).isOne();
 		var atleta = atletaDni(propia, DNI);
 		mvc.perform(get("/api/familia/deportistas/{id}/ficha", atleta).cookie(sesion(propia))).andExpect(status().isOk());
 		mvc.perform(get("/api/familia/deportistas/{id}/ficha", atleta).cookie(sesion(ajena))).andExpect(status().isNotFound());
@@ -264,6 +282,12 @@ class SolicitudesFamiliaHttpDbTest extends BaseDbTest {
 				.andExpect(jsonPath("$.motivoCodigo").value("NO_PUDIMOS_VERIFICAR"))
 				.andExpect(jsonPath("$.motivoDetalle").doesNotExist());
 		assertThat(tieneDetalle(otro)).isTrue();
+		assertThat(eventosResolucion(id)).isOne();
+		assertThat(eventosResolucion(otro)).isOne();
+		assertThat(jdbc.sql("""
+				SELECT detalle::text FROM gestion_patin.auditoria
+				WHERE accion='SOLICITUD_DEPORTISTA_OBSERVADA' AND recurso_id=:id
+				""").param("id", UUID.fromString(id)).query(String.class).single()).doesNotContain("Revisar", DNI, "Reservado");
 	}
 
 	@Test
@@ -284,14 +308,21 @@ class SolicitudesFamiliaHttpDbTest extends BaseDbTest {
 	@Test
 	void revierteCreacionVinculoYResolucionCuandoFallaAuditoriaFinal() throws Exception {
 		String id = solicitud(propia, DNI, UUID.randomUUID());
-		doThrow(new org.springframework.dao.DataAccessResourceFailureException("Fallo sintético"))
-				.when(auditoria).registrar(org.mockito.ArgumentMatchers.argThat(e -> e != null
-						&& e.accion().name().equals("SOLICITUD_DEPORTISTA_APROBADA")));
-		vincular(sesionAdmin(propia.escuela()), id, "CREAR_Y_VINCULAR", "").andExpect(status().isInternalServerError());
+		jdbc.sql("ALTER TABLE gestion_patin.auditoria ADD CONSTRAINT ck_r1_fallo_auditoria"
+				+ " CHECK (recurso_id <> '" + UUID.fromString(id) + "'::uuid) NOT VALID").update();
+		try {
+			vincular(sesionAdmin(propia.escuela()), id, "CREAR_Y_VINCULAR", "").andExpect(status().isInternalServerError());
+		} finally {
+			jdbc.sql("ALTER TABLE gestion_patin.auditoria DROP CONSTRAINT ck_r1_fallo_auditoria").update();
+		}
 		assertThat(estado(id)).isEqualTo("PENDIENTE");
 		assertThat(tieneDetalle(id)).isTrue();
 		assertThat(version(id)).isZero();
 		assertThat(atletaDni(propia, DNI)).isNull();
+		assertThat(eventosResolucion(id)).isZero();
+		assertThat(jdbc.sql("SELECT count(*) FROM gestion_patin.auditoria WHERE escuela_id=:e"
+				+ " AND accion IN ('DEPORTISTA_CREADO','VINCULO_ACTIVADO')").param("e", propia.escuela())
+				.query(Long.class).single()).isZero();
 		assertThat(jdbc.sql("SELECT count(*) FROM gestion_patin.familia_deportista WHERE familia_id=:f")
 				.param("f", propia.familia()).query(Long.class).single()).isZero();
 	}
@@ -439,6 +470,51 @@ class SolicitudesFamiliaHttpDbTest extends BaseDbTest {
 		return peticion.cookie(admin, csrf).header("X-XSRF-TOKEN", csrf.getValue());
 	}
 
+	private long eventosResolucion(String id) {
+		return jdbc.sql("SELECT count(*) FROM gestion_patin.auditoria WHERE recurso_tipo='SOLICITUD_FAMILIAR' AND recurso_id=:id")
+				.param("id", UUID.fromString(id)).query(Long.class).single();
+	}
+
+	@Test
+	void loginDedicadoSinPermisoFallaSinFallback() throws Exception {
+		String id = solicitud(propia, DNI, UUID.randomUUID());
+		jdbc.sql("""
+				REVOKE EXECUTE ON FUNCTION
+				    gestion_patin.resolver_solicitud_deportista_admin(uuid,uuid,uuid,bigint,text,text,text,uuid)
+				    FROM banfield_resolucion_admin
+				""").update();
+		try {
+			vincular(sesionAdmin(propia.escuela()), id, "CREAR_Y_VINCULAR", "")
+					.andExpect(status().isServiceUnavailable())
+					.andExpect(jsonPath("$.codigo").value("CONEXION_RESOLUCION_NO_DISPONIBLE"));
+			assertThat(estado(id)).isEqualTo("PENDIENTE");
+			assertThat(tieneDetalle(id)).isTrue();
+			assertThat(atletaDni(propia, DNI)).isNull();
+			assertThat(eventosResolucion(id)).isZero();
+		} finally {
+			try (var c = fuente.getConnection()) {
+				RolResolucionPrueba.conceder(c);
+			}
+		}
+	}
+
+	@Test
+	void loginDedicadoConPropiedadAccidentalFallaAntesDeEscribir() throws Exception {
+		String id = solicitud(propia, DNI, UUID.randomUUID());
+		jdbc.sql("CREATE TABLE gestion_patin.sonda_r1_propietario (n integer)").update();
+		try {
+			jdbc.sql("ALTER TABLE gestion_patin.sonda_r1_propietario OWNER TO banfield_resolucion_admin").update();
+			vincular(sesionAdmin(propia.escuela()), id, "CREAR_Y_VINCULAR", "")
+					.andExpect(status().isServiceUnavailable())
+					.andExpect(jsonPath("$.codigo").value("CONEXION_RESOLUCION_NO_DISPONIBLE"));
+			assertThat(estado(id)).isEqualTo("PENDIENTE");
+			assertThat(atletaDni(propia, DNI)).isNull();
+			assertThat(eventosResolucion(id)).isZero();
+		} finally {
+			jdbc.sql("DROP TABLE gestion_patin.sonda_r1_propietario").update();
+		}
+	}
+
 	private String estado(String id) {
 		return jdbc.sql("SELECT estado FROM gestion_patin.solicitud_familiar WHERE id=:id")
 				.param("id", UUID.fromString(id)).query(String.class).single();
@@ -517,11 +593,8 @@ class SolicitudesFamiliaHttpDbTest extends BaseDbTest {
 		var k1 = UUID.randomUUID();
 		var id = idDe(alta(propia, DNI, k1).andExpect(status().isCreated()).andReturn());
 		alta(propia, "20599002", UUID.randomUUID()).andExpect(status().isCreated());
-		var a = datos.admin(propia.escuela(), "observa-" + UUID.randomUUID() + "@example.invalid", true);
-		jdbc.sql("""
-				UPDATE gestion_patin.solicitud_familiar SET estado='OBSERVADA', motivo_codigo='DATOS_INCOMPLETOS',
-				    resuelta_por=:a, resuelta_en=now(), version=version+1 WHERE id=:id
-				""").param("a", a).param("id", UUID.fromString(id)).update();
+		vincular(sesionAdmin(propia.escuela()), id, "OBSERVAR",
+				",\"motivoCodigo\":\"DATOS_INCOMPLETOS\",\"motivoDetalle\":\"Revisar el nombre.\"").andExpect(status().isOk());
 
 		alta(propia, "20599003", UUID.randomUUID()).andExpect(status().isConflict());
 		alta(propia, "20599002", k1).andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("OPERACION_NO_REPETIBLE"));
