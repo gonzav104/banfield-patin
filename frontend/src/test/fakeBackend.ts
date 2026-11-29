@@ -329,6 +329,19 @@ interface PortalFamily {
 export const VALID_TOTP = '123456';
 export const FAKE_SECRET = 'JBSWY3DPEHPK3PXP';
 
+type FakeSolicitudFamiliaLectura = {
+  id: string;
+  estado: string;
+  version: string;
+  creadaEn: string;
+  actualizadaEn: string;
+  nombre?: string;
+  apellido?: string;
+  dniEnmascarado?: string;
+  motivoCodigo?: string;
+  motivoDetalle?: string;
+};
+
 export class FakeBackend {
   readonly requests: LoggedRequest[] = [];
   private users = new Map<string, FakeUser>();
@@ -348,6 +361,20 @@ export class FakeBackend {
   private sportsRows: FakeSportsRow[] = [];
   private invitations: FakeInvitation[] = [];
   private counter = 0;
+  private solicitudesFamiliaDisponibles = false;
+  private solicitudesFamilia = new Map<string, { familiaId: string; detalle: FakeSolicitudFamiliaLectura }>();
+
+  habilitarSolicitudesFamilia(): this {
+    this.solicitudesFamiliaDisponibles = true;
+    return this;
+  }
+
+  agregarSolicitudFamilia(familiaId: string, detalle: FakeSolicitudFamiliaLectura): this {
+    if (!UUID_FORMAT.test(detalle.id) || !/^[0-9]{1,19}$/.test(detalle.version)) throw new Error('Fixture de solicitud inválido.');
+    this.solicitudesFamilia.set(detalle.id, { familiaId, detalle });
+    return this;
+  }
+
   private portalFamilies = new Map<string, PortalFamily>();
   private athletes = new Map<string, FakeAthlete>();
   private documents = new Map<string, FakeDocument[]>();
@@ -2117,6 +2144,23 @@ export class FakeBackend {
     // Like the real backend: the family comes from the session, never from the request (a `familiaId` parameter is ignored).
     const familyId = this.identity(current, false).familiaId;
     const family = familyId ? this.portalFamilies.get(familyId) : undefined;
+
+    const solicitud = /^\/familia\/solicitudes\/deportistas(?:\/([^/]+))?$/.exec(path);
+    if (solicitud && method === 'get') {
+      const id = solicitud[1];
+      if (id && !UUID_FORMAT.test(id)) return this.error(400, 'SOLICITUD_INVALIDA');
+      if (!familyId) return this.error(403, 'ACCESO_DENEGADO');
+      if (!this.solicitudesFamiliaDisponibles) return this.error(503, 'AUTOSERVICIO_SOLICITUDES_DESHABILITADO');
+      if (id) {
+        const registrada = this.solicitudesFamilia.get(id);
+        if (!registrada || registrada.familiaId !== familyId) return this.error(404, 'SOLICITUD_NO_ENCONTRADA');
+        return { status: 200, body: registrada.detalle };
+      }
+      const propias = [...this.solicitudesFamilia.values()].filter((r) => r.familiaId === familyId)
+        .map(({ detalle: { id, estado, version, creadaEn, actualizadaEn } }) => ({ id, estado, version, creadaEn, actualizadaEn }))
+        .sort((a, b) => Date.parse(b.creadaEn) - Date.parse(a.creadaEn) || a.id.localeCompare(b.id));
+      return { status: 200, body: propias };
+    }
 
     // The same document routes for an athlete and, since U19, for a tutor of the family (`tutores`).
     const documents = /^\/familia\/(deportistas|tutores)\/([^/]+)\/documentos$/.exec(path);
