@@ -10,8 +10,8 @@ Rama `feat/u21-bis-c3-solicitudes`, base de esta corrección `722000d`. Entrega 
 - S6 · «Registrá como requisito para C3-C que el frontend no debe reenviar automáticamente operaciones fuera del horizonte de protección idempotente. No implementes frontend todavía.» «Ejecutá las suites completas de backend normal y PostgreSQL sobre el candidato final.» Verificación independiente, consentimiento y reconocimiento RDD.
 
 ## Tasks
-- [x] T1 · S1–S5 · inline · V23.2 aditiva, protección, limpieza, límite y pruebas; RED/GREEN en L2 y verificación en L3–L4. Riesgo 1, 2, 4.
-- [ ] T2 · S6 · inline y verificador independiente · suites completas y sonda confirmadas (L4); RDD pendiente de consentimiento específico y reconocimiento. Sin autorización de publicación.
+- [x] T1 · S1–S5 · inline · V23.2 aditiva, protección, limpieza, límite y pruebas (`cf3b5aa`); corrección de fecha y rollback (`9dd9886`). Riesgo 1, 2, 4; evidencia en L2–L6.
+- [x] T2 · S6 · inline y verificador independiente · suites completas (L6), aprobación dirigida y reconocimiento RDD (L7). Sin autorización de publicación.
 
 ## Log
 ### L1 — autorización
@@ -106,3 +106,8 @@ Respondé íntegramente en español.
 - RED en PostgreSQL real: el INSERT legado falló por NOT NULL y la preparación de replay/limpieza con un único instante no existía. GREEN: migración, permisos, API y bandera 24/24. La sonda del reloj simula un instante un microsegundo anterior, el vencimiento exacto y un retroceso; comprueba que no se realiza la tercera lectura.
 - Verificación independiente (`gpt-6.2-sol`, `medium`): backend normal 1555/1555 y PostgreSQL 17.11 1155/1155 (V5 11/11, C3-A.1 24/24), ninguna falla, error ni omisión; manifiesto `sha256:62fffc344ee501f76fbff1a7958a3366a24f1db84bf642fafbed2a60fa4ed451`. V23 y V23.1 sin cambios respecto de `cf3b5aa`.
 - RDD: reanudar el linaje existente con la continuación del proveedor; no dar por aprobada la corrección hasta el reconocimiento nativo.
+
+### L7 — cierre local de C3-A.1
+- Candidato de fuente `9dd9886`; el linaje `review-ad8a176d7a2096df` admitió cuatro lentes en la revisión original, dos correcciones acotadas del plan y una validación dirigida. Candidato corregido `sha256:c0146e6ad6286ef26105d35abb5410aa623ce47a0376635ae738df249018c9a9`, aprobado y reconocido (`gentle-ai.review-acknowledged/v1`, autoridad consumida, revisión `sha256:a1bf7ab0e3cad64eb22bae827c82f22a5e4235194db9ae7edcbea093f5c61cc9`). R3-001 y R4-002 son avisos informativos que no reabren la revisión.
+- Mantener la bandera apagada durante el despliegue y si se revierte al binario anterior. Validar cupo y horizonte antes de producción y no confundir esta limpieza con la retención de datos personales. C3-C conserva la prohibición de reenvío automático fuera del horizonte.
+- C3-A.1 cerrada localmente. C3-B y C3-C no se iniciaron; no se autorizaron publicación ni despliegue.
