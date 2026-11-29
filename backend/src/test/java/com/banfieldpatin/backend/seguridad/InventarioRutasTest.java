@@ -38,6 +38,8 @@ class InventarioRutasTest {
 			"POST /api/auth/admin/mfa/confirmar",
 			"POST /api/auth/admin/mfa/verificar",
 			"POST /api/admin/usuarios/{id}/mfa/reiniciar",
+			// C3-B: resolver previamente una solicitud de deportista; no administra cuentas.
+			"POST /api/admin/solicitudes-familiares/{id}/resolucion",
 			// Gestion de familias (slice 2): alta, reemplazo completo y cambio de estado sin cascada.
 			"POST /api/admin/familias",
 			"PUT /api/admin/familias/{id}",
@@ -140,6 +142,7 @@ class InventarioRutasTest {
 		// forma consciente).
 		assertThat(mutantes.stream().filter(r -> r.contains("/api/admin/"))).containsExactlyInAnyOrder(
 				"POST /api/admin/invitaciones", "POST /api/admin/invitaciones/{id}/revocar",
+				"POST /api/admin/solicitudes-familiares/{id}/resolucion",
 				"POST /api/admin/usuarios/{id}/mfa/reiniciar",
 				"POST /api/admin/familias", "PUT /api/admin/familias/{id}",
 				"POST /api/admin/familias/{id}/activar", "POST /api/admin/familias/{id}/desactivar",

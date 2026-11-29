@@ -8,6 +8,15 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+
+import com.banfieldpatin.backend.compartido.web.DatosSolicitud;
+import com.banfieldpatin.backend.familias.solicitudes.dto.SolicitudAdminDtos.Resolucion;
+import com.banfieldpatin.backend.familias.solicitudes.dto.SolicitudAdminDtos.Resultado;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -41,5 +50,12 @@ public class SolicitudesAdminController {
 	@GetMapping("/{id}")
 	public ResponseEntity<Detalle> consultar(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
 		return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(servicio.consultar(UsuarioAutenticado.desde(jwt), id));
+	}
+
+	@PostMapping("/{id}/resolucion")
+	public ResponseEntity<Resultado> resolver(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+			@Valid @RequestBody Resolucion resolucion, HttpServletRequest peticion) {
+		return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+				.body(servicio.resolver(UsuarioAutenticado.desde(jwt), id, resolucion, DatosSolicitud.de(peticion)));
 	}
 }

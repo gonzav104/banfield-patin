@@ -49,7 +49,7 @@ class V2MigracionEstaticaTest {
 	}
 
 	@Test
-	void elDirectorioSoloContieneLasMigracionesHastaV23Punto2() throws Exception {
+	void elDirectorioSoloContieneLasMigracionesHastaV23Punto3() throws Exception {
 		try (Stream<Path> archivos = Files.list(MIGRACIONES)) {
 			assertThat(archivos.map(p -> p.getFileName().toString()).sorted().toList())
 					.containsExactly("V10__versionar_deportista_temporada.sql", "V11__versionar_vinculos_deportista.sql",
@@ -64,6 +64,7 @@ class V2MigracionEstaticaTest {
 							"V22__tutores_declarados_verificacion.sql",
 							"V23_1__transicion_solicitud_deportista.sql",
 							"V23_2__proteccion_idempotencia_solicitudes.sql",
+							"V23_3__resolucion_solicitud_deportista_admin.sql",
 							"V23__solicitudes_familiares_deportistas.sql",
 							"V2__crear_invitacion.sql",
 							"V3__crear_usuario_mfa.sql", "V4__restricciones_familia_deportista.sql",

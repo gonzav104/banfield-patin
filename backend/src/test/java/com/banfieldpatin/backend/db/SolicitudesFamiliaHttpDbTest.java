@@ -155,6 +155,323 @@ class SolicitudesFamiliaHttpDbTest extends BaseDbTest {
 		}
 	}
 
+	@Test
+	void crearYVincularRetiraElDetalleYConservaReplayProtegido() throws Exception {
+		var clave = UUID.randomUUID();
+		String id = solicitud(propia, DNI, clave);
+		var admin = sesionAdmin(propia.escuela());
+		vincular(admin, id, "CREAR_Y_VINCULAR", "").andExpect(status().isOk())
+				.andExpect(header().string("Cache-Control", "no-store")).andExpect(jsonPath("$.estado").value("APROBADA"))
+				.andExpect(jsonPath("$.version").value("1")).andExpect(jsonPath("$.vinculoId").isString());
+		var atleta = atletaDni(propia, DNI);
+		mvc.perform(get("/api/familia/deportistas/{id}/ficha", atleta).cookie(sesion(propia))).andExpect(status().isOk());
+		mvc.perform(get("/api/familia/deportistas/{id}/ficha", atleta).cookie(sesion(ajena))).andExpect(status().isNotFound());
+		assertThat(campoVinculo(propia, atletaDni(propia, DNI), "es_principal")).isEqualTo("true");
+		assertThat(estado(id)).isEqualTo("APROBADA");
+		assertThat(tieneDetalle(id)).isFalse();
+		alta(propia, DNI, clave).andExpect(status().isCreated()).andExpect(header().string("Location", RUTA + "/" + id))
+				.andExpect(jsonPath("$.id").value(id)).andExpect(jsonPath("$.estado").value("PENDIENTE"));
+		mvc.perform(get(RUTA + "/{id}", id).cookie(sesion(propia))).andExpect(status().isOk())
+				.andExpect(jsonPath("$.estado").value("APROBADA"))
+				.andExpect(jsonPath("$.dniEnmascarado").doesNotExist());
+		vincular(admin, id, "CREAR_Y_VINCULAR", "").andExpect(status().isConflict())
+				.andExpect(jsonPath("$.codigo").value("EDICION_DESACTUALIZADA"));
+	}
+
+	@Test
+	void vincularExigeDniExactoActivoNoSobrescribeYConservaPrincipalPrevio() throws Exception {
+		String id = solicitud(propia, DNI, UUID.randomUUID());
+		var admin = sesionAdmin(propia.escuela());
+		var distinto = datos.deportista(propia.escuela(), "20599009", "Distinto", "Sintético");
+		var exactoAjeno = datos.deportista(otraEscuela.escuela(), DNI, "Ajeno", "Sintético");
+		var exacto = datos.deportista(propia.escuela(), DNI, "Persistido", "Sintético", false);
+		for (UUID d : List.of(distinto, exactoAjeno, exacto)) {
+			vincular(admin, id, "VINCULAR_EXISTENTE", conDeportista(d)).andExpect(status().isConflict());
+			assertThat(estado(id)).isEqualTo("PENDIENTE");
+			assertThat(tieneDetalle(id)).isTrue();
+		}
+		datos.reactivarDeportista(exacto);
+		datos.vinculo(propia.escuela(), ajena.familia(), exacto, "ACTIVO", true,
+				datos.admin(propia.escuela(), UUID.randomUUID() + "@example.invalid", true));
+		vincular(admin, id, "VINCULAR_EXISTENTE", conDeportista(exacto)).andExpect(status().isOk());
+		assertThat(campoVinculo(propia, exacto, "es_principal")).isEqualTo("false");
+		assertThat(campoVinculo(ajena, exacto, "es_principal")).isEqualTo("true");
+		assertThat(jdbc.sql("SELECT nombre FROM gestion_patin.deportista WHERE id=:id").param("id", exacto)
+				.query(String.class).single()).isEqualTo("Persistido");
+	}
+
+	@Test
+	void noRectificaVinculoActivoNiReactivaInactivoPorImplicacion() throws Exception {
+		String id = solicitud(propia, DNI, UUID.randomUUID());
+		var admin = sesionAdmin(propia.escuela());
+		var exacto = datos.deportista(propia.escuela(), DNI, "Existente", "Sintético");
+		var previo = datos.vinculo(propia.escuela(), propia.familia(), exacto, "REVOCADO", false, null);
+		vincular(admin, id, "VINCULAR_EXISTENTE", conDeportista(exacto)).andExpect(status().isConflict())
+				.andExpect(jsonPath("$.codigo").value("VINCULO_PROPIO_INACTIVO"));
+		assertThat(estado(id)).isEqualTo("PENDIENTE");
+		assertThat(campoVinculo(propia, exacto, "estado")).isEqualTo("REVOCADO");
+		// El mecanismo deliberado vigente reactiva la misma fila.
+		mvc.perform(csrfAdmin(post("/api/admin/familias/{id}/deportistas", propia.familia()), admin)
+				.contentType(MediaType.APPLICATION_JSON).content("""
+						{"deportistas":[{"deportistaId":"%s","versionEsperada":"0"}]}
+						""".formatted(exacto))).andExpect(status().isOk());
+		String reactivado = campoVinculo(propia, exacto, "autorizado_en");
+		vincular(admin, id, "VINCULAR_EXISTENTE", conDeportista(exacto)).andExpect(status().isOk())
+				.andExpect(jsonPath("$.vinculoId").value(previo.toString()));
+		assertThat(campoVinculo(propia, exacto, "es_principal")).isEqualTo("true");
+		assertThat(campoVinculo(propia, exacto, "autorizado_en")).isEqualTo(reactivado);
+	}
+
+	@Test
+	void nuevoVinculoSinPrincipalLoAsumePeroUnoActivoSinPrincipalNoSePromueve() throws Exception {
+		var admin = sesionAdmin(propia.escuela());
+		String dniOtro = "20599004";
+		var sinPrincipal = datos.deportista(propia.escuela(), DNI, "Existente", "Sintético");
+		var propio = datos.deportista(propia.escuela(), dniOtro, "Propio", "Sintético");
+		var autorizador = datos.admin(propia.escuela(), UUID.randomUUID() + "@example.invalid", true);
+		datos.vinculo(propia.escuela(), ajena.familia(), sinPrincipal, "ACTIVO", false, autorizador);
+		datos.vinculo(propia.escuela(), propia.familia(), propio, "ACTIVO", false, autorizador);
+		vincular(admin, solicitud(propia, DNI, UUID.randomUUID()), "VINCULAR_EXISTENTE", conDeportista(sinPrincipal))
+				.andExpect(status().isOk());
+		vincular(admin, solicitud(propia, dniOtro, UUID.randomUUID()), "VINCULAR_EXISTENTE", conDeportista(propio))
+				.andExpect(status().isOk());
+		assertThat(campoVinculo(propia, sinPrincipal, "es_principal")).isEqualTo("true");
+		assertThat(campoVinculo(ajena, sinPrincipal, "es_principal")).isEqualTo("false");
+		assertThat(campoVinculo(propia, propio, "es_principal")).isEqualTo("false");
+	}
+
+	@Test
+	void observarYRechazarValidanCatalogoYNoCompletanDatosReservados() throws Exception {
+		String id = solicitud(propia, DNI, UUID.randomUUID());
+		String otro = solicitud(ajena, DNI, UUID.randomUUID());
+		var admin = sesionAdmin(propia.escuela());
+		var atleta = datos.deportista(propia.escuela(), DNI, "Reservado", "Sintético");
+		for (String campos : List.of(",\"motivoCodigo\":\"DESCONOCIDO\",\"motivoDetalle\":\"Datos\"",
+				",\"motivoCodigo\":\"DATOS_INCOMPLETOS\"", ",\"motivoCodigo\":\"DATOS_INCOMPLETOS\",\"motivoDetalle\":\"   \"",
+				",\"motivoCodigo\":\"DATOS_INCOMPLETOS\",\"motivoDetalle\":\"" + "a".repeat(501) + "\"")) {
+			vincular(admin, id, "OBSERVAR", campos).andExpect(status().isBadRequest());
+		}
+		assertThat(estado(id)).isEqualTo("PENDIENTE");
+		String valido = ",\"motivoCodigo\":\"DATOS_INCOMPLETOS\",\"motivoDetalle\":\"Revisar el nombre declarado.\"";
+		vincular(admin, id, "OBSERVAR", valido).andExpect(status().isOk()).andExpect(jsonPath("$.estado").value("OBSERVADA"));
+		var observado = mvc.perform(get(RUTA + "/{id}", id).cookie(sesion(propia))).andExpect(status().isOk())
+				.andExpect(jsonPath("$.motivoDetalle").value("Revisar el nombre declarado.")).andReturn();
+		assertThat(observado.getResponse().getContentAsString()).doesNotContain("Reservado", atleta.toString(), otro);
+		vincular(admin, otro, "RECHAZAR", valido).andExpect(status().isBadRequest());
+		vincular(admin, otro, "RECHAZAR", ",\"motivoCodigo\":\"NO_PUDIMOS_VERIFICAR\"").andExpect(status().isOk());
+		mvc.perform(get(RUTA + "/{id}", otro).cookie(sesion(ajena))).andExpect(status().isOk())
+				.andExpect(jsonPath("$.estado").value("RECHAZADA"))
+				.andExpect(jsonPath("$.motivoCodigo").value("NO_PUDIMOS_VERIFICAR"))
+				.andExpect(jsonPath("$.motivoDetalle").doesNotExist());
+		assertThat(tieneDetalle(otro)).isTrue();
+	}
+
+	@Test
+	void resolverRequiereAdminConMfaCsrfYMismaEscuela() throws Exception {
+		String id = solicitud(propia, DNI, UUID.randomUUID());
+		var adminId = datos.admin(propia.escuela(), UUID.randomUUID() + "@example.invalid", true);
+		var pendiente = new Cookie("BP_SESION", tokens.emitirMfaPendiente(adminId, propia.escuela()));
+		mvc.perform(post(RUTA_ADMIN + "/{id}/resolucion", id).cookie(sesionAdmin(propia.escuela()))
+				.contentType(MediaType.APPLICATION_JSON).content(resolucion("CREAR_Y_VINCULAR", "")))
+				.andExpect(status().isForbidden());
+		vincular(pendiente, id, "CREAR_Y_VINCULAR", "").andExpect(status().isForbidden());
+		vincular(sesion(propia), id, "CREAR_Y_VINCULAR", "").andExpect(status().isForbidden());
+		vincular(sesionAdmin(otraEscuela.escuela()), id, "CREAR_Y_VINCULAR", "").andExpect(status().isNotFound());
+		assertThat(estado(id)).isEqualTo("PENDIENTE");
+		assertThat(tieneDetalle(id)).isTrue();
+	}
+
+	@Test
+	void revierteCreacionVinculoYResolucionCuandoFallaAuditoriaFinal() throws Exception {
+		String id = solicitud(propia, DNI, UUID.randomUUID());
+		doThrow(new org.springframework.dao.DataAccessResourceFailureException("Fallo sintético"))
+				.when(auditoria).registrar(org.mockito.ArgumentMatchers.argThat(e -> e != null
+						&& e.accion().name().equals("SOLICITUD_DEPORTISTA_APROBADA")));
+		vincular(sesionAdmin(propia.escuela()), id, "CREAR_Y_VINCULAR", "").andExpect(status().isInternalServerError());
+		assertThat(estado(id)).isEqualTo("PENDIENTE");
+		assertThat(tieneDetalle(id)).isTrue();
+		assertThat(version(id)).isZero();
+		assertThat(atletaDni(propia, DNI)).isNull();
+		assertThat(jdbc.sql("SELECT count(*) FROM gestion_patin.familia_deportista WHERE familia_id=:f")
+				.param("f", propia.familia()).query(Long.class).single()).isZero();
+	}
+
+	@Test
+	void revierteDeportistaCuandoFallaPersistenciaDelVinculo() throws Exception {
+		String id = solicitud(propia, DNI, UUID.randomUUID());
+		jdbc.sql("ALTER TABLE gestion_patin.familia_deportista ADD CONSTRAINT ck_c3b_sonda_vinculo"
+				+ " CHECK (familia_id <> '" + propia.familia() + "'::uuid) NOT VALID").update();
+		try {
+			vincular(sesionAdmin(propia.escuela()), id, "CREAR_Y_VINCULAR", "").andExpect(status().isInternalServerError());
+			assertThat(estado(id)).isEqualTo("PENDIENTE");
+			assertThat(version(id)).isZero();
+			assertThat(tieneDetalle(id)).isTrue();
+			assertThat(atletaDni(propia, DNI)).isNull();
+		} finally {
+			jdbc.sql("ALTER TABLE gestion_patin.familia_deportista DROP CONSTRAINT ck_c3b_sonda_vinculo").update();
+		}
+	}
+
+	@Test
+	void dosResolucionesYEdicionOCancelacionNoPuedenGanarLaMismaRevision() throws Exception {
+		var admin = sesionAdmin(propia.escuela());
+		String primero = solicitud(propia, DNI, UUID.randomUUID());
+		var r = competir(
+				() -> vincular(admin, primero, "CREAR_Y_VINCULAR", "").andReturn().getResponse().getStatus(),
+				() -> vincular(admin, primero, "CREAR_Y_VINCULAR", "").andReturn().getResponse().getStatus());
+		assertThat(r).containsExactlyInAnyOrder(200, 409);
+		String siguiente = solicitud(propia, "20599003", UUID.randomUUID());
+		assertThat(competir(
+				() -> actualizar(siguiente, "20599004", 0).andReturn().getResponse().getStatus(),
+				() -> vincular(admin, siguiente, "CREAR_Y_VINCULAR", "").andReturn().getResponse().getStatus()))
+				.containsExactlyInAnyOrder(200, 409);
+		assertThat(version(siguiente)).isEqualTo(1);
+		String ultimo = solicitud(propia, "20599005", UUID.randomUUID());
+		var resultados = competir(
+				() -> mvc.perform(csrf(delete(RUTA + "/{id}", ultimo).param("versionEsperada", "0"), propia))
+						.andReturn().getResponse().getStatus(),
+				() -> vincular(admin, ultimo, "CREAR_Y_VINCULAR", "").andReturn().getResponse().getStatus());
+		assertThat(resultados).contains(409).hasSize(2);
+		assertThat(resultados.stream().filter(n -> n != 409)).allMatch(n -> n == 200 || n == 204);
+		assertThat(version(ultimo)).isEqualTo(1);
+	}
+
+	@Test
+	void dosAdministradoresCreanElMismoDniSoloUnoCierraSuSolicitud() throws Exception {
+		String id = solicitud(propia, DNI, UUID.randomUUID());
+		String otro = solicitud(ajena, DNI, UUID.randomUUID());
+		var admin1 = sesionAdmin(propia.escuela());
+		var admin2 = sesionAdmin(ajena.escuela());
+		try (var pool = Executors.newVirtualThreadPerTaskExecutor(); var bd = fuente.getConnection()) {
+			bd.setAutoCommit(false);
+			try (var stmt = bd.createStatement()) {
+				stmt.execute("LOCK TABLE gestion_patin.deportista IN SHARE MODE");
+			}
+			var a = pool.submit(() -> vincular(admin1, id, "CREAR_Y_VINCULAR", "").andReturn().getResponse().getStatus());
+			var b = pool.submit(() -> vincular(admin2, otro, "CREAR_Y_VINCULAR", "").andReturn().getResponse().getStatus());
+			try {
+				assertThat(esperarBloqueadas("%insert into%deportista%", 2)).isEqualTo(2);
+			} finally {
+				bd.commit();
+			}
+			assertThat(List.of(a.get(20, TimeUnit.SECONDS), b.get(20, TimeUnit.SECONDS))).containsExactlyInAnyOrder(200, 409);
+		}
+		assertThat(List.of(estado(id), estado(otro))).containsExactlyInAnyOrder("APROBADA", "PENDIENTE");
+		assertThat(atletaDni(propia, DNI)).isNotNull();
+		assertThat(List.of(tieneDetalle(id), tieneDetalle(otro))).containsExactlyInAnyOrder(false, true);
+	}
+
+	@Test
+	void resolucionEnEsperaDelDeportistaPermiteElKeyShareDeUnVinculoOrdinario() throws Exception {
+		String id = solicitud(propia, DNI, UUID.randomUUID());
+		UUID atleta = datos.deportista(propia.escuela(), DNI, "Existente", "Sintético");
+		UUID autorizador = datos.admin(propia.escuela(), UUID.randomUUID() + "@example.invalid", true);
+		UUID vinculo = UUID.randomUUID();
+		var admin = sesionAdmin(propia.escuela());
+
+		try (var pool = Executors.newVirtualThreadPerTaskExecutor(); var ordinaria = fuente.getConnection()) {
+			ordinaria.setAutoCommit(false);
+			try (var stmt = ordinaria.prepareStatement(
+					"SELECT id FROM gestion_patin.deportista WHERE id=? AND escuela_id=? FOR NO KEY UPDATE")) {
+				stmt.setObject(1, atleta);
+				stmt.setObject(2, propia.escuela());
+				try (var fila = stmt.executeQuery()) {
+					assertThat(fila.next()).isTrue();
+				}
+			}
+			var resolucion = pool.submit(() -> vincular(admin, id, "VINCULAR_EXISTENTE", conDeportista(atleta))
+					.andReturn());
+			try {
+				assertThat(esperarBloqueadas("%gestion_patin.deportista%for no key update%", 1)).isOne();
+				try (var stmt = ordinaria.createStatement()) {
+					stmt.execute("SET LOCAL lock_timeout='2s'");
+				}
+				// El FK toma KEY SHARE sobre la familia mientras la resolución espera el bloqueo del deportista.
+				try (var stmt = ordinaria.prepareStatement("""
+						INSERT INTO gestion_patin.familia_deportista
+						    (id, escuela_id, familia_id, deportista_id, estado, es_principal, autorizado_por, autorizado_en)
+						VALUES (?, ?, ?, ?, 'ACTIVO', true, ?, clock_timestamp())
+						""")) {
+					stmt.setObject(1, vinculo);
+					stmt.setObject(2, propia.escuela());
+					stmt.setObject(3, propia.familia());
+					stmt.setObject(4, atleta);
+					stmt.setObject(5, autorizador);
+					assertThat(stmt.executeUpdate()).isOne();
+				}
+				ordinaria.commit();
+			} finally {
+				ordinaria.rollback();
+			}
+
+			var respuesta = resolucion.get(15, TimeUnit.SECONDS).getResponse();
+			assertThat(respuesta.getStatus()).isEqualTo(200);
+			assertThat((String) JsonPath.read(respuesta.getContentAsString(), "$.vinculoId"))
+					.isEqualTo(vinculo.toString());
+			assertThat(estado(id)).isEqualTo("APROBADA");
+			assertThat(version(id)).isOne();
+			assertThat(campoVinculo(propia, atleta, "autorizado_por")).isEqualTo(autorizador.toString());
+			assertThat(campoVinculo(propia, atleta, "es_principal")).isEqualTo("true");
+		}
+	}
+
+	private String solicitud(Actor actor, String dni, UUID clave) throws Exception {
+		return idDe(alta(actor, dni, clave).andExpect(status().isCreated()).andReturn());
+	}
+
+	private static String conDeportista(UUID id) {
+		return ",\"deportistaId\":\"" + id + "\"";
+	}
+
+	private static String resolucion(String accion, String campos) {
+		return "{\"accion\":\"" + accion + "\",\"versionEsperada\":\"0\"" + campos + "}";
+	}
+
+	private org.springframework.test.web.servlet.ResultActions vincular(Cookie admin, String id, String accion,
+			String campos) throws Exception {
+		return mvc.perform(csrfAdmin(post(RUTA_ADMIN + "/{id}/resolucion", id), admin).contentType(MediaType.APPLICATION_JSON)
+				.content(resolucion(accion, campos)));
+	}
+
+	private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder csrfAdmin(
+			org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder peticion, Cookie admin) throws Exception {
+		Cookie csrf = mvc.perform(get("/api/auth/csrf")).andReturn().getResponse().getCookie("XSRF-TOKEN");
+		return peticion.cookie(admin, csrf).header("X-XSRF-TOKEN", csrf.getValue());
+	}
+
+	private String estado(String id) {
+		return jdbc.sql("SELECT estado FROM gestion_patin.solicitud_familiar WHERE id=:id")
+				.param("id", UUID.fromString(id)).query(String.class).single();
+	}
+
+	private boolean tieneDetalle(String id) {
+		return jdbc.sql("SELECT EXISTS (SELECT 1 FROM gestion_patin.solicitud_deportista WHERE solicitud_id=:id)")
+				.param("id", UUID.fromString(id)).query(Boolean.class).single();
+	}
+
+	private UUID atletaDni(Actor actor, String dni) {
+		return jdbc.sql("SELECT id FROM gestion_patin.deportista WHERE escuela_id=:e AND dni=:dni")
+				.param("e", actor.escuela()).param("dni", dni).query(UUID.class).optional().orElse(null);
+	}
+
+	private String campoVinculo(Actor actor, UUID d, String campo) {
+		return jdbc.sql("SELECT CAST(" + campo + " AS text) FROM gestion_patin.familia_deportista WHERE familia_id=:f AND deportista_id=:d")
+				.param("f", actor.familia()).param("d", d).query(String.class).single();
+	}
+
+	private int esperarBloqueadas(String patron, int n) throws InterruptedException {
+		int bloqueadas = 0;
+		for (int intento = 0; intento < 100 && bloqueadas != n; intento++) {
+			bloqueadas = jdbc.sql("""
+					SELECT count(*) FROM pg_stat_activity
+					WHERE datname=current_database() AND wait_event_type='Lock'
+					  AND cardinality(pg_blocking_pids(pid)) > 0 AND query ILIKE :patron
+					""").param("patron", patron).query(Integer.class).single();
+			if (bloqueadas != n) Thread.sleep(40);
+		}
+		return bloqueadas;
+	}
+
 	private Cookie sesionAdmin(UUID escuela) {
 		return new Cookie("BP_SESION", tokens.emitir(datos.admin(escuela, UUID.randomUUID() + "@example.invalid", true),
 				Rol.ADMIN, escuela, null, 0));
@@ -420,7 +737,7 @@ class SolicitudesFamiliaHttpDbTest extends BaseDbTest {
 							    SELECT 1 FROM pg_stat_activity
 							    WHERE datname=current_database() AND wait_event_type='Lock'
 							      AND cardinality(pg_blocking_pids(pid)) > 0
-							      AND query LIKE '%SELECT id FROM gestion_patin.familia%FOR UPDATE%'
+							      AND (query LIKE '%SELECT id FROM gestion_patin.familia%FOR UPDATE%' OR query LIKE '%bloquear_solicitud_deportista_admin%')
 							)
 							""").query(Boolean.class).single();
 					if (!esperando) Thread.sleep(40);
@@ -512,7 +829,7 @@ class SolicitudesFamiliaHttpDbTest extends BaseDbTest {
 						SELECT count(*) FROM pg_stat_activity
 						WHERE datname=current_database() AND wait_event_type='Lock'
 						  AND cardinality(pg_blocking_pids(pid)) > 0
-						  AND query LIKE '%SELECT id FROM gestion_patin.familia%FOR UPDATE%'
+						  AND (query LIKE '%SELECT id FROM gestion_patin.familia%FOR UPDATE%' OR query LIKE '%bloquear_solicitud_deportista_admin%')
 						""").query(Integer.class).single();
 				if (bloqueadas != n) Thread.sleep(40);
 			}

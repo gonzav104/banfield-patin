@@ -70,6 +70,11 @@ class SolicitudesFamiliaDeshabilitadasHttpDbTest extends BaseDbTest {
 						.andExpect(status().isServiceUnavailable())
 						.andExpect(jsonPath("$.codigo").value("AUTOSERVICIO_SOLICITUDES_DESHABILITADO"));
 			}
+			mvc.perform(post(rutasAdmin + "/{id}/resolucion", id).cookie(sesionAdmin, csrf)
+					.header("X-XSRF-TOKEN", csrf.getValue()).contentType(MediaType.APPLICATION_JSON)
+					.content("{\"accion\":\"CREAR_Y_VINCULAR\",\"versionEsperada\":\"0\"}"))
+					.andExpect(status().isServiceUnavailable())
+					.andExpect(jsonPath("$.codigo").value("AUTOSERVICIO_SOLICITUDES_DESHABILITADO"));
 			assertThat(jdbc.sql("SELECT count(*) FROM gestion_patin.solicitud_familiar WHERE escuela_id=:e")
 					.param("e", e).query(Long.class).single()).isZero();
 		} finally {

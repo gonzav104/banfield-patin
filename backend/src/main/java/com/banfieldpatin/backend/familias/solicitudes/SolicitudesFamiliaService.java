@@ -164,7 +164,7 @@ public class SolicitudesFamiliaService {
 		});
 	}
 
-	private static <T> T proteger(Supplier<T> operacion) {
+	static <T> T proteger(Supplier<T> operacion) {
 		try {
 			return operacion.get();
 		} catch (DataAccessException e) {

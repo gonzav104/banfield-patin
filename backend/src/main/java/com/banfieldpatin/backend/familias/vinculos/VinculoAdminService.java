@@ -169,6 +169,35 @@ public class VinculoAdminService {
 		exigirRevisionesVigentes(pedidos, revisiones);
 		exigirActivos(solicitados, porId);
 
+		return escribirVinculos(admin, familia, ids, porId, revisiones, true, datos);
+	}
+
+	/** La solicitud debe estar bloqueada por el servicio llamador. No reactiva ni cambia un vínculo propio activo. */
+	@Transactional
+	public VinculoRespuesta vincularDesdeSolicitud(UsuarioAutenticado admin, UUID familiaId, UUID deportistaId,
+			String dniDeclarado, DatosSolicitud datos) {
+		CierreVigenciasTutor.exigirAdmin(admin);
+		lockTimeout.aplicar();
+		UUID escuela = admin.escuelaId();
+		Familia familia = cargarFamilia(admin, familiaId);
+		if (!familia.isActiva()) {
+			throw FamiliaAdminService.familiaInactiva();
+		}
+		List<UUID> ids = List.of(deportistaId);
+		var encontrado = deportistas.bloquearParaVincular(escuela, ids).stream().findFirst();
+		if (encontrado.isEmpty() || !encontrado.get().isActivo() || !encontrado.get().getDni().equals(dniDeclarado)) {
+			throw new ExcepcionNegocio(HttpStatus.CONFLICT, "COINCIDENCIA_NO_DISPONIBLE",
+					"El deportista ya no es una coincidencia activa de esta solicitud.");
+		}
+		var revisiones = revisionesBloqueadas(escuela, ids);
+		return escribirVinculos(admin, familia, ids, Map.of(deportistaId, encontrado.get()), revisiones, false, datos)
+				.resultados().getFirst().vinculo();
+	}
+
+	private VinculacionRespuesta escribirVinculos(UsuarioAutenticado admin, Familia familia, List<UUID> ids,
+			Map<UUID, Deportista> porId, Map<UUID, Long> revisiones, boolean permiteReactivar, DatosSolicitud datos) {
+		UUID escuelaId = admin.escuelaId();
+		UUID familiaId = familia.getId();
 		Map<UUID, FamiliaDeportista> existentes = vinculos.deFamiliaYDeportistas(escuelaId, familiaId, ids).stream()
 				.collect(Collectors.toMap(FamiliaDeportista::getDeportistaId, Function.identity()));
 		Set<UUID> conPrincipal = new HashSet<>(vinculos.principalesActivos(escuelaId, ids));
@@ -191,6 +220,10 @@ public class VinculoAdminService {
 				vinculo = FamiliaDeportista.activo(escuelaId, familiaId, deportistaId, admin.id(), ahora, principal);
 				resultado = ResultadoVinculacion.CREADO;
 			} else {
+				if (!permiteReactivar) {
+					throw new ExcepcionNegocio(HttpStatus.CONFLICT, "VINCULO_PROPIO_INACTIVO",
+							"Reactive el vínculo desde la gestión administrativa de vínculos antes de resolver.");
+				}
 				vinculo.reactivar(admin.id(), ahora, principal);
 				resultado = ResultadoVinculacion.REACTIVADO;
 			}

@@ -187,6 +187,70 @@ class V23SolicitudesFamiliaresDbTest {
 		}
 	}
 
+	@Test
+	void migraV232YAislaResolucionPrivilegiadaDeLasEscriturasDirectas() throws Exception {
+		String otra = PostgresDescartable.crearBase("c3_v233");
+		try {
+			var admin = new DriverManagerDataSource(PostgresDescartable.urlDeBase(otra), PostgresDescartable.usuario(),
+					PostgresDescartable.clave());
+			try (var c = admin.getConnection(); var stmt = c.createStatement()) {
+				stmt.execute(Files.readString(Path.of("ops/postgresql/preparar-migracion.sql")));
+			}
+			var flyway = migrador(otra);
+			flyway.target("23.2").load().migrate();
+			var jo = JdbcClient.create(admin);
+			var d = new DatosDb(jo);
+			var e = d.escuela("Resolución C3-B");
+			var eAjena = d.escuela("Resolución ajena");
+			var f = d.familia(e, "Solicitante", true);
+			var fAjena = d.familia(e, "Otra familia", true);
+			var u = d.usuarioFamilia(e, f, "v233-familia@example.invalid");
+			var a = d.admin(e, "v233-admin@example.invalid", true);
+			var aAjeno = d.admin(eAjena, "v233-admin-ajeno@example.invalid", true);
+			var id = jo.sql("""
+					INSERT INTO gestion_patin.solicitud_familiar(escuela_id,familia_id,solicitante_id)
+					VALUES(:e,:f,:u) RETURNING id
+					""").param("e", e).param("f", f).param("u", u).query(UUID.class).single();
+			jo.sql("""
+					INSERT INTO gestion_patin.solicitud_deportista(solicitud_id,escuela_id,familia_id,dni,nombre,apellido,relacion_declarada)
+					VALUES(:id,:e,:f,'20598310','Caso','Sintético','Tutor')
+					""").param("id", id).param("e", e).param("f", f).update();
+			assertThat(flyway.target("23.3").load().migrate().migrationsExecuted).isOne();
+			flyway.load().validate();
+			try (var c = admin.getConnection(); var stmt = c.createStatement()) {
+				stmt.execute("SET ROLE " + OWNER);
+				for (String corte : new String[]{"c1", "c2a", "c2b", "c3a", "c3a1", "c3b"}) {
+					stmt.execute(Files.readString(Path.of("ops/postgresql/autorizar-runtime-" + corte + ".sql")));
+				}
+			}
+			var jr = JdbcClient.create(new DriverManagerDataSource(PostgresDescartable.urlDeBase(otra), RUNTIME, CLAVE));
+			falla("42501", () -> jr.sql("UPDATE gestion_patin.solicitud_familiar SET version=1").update());
+			falla("42501", () -> jr.sql("DELETE FROM gestion_patin.solicitud_deportista").update());
+			var atleta = d.deportista(e, "20598310", "Existente", "Sintético");
+			var vinculoAjeno = d.vinculo(e, fAjena, atleta, "ACTIVO", true, a);
+			var vinculoPropio = d.vinculo(e, f, atleta, "ACTIVO", false, a);
+			assertThat(aprobarComoRuntime(jr, e, u, id, vinculoPropio)).isFalse();
+			assertThat(aprobarComoRuntime(jr, e, aAjeno, id, vinculoPropio)).isFalse();
+			assertThat(aprobarComoRuntime(jr, e, a, id, vinculoAjeno)).isFalse();
+			assertThat(aprobarComoRuntime(jr, e, a, id, vinculoPropio)).isTrue();
+			assertThat(aprobarComoRuntime(jr, e, a, id, vinculoPropio)).isFalse();
+			assertThat(jo.sql("SELECT resultado_deportista_id FROM gestion_patin.solicitud_familiar WHERE id=:id")
+					.param("id", id).query(UUID.class).single()).isEqualTo(atleta);
+			assertThat(jo.sql("SELECT count(*) FROM gestion_patin.solicitud_deportista WHERE solicitud_id=:id")
+					.param("id", id).query(Long.class).single()).isZero();
+			falla("23503", () -> jo.sql("DELETE FROM gestion_patin.familia_deportista WHERE id=:v")
+					.param("v", vinculoPropio).update());
+		} finally {
+			PostgresDescartable.eliminarBase(otra);
+		}
+	}
+
+	private static boolean aprobarComoRuntime(JdbcClient jdbc, UUID e, UUID u, UUID id, UUID vinculo) {
+		return jdbc.sql("""
+				SELECT gestion_patin.resolver_solicitud_deportista_admin(:e,:u,:id,0,'APROBADA',NULL,NULL,:v)
+				""").param("e", e).param("u", u).param("id", id).param("v", vinculo).query(Boolean.class).single();
+	}
+
 	private static java.util.List<Integer> prepararAlta(JdbcClient jdbc, UUID e, UUID f, UUID u, UUID k) {
 		return jdbc.sql("SELECT respuesta_http FROM gestion_patin.preparar_alta_solicitud(:e,:f,:u,:k)")
 				.param("e", e).param("f", f).param("u", u).param("k", k)

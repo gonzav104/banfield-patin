@@ -44,6 +44,16 @@ class OpenApiRutasTest extends BaseOpenApiWebMvc {
 	}
 
 	@Test
+	void laResolucionAdministrativaPublicaVersionYCodigoDeMotivo() throws Exception {
+		var modelo = arbol().path("components").path("schemas").path("SolicitudAdminResolucion").path("properties");
+		assertThat(modelo.path("versionEsperada").path("type").asString()).isEqualTo("string");
+		assertThat(modelo.path("versionEsperada").path("pattern").asString()).isEqualTo("^[0-9]{1,19}$");
+		assertThat(modelo.path("motivoDetalle").path("maxLength").asInt()).isEqualTo(500);
+		assertThat(modelo.path("motivoCodigo").path("enum").toString())
+				.contains("DATOS_INCOMPLETOS", "NO_PUDIMOS_VERIFICAR", "CONTACTE_AL_CLUB");
+	}
+
+	@Test
 	void cadaRutaApiMapeadaApareceEnLaEspecificacionConSuMetodoYNoSobraNinguna() throws Exception {
 		Set<String> mapeadas = rutasDelMapeo();
 

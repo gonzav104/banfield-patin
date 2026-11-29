@@ -57,19 +57,22 @@ class SolicitudesAdminRepository {
 
 	Optional<DetalleBase> detalle(UUID escuela, UUID id) {
 		return jdbc.sql("SELECT " + CAMPOS_RESUMEN + """
-				, s.solicitante_id, s.motivo_codigo, s.resultado_deportista_id,
+				, s.solicitante_id, s.motivo_codigo, s.resultado_deportista_id, v.id AS resultado_vinculo_id,
 				  d.dni, d.nombre, d.apellido, d.cuil, d.fecha_nacimiento, d.nacionalidad, d.domicilio,
 				  d.otros_datos_domicilio, d.localidad, d.partido, d.codigo_postal, d.telefono_contacto,
 				  d.email_federativo, d.relacion_declarada
 				FROM gestion_patin.solicitud_familiar s
 				JOIN gestion_patin.familia f ON f.id = s.familia_id AND f.escuela_id = s.escuela_id
+				LEFT JOIN gestion_patin.familia_deportista v ON v.escuela_id = s.escuela_id
+					AND v.familia_id = s.familia_id AND v.deportista_id = s.resultado_deportista_id
 				LEFT JOIN gestion_patin.solicitud_deportista d ON d.solicitud_id = s.id
 					AND d.familia_id = s.familia_id AND d.escuela_id = s.escuela_id
 				WHERE s.escuela_id = :escuela AND s.id = :id AND s.tipo = 'ALTA_DEPORTISTA'
 				""").param("escuela", escuela).param("id", id)
 				.query((rs, n) -> new DetalleBase(resumen(rs), rs.getObject("solicitante_id", UUID.class),
 						rs.getString("dni") == null ? null : datos(rs), rs.getString("relacion_declarada"),
-						rs.getString("motivo_codigo"), rs.getObject("resultado_deportista_id", UUID.class))).optional();
+						rs.getString("motivo_codigo"), rs.getObject("resultado_deportista_id", UUID.class),
+						rs.getObject("resultado_vinculo_id", UUID.class))).optional();
 	}
 
 	Optional<CoincidenciaBase> coincidencia(UUID escuela, UUID familia, String dni) {
@@ -105,6 +108,19 @@ class SolicitudesAdminRepository {
 						rs.getObject("familia_id", UUID.class), Estado.valueOf(rs.getString("estado")))).list();
 	}
 
+	boolean bloquearParaResolver(UUID escuela, UUID actor, UUID id) {
+		return jdbc.sql("SELECT gestion_patin.bloquear_solicitud_deportista_admin(:e,:u,:id)")
+				.param("e", escuela).param("u", actor).param("id", id).query(Boolean.class).single();
+	}
+
+	boolean resolver(UUID escuela, UUID actor, UUID id, long version, Estado estado,
+			String codigo, String detalle, UUID vinculo) {
+		return jdbc.sql("SELECT gestion_patin.resolver_solicitud_deportista_admin(:e,:u,:id,:v,:estado,:codigo,:detalle,:vinculo)")
+				.param("e", escuela).param("u", actor).param("id", id).param("v", version)
+				.param("estado", estado.name()).param("codigo", codigo, Types.VARCHAR).param("detalle", detalle, Types.VARCHAR)
+				.param("vinculo", vinculo, Types.OTHER).query(Boolean.class).single();
+	}
+
 	private JdbcClient.StatementSpec filtro(String sql, UUID escuela, UUID familia, String estado) {
 		return jdbc.sql(sql).param("escuela", escuela).param("familia", familia, Types.OTHER)
 				.param("estado", estado, Types.VARCHAR);
@@ -128,7 +144,7 @@ class SolicitudesAdminRepository {
 	private record Conteos(long total, long pendientes) { }
 
 	record DetalleBase(Resumen resumen, UUID solicitanteId, DeportistaSolicitud datos, String relacion,
-			String motivoCodigo, UUID resultadoDeportistaId) {
+			String motivoCodigo, UUID resultadoDeportistaId, UUID resultadoVinculoId) {
 		@Override
 		public String toString() {
 			return "DetalleBase[***]";
