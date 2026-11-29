@@ -24,3 +24,10 @@ La solicitud es una declaración de la familia. No crea un deportista, no verifi
 - Una clave deja de estar protegida al alcanzar su vencimiento. PostgreSQL captura un único instante bajo el bloqueo familiar para comprobar la vigencia y depurar. Después se trata como nueva: puede devolver `200` por una abierta propia de ese DNI o `201` si ya no existe una abierta propia y los cupos lo permiten, incluso tras una corrección de DNI o un cierre. No se conserva una marca del UUID vencido. C3-C no debe reintentar automáticamente después del horizonte.
 - Una admisión nueva, bajo el mismo bloqueo familiar, elimina únicamente claves vencidas de la propia escuela y familia y verifica el cupo físico antes de insertar. Si no hay capacidad, devuelve `429 TOPE_CLAVES_IDEMPOTENTES_ALCANZADO`. Una reducción del límite no borra claves protegidas; si hay exceso previo no se admite crecimiento. Las operaciones fallidas revierten sus cambios, incluida la limpieza.
 - No hay purga periódica. Una familia sin nuevos envíos puede conservar claves ya vencidas, pero no aumenta el conteo físico. La limpieza no toca solicitudes, datos declarados ni auditorías y no define su política de retención. La huella y la clave no se registran en logs.
+
+## Lecturas administrativas (C3-B)
+
+Con la bandera activa, un ADMIN con sesión completa consulta su escuela, sin caché:
+
+- `GET /api/admin/solicitudes-familiares` lista resúmenes sin datos declarados. Filtros: `tipo=ALTA_DEPORTISTA`, `estado` y `familiaId`; paginación `page` y `size` (20 por defecto, máximo 100). La más antigua aparece primero; `pendientes` cuenta las PENDIENTE del alcance por tipo y familia, independientemente del filtro de estado.
+- `GET /api/admin/solicitudes-familiares/{id}` agrega el detalle declarado y la coincidencia exacta por DNI (incluye si el deportista está activo, estado del vínculo propio y otras familias vinculadas). También indica otras solicitudes abiertas con ese DNI de su escuela. Un ID ajeno y uno inexistente devuelven el mismo `404`. La consulta no otorga acceso.

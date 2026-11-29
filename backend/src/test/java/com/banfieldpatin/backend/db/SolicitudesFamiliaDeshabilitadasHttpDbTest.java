@@ -50,6 +50,13 @@ class SolicitudesFamiliaDeshabilitadasHttpDbTest extends BaseDbTest {
 			var sesion = new Cookie("BP_SESION", tokens.emitir(u, Rol.FAMILIA, e, f, 0));
 			var csrf = mvc.perform(get("/api/auth/csrf")).andReturn().getResponse().getCookie("XSRF-TOKEN");
 			var id = UUID.randomUUID();
+			var admin = datos.admin(e, UUID.randomUUID() + "@example.invalid", true);
+			var sesionAdmin = new Cookie("BP_SESION", tokens.emitir(admin, Rol.ADMIN, e, null, 0));
+			String rutasAdmin = "/api/admin/solicitudes-familiares";
+			for (var r : List.of(get(rutasAdmin), get(rutasAdmin + "/{id}", id))) {
+				mvc.perform(r.cookie(sesionAdmin)).andExpect(status().isServiceUnavailable())
+						.andExpect(jsonPath("$.codigo").value("AUTOSERVICIO_SOLICITUDES_DESHABILITADO"));
+			}
 			for (var r : List.of(get(ruta), get(ruta + "/{id}", id),
 					post(ruta).header("Idempotency-Key", id.toString())
 							.contentType(MediaType.APPLICATION_JSON).content(SolicitudesFamiliaHttpDbTest.altaJson("20599001")),

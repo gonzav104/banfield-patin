@@ -87,6 +87,79 @@ class SolicitudesFamiliaHttpDbTest extends BaseDbTest {
 		}
 	}
 
+	private static final String RUTA_ADMIN = "/api/admin/solicitudes-familiares";
+
+	@Test
+	void bandejaAdminPaginaYFiltraSinExponerDatosDeclarados() throws Exception {
+		String propiaId = idDe(alta(propia, DNI, UUID.randomUUID()).andExpect(status().isCreated()).andReturn());
+		alta(ajena, DNI, UUID.randomUUID()).andExpect(status().isCreated());
+		alta(otraEscuela, DNI, UUID.randomUUID()).andExpect(status().isCreated());
+		var admin = sesionAdmin(propia.escuela());
+		mvc.perform(get(RUTA_ADMIN).param("size", "1").cookie(admin))
+				.andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
+				.andExpect(jsonPath("$.contenido.length()").value(1)).andExpect(jsonPath("$.totalElementos").value(2))
+				.andExpect(jsonPath("$.pendientes").value(2)).andExpect(jsonPath("$.contenido[0].dni").doesNotHaveJsonPath());
+		mvc.perform(get(RUTA_ADMIN).param("familiaId", propia.familia().toString()).param("estado", "PENDIENTE")
+				.param("tipo", "ALTA_DEPORTISTA").cookie(admin)).andExpect(status().isOk())
+				.andExpect(jsonPath("$.contenido[0].id").value(propiaId))
+				.andExpect(jsonPath("$.contenido[0].version").value("0")).andExpect(jsonPath("$.totalElementos").value(1));
+		mvc.perform(get(RUTA_ADMIN).param("familiaId", otraEscuela.familia().toString()).cookie(admin))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.totalElementos").value(0));
+		mvc.perform(get(RUTA_ADMIN).param("estado", "DESCONOCIDO").cookie(admin)).andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void detalleAdminCalculaCoincidenciaPorDniSinCruzarEscuelas() throws Exception {
+		var id = idDe(alta(propia, DNI, UUID.randomUUID()).andExpect(status().isCreated()).andReturn());
+		var idAjena = idDe(alta(ajena, DNI, UUID.randomUUID()).andExpect(status().isCreated()).andReturn());
+		alta(otraEscuela, DNI, UUID.randomUUID()).andExpect(status().isCreated());
+		datos.deportista(otraEscuela.escuela(), DNI, "Fuera", "Sintético");
+		var admin = sesionAdmin(propia.escuela());
+		mvc.perform(get(RUTA_ADMIN + "/{id}", id).cookie(admin))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.coincidencia").doesNotExist());
+		var coincidencia = datos.deportista(propia.escuela(), DNI, "Coincide", "Sintético", false);
+		mvc.perform(get(RUTA_ADMIN + "/{id}", id).cookie(admin))
+				.andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
+				.andExpect(jsonPath("$.datosDeclarados.dni").value(DNI))
+				.andExpect(jsonPath("$.coincidencia.deportistaId").value(coincidencia.toString()))
+				.andExpect(jsonPath("$.coincidencia.activo").value(false))
+				.andExpect(jsonPath("$.otrasSolicitudesAbiertas.length()").value(1))
+				.andExpect(jsonPath("$.otrasSolicitudesAbiertas[0].id").value(idAjena));
+		datos.reactivarDeportista(coincidencia);
+		var autorizador = datos.admin(propia.escuela(), UUID.randomUUID() + "@example.invalid", true);
+		datos.vinculo(propia.escuela(), propia.familia(), coincidencia, "REVOCADO", false, autorizador);
+		datos.vinculo(propia.escuela(), ajena.familia(), coincidencia, "ACTIVO", true, autorizador);
+		mvc.perform(get(RUTA_ADMIN + "/{id}", id).cookie(admin))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.coincidencia.activo").value(true))
+				.andExpect(jsonPath("$.coincidencia.estadoVinculoPropio").value("REVOCADO"))
+				.andExpect(jsonPath("$.coincidencia.otrasFamiliasVinculadas.length()").value(1))
+				.andExpect(jsonPath("$.coincidencia.otrasFamiliasVinculadas[0]").value(ajena.familia().toString()));
+		var adminAjeno = sesionAdmin(otraEscuela.escuela());
+		var ajeno = mvc.perform(get(RUTA_ADMIN + "/{id}", id).cookie(adminAjeno)).andExpect(status().isNotFound()).andReturn();
+		var falta = mvc.perform(get(RUTA_ADMIN + "/{id}", UUID.randomUUID()).cookie(adminAjeno))
+				.andExpect(status().isNotFound()).andReturn();
+		assertThat(ajeno.getResponse().getContentAsString()).isEqualTo(falta.getResponse().getContentAsString());
+		mvc.perform(get(RUTA + "/{id}", id).cookie(sesion(propia))).andExpect(status().isOk())
+				.andExpect(jsonPath("$.coincidencia").doesNotHaveJsonPath())
+				.andExpect(jsonPath("$.otrasSolicitudesAbiertas").doesNotHaveJsonPath());
+	}
+
+	@Test
+	void lecturasAdministrativasRequierenSesionAdminCompleta() throws Exception {
+		var adminId = datos.admin(propia.escuela(), UUID.randomUUID() + "@example.invalid", true);
+		var pendiente = new Cookie("BP_SESION", tokens.emitirMfaPendiente(adminId, propia.escuela()));
+		for (String ruta : List.of(RUTA_ADMIN, RUTA_ADMIN + "/" + UUID.randomUUID())) {
+			mvc.perform(get(ruta)).andExpect(status().isUnauthorized());
+			mvc.perform(get(ruta).cookie(sesion(propia))).andExpect(status().isForbidden());
+			mvc.perform(get(ruta).cookie(pendiente)).andExpect(status().isForbidden());
+		}
+	}
+
+	private Cookie sesionAdmin(UUID escuela) {
+		return new Cookie("BP_SESION", tokens.emitir(datos.admin(escuela, UUID.randomUUID() + "@example.invalid", true),
+				Rol.ADMIN, escuela, null, 0));
+	}
+
 	@Test
 	void altaEsUniformeConDniExistenteOInexistenteYNoConcedeAcceso() throws Exception {
 		var atleta = datos.deportista(propia.escuela(), DNI, "Atleta", "Sintético");

@@ -196,6 +196,9 @@ public class OpenApiConfig {
 			entry("DELETE /api/familia/solicitudes/deportistas/{id}", ruta(204, "404 SOLICITUD_NO_ENCONTRADA",
 					"409 EDICION_DESACTUALIZADA, ESTADO_INCOMPATIBLE o CONFLICTO_CONCURRENCIA",
 					"503 AUTOSERVICIO_SOLICITUDES_DESHABILITADO")),
+			entry("GET /api/admin/solicitudes-familiares", ruta(200, "503 AUTOSERVICIO_SOLICITUDES_DESHABILITADO")),
+			entry("GET /api/admin/solicitudes-familiares/{id}", ruta(200, "404 SOLICITUD_NO_ENCONTRADA",
+					"503 AUTOSERVICIO_SOLICITUDES_DESHABILITADO")),
 			// --- Cuentas de acceso de una familia (U21-BIS C0)
 			entry("GET /api/admin/familias/{familiaId}/cuentas", ruta(200, "404 FAMILIA_NO_ENCONTRADA")),
 			entry("POST /api/admin/familias/{familiaId}/cuentas/{cuentaId}/desactivar",
