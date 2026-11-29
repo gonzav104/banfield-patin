@@ -20,6 +20,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -490,6 +492,33 @@ class SolicitudesFamiliaHttpDbTest extends BaseDbTest {
 			assertThat(estado(id)).isEqualTo("PENDIENTE");
 			assertThat(tieneDetalle(id)).isTrue();
 			assertThat(atletaDni(propia, DNI)).isNull();
+			assertThat(eventosResolucion(id)).isZero();
+		} finally {
+			try (var c = fuente.getConnection()) {
+				RolResolucionPrueba.conceder(c);
+			}
+		}
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"familia_deportista", "solicitud_deportista"})
+	void loginDedicadoSinLecturaDevuelve503SinEfectos(String tabla) throws Exception {
+		String id = solicitud(propia, DNI, UUID.randomUUID());
+		long vinculosAntes = jdbc.sql("SELECT count(*) FROM gestion_patin.familia_deportista")
+				.query(Long.class).single();
+		jdbc.sql("REVOKE SELECT ON gestion_patin." + tabla + " FROM banfield_resolucion_admin").update();
+		try {
+			vincular(sesionAdmin(propia.escuela()), id, "OBSERVAR",
+					",\"motivoCodigo\":\"DATOS_INCOMPLETOS\",\"motivoDetalle\":\"Revise los datos de la solicitud.\"")
+					.andExpect(status().isServiceUnavailable())
+					.andExpect(jsonPath("$.codigo").value("CONEXION_RESOLUCION_NO_DISPONIBLE"));
+			assertThat(estado(id)).isEqualTo("PENDIENTE");
+			assertThat(jdbc.sql("SELECT version FROM gestion_patin.solicitud_familiar WHERE id=:id")
+					.param("id", UUID.fromString(id)).query(Long.class).single()).isZero();
+			assertThat(tieneDetalle(id)).isTrue();
+			assertThat(atletaDni(propia, DNI)).isNull();
+			assertThat(jdbc.sql("SELECT count(*) FROM gestion_patin.familia_deportista")
+					.query(Long.class).single()).isEqualTo(vinculosAntes);
 			assertThat(eventosResolucion(id)).isZero();
 		} finally {
 			try (var c = fuente.getConnection()) {
