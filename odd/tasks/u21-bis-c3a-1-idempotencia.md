@@ -96,3 +96,13 @@ Respondé íntegramente en español.
 - Con la sonda de L3 en la suite, ejecutadas ambas integrales sobre la misma copia exacta de la implementación y las pruebas: backend normal 1555/1555 y PostgreSQL 17.11 1154/1154, sin fallas, errores ni omitidas (V5 11/11; C3-A.1 23/23). Manifiesto de la copia `sha256:d05e1e72130d9454e5baa96548270cf5ed4d973d8dddd0558f52cdc794ff0fef`. El readback del orquestador cotejó las huellas del overlay y repitió la sonda: 1/1.
 - Revisión pendiente del commit que contiene este registro; base de la revisión `722000d`. No se reutiliza consentimiento de C3-A, no hay autorización de publicación ni para iniciar C3-B/C.
 - No hay eliminación automática de datos declarados: antes de producción validar límite y horizonte de claves, confirmar el límite de solicitudes abiertas y resolver la política de retención. El requisito de no reenviar automáticamente claves vencidas queda pendiente de C3-C.
+
+### L5 — corrección acotada autorizada
+- El usuario respondió «autorizo» a una corrección en un commit nuevo, sin tocar V23 ni V23.1. Cuatro lentes RDD admitidos para `cf3b5aa`, sin aprobar ni reconocer. Linaje `review-ad8a176d7a2096df`, hallazgos R1-001 y R4-001; límite nativo de 200 líneas.
+- R1-001: el valor por defecto del escritor anterior usa su misma referencia de creación más 720 horas. Puede recuperarse el binario, pero la bandera queda apagada porque el escritor anterior no implementa D7.
+- R4-001: una función de alcance acotado captura el reloj PostgreSQL una sola vez después del bloqueo y usa ese instante para leer el replay, depurar y fechar la nueva clave. No admite un corte externo ni depura al reproducir una clave protegida.
+
+### L6 — pruebas de la corrección
+- RED en PostgreSQL real: el INSERT legado falló por NOT NULL y la preparación de replay/limpieza con un único instante no existía. GREEN: migración, permisos, API y bandera 24/24. La sonda del reloj simula un instante un microsegundo anterior, el vencimiento exacto y un retroceso; comprueba que no se realiza la tercera lectura.
+- Verificación independiente (`gpt-6.2-sol`, `medium`): backend normal 1555/1555 y PostgreSQL 17.11 1155/1155 (V5 11/11, C3-A.1 24/24), ninguna falla, error ni omisión; manifiesto `sha256:62fffc344ee501f76fbff1a7958a3366a24f1db84bf642fafbed2a60fa4ed451`. V23 y V23.1 sin cambios respecto de `cf3b5aa`.
+- RDD: reanudar el linaje existente con la continuación del proveedor; no dar por aprobada la corrección hasta el reconocimiento nativo.

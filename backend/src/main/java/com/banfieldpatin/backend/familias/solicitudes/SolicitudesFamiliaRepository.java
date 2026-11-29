@@ -41,23 +41,15 @@ class SolicitudesFamiliaRepository {
 		}
 	}
 
-	Optional<Replay> replay(UsuarioAutenticado u, UUID clave, OffsetDateTime instante) {
-		return alcance("""
-				SELECT huella, respuesta_http, solicitud_id, respuesta_estado
-				FROM gestion_patin.solicitud_idempotencia
-				WHERE escuela_id=:e AND familia_id=:f AND solicitante_id=:u AND clave=:k AND vence_en > :instante
-				""", u).param("u", u.id()).param("k", clave).param("instante", instante).query((rs, n) ->
-				new Replay(rs.getString("huella"), rs.getInt("respuesta_http"), resultado(rs))).optional();
-	}
+	record Preparacion(OffsetDateTime instante, Replay replay) { }
 
-	/** Se lee una vez por envío, después de obtener el bloqueo de la familia. */
-	OffsetDateTime instanteServidor() {
-		return jdbc.sql("SELECT clock_timestamp()").query(OffsetDateTime.class).single();
-	}
-
-	boolean depurarClavesVencidas(UsuarioAutenticado u, OffsetDateTime instante) {
-		return alcance("SELECT gestion_patin.depurar_claves_solicitud(:e,:f,:u,:instante)", u)
-				.param("u", u.id()).param("instante", instante).query(Boolean.class).single();
+	Optional<Preparacion> prepararAlta(UsuarioAutenticado u, UUID clave) {
+		return alcance("SELECT * FROM gestion_patin.preparar_alta_solicitud(:e,:f,:u,:k)", u)
+				.param("u", u.id()).param("k", clave).query((rs, n) -> {
+					var huella = rs.getString("huella");
+					return new Preparacion(rs.getObject("instante", OffsetDateTime.class),
+							huella == null ? null : new Replay(huella, rs.getInt("respuesta_http"), resultado(rs)));
+				}).optional();
 	}
 
 	long clavesAlmacenadas(UsuarioAutenticado u) {

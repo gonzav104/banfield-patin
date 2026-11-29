@@ -14,6 +14,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
@@ -95,8 +97,9 @@ class V23SolicitudesFamiliaresDbTest {
 		}
 	}
 
-	@Test
-	void migraLegadoSinRenovarYDepuraSoloEnLaFronteraDelVencimiento() throws Exception {
+	@ParameterizedTest(name = "escritor legado: {0}")
+	@ValueSource(booleans = {true, false})
+	void v232SoportaEscritorLegadoYUsaUnSoloInstanteParaElVencimiento(boolean legado) throws Exception {
 		String otra = PostgresDescartable.crearBase("c3_v232");
 		try {
 			var admin = new DriverManagerDataSource(PostgresDescartable.urlDeBase(otra), PostgresDescartable.usuario(),
@@ -143,13 +146,37 @@ class V23SolicitudesFamiliaresDbTest {
 				}
 			}
 			var jr = JdbcClient.create(new DriverManagerDataSource(PostgresDescartable.urlDeBase(otra), RUNTIME, CLAVE));
-			var vencimiento = java.time.OffsetDateTime.parse("2020-01-31T00:00:00Z");
-			assertThat(depurar(jr, e, f, ua, vencimiento)).isFalse();
-			assertThat(depurar(jr, e, f, u, vencimiento.minusNanos(1_000))).isTrue();
+			if (legado) {
+				assertThat(jr.sql("""
+						INSERT INTO gestion_patin.solicitud_idempotencia
+						    (escuela_id,familia_id,solicitante_id,clave,huella,solicitud_id,respuesta_estado,respuesta_http)
+						VALUES (:e,:f,:u,gen_random_uuid(),repeat('a',64),:id,'PENDIENTE',201)
+						RETURNING vence_en = creada_en + interval '720 hours'
+						""").param("e", e).param("f", f).param("u", u).param("id", id).query(Boolean.class).single()).isTrue();
+				return;
+			}
+			var clave = propietarioOtra.sql("SELECT clave FROM gestion_patin.solicitud_idempotencia WHERE creada_en < '2021-01-01'")
+					.query(UUID.class).single();
+			assertThat(prepararAlta(jr, e, f, ua, clave)).isEmpty();
+			try (var c = admin.getConnection(); var stmt = c.createStatement()) {
+				String ddl = propietarioOtra.sql("""
+						SELECT pg_get_functiondef('gestion_patin.preparar_alta_solicitud(uuid,uuid,uuid,uuid)'::regprocedure)
+						""").query(String.class).single();
+				stmt.execute("SET ROLE " + OWNER);
+				stmt.execute("CREATE SEQUENCE gestion_patin.reloj_prueba");
+				// Antes, justo al vencer y luego un retroceso. La tercera lectura no debe ocurrir.
+				stmt.execute(ddl.replace("clock_timestamp()", """
+						CASE nextval('gestion_patin.reloj_prueba')
+						WHEN 2 THEN timestamptz '2020-01-31 00:00:00Z'
+						ELSE timestamptz '2020-01-30 23:59:59.999999Z' END
+						"""));
+			}
+			assertThat(prepararAlta(jr, e, f, u, clave)).containsExactly(201);
 			assertThat(jr.sql("SELECT count(*) FROM gestion_patin.solicitud_idempotencia").query(Long.class).single())
 					.isEqualTo(102);
-			assertThat(depurar(jr, e, f, u, vencimiento)).isTrue();
-			assertThat(depurar(jr, e, f, u, vencimiento.plusYears(150))).isTrue();
+			assertThat(prepararAlta(jr, e, f, u, clave)).hasSize(1).containsNull();
+			assertThat(propietarioOtra.sql("SELECT last_value FROM gestion_patin.reloj_prueba").query(Long.class).single())
+					.isEqualTo(2);
 			assertThat(jr.sql("SELECT count(*) FROM gestion_patin.solicitud_idempotencia").query(Long.class).single())
 					.isEqualTo(101);
 			assertThat(jr.sql("SELECT count(*) FROM gestion_patin.solicitud_deportista WHERE solicitud_id=:id")
@@ -160,9 +187,10 @@ class V23SolicitudesFamiliaresDbTest {
 		}
 	}
 
-	private static boolean depurar(JdbcClient jdbc, UUID e, UUID f, UUID u, java.time.OffsetDateTime corte) {
-		return jdbc.sql("SELECT gestion_patin.depurar_claves_solicitud(:e,:f,:u,:corte)")
-				.param("e", e).param("f", f).param("u", u).param("corte", corte).query(Boolean.class).single();
+	private static java.util.List<Integer> prepararAlta(JdbcClient jdbc, UUID e, UUID f, UUID u, UUID k) {
+		return jdbc.sql("SELECT respuesta_http FROM gestion_patin.preparar_alta_solicitud(:e,:f,:u,:k)")
+				.param("e", e).param("f", f).param("u", u).param("k", k)
+				.query((rs, n) -> rs.getObject(1, Integer.class)).list();
 	}
 
 	private static boolean funcionDisponible(JdbcClient jdbc) {

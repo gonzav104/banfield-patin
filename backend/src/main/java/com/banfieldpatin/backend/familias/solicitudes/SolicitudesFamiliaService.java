@@ -73,8 +73,9 @@ public class SolicitudesFamiliaService {
 		return conBloqueo(u, () -> {
 			var datos = SolicitudesFamiliaRepository.datosNormalizados(alta);
 			String huella = huella(json.writeValueAsString(datos));
-			var instante = repositorio.instanteServidor();
-			var previo = repositorio.replay(u, clave, instante).orElse(null);
+			var preparacion = repositorio.prepararAlta(u, clave).orElseThrow(SolicitudesFamiliaService::noEncontrada);
+			var instante = preparacion.instante();
+			var previo = preparacion.replay();
 			if (previo != null) {
 				if (!huella.equals(previo.huella())) {
 					throw new ExcepcionNegocio(HttpStatus.CONFLICT, "OPERACION_NO_REPETIBLE",
@@ -82,10 +83,7 @@ public class SolicitudesFamiliaService {
 				}
 				return new AltaHttp(previo.codigo(), previo.respuesta());
 			}
-			// No comprobar cupo ni limpiar en un reenvío protegido. Una clave vencida ya no reserva el UUID.
-			if (!repositorio.depurarClavesVencidas(u, instante)) {
-				throw noEncontrada();
-			}
+			// Si no hay reenvío protegido, la preparación ya eliminó las claves vencidas del ámbito.
 			if (repositorio.clavesAlmacenadas(u) >= propiedades.topeClavesProtegidas()) {
 				throw new ExcepcionNegocio(HttpStatus.TOO_MANY_REQUESTS, "TOPE_CLAVES_IDEMPOTENTES_ALCANZADO",
 						"Se alcanzó el límite de claves protegidas. Las operaciones ya enviadas se pueden reenviar con su clave vigente.");
