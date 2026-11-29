@@ -73,7 +73,8 @@ public class SolicitudesFamiliaService {
 		return conBloqueo(u, () -> {
 			var datos = SolicitudesFamiliaRepository.datosNormalizados(alta);
 			String huella = huella(json.writeValueAsString(datos));
-			var previo = repositorio.replay(u, clave).orElse(null);
+			var instante = repositorio.instanteServidor();
+			var previo = repositorio.replay(u, clave, instante).orElse(null);
 			if (previo != null) {
 				if (!huella.equals(previo.huella())) {
 					throw new ExcepcionNegocio(HttpStatus.CONFLICT, "OPERACION_NO_REPETIBLE",
@@ -81,9 +82,18 @@ public class SolicitudesFamiliaService {
 				}
 				return new AltaHttp(previo.codigo(), previo.respuesta());
 			}
+			// No comprobar cupo ni limpiar en un reenvío protegido. Una clave vencida ya no reserva el UUID.
+			if (!repositorio.depurarClavesVencidas(u, instante)) {
+				throw noEncontrada();
+			}
+			if (repositorio.clavesAlmacenadas(u) >= propiedades.topeClavesProtegidas()) {
+				throw new ExcepcionNegocio(HttpStatus.TOO_MANY_REQUESTS, "TOPE_CLAVES_IDEMPOTENTES_ALCANZADO",
+						"Se alcanzó el límite de claves protegidas. Las operaciones ya enviadas se pueden reenviar con su clave vigente.");
+			}
+			var venceEn = instante.plusDays(propiedades.proteccionIdempotenteDias());
 			var abierta = repositorio.abierta(u, (String) datos.get("dni")).orElse(null);
 			if (abierta != null) {
-				repositorio.guardarReplay(u, clave, huella, 200, abierta);
+				repositorio.guardarReplay(u, clave, huella, 200, abierta, instante, venceEn);
 				return new AltaHttp(200, abierta);
 			}
 			if (repositorio.abiertas(u) >= propiedades.topeAbiertas()) {
@@ -93,7 +103,7 @@ public class SolicitudesFamiliaService {
 			var id = UUID.randomUUID();
 			repositorio.crear(u, id, datos);
 			var resultado = new ResultadoAlta(id, Estado.PENDIENTE);
-			repositorio.guardarReplay(u, clave, huella, 201, resultado);
+			repositorio.guardarReplay(u, clave, huella, 201, resultado, instante, venceEn);
 			auditar(u, id, AccionAuditoria.SOLICITUD_DEPORTISTA_CREADA, origen);
 			return new AltaHttp(201, resultado);
 		});

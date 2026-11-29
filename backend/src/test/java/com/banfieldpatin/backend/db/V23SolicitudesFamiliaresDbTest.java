@@ -95,6 +95,76 @@ class V23SolicitudesFamiliaresDbTest {
 		}
 	}
 
+	@Test
+	void migraLegadoSinRenovarYDepuraSoloEnLaFronteraDelVencimiento() throws Exception {
+		String otra = PostgresDescartable.crearBase("c3_v232");
+		try {
+			var admin = new DriverManagerDataSource(PostgresDescartable.urlDeBase(otra), PostgresDescartable.usuario(),
+					PostgresDescartable.clave());
+			try (var c = admin.getConnection(); var stmt = c.createStatement()) {
+				stmt.execute(Files.readString(Path.of("ops/postgresql/preparar-migracion.sql")));
+			}
+			var flyway = migrador(otra);
+			flyway.target("23.1").load().migrate();
+			var propietarioOtra = JdbcClient.create(admin);
+			var d = new DatosDb(propietarioOtra);
+			var e = d.escuela("C3.2 legado");
+			var f = d.familia(e, "Legado", true);
+			var u = d.usuarioFamilia(e, f, "v232-legado@example.invalid");
+			var fa = d.familia(e, "Ajena", true);
+			var ua = d.usuarioFamilia(e, fa, "v232-ajeno@example.invalid");
+			var id = propietarioOtra.sql("""
+					INSERT INTO gestion_patin.solicitud_familiar (escuela_id,familia_id,solicitante_id)
+					VALUES (:e,:f,:u) RETURNING id
+					""").param("e", e).param("f", f).param("u", u).query(UUID.class).single();
+			propietarioOtra.sql("""
+					INSERT INTO gestion_patin.solicitud_deportista
+					    (solicitud_id,escuela_id,familia_id,dni,nombre,apellido,relacion_declarada)
+					VALUES (:id,:e,:f,'20598309','Caso','Sintetico','Tutor')
+					""").param("id", id).param("e", e).param("f", f).update();
+			propietarioOtra.sql("""
+					INSERT INTO gestion_patin.solicitud_idempotencia
+					    (escuela_id,familia_id,solicitante_id,clave,huella,solicitud_id,respuesta_estado,respuesta_http,creada_en)
+					SELECT :e,:f,:u,gen_random_uuid(),repeat('a',64),:id,'PENDIENTE',201,
+					       CASE WHEN n=0 THEN timestamptz '2020-01-01 00:00:00+00' ELSE now() END
+					FROM generate_series(0,101) AS n
+					""").param("e", e).param("f", f).param("u", u).param("id", id).update();
+
+			assertThat(flyway.target("23.2").load().migrate().migrationsExecuted).isEqualTo(1);
+			flyway.load().validate();
+			assertThat(propietarioOtra.sql("""
+					SELECT count(*) FROM gestion_patin.solicitud_idempotencia
+					WHERE vence_en=creada_en + interval '720 hours' AND solicitud_id=:id AND respuesta_http=201
+					""").param("id", id).query(Long.class).single()).isEqualTo(102);
+			try (var c = admin.getConnection(); var stmt = c.createStatement()) {
+				stmt.execute("SET ROLE " + OWNER);
+				for (String corte : new String[] {"c1", "c2a", "c2b", "c3a", "c3a1"}) {
+					stmt.execute(Files.readString(Path.of("ops/postgresql/autorizar-runtime-" + corte + ".sql")));
+				}
+			}
+			var jr = JdbcClient.create(new DriverManagerDataSource(PostgresDescartable.urlDeBase(otra), RUNTIME, CLAVE));
+			var vencimiento = java.time.OffsetDateTime.parse("2020-01-31T00:00:00Z");
+			assertThat(depurar(jr, e, f, ua, vencimiento)).isFalse();
+			assertThat(depurar(jr, e, f, u, vencimiento.minusNanos(1_000))).isTrue();
+			assertThat(jr.sql("SELECT count(*) FROM gestion_patin.solicitud_idempotencia").query(Long.class).single())
+					.isEqualTo(102);
+			assertThat(depurar(jr, e, f, u, vencimiento)).isTrue();
+			assertThat(depurar(jr, e, f, u, vencimiento.plusYears(150))).isTrue();
+			assertThat(jr.sql("SELECT count(*) FROM gestion_patin.solicitud_idempotencia").query(Long.class).single())
+					.isEqualTo(101);
+			assertThat(jr.sql("SELECT count(*) FROM gestion_patin.solicitud_deportista WHERE solicitud_id=:id")
+					.param("id", id).query(Long.class).single()).isOne();
+			falla("42501", () -> jr.sql("DELETE FROM gestion_patin.solicitud_idempotencia").update());
+		} finally {
+			PostgresDescartable.eliminarBase(otra);
+		}
+	}
+
+	private static boolean depurar(JdbcClient jdbc, UUID e, UUID f, UUID u, java.time.OffsetDateTime corte) {
+		return jdbc.sql("SELECT gestion_patin.depurar_claves_solicitud(:e,:f,:u,:corte)")
+				.param("e", e).param("f", f).param("u", u).param("corte", corte).query(Boolean.class).single();
+	}
+
 	private static boolean funcionDisponible(JdbcClient jdbc) {
 		return jdbc.sql("SELECT to_regprocedure(:f) IS NOT NULL").param("f", FUNCION).query(Boolean.class).single();
 	}

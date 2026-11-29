@@ -41,13 +41,29 @@ class SolicitudesFamiliaRepository {
 		}
 	}
 
-	Optional<Replay> replay(UsuarioAutenticado u, UUID clave) {
+	Optional<Replay> replay(UsuarioAutenticado u, UUID clave, OffsetDateTime instante) {
 		return alcance("""
 				SELECT huella, respuesta_http, solicitud_id, respuesta_estado
 				FROM gestion_patin.solicitud_idempotencia
-				WHERE escuela_id=:e AND familia_id=:f AND solicitante_id=:u AND clave=:k
-				""", u).param("u", u.id()).param("k", clave).query((rs, n) ->
+				WHERE escuela_id=:e AND familia_id=:f AND solicitante_id=:u AND clave=:k AND vence_en > :instante
+				""", u).param("u", u.id()).param("k", clave).param("instante", instante).query((rs, n) ->
 				new Replay(rs.getString("huella"), rs.getInt("respuesta_http"), resultado(rs))).optional();
+	}
+
+	/** Se lee una vez por envío, después de obtener el bloqueo de la familia. */
+	OffsetDateTime instanteServidor() {
+		return jdbc.sql("SELECT clock_timestamp()").query(OffsetDateTime.class).single();
+	}
+
+	boolean depurarClavesVencidas(UsuarioAutenticado u, OffsetDateTime instante) {
+		return alcance("SELECT gestion_patin.depurar_claves_solicitud(:e,:f,:u,:instante)", u)
+				.param("u", u.id()).param("instante", instante).query(Boolean.class).single();
+	}
+
+	long clavesAlmacenadas(UsuarioAutenticado u) {
+		return alcance("""
+				SELECT count(*) FROM gestion_patin.solicitud_idempotencia WHERE escuela_id=:e AND familia_id=:f
+				""", u).query(Long.class).single();
 	}
 
 	Optional<ResultadoAlta> abierta(UsuarioAutenticado u, String dni) {
@@ -107,13 +123,15 @@ class SolicitudesFamiliaRepository {
 				""", u).param("id", id).params(datos).update();
 	}
 
-	void guardarReplay(UsuarioAutenticado u, UUID clave, String huella, int codigo, ResultadoAlta r) {
+	void guardarReplay(UsuarioAutenticado u, UUID clave, String huella, int codigo, ResultadoAlta r,
+			OffsetDateTime instante, OffsetDateTime venceEn) {
 		alcance("""
 				INSERT INTO gestion_patin.solicitud_idempotencia
-				    (escuela_id, familia_id, solicitante_id, clave, huella, solicitud_id, respuesta_estado, respuesta_http)
-				VALUES (:e,:f,:u,:k,:huella,:id,:estado,:codigo)
+				    (escuela_id, familia_id, solicitante_id, clave, huella, solicitud_id, respuesta_estado, respuesta_http,
+				     creada_en, vence_en)
+				VALUES (:e,:f,:u,:k,:huella,:id,:estado,:codigo,:instante,:venceEn)
 				""", u).param("u", u.id()).param("k", clave).param("huella", huella).param("id", r.id())
-				.param("estado", r.estado().name()).param("codigo", codigo).update();
+				.param("estado", r.estado().name()).param("codigo", codigo).param("instante", instante).param("venceEn", venceEn).update();
 	}
 
 	boolean transicionar(UsuarioAutenticado u, UUID id, long version, String cambio) {

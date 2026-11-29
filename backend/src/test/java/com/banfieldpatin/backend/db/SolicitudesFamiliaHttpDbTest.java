@@ -1,8 +1,11 @@
 package com.banfieldpatin.backend.db;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mockingDetails;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -29,6 +32,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
 
+import com.banfieldpatin.backend.compartido.auditoria.AuditoriaService;
 import com.banfieldpatin.backend.documentos.almacen.AlmacenDocumentos;
 import com.banfieldpatin.backend.seguridad.ServicioTokens;
 import com.banfieldpatin.backend.usuarios.Rol;
@@ -40,6 +44,7 @@ import javax.sql.DataSource;
 @Tag("db")
 @SpringBootTest(properties = {"banfield.autoservicio.solicitudes.habilitado=true",
 		"banfield.autoservicio.solicitudes.tope-abiertas=2", "banfield.documentos.carga.habilitada=true",
+		"banfield.autoservicio.solicitudes.tope-claves-protegidas=4",
 		"spring.datasource.hikari.maximum-pool-size=6", "banfield.vinculos.lock-timeout=PT8S"})
 @AutoConfigureMockMvc
 @ActiveProfiles({"test", "e2e"})
@@ -52,6 +57,7 @@ class SolicitudesFamiliaHttpDbTest extends BaseDbTest {
 	@Autowired ServicioTokens tokens;
 	@Autowired DataSource fuente;
 	@MockitoSpyBean JdbcClient jdbc;
+	@MockitoSpyBean AuditoriaService auditoria;
 	@MockitoBean AlmacenDocumentos almacen;
 	private DatosDb datos;
 	private Actor propia;
@@ -213,6 +219,188 @@ class SolicitudesFamiliaHttpDbTest extends BaseDbTest {
 		assertThat(cantidad()).isEqualTo(1);
 	}
 
+	@Test
+	void cupoDeClavesPorFamiliaNoBloqueaReplaysVigentesNiOtrasFamilias() throws Exception {
+		var clave = UUID.randomUUID();
+		var id = idDe(alta(propia, DNI, clave).andExpect(status().isCreated()).andReturn());
+		var otraCuenta = new Actor(propia.escuela(), propia.familia(),
+				datos.usuarioFamilia(propia.escuela(), propia.familia(), "otra-cuenta@example.invalid"));
+		var alias = UUID.randomUUID();
+		alta(otraCuenta, DNI, alias).andExpect(status().isOk());
+		alta(propia, DNI, UUID.randomUUID()).andExpect(status().isOk());
+		alta(propia, DNI, UUID.randomUUID()).andExpect(status().isOk());
+
+		alta(otraCuenta, DNI, UUID.randomUUID()).andExpect(status().isTooManyRequests())
+				.andExpect(jsonPath("$.codigo").value("TOPE_CLAVES_IDEMPOTENTES_ALCANZADO"));
+		assertThat(claves(propia)).isEqualTo(4);
+		assertThat(cantidad()).isEqualTo(1);
+		var anterior = jdbc.sql("SELECT vence_en FROM gestion_patin.solicitud_idempotencia WHERE clave=:k")
+				.param("k", clave).query(java.time.OffsetDateTime.class).single();
+		alta(propia, DNI, clave).andExpect(status().isCreated()).andExpect(header().string("Location", RUTA + "/" + id))
+				.andExpect(jsonPath("$.id").value(id));
+		assertThat(jdbc.sql("SELECT vence_en FROM gestion_patin.solicitud_idempotencia WHERE clave=:k")
+				.param("k", clave).query(java.time.OffsetDateTime.class).single()).isEqualTo(anterior);
+		alta(otraCuenta, DNI, alias).andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id));
+		alta(propia, "20599002", clave).andExpect(status().isConflict())
+				.andExpect(jsonPath("$.codigo").value("OPERACION_NO_REPETIBLE"));
+		alta(ajena, DNI, clave).andExpect(status().isCreated());
+		alta(otraEscuela, DNI, clave).andExpect(status().isCreated());
+		assertThat(claves(propia)).isEqualTo(4);
+	}
+
+	@Test
+	void vencidaUsaElDniYElEstadoActualYNoReservaLaClaveAnterior() throws Exception {
+		var clave = UUID.randomUUID();
+		var id = idDe(alta(propia, DNI, clave).andExpect(status().isCreated()).andReturn());
+		vencer(clave);
+		alta(propia, DNI, clave).andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id));
+		assertThat(version(id)).isZero();
+		assertThat(claves(propia)).isEqualTo(1);
+		actualizar(id, "20599002", 0).andExpect(status().isOk());
+		vencer(clave);
+		var segundo = idDe(alta(propia, DNI, clave).andExpect(status().isCreated()).andReturn());
+		assertThat(segundo).isNotEqualTo(id);
+		mvc.perform(csrf(delete(RUTA + "/{id}", segundo).param("versionEsperada", "0"), propia)).andExpect(status().isNoContent());
+		vencer(clave);
+		var tercero = idDe(alta(propia, DNI, clave).andExpect(status().isCreated()).andReturn());
+		assertThat(tercero).isNotIn(id, segundo);
+		assertThat(claves(propia)).isEqualTo(1);
+		assertThat(cantidad()).isEqualTo(3);
+	}
+
+	@Test
+	void lasClavesPreexistentesSobreElCupoConservanProteccionSinSeguirCreciendo() throws Exception {
+		var clave = UUID.randomUUID();
+		var id = idDe(alta(propia, DNI, clave).andExpect(status().isCreated()).andReturn());
+		// Cinco filas protegidas representan un límite previo más alto que el cuatro configurado para el test.
+		jdbc.sql("""
+				INSERT INTO gestion_patin.solicitud_idempotencia
+				    (escuela_id,familia_id,solicitante_id,clave,huella,solicitud_id,respuesta_estado,respuesta_http,creada_en,vence_en)
+				SELECT escuela_id,familia_id,solicitante_id,gen_random_uuid(),huella,solicitud_id,respuesta_estado,
+				       respuesta_http,creada_en,vence_en FROM gestion_patin.solicitud_idempotencia
+				CROSS JOIN generate_series(1,4) WHERE clave=:k
+				""").param("k", clave).update();
+		alta(propia, DNI, UUID.randomUUID()).andExpect(status().isTooManyRequests());
+		alta(propia, DNI, clave).andExpect(status().isCreated()).andExpect(jsonPath("$.id").value(id));
+		assertThat(claves(propia)).isEqualTo(5);
+	}
+
+	@Test
+	void limpiarInsertarYReenviarConcurrentesNuncaExcedenElCupoFisico() throws Exception {
+		var original = UUID.randomUUID();
+		var id = idDe(alta(propia, DNI, original).andExpect(status().isCreated()).andReturn());
+		var vencida = UUID.randomUUID();
+		for (UUID k : List.of(vencida, UUID.randomUUID(), UUID.randomUUID())) {
+			alta(propia, DNI, k).andExpect(status().isOk());
+		}
+		vencer(vencida);
+		var r = competir(
+				() -> alta(propia, DNI, original).andExpect(jsonPath("$.id").value(id)).andReturn().getResponse().getStatus(),
+				() -> alta(propia, DNI, UUID.randomUUID()).andReturn().getResponse().getStatus(),
+				() -> alta(propia, DNI, UUID.randomUUID()).andReturn().getResponse().getStatus());
+		assertThat(r).containsExactlyInAnyOrder(201, 200, 429);
+		assertThat(claves(propia)).isEqualTo(4);
+		assertThat(claveExiste(vencida)).isFalse();
+		assertThat(version(id)).isZero();
+	}
+
+	@Test
+	void siFallaElAltaSeRevierteLaLimpiezaDeClavesYLaSolicitud() throws Exception {
+		var clave = UUID.randomUUID();
+		alta(propia, DNI, clave).andExpect(status().isCreated());
+		vencer(clave);
+		doThrow(new org.springframework.dao.DataAccessResourceFailureException("Fallo sintético de auditoría"))
+				.when(auditoria).registrar(any());
+		var nueva = UUID.randomUUID();
+		alta(propia, "20599002", nueva).andExpect(status().isInternalServerError());
+		assertThat(cantidad()).isEqualTo(1);
+		assertThat(claveExiste(clave)).isTrue();
+		assertThat(claveExiste(nueva)).isFalse();
+	}
+
+	@Test
+	void claveQueVenceMientrasEsperaElBloqueoSeTrataComoNueva() throws Exception {
+		var clave = UUID.randomUUID();
+		var claveAjena = UUID.randomUUID();
+		var id = idDe(alta(propia, DNI, clave).andExpect(status().isCreated()).andReturn());
+		var idAjeno = idDe(alta(ajena, DNI, claveAjena).andExpect(status().isCreated()).andReturn());
+		vencer(claveAjena);
+		var ajenaAntes = jdbc.sql("""
+				SELECT row_to_json(i)::text FROM gestion_patin.solicitud_idempotencia i WHERE clave=:k
+				""").param("k", claveAjena).query(String.class).single();
+		clearInvocations(auditoria);
+
+		try (var bloqueo = fuente.getConnection(); var pool = Executors.newVirtualThreadPerTaskExecutor()) {
+			bloqueo.setAutoCommit(false);
+			try (var stmt = bloqueo.prepareStatement("SELECT id FROM gestion_patin.familia WHERE id=? FOR UPDATE")) {
+				stmt.setObject(1, propia.familia());
+				try (var fila = stmt.executeQuery()) {
+					assertThat(fila.next()).isTrue();
+				}
+			}
+			var envio = pool.submit(() -> alta(propia, DNI, clave).andReturn());
+			boolean esperando = false;
+			try {
+				for (int i = 0; !esperando && i < 100; i++) {
+					esperando = jdbc.sql("""
+							SELECT EXISTS (
+							    SELECT 1 FROM pg_stat_activity
+							    WHERE datname=current_database() AND wait_event_type='Lock'
+							      AND cardinality(pg_blocking_pids(pid)) > 0
+							      AND query LIKE '%SELECT id FROM gestion_patin.familia%FOR UPDATE%'
+							)
+							""").query(Boolean.class).single();
+					if (!esperando) Thread.sleep(40);
+				}
+				assertThat(esperando).isTrue();
+				try (var stmt = bloqueo.prepareStatement("""
+						UPDATE gestion_patin.solicitud_idempotencia
+						SET creada_en=clock_timestamp() - interval '30 days', vence_en=clock_timestamp()
+						WHERE clave=?
+						""")) {
+					stmt.setObject(1, clave);
+					assertThat(stmt.executeUpdate()).isOne();
+				}
+				bloqueo.commit();
+			} finally {
+				bloqueo.rollback();
+			}
+			var respuesta = envio.get(15, TimeUnit.SECONDS);
+			assertThat(respuesta.getResponse().getStatus()).isEqualTo(200);
+			assertThat(respuesta.getResponse().getHeader("Location")).isNull();
+			assertThat(idDe(respuesta)).isEqualTo(id);
+			assertThat(version(id)).isZero();
+			assertThat(cantidad()).isOne();
+			assertThat(claves(propia)).isOne();
+			assertThat(jdbc.sql("""
+					SELECT respuesta_http FROM gestion_patin.solicitud_idempotencia WHERE clave=:k
+					""").param("k", clave).query(Integer.class).single()).isEqualTo(200);
+		}
+
+		assertThat(jdbc.sql("""
+				SELECT row_to_json(i)::text FROM gestion_patin.solicitud_idempotencia i WHERE clave=:k
+				""").param("k", claveAjena).query(String.class).single()).isEqualTo(ajenaAntes);
+		assertThat(version(idAjeno)).isZero();
+		verifyNoInteractions(auditoria);
+	}
+
+	private long claves(Actor a) {
+		return jdbc.sql("SELECT count(*) FROM gestion_patin.solicitud_idempotencia WHERE escuela_id=:e AND familia_id=:f")
+				.param("e", a.escuela()).param("f", a.familia()).query(Long.class).single();
+	}
+
+	private boolean claveExiste(UUID clave) {
+		return jdbc.sql("SELECT EXISTS (SELECT 1 FROM gestion_patin.solicitud_idempotencia WHERE clave=:k)")
+				.param("k", clave).query(Boolean.class).single();
+	}
+
+	private void vencer(UUID clave) {
+		jdbc.sql("""
+				UPDATE gestion_patin.solicitud_idempotencia SET creada_en = now() - interval '31 days',
+				    vence_en = now() - interval '1 day' WHERE clave=:k
+				""").param("k", clave).update();
+	}
+
 	private List<String> altaMedida(Actor actor, String dni) throws Exception {
 		var req = csrf(post(RUTA), actor).header("Idempotency-Key", UUID.randomUUID().toString())
 				.contentType(MediaType.APPLICATION_JSON).content(altaJson(dni));
@@ -225,7 +413,16 @@ class SolicitudesFamiliaHttpDbTest extends BaseDbTest {
 
 	/** Una tercera transacción retiene la familia hasta observar los dos envíos esperando un lock real. */
 	private <T> List<T> competir(Callable<T> uno, Callable<T> dos) throws Exception {
-		var barrera = new CyclicBarrier(2);
+		return competir(List.of(uno, dos));
+	}
+
+	private <T> List<T> competir(Callable<T> uno, Callable<T> dos, Callable<T> tres) throws Exception {
+		return competir(List.of(uno, dos, tres));
+	}
+
+	private <T> List<T> competir(List<Callable<T>> tareas) throws Exception {
+		int n = tareas.size();
+		var barrera = new CyclicBarrier(n);
 		try (var pool = Executors.newVirtualThreadPerTaskExecutor(); var bloqueo = fuente.getConnection()) {
 			bloqueo.setAutoCommit(false);
 			try (var lock = bloqueo.prepareStatement("SELECT id FROM gestion_patin.familia WHERE id=? FOR UPDATE")) {
@@ -234,21 +431,23 @@ class SolicitudesFamiliaHttpDbTest extends BaseDbTest {
 					assertThat(fila.next()).isTrue();
 				}
 			}
-			var a = pool.submit(() -> { barrera.await(5, TimeUnit.SECONDS); return uno.call(); });
-			var b = pool.submit(() -> { barrera.await(5, TimeUnit.SECONDS); return dos.call(); });
+			var futuros = tareas.stream()
+					.map(t -> pool.submit(() -> { barrera.await(5, TimeUnit.SECONDS); return t.call(); })).toList();
 			int bloqueadas = 0;
-			for (int intento = 0; intento < 100 && bloqueadas != 2; intento++) {
+			for (int intento = 0; intento < 100 && bloqueadas != n; intento++) {
 				bloqueadas = jdbc.sql("""
 						SELECT count(*) FROM pg_stat_activity
 						WHERE datname=current_database() AND wait_event_type='Lock'
 						  AND cardinality(pg_blocking_pids(pid)) > 0
 						  AND query LIKE '%SELECT id FROM gestion_patin.familia%FOR UPDATE%'
 						""").query(Integer.class).single();
-				if (bloqueadas != 2) Thread.sleep(40);
+				if (bloqueadas != n) Thread.sleep(40);
 			}
-			assertThat(bloqueadas).isEqualTo(2);
+			assertThat(bloqueadas).isEqualTo(n);
 			bloqueo.commit();
-			return List.of(a.get(15, TimeUnit.SECONDS), b.get(15, TimeUnit.SECONDS));
+			var resultados = new java.util.ArrayList<T>();
+			for (var f : futuros) resultados.add(f.get(15, TimeUnit.SECONDS));
+			return resultados;
 		}
 	}
 

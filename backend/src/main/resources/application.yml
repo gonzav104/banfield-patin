@@ -105,6 +105,8 @@ banfield:
     solicitudes:
       habilitado: ${AUTOSERVICIO_SOLICITUDES_HABILITADO:false}
       tope-abiertas: ${AUTOSERVICIO_TOPE_SOLICITUDES_ABIERTAS:5}
+      tope-claves-protegidas: ${AUTOSERVICIO_TOPE_CLAVES_PROTEGIDAS:100}
+      proteccion-idempotente-dias: ${AUTOSERVICIO_PROTECCION_IDEMPOTENTE_DIAS:30}
 
   cuentas:
     # U21-BIS C0: desactivar/reactivar cuentas familiares desde el panel ADMIN (apagado por defecto).

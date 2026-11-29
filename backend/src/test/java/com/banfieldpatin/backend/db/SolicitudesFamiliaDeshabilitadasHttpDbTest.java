@@ -39,6 +39,8 @@ class SolicitudesFamiliaDeshabilitadasHttpDbTest extends BaseDbTest {
 	void apagadaPorDefectoNoPermiteLeerNiEscribir() throws Exception {
 		assertThat(propiedades.habilitado()).isFalse();
 		assertThat(propiedades.topeAbiertas()).isEqualTo(5);
+		assertThat(propiedades.topeClavesProtegidas()).isEqualTo(100);
+		assertThat(propiedades.proteccionIdempotenteDias()).isEqualTo(30);
 		String ruta = SolicitudesFamiliaHttpDbTest.RUTA;
 		var datos = new DatosDb(jdbc);
 		var e = datos.escuela("solicitudes-off-" + UUID.randomUUID());

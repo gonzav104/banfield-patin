@@ -172,3 +172,39 @@ Solo C3-A. C3-B/C, C4/C5/U22, Supabase y migraciones históricas quedan fuera.
 - GREEN: 8/8 estáticas y 16/16 PostgreSQL 17.11. Flyway validó V22 → V23.1, y V23 original con datos → V23.1. También se comprobaron concesiones y API. La suite normal previa fue 1554/1554; la integral PostgreSQL previa registró dos rechazos de conexión en V5, no declarados verdes; el lote focalizado anterior pasó V5 (11/11).
 - El proveedor recuperó el linaje `review-672704f5d5c3041c` mediante el sucesor `review-3bdba2cd8ebd3e69`, con los mismos cuatro lentes. Aprobación reconocida: `gentle-ai.review-acknowledged/v1`, autoridad consumida. Engram #1690 conserva los tres hallazgos no bloqueantes: crecimiento de claves idempotentes para el mismo DNI abierto, claridad del resumen de rutas y cobertura de `Location` en replay. No reabren la revisión.
 - C3-A cerrado localmente, bandera apagada; sin publicación. Antes de C3-B: autorización propia y cotejo del contrato vigente de vínculo principal. Antes de producción: confirmar cuota de 5 con el club y acordar retención, respaldos, vigencia idempotente y mitigación de acumulación de claves. No se modificaron migraciones históricas ni Supabase.
+
+### L7 — D6 y D7 aprobadas; preparación de C3-A.1
+El usuario acreditó 1147/1147 en PostgreSQL sobre `722000d` (Engram #1694). Los rechazos de conexión anteriores no se reprodujeron en esa corrida y su causa no está demostrada.
+
+**D6 — Vínculos (aprobada; no autoriza comenzar C3-B):**
+- «El primer vínculo autorizado de un deportista nuevo queda principal.»
+- «Un vínculo nuevo no reemplaza a un principal activo.»
+- «Si no existe principal activo, un vínculo nuevo autorizado queda principal.»
+- «Si la familia solicitante ya tiene un vínculo activo, la resolución no lo modifica ni lo promueve automáticamente.»
+- «No modificar vínculos de otras familias.»
+- «No vincular deportistas inactivos.»
+- «No reactivar vínculos propios inactivos implícitamente al resolver una solicitud.»
+- «La reactivación queda reservada al flujo administrativo vigente, con sus autorizaciones, controles y auditoría.»
+- «Una vez reactivado expresamente mediante ese flujo, ADMIN podrá resolver la solicitud sin duplicar ni volver a modificar el vínculo.»
+
+**D7 — Protección de claves idempotentes (parámetros iniciales aprobados):**
+- «Límite persistente configurable de 100 claves protegidas por escuela y familia.»
+- «Horizonte configurable de protección idempotente de 30 días.»
+- «Los reenvíos con claves existentes y vigentes deben seguir funcionando aunque se haya alcanzado el límite.»
+- «Una clave nueva que exceda el límite debe recibir un 429 controlado.»
+- «No eliminar claves todavía protegidas para liberar espacio.»
+- «El control debe ser transaccional y resistente a concurrencia.»
+- «No modificar solicitudes ni consumir cuota adicional mediante reenvíos.»
+- «No introducir filtraciones entre familias o escuelas.»
+- «No registrar valores personales innecesarios.»
+
+«Estos parámetros son iniciales y deberán validarse antes de producción.» «El horizonte de protección idempotente no constituye una política de retención de los datos personales declarados en solicitudes.» C3-A.1 está condicionada a resolver cualquier decisión adicional de negocio; no se inicia C3-B.
+
+### L8 — contrato técnico propuesto para C3-A.1; pendiente de aprobación
+- Mantener la identidad de cada clave por escuela y cuenta; el límite cuenta todas las cuentas de la misma escuela y familia. Bajo el bloqueo de la fila de familia, tomar un único instante del reloj de PostgreSQL. Resolver primero el reenvío protegido: conserva estado HTTP, cuerpo y `Location` cuando corresponda; una huella distinta sigue devolviendo 409. No renueva el vencimiento.
+- Para admitir una clave nueva, retirar únicamente filas idempotentes vencidas del mismo ámbito, con privilegio acotado, y comprobar el cupo físico antes de la inserción. Si las protegidas alcanzan el límite, devolver 429 sin liberar claves vigentes; la cuota de solicitudes abiertas sigue siendo independiente. Una baja de configuración no quita protección a las existentes. Sin tarea periódica, las filas de familias sin nuevos envíos pueden permanecer, pero no acumular nuevas filas; un exceso previo no permite crecer. No borrar sobres, datos declarados ni auditoría.
+- Propuesta de migración aditiva: `V23.2`, verificada en Flyway 12.4.0 entre V23.1 y V24. Guardar vencimiento por clave con índice por escuela, familia y vencimiento; sin cambiar V23 ni V23.1. No llevar huellas ni valores declarados a logs. No se encontró una tarea programada de purga de esta tabla y no se necesita una para el límite por familia.
+- Decisión de negocio pendiente: si una clave vencida se procesa como un envío nuevo según D4 y el estado actual, puede devolver 200 por el DNI propio aún abierto o crear una solicitud nueva si cambió el DNI o la anterior terminó, siempre sujeto a los cupos. También se propone contar las claves preexistentes desde su creación original, sin reiniciar el plazo durante la migración. No aplicar ninguna de estas reglas hasta aprobación.
+
+### L9 — D7.1 y D7.2 aprobadas
+El usuario autorizó exclusivamente C3-A.1 y aceptó que un reintento vencido pueda crear una solicitud nueva. Las claves preexistentes cuentan su plazo desde la creación original. Las reglas y el alcance de C3-A.1 están en `odd/tasks/u21-bis-c3a-1-idempotencia.md`. Requisito para C3-C: «el frontend no debe reenviar automáticamente operaciones fuera del horizonte de protección idempotente». No se implementa frontend en esta entrega.
