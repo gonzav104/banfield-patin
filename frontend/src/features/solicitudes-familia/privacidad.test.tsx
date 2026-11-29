@@ -21,7 +21,7 @@ it('descarta una respuesta privada tardía después de un cambio de familia en l
   backend.signIn(otra.email);
   await act(async () => { await queryClient.invalidateQueries({ queryKey: sessionKey }); });
   expect(await screen.findByText('No encontramos esta solicitud.')).toBeVisible();
-  await act(async () => { held.release(); });
+  await act(async () => { await Promise.resolve().then(() => held.release()); });
   expect(screen.queryByText(/Titular ficticio de A|Observación ficticia de A/)).not.toBeInTheDocument();
   expect(queryClient.getQueryCache().getAll().filter((q) => q.queryKey[0] === 'solicitudes-familia')
     .every((q) => q.queryKey[1] === 'u-other:familia-2')).toBe(true);
