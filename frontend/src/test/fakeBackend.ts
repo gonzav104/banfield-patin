@@ -1,5 +1,6 @@
 import { AxiosError, type AxiosAdapter, type InternalAxiosRequestConfig } from 'axios';
 import { http } from '@/lib/http';
+import { EMPTY, FIELDS, maskedDni, normalizeCuil, normalizeDni, toInput, validate } from '@/features/admin-deportistas/athlete-form';
 
 /**
  * In-memory stand-in for the Spring backend, installed as the axios adapter of the REAL http client.
@@ -340,6 +341,7 @@ type FakeSolicitudFamiliaLectura = {
   dniEnmascarado?: string;
   motivoCodigo?: string;
   motivoDetalle?: string;
+  relacionDeclarada?: string;
 };
 
 export class FakeBackend {
@@ -363,6 +365,66 @@ export class FakeBackend {
   private counter = 0;
   private solicitudesFamiliaDisponibles = false;
   private solicitudesFamilia = new Map<string, { familiaId: string; detalle: FakeSolicitudFamiliaLectura }>();
+  private solicitudesDni = new Map<string, string>();
+  private enviosSolicitudes = new Map<string, { familiaId: string; vence: number; huella: string; status: number; resultado: { id: string; estado: string } }>();
+
+  /** Refleja alta y reenvío C3: clave por cuenta, cupos por familia y sin consultar deportistas. */
+  private crearSolicitudFamilia(familiaId: string, usuarioId: string, clave: string | null, body: unknown) {
+    if (!clave || !UUID_FORMAT.test(clave) || !body || typeof body !== 'object' || Array.isArray(body)) {
+      return this.error(400, 'SOLICITUD_INVALIDA');
+    }
+    const input = body as Record<string, unknown>;
+    if (Object.keys(input).some((k) => k !== 'datos' && k !== 'relacionDeclarada')
+      || !input.datos || typeof input.datos !== 'object' || Array.isArray(input.datos)) return this.error(400, 'SOLICITUD_INVALIDA');
+    const declarados = input.datos as Record<string, unknown>;
+    if (Object.keys(declarados).some((k) => !ATHLETE_FIELDS.includes(k))
+      || Object.values(declarados).some((v) => v !== null && typeof v !== 'string')) return this.error(400, 'SOLICITUD_INVALIDA');
+    const valores = { ...EMPTY };
+    for (const k of FIELDS) {
+      const valor = declarados[k];
+      if (typeof valor === 'string') valores[k] = valor;
+    }
+    const relacion = typeof input.relacionDeclarada === 'string' ? input.relacionDeclarada.trim() : '';
+    if (!relacion || relacion.length > 100 || Object.keys(validate(valores)).length) return this.error(400, 'VALIDACION');
+    const datos = toInput(valores);
+    datos.dni = normalizeDni(datos.dni);
+    if (datos.cuil) datos.cuil = normalizeCuil(datos.cuil);
+    if (datos.emailFederativo) datos.emailFederativo = datos.emailFederativo.toLowerCase();
+    const huella = JSON.stringify([datos, relacion]);
+    const ahora = Date.now();
+    const cuentaClave = JSON.stringify([familiaId, usuarioId, clave.toLowerCase()]);
+    const respuesta = (status: number, resultado: { id: string; estado: string }) =>
+      ({ status, body: resultado, ...(status === 201 ? { headers: { Location: '/api/familia/solicitudes/deportistas/' + resultado.id } } : {}) });
+    const previo = this.enviosSolicitudes.get(cuentaClave);
+    if (previo && ahora < previo.vence) {
+      return previo.huella === huella ? respuesta(previo.status, previo.resultado) : this.error(409, 'OPERACION_NO_REPETIBLE');
+    }
+    const abiertas = [...this.solicitudesFamilia.entries()].filter(([, r]) =>
+      r.familiaId === familiaId && (r.detalle.estado === 'PENDIENTE' || r.detalle.estado === 'OBSERVADA'));
+    const anterior = abiertas.find(([id]) => this.solicitudesDni.get(id) === datos.dni);
+    if ([...this.enviosSolicitudes.values()].filter((r) => r.familiaId === familiaId && r.vence > ahora).length >= 100) {
+      return this.error(429, 'TOPE_CLAVES_IDEMPOTENTES_ALCANZADO');
+    }
+    if (!anterior && abiertas.length >= 5) return this.error(409, 'TOPE_SOLICITUDES_ALCANZADO');
+    for (const [key, replay] of this.enviosSolicitudes) {
+      if (replay.familiaId === familiaId && replay.vence <= ahora) this.enviosSolicitudes.delete(key);
+    }
+    const estado = anterior?.[1].detalle.estado ?? 'PENDIENTE';
+    const id = anterior?.[0] ?? crypto.randomUUID();
+    if (!anterior) {
+      const creadaEn = new Date(ahora).toISOString();
+      const { dni, cuil: _cuil, ...aprobadosParaLectura } = datos;
+      void _cuil;
+      this.agregarSolicitudFamilia(familiaId, { ...aprobadosParaLectura, dniEnmascarado: maskedDni(dni), id, estado, creadaEn,
+        actualizadaEn: creadaEn, version: '0', relacionDeclarada: relacion });
+      this.solicitudesDni.set(id, dni);
+    }
+    const status = anterior ? 200 : 201;
+    const resultado = { id, estado };
+    this.enviosSolicitudes.set(cuentaClave, { familiaId, huella, vence: ahora + 30 * 86_400_000, status, resultado });
+    return respuesta(status, resultado);
+  }
+
 
   habilitarSolicitudesFamilia(): this {
     this.solicitudesFamiliaDisponibles = true;
@@ -2146,6 +2208,11 @@ export class FakeBackend {
     const family = familyId ? this.portalFamilies.get(familyId) : undefined;
 
     const solicitud = /^\/familia\/solicitudes\/deportistas(?:\/([^/]+))?$/.exec(path);
+    if (solicitud && !solicitud[1] && method === 'post') {
+      if (!familyId) return this.error(403, 'ACCESO_DENEGADO');
+      if (!this.solicitudesFamiliaDisponibles) return this.error(503, 'AUTOSERVICIO_SOLICITUDES_DESHABILITADO');
+      return this.crearSolicitudFamilia(familyId, current.id, idempotencyKey, body);
+    }
     if (solicitud && method === 'get') {
       const id = solicitud[1];
       if (id && !UUID_FORMAT.test(id)) return this.error(400, 'SOLICITUD_INVALIDA');

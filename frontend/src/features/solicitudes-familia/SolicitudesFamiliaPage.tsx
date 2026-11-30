@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -6,6 +7,7 @@ import { useFamilyAccount } from '@/features/familia/account';
 import { LoadingBlock, NoFamilyNotice } from '@/features/familia/FamilyStates';
 import { identityKey } from '@/features/familia/identity';
 import { ApiError } from '@/lib/api-error';
+import { AltaSolicitud } from './AltaSolicitud';
 import { etiquetasEstado, leerSolicitudPropia, listarSolicitudesPropias, rutaPortalSolicitudes } from './lectura';
 
 const fecha = new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium' });
@@ -30,6 +32,7 @@ function ErrorSolicitudes({ error, reintentar }: { error: unknown; reintentar: (
 }
 
 function Listado({ cuenta }: { cuenta: string }) {
+  const [alta, cambiarAlta] = useState(false);
   const consultas = useQuery({
     queryKey: ['solicitudes-familia', cuenta],
     queryFn: listarSolicitudesPropias,
@@ -38,21 +41,26 @@ function Listado({ cuenta }: { cuenta: string }) {
   });
   if (consultas.isPending) return <LoadingBlock label="Cargando tus solicitudes…" />;
   if (consultas.isError) return <ErrorSolicitudes error={consultas.error} reintentar={() => void consultas.refetch()} />;
-  if (!consultas.data.length) return <p role="status">Todavía no tenés solicitudes.</p>;
   return (
-    <ul aria-label="Tus solicitudes" className="space-y-3">
-      {consultas.data.map((solicitud) => (
-        <li key={solicitud.id}>
-          <Link className="block rounded-xl border border-line bg-white px-4 py-3 hover:underline focus-visible:outline-2"
-            to={rutaPortalSolicitudes + '/' + solicitud.id}>
-            <span className="block font-semibold">{etiquetasEstado[solicitud.estado]}</span>
-            <span className="block text-sm text-muted">
-              Enviada el <time dateTime={solicitud.creadaEn}>{fecha.format(new Date(solicitud.creadaEn))}</time>
-            </span>
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <>
+      {alta
+        ? <AltaSolicitud cuenta={cuenta} cerrar={() => cambiarAlta(false)} />
+        : <div><Button onClick={() => cambiarAlta(true)}>Solicitar incorporación</Button></div>}
+      {consultas.data.length === 0 ? <p role="status">Todavía no tenés solicitudes.</p> : (
+        <ul aria-label="Tus solicitudes" className="space-y-3">
+          {consultas.data.map((solicitud) => (
+            <li key={solicitud.id}>
+              <Link className="block rounded-xl border border-line bg-white px-4 py-3 hover:underline focus-visible:outline-2"
+                to={rutaPortalSolicitudes + '/' + solicitud.id}>
+                <span className="block font-semibold">{etiquetasEstado[solicitud.estado]}</span>
+                <span className="block text-sm text-muted">
+                  Enviada el <time dateTime={solicitud.creadaEn}>{fecha.format(new Date(solicitud.creadaEn))}</time>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>)}
+    </>
   );
 }
 
