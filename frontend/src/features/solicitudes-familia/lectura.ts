@@ -21,13 +21,24 @@ const resumen = z.object({
   actualizadaEn: z.iso.datetime({ offset: true }),
 });
 const textoOpcional = z.string().nullish();
-const detalle = resumen.extend({
+export const detalleSolicitudSchema = resumen.extend({
   nombre: textoOpcional,
   apellido: textoOpcional,
   dniEnmascarado: textoOpcional,
   motivoCodigo: textoOpcional,
   motivoDetalle: textoOpcional,
+  fechaNacimiento: textoOpcional,
+  nacionalidad: textoOpcional,
+  domicilio: textoOpcional,
+  otrosDatosDomicilio: textoOpcional,
+  localidad: textoOpcional,
+  partido: textoOpcional,
+  codigoPostal: textoOpcional,
+  telefonoContacto: textoOpcional,
+  emailFederativo: textoOpcional,
+  relacionDeclarada: textoOpcional,
 });
+export type DetalleSolicitud = z.infer<typeof detalleSolicitudSchema>;
 
 async function leer<T>(url: string, esquema: z.ZodType<T>): Promise<T> {
   const respuesta = esquema.safeParse(await apiGet(url));
@@ -43,5 +54,5 @@ export function leerSolicitudPropia(id: string) {
   if (!resumen.shape.id.safeParse(id).success) {
     return Promise.reject(new ApiError('unknown', 'No encontramos esta solicitud.', { status: 404 }));
   }
-  return leer(rutaApiSolicitudes + '/' + encodeURIComponent(id), detalle);
+  return leer(rutaApiSolicitudes + '/' + encodeURIComponent(id), detalleSolicitudSchema);
 }

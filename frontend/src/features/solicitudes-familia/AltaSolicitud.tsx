@@ -1,37 +1,18 @@
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
 import { Link } from 'react-router-dom';
 import { z } from 'zod';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Field } from '@/components/ui/field';
-import { AthleteFields } from '@/features/admin-deportistas/AthleteFields';
-import { EMPTY, FIELDS, toInput, validate, type Errors, type FieldName } from '@/features/admin-deportistas/athlete-form';
-import { fetchSession } from '@/features/auth/api';
 import { sessionKey } from '@/features/auth/session';
-import { identityKey } from '@/features/familia/identity';
 import { ApiError } from '@/lib/api-error';
 import { apiWrite } from '@/lib/http';
 import { estadoSolicitud, rutaApiSolicitudes, rutaPortalSolicitudes } from './lectura';
+import { CamposDatosSolicitud, datosParaSolicitud, useDatosSolicitud } from './FormularioDatosSolicitud';
+import { CambioSesionSolicitud, verificarFamiliaParaEnviar } from './sesion-escritura';
 
-const datos = Object.fromEntries(FIELDS.map((campo) => [campo, z.string()])) as Record<FieldName, z.ZodString>;
-const formulario = z.object({
-  ...datos,
-  relacionDeclarada: z.string().trim().min(1, 'Contanos cuál es tu relación con el deportista.').max(100, 'Usá hasta 100 caracteres.'),
-}).superRefine((valor, contexto) => {
-  const errores = validate(valor);
-  for (const campo of FIELDS) {
-    const message = errores[campo];
-    if (message) contexto.addIssue({ code: 'custom', path: [campo], message });
-  }
-});
 const resultado = z.object({ id: z.uuid(), estado: estadoSolicitud });
-type Borrador = z.infer<typeof formulario>;
-class CambioSesion extends Error {}
-
-type Envio = { clave: string; contenido: { datos: ReturnType<typeof toInput>; relacionDeclarada: string } };
+type Envio = { clave: string; contenido: ReturnType<typeof datosParaSolicitud> };
 
 function aviso(error: ApiError): string {
   if (error.status === 429) return 'Hubo demasiados envíos. Esperá un tiempo antes de volver a intentar.';
@@ -46,16 +27,8 @@ function aviso(error: ApiError): string {
 
 export function AltaSolicitud({ cuenta, cerrar }: { cuenta: string; cerrar: () => void }) {
   const cliente = useQueryClient();
-  const { handleSubmit, control, register, setValue, formState, reset } = useForm<Borrador>({
-    resolver: zodResolver(formulario),
-    defaultValues: { ...EMPTY, relacionDeclarada: '' },
-  });
-  const valores = useWatch({ control });
-  const errores: Errors = {};
-  for (const campo of FIELDS) {
-    const mensaje = formState.errors[campo]?.message;
-    if (mensaje) errores[campo] = mensaje;
-  }
+  const form = useDatosSolicitud();
+  const { handleSubmit, reset } = form;
   const enCurso = useRef<AbortController | null>(null);
   const [enviando, cambiarEnvio] = useState(false);
   const [incierto, cambiarIncierto] = useState<Envio | null>(null);
@@ -75,13 +48,7 @@ export function AltaSolicitud({ cuenta, cerrar }: { cuenta: string; cerrar: () =
     try {
       const respuesta = resultado.safeParse(await apiWrite('post', rutaApiSolicitudes, envio.contenido, undefined, {
         headers: { 'Idempotency-Key': envio.clave }, signal: peticion.signal,
-        verifyBeforeDispatch: async () => {
-          const vigente = await fetchSession();
-          if (!vigente || vigente.rol !== 'FAMILIA' || vigente.mfaPendiente ||
-              identityKey({ userId: vigente.id, familyId: vigente.familiaId ?? null }) !== cuenta) {
-            throw new CambioSesion();
-          }
-        },
+        verifyBeforeDispatch: () => verificarFamiliaParaEnviar(cuenta),
       }));
       if (peticion.signal.aborted) return;
       if (!respuesta.success) throw new ApiError('server', 'Resultado no confirmado.');
@@ -91,7 +58,7 @@ export function AltaSolicitud({ cuenta, cerrar }: { cuenta: string; cerrar: () =
       void cliente.invalidateQueries({ queryKey: ['solicitudes-familia', cuenta] });
     } catch (error) {
       if (peticion.signal.aborted) return;
-      if (error instanceof CambioSesion) {
+      if (error instanceof CambioSesionSolicitud) {
         cambiarIncierto(null);
         reset();
         cambiarMensaje('Cambió tu sesión. Volvé a abrir el portal antes de enviar una solicitud.');
@@ -143,18 +110,13 @@ export function AltaSolicitud({ cuenta, cerrar }: { cuenta: string; cerrar: () =
       onSubmit={(evento) => void handleSubmit((valor) => {
         if (enCurso.current) return;
         return enviar({
-          clave: crypto.randomUUID(), contenido: { datos: toInput(valor), relacionDeclarada: valor.relacionDeclarada },
+          clave: crypto.randomUUID(), contenido: datosParaSolicitud(valor),
         });
       })(evento)}>
       <h2 id="alta-solicitud-titulo" className="text-lg font-bold">Solicitar incorporación</h2>
       <p className="text-sm text-muted">Completá los datos del deportista. El club va a revisar la solicitud.</p>
       {mensaje && <Alert tone="error">{mensaje}</Alert>}
-      <fieldset disabled={enviando} className="space-y-5">
-        <AthleteFields values={{ ...EMPTY, ...valores }} errors={errores} onChange={(campo, valor) =>
-          setValue(campo, valor, { shouldValidate: formState.isSubmitted })} />
-        <Field {...register('relacionDeclarada')} label="Relación con el deportista" required maxLength={100}
-          hint="Por ejemplo: madre, padre o tutor." error={formState.errors.relacionDeclarada?.message} />
-      </fieldset>
+      <CamposDatosSolicitud form={form} bloqueado={enviando} />
       <div className="flex flex-wrap gap-3">
         <Button type="submit" disabled={enviando}>{enviando ? 'Enviando…' : 'Enviar solicitud'}</Button>
         {volver}

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { apiWrite, http } from '@/lib/http';
+import { apiGet, apiWrite, http } from '@/lib/http';
 import type { FakeBackend } from './fakeBackend';
 import { admin, createBackend, family } from './render';
 
@@ -120,4 +120,18 @@ describe('FakeBackend athlete sheet fidelity (GET /familia/deportistas/{id}/fich
 
     await expect(http.get(`/familia/deportistas/${foreign.id}/ficha?familiaId=familia-2`)).rejects.toMatchObject({ status: 404 });
   });
+});
+
+it('rechaza la cancelación de una solicitud propia después de desactivar la familia', async () => {
+  const id = 'c7f331dd-d23e-4b7d-b012-99baf4cf30c2';
+  const api = '/familia/solicitudes/deportistas/' + id;
+  backend.habilitarSolicitudesFamilia().agregarSolicitudFamilia('familia-1', {
+    id, estado: 'PENDIENTE', version: '2', creadaEn: '2026-05-03T14:15:10Z', actualizadaEn: '2026-05-04T14:15:10Z',
+  });
+  backend.signIn(family.email).setPortalFamilyActive('familia-1', false);
+  const cancelacion = await apiWrite('delete', api + '?versionEsperada=2').catch((error: unknown) => error);
+  backend.setPortalFamilyActive('familia-1', true);
+  const posterior = await apiGet(api);
+  expect(posterior).toMatchObject({ estado: 'PENDIENTE', version: '2' });
+  expect(cancelacion).toMatchObject({ status: 404, code: 'SOLICITUD_NO_ENCONTRADA' });
 });

@@ -8,6 +8,7 @@ import { LoadingBlock, NoFamilyNotice } from '@/features/familia/FamilyStates';
 import { identityKey } from '@/features/familia/identity';
 import { ApiError } from '@/lib/api-error';
 import { AltaSolicitud } from './AltaSolicitud';
+import { GestionarSolicitud } from './GestionarSolicitud';
 import { etiquetasEstado, leerSolicitudPropia, listarSolicitudesPropias, rutaPortalSolicitudes } from './lectura';
 
 const fecha = new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium' });
@@ -72,7 +73,11 @@ function Detalle({ cuenta, id }: { cuenta: string; id: string }) {
     gcTime: 0,
   });
   if (consulta.isPending) return <LoadingBlock label="Cargando la solicitud…" />;
-  if (consulta.isError) return <ErrorSolicitudes error={consulta.error} reintentar={() => void consulta.refetch()} />;
+  const error = consulta.isError ? ApiError.from(consulta.error) : null;
+  if (!consulta.data || (error && (error.status === 401 || error.status === 403 || error.status === 404 ||
+      error.code === 'AUTOSERVICIO_SOLICITUDES_DESHABILITADO'))) {
+    return <ErrorSolicitudes error={consulta.error} reintentar={() => void consulta.refetch()} />;
+  }
   const { estado, nombre, apellido, dniEnmascarado, motivoCodigo, motivoDetalle } = consulta.data;
   const nombreCompleto = [nombre, apellido].filter(Boolean).join(' ');
   const motivo = motivoCodigo ? motivos.get(motivoCodigo) : undefined;
@@ -83,6 +88,8 @@ function Detalle({ cuenta, id }: { cuenta: string; id: string }) {
       {dniEnmascarado && <p>DNI: {dniEnmascarado}</p>}
       {(estado === 'OBSERVADA' || estado === 'RECHAZADA') && motivo && <p>{motivo}</p>}
       {estado === 'OBSERVADA' && motivoDetalle && <p className="whitespace-pre-wrap break-words">{motivoDetalle}</p>}
+      <GestionarSolicitud cuenta={cuenta} detalle={consulta.data} lecturaFallo={consulta.isError} />
+      {consulta.isError && <ErrorSolicitudes error={consulta.error} reintentar={() => void consulta.refetch()} />}
     </section>
   );
 }

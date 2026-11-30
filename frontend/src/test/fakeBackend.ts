@@ -342,6 +342,7 @@ type FakeSolicitudFamiliaLectura = {
   motivoCodigo?: string;
   motivoDetalle?: string;
   relacionDeclarada?: string;
+  telefonoContacto?: string;
 };
 
 export class FakeBackend {
@@ -368,28 +369,35 @@ export class FakeBackend {
   private solicitudesDni = new Map<string, string>();
   private enviosSolicitudes = new Map<string, { familiaId: string; vence: number; huella: string; status: number; resultado: { id: string; estado: string } }>();
 
-  /** Refleja alta y reenvío C3: clave por cuenta, cupos por familia y sin consultar deportistas. */
-  private crearSolicitudFamilia(familiaId: string, usuarioId: string, clave: string | null, body: unknown) {
-    if (!clave || !UUID_FORMAT.test(clave) || !body || typeof body !== 'object' || Array.isArray(body)) {
-      return this.error(400, 'SOLICITUD_INVALIDA');
-    }
-    const input = body as Record<string, unknown>;
-    if (Object.keys(input).some((k) => k !== 'datos' && k !== 'relacionDeclarada')
-      || !input.datos || typeof input.datos !== 'object' || Array.isArray(input.datos)) return this.error(400, 'SOLICITUD_INVALIDA');
+  private interpretarDatosSolicitud(input: Record<string, unknown>) {
+    if (!input.datos || typeof input.datos !== 'object' || Array.isArray(input.datos)) return { error: this.error(400, 'SOLICITUD_INVALIDA') };
     const declarados = input.datos as Record<string, unknown>;
     if (Object.keys(declarados).some((k) => !ATHLETE_FIELDS.includes(k))
-      || Object.values(declarados).some((v) => v !== null && typeof v !== 'string')) return this.error(400, 'SOLICITUD_INVALIDA');
+      || Object.values(declarados).some((v) => v !== null && typeof v !== 'string')) return { error: this.error(400, 'SOLICITUD_INVALIDA') };
     const valores = { ...EMPTY };
     for (const k of FIELDS) {
       const valor = declarados[k];
       if (typeof valor === 'string') valores[k] = valor;
     }
     const relacion = typeof input.relacionDeclarada === 'string' ? input.relacionDeclarada.trim() : '';
-    if (!relacion || relacion.length > 100 || Object.keys(validate(valores)).length) return this.error(400, 'VALIDACION');
+    if (!relacion || relacion.length > 100 || Object.keys(validate(valores)).length) return { error: this.error(400, 'VALIDACION') };
     const datos = toInput(valores);
     datos.dni = normalizeDni(datos.dni);
     if (datos.cuil) datos.cuil = normalizeCuil(datos.cuil);
     if (datos.emailFederativo) datos.emailFederativo = datos.emailFederativo.toLowerCase();
+    return { datos, relacion };
+  }
+
+  /** Refleja alta y reenvío C3: clave por cuenta, cupos por familia y sin consultar deportistas. */
+  private crearSolicitudFamilia(familiaId: string, usuarioId: string, clave: string | null, body: unknown) {
+    if (!clave || !UUID_FORMAT.test(clave) || !body || typeof body !== 'object' || Array.isArray(body)) {
+      return this.error(400, 'SOLICITUD_INVALIDA');
+    }
+    const input = body as Record<string, unknown>;
+    if (Object.keys(input).some((k) => k !== 'datos' && k !== 'relacionDeclarada')) return this.error(400, 'SOLICITUD_INVALIDA');
+    const valores = this.interpretarDatosSolicitud(input);
+    if (valores.error) return valores.error;
+    const { datos, relacion } = valores;
     const huella = JSON.stringify([datos, relacion]);
     const ahora = Date.now();
     const cuentaClave = JSON.stringify([familiaId, usuarioId, clave.toLowerCase()]);
@@ -425,6 +433,45 @@ export class FakeBackend {
     return respuesta(status, resultado);
   }
 
+
+  /** Una escritura ajena e inexistente también comparten exactamente el mismo 404. */
+  private cambiarSolicitudFamilia(familiaId: string, id: string, method: string, body: unknown, params: URLSearchParams) {
+    const fallo = () => this.error(400, 'SOLICITUD_INVALIDA');
+    const input = (body ?? {}) as Record<string, unknown>;
+    let version: unknown;
+    let nuevos: ReturnType<FakeBackend['interpretarDatosSolicitud']> | null = null;
+    if (method === 'put') {
+      if (!body || Array.isArray(body) || typeof body !== 'object'
+        || Object.keys(input).some((k) => k !== 'datos' && k !== 'relacionDeclarada' && k !== 'versionEsperada')) return fallo();
+      version = input.versionEsperada;
+      nuevos = this.interpretarDatosSolicitud(input);
+      if (nuevos.error) return nuevos.error;
+    } else {
+      version = params.get('versionEsperada');
+    }
+    if (typeof version !== 'string' || !/^[0-9]{1,19}$/.test(version) || BigInt(version) > 9223372036854775807n) return fallo();
+
+    const existente = this.solicitudesFamilia.get(id);
+    if (!existente || existente.familiaId !== familiaId) return this.error(404, 'SOLICITUD_NO_ENCONTRADA');
+    const anterior = existente.detalle;
+    if (BigInt(anterior.version) !== BigInt(version)) return this.error(409, 'EDICION_DESACTUALIZADA');
+    if (anterior.estado !== 'PENDIENTE' && anterior.estado !== 'OBSERVADA') return this.error(409, 'ESTADO_INCOMPATIBLE');
+    const resumen = { id, version: (BigInt(version) + 1n).toString(), creadaEn: anterior.creadaEn, actualizadaEn: new Date().toISOString() };
+    if (!nuevos?.datos) {
+      this.agregarSolicitudFamilia(familiaId, { ...anterior, ...resumen, estado: 'CANCELADA', motivoCodigo: undefined, motivoDetalle: undefined });
+      return { status: 204 };
+    }
+    const { dni, cuil: _cuil, ...visibles } = nuevos.datos;
+    void _cuil;
+    const duplicada = [...this.solicitudesFamilia.entries()].some(([otraId, r]) =>
+      otraId !== id && r.familiaId === familiaId && (r.detalle.estado === 'PENDIENTE' || r.detalle.estado === 'OBSERVADA')
+      && this.solicitudesDni.get(otraId) === dni);
+    if (duplicada) return this.error(409, 'SOLICITUD_ABIERTA_DUPLICADA');
+    const detalle = { ...resumen, ...visibles, estado: 'PENDIENTE', dniEnmascarado: maskedDni(dni), relacionDeclarada: nuevos.relacion };
+    this.agregarSolicitudFamilia(familiaId, detalle);
+    this.solicitudesDni.set(id, dni);
+    return { status: 200, body: detalle };
+  }
 
   habilitarSolicitudesFamilia(): this {
     this.solicitudesFamiliaDisponibles = true;
@@ -2211,7 +2258,15 @@ export class FakeBackend {
     if (solicitud && !solicitud[1] && method === 'post') {
       if (!familyId) return this.error(403, 'ACCESO_DENEGADO');
       if (!this.solicitudesFamiliaDisponibles) return this.error(503, 'AUTOSERVICIO_SOLICITUDES_DESHABILITADO');
+      if (!family?.activa) return this.error(404, 'SOLICITUD_NO_ENCONTRADA');
       return this.crearSolicitudFamilia(familyId, current.id, idempotencyKey, body);
+    }
+    if (solicitud?.[1] && (method === 'put' || method === 'delete')) {
+      if (!UUID_FORMAT.test(solicitud[1])) return this.error(400, 'SOLICITUD_INVALIDA');
+      if (!familyId) return this.error(403, 'ACCESO_DENEGADO');
+      if (!this.solicitudesFamiliaDisponibles) return this.error(503, 'AUTOSERVICIO_SOLICITUDES_DESHABILITADO');
+      if (!family?.activa) return this.error(404, 'SOLICITUD_NO_ENCONTRADA');
+      return this.cambiarSolicitudFamilia(familyId, solicitud[1], method, body, params);
     }
     if (solicitud && method === 'get') {
       const id = solicitud[1];
