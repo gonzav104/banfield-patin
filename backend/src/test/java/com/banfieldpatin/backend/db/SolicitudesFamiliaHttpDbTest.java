@@ -303,6 +303,12 @@ class SolicitudesFamiliaHttpDbTest extends BaseDbTest {
 		vincular(pendiente, id, "CREAR_Y_VINCULAR", "").andExpect(status().isForbidden());
 		vincular(sesion(propia), id, "CREAR_Y_VINCULAR", "").andExpect(status().isForbidden());
 		vincular(sesionAdmin(otraEscuela.escuela()), id, "CREAR_Y_VINCULAR", "").andExpect(status().isNotFound());
+		// Leer el objetivo exacto del intento con el ADMIN autorizado en la escuela propietaria.
+		mvc.perform(get(RUTA_ADMIN + "/{id}", id).cookie(sesionAdmin(propia.escuela())))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.solicitud.estado").value("PENDIENTE"))
+				.andExpect(jsonPath("$.solicitud.version").value("0"));
+		assertThat(eventosResolucion(id)).isZero();
 		assertThat(estado(id)).isEqualTo("PENDIENTE");
 		assertThat(tieneDetalle(id)).isTrue();
 	}
