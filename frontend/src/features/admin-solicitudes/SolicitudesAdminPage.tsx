@@ -12,6 +12,7 @@ import { ApiError } from '@/lib/api-error';
 import { claveAdminSolicitudes, consultarBandeja, consultarDetalleAdmin, rutaAdminSolicitudes, uuidSolicitud,
   type DatosDeclarados, type DetalleAdminSolicitud, type FiltrosBandeja } from './api';
 import { FiltroFamilia } from './FiltroFamilia';
+import { ResolverAdminSolicitud } from './ResolverAdminSolicitud';
 
 const fecha = new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Argentina/Buenos_Aires' });
 
@@ -138,7 +139,9 @@ function InfoSolicitud({ detalle }: { detalle: DetalleAdminSolicitud }) {
             <p>{coincidencia.activo ? 'Deportista activo' : 'Deportista inactivo'}</p>
             <Datos datos={coincidencia.datos} />
             {coincidencia.estadoVinculoPropio === 'ACTIVO' && <p>Esta familia ya tiene un vínculo activo.</p>}
-            {coincidencia.estadoVinculoPropio && coincidencia.estadoVinculoPropio !== 'ACTIVO' && <p>Esta familia tiene un vínculo inactivo.</p>}
+            {coincidencia.estadoVinculoPropio === 'PENDIENTE' && <p>Esta familia tiene un vínculo pendiente.</p>}
+            {coincidencia.estadoVinculoPropio === 'REVOCADO' && <p>Esta familia tiene un vínculo revocado.</p>}
+            {coincidencia.estadoVinculoPropio === 'RECHAZADO' && <p>Esta familia tiene un vínculo rechazado.</p>}
             {coincidencia.otrasFamiliasVinculadas.length > 0 &&
               <p>Vínculos activos de otras familias: {coincidencia.otrasFamiliasVinculadas.length}.</p>}
           </>
@@ -153,8 +156,15 @@ function Detalle({ id, cuenta }: { id: string; cuenta: string }) {
   const consulta = useQuery({ queryKey: [...claveAdminSolicitudes(cuenta), 'detalle', id],
     queryFn: () => consultarDetalleAdmin(id), retry: false, gcTime: 0 });
   if (consulta.isPending) return <LoadingBlock label="Cargando solicitud…" />;
-  if (consulta.isError) return <ErrorAdmin error={consulta.error} reintentar={() => void consulta.refetch()} />;
-  return <InfoSolicitud detalle={consulta.data} />;
+  const error = consulta.isError ? ApiError.from(consulta.error) : null;
+  if (!consulta.data || (error && ([401, 403, 404].includes(error.status ?? 0) ||
+      error.code === 'AUTOSERVICIO_SOLICITUDES_DESHABILITADO'))) {
+    return <ErrorAdmin error={consulta.error} reintentar={() => void consulta.refetch()} />;
+  }
+  return <>
+    {error ? <ErrorAdmin error={error} reintentar={() => void consulta.refetch()} /> : <InfoSolicitud detalle={consulta.data} />}
+    <ResolverAdminSolicitud cuenta={cuenta} detalle={consulta.data} lecturaBloqueada={consulta.isFetching || consulta.isError} />
+  </>;
 }
 
 export function SolicitudesAdminPage() {

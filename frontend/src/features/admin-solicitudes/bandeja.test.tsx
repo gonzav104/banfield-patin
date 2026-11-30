@@ -43,7 +43,7 @@ it('llega desde el menú y muestra datos declarados y coincidencia solo al abrir
   expect(within(declaracion).getByText('Alex')).toBeVisible();
   expect(within(declaracion).getByText('45123456')).toBeVisible();
   expect(within(await screen.findByRole('region', { name: 'Coincidencia por DNI' })).getByText('Alejandro')).toBeVisible();
-  expect(screen.getByText('Esta familia tiene un vínculo inactivo.')).toBeVisible();
+  expect(screen.getByText('Esta familia tiene un vínculo revocado.')).toBeVisible();
   expect(screen.queryByText(base.version)).not.toBeInTheDocument();
 });
 

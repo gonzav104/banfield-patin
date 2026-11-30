@@ -12,7 +12,7 @@ const declarado = { dni: '45123459', nombre: 'Alex', apellido: 'Ficticio', cuil:
 afterEach(cleanup);
 
 it('descarta el detalle administrativo si cambia a una sesión familiar antes de entregarlo', async () => {
-  const backend = createBackend().habilitarSolicitudesFamilia().agregarSolicitudAdmin('familia-1', resumen, {
+  const backend = createBackend().habilitarSolicitudesFamilia().agregarSolicitudAdmin('80276546-502b-43c6-905a-1d2a402be23d', resumen, {
     datosDeclarados: declarado,
     coincidencia: {
       deportistaId: '977ea5bb-6c94-4db9-8233-41c451e00c77', activo: true,

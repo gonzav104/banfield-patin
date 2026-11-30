@@ -375,6 +375,91 @@ export class FakeBackend {
   private solicitudesFamiliaDisponibles = false;
   private solicitudesFamilia = new Map<string, { familiaId: string; detalle: FakeSolicitudFamiliaLectura }>();
   private datosSolicitudesAdmin = new Map<string, FakeSolicitudAdminDatos>();
+  private resultadosSolicitudesAdmin = new Map<string, { deportistaId: string; vinculoId: string }>();
+
+  private dniDeclaradoSolicitud(id: string): string | null {
+    const datos = this.datosSolicitudesAdmin.get(id)?.datosDeclarados;
+    if (!datos || typeof datos !== 'object' || !('dni' in datos) || typeof datos.dni !== 'string') return null;
+    return normalizeDni(datos.dni);
+  }
+
+  private coincidenciaSolicitud(id: string, familiaId: string) {
+    const dni = this.dniDeclaradoSolicitud(id);
+    const atleta = dni ? this.adminAthletes.find((a) => a.dni === dni) : undefined;
+    if (!atleta) return null;
+    const vinculos = this.adminLinks.filter((v) => v.athleteId === atleta.id);
+    return { deportistaId: atleta.id, activo: atleta.activo, datos: this.athleteDetail(atleta),
+      estadoVinculoPropio: vinculos.find((v) => v.familyId === familiaId)?.estado ?? null,
+      otrasFamiliasVinculadas: vinculos.filter((v) => v.familyId !== familiaId && v.estado === 'ACTIVO').map((v) => v.familyId) };
+  }
+
+  private resolverSolicitudAdmin(id: string, escuela: string, body: unknown) {
+    const invalida = () => this.error(400, 'SOLICITUD_INVALIDA');
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return invalida();
+    const { accion, versionEsperada, deportistaId, motivoCodigo, motivoDetalle } = body as Record<string, unknown>;
+    if (Object.keys(body).some((k) => !['accion', 'versionEsperada', 'deportistaId', 'motivoCodigo', 'motivoDetalle'].includes(k))
+      || typeof versionEsperada !== 'string' || !/^[0-9]{1,19}$/.test(versionEsperada)
+      || BigInt(versionEsperada) > 9223372036854775807n
+      || (accion !== 'CREAR_Y_VINCULAR' && accion !== 'VINCULAR_EXISTENTE' && accion !== 'OBSERVAR' && accion !== 'RECHAZAR')) return invalida();
+    const aprueba = accion === 'CREAR_Y_VINCULAR' || accion === 'VINCULAR_EXISTENTE';
+    if (accion === 'VINCULAR_EXISTENTE' ? (typeof deportistaId !== 'string' || !UUID_FORMAT.test(deportistaId)) : deportistaId != null) return invalida();
+    if (aprueba ? motivoCodigo != null : typeof motivoCodigo !== 'string' ||
+      !['DATOS_INCOMPLETOS', 'NO_PUDIMOS_VERIFICAR', 'CONTACTE_AL_CLUB'].includes(motivoCodigo)) return invalida();
+    if (accion === 'OBSERVAR' ? (typeof motivoDetalle !== 'string' || !motivoDetalle.trim() || motivoDetalle.length > 500) : motivoDetalle != null) return invalida();
+
+    const fila = this.solicitudesFamilia.get(id);
+    if (!fila || !this.solicitudDeEscuela(id, escuela)) return this.error(404, 'SOLICITUD_NO_ENCONTRADA');
+    if (BigInt(fila.detalle.version) !== BigInt(versionEsperada)) return this.error(409, 'EDICION_DESACTUALIZADA');
+    const datos = this.datosSolicitudesAdmin.get(id)?.datosDeclarados;
+    if (fila.detalle.estado !== 'PENDIENTE' || !datos) return this.error(409, 'ESTADO_INCOMPATIBLE');
+
+    const { familiaId } = fila;
+    let resultado: { deportistaId: string; vinculoId: string } | null = null;
+    if (aprueba) {
+      if (!this.portalFamilies.get(familiaId)?.activa || !this.families.find((f) => f.id === familiaId)?.activa) {
+        return this.error(409, 'FAMILIA_INACTIVA');
+      }
+      let atleta: FakeAdminAthlete;
+      if (accion === 'CREAR_Y_VINCULAR') {
+        const alta = this.createAthlete(datos);
+        if (alta.status !== 201) return alta.status === 400 ? this.error(409, 'DATOS_INCOMPLETOS') : alta;
+        // Los endpoints C3 usan UUID reales también en las respuestas del doble.
+        atleta = this.adminAthletes.at(-1)!;
+        atleta.id = crypto.randomUUID();
+      } else {
+        const existente = this.adminAthletes.find((item) => item.id === deportistaId);
+        if (!existente?.activo || existente.dni !== this.dniDeclaradoSolicitud(id)) {
+          return this.error(409, 'COINCIDENCIA_NO_DISPONIBLE');
+        }
+        atleta = existente;
+      }
+      let vinculo = this.adminLinks.find((l) => l.familyId === familiaId && l.athleteId === atleta.id);
+      if (vinculo && vinculo.estado !== 'ACTIVO') return this.error(409, 'VINCULO_PROPIO_INACTIVO');
+      if (!vinculo) {
+        const principal = !this.adminLinks.some((l) => l.athleteId === atleta.id && l.estado === 'ACTIVO' && l.esPrincipal);
+        vinculo = this.addAdminLink(familiaId, atleta.id, { esPrincipal: principal });
+      }
+      if (!this.athletes.has(atleta.id)) {
+        this.athletes.set(atleta.id, { id: atleta.id, nombre: atleta.nombre, apellido: atleta.apellido, activo: atleta.activo });
+      }
+      this.linkAthlete(familiaId, atleta.id);
+      resultado = { deportistaId: atleta.id, vinculoId: vinculo.id };
+      this.resultadosSolicitudesAdmin.set(id, resultado);
+      this.datosSolicitudesAdmin.set(id, { escuelaId: escuela });
+      this.solicitudesDni.delete(id);
+    }
+
+    const estado = aprueba ? 'APROBADA' : accion === 'OBSERVAR' ? 'OBSERVADA' : 'RECHAZADA';
+    const version = (BigInt(versionEsperada) + 1n).toString();
+    const actualizadaEn = new Date().toISOString();
+    const { creadaEn } = fila.detalle;
+    fila.detalle = aprueba ? { id, creadaEn, estado, version, actualizadaEn }
+      : { ...fila.detalle, estado, version, actualizadaEn,
+        motivoCodigo: typeof motivoCodigo === 'string' ? motivoCodigo : undefined,
+        motivoDetalle: accion === 'OBSERVAR' && typeof motivoDetalle === 'string' ? motivoDetalle.trim() : undefined };
+    return { status: 200, body: { id, estado, version, deportistaId: resultado?.deportistaId ?? null, vinculoId: resultado?.vinculoId ?? null } };
+  }
+
 
   agregarSolicitudAdmin(familiaId: string, resumen: FakeSolicitudFamiliaLectura, datos: FakeSolicitudAdminDatos): this {
     this.agregarSolicitudFamilia(familiaId, resumen);
@@ -386,9 +471,9 @@ export class FakeBackend {
     return (this.datosSolicitudesAdmin.get(id)?.escuelaId ?? 'escuela-1') === escuelaId;
   }
 
-  private solicitudesAdminRoute(method: string, path: string, params: URLSearchParams, current: FakeUser | undefined) {
-    const ruta = /^\/admin\/solicitudes-familiares(?:\/([^/]+))?$/.exec(path);
-    if (!ruta || method !== 'get') return null;
+  private solicitudesAdminRoute(method: string, path: string, params: URLSearchParams, current: FakeUser | undefined, body: unknown) {
+    const ruta = /^\/admin\/solicitudes-familiares(?:\/([^/]+)(\/resolucion)?)?$/.exec(path);
+    if (!ruta || (ruta[2] ? method !== 'post' : method !== 'get')) return null;
     if (!current || !this.session) return this.error(401, 'NO_AUTENTICADO');
     if (current.rol !== 'ADMIN' || this.session.pending) return this.error(403, 'ACCESO_DENEGADO');
     const id = ruta[1];
@@ -403,6 +488,7 @@ export class FakeBackend {
       || !Number.isSafeInteger(tamanio) || tamanio < 1 || tamanio > 100) return this.error(400, 'SOLICITUD_INVALIDA');
     if (!this.solicitudesFamiliaDisponibles) return this.error(503, 'AUTOSERVICIO_SOLICITUDES_DESHABILITADO');
     const escuela = this.identity(current, false).escuelaId;
+    if (id && ruta[2]) return this.resolverSolicitudAdmin(id, escuela, body);
     const alcance = [...this.solicitudesFamilia.values()].filter((fila) =>
       this.solicitudDeEscuela(fila.detalle.id, escuela));
     const resumen = (fila: (typeof alcance)[number]) => {
@@ -416,7 +502,9 @@ export class FakeBackend {
       const admin = this.datosSolicitudesAdmin.get(id);
       return { status: 200, body: { solicitud: resumen(fila), datosDeclarados: admin?.datosDeclarados ?? null,
         relacionDeclarada: admin?.relacionDeclarada ?? fila.detalle.relacionDeclarada ?? null, motivoCodigo: fila.detalle.motivoCodigo ?? null,
-        resultadoDeportistaId: null, resultadoVinculoId: null, coincidencia: admin?.coincidencia ?? null,
+        resultadoDeportistaId: this.resultadosSolicitudesAdmin.get(id)?.deportistaId ?? null,
+        resultadoVinculoId: this.resultadosSolicitudesAdmin.get(id)?.vinculoId ?? null,
+        coincidencia: admin?.coincidencia ?? this.coincidenciaSolicitud(id, fila.familiaId),
         otrasSolicitudesAbiertas: admin?.otrasSolicitudesAbiertas ?? [] } };
     }
     const base = alcance.filter((r) => familiaId === null || familiaId === r.familiaId);
@@ -1223,7 +1311,10 @@ export class FakeBackend {
     if (!this.families.some((f) => f.id === familyId)) throw new Error('Unknown fake family');
     if (!this.adminAthletes.some((a) => a.id === athleteId)) throw new Error('Unknown fake athlete');
     if (this.adminLinks.some((l) => l.familyId === familyId && l.athleteId === athleteId)) throw new Error('The fake family and athlete are already linked');
-    const link: FakeAdminLink = { id: `vin-${++this.counter}`, familyId, athleteId, estado: data.estado ?? 'ACTIVO', esPrincipal: data.esPrincipal ?? false };
+    const numero = ++this.counter;
+    // Los escenarios con deportistas UUID usan también vínculos UUID; se conservan los alias de los fixtures anteriores.
+    const id = UUID_FORMAT.test(athleteId) ? `00000000-0000-4000-8100-${String(numero).padStart(12, '0')}` : `vin-${numero}`;
+    const link: FakeAdminLink = { id, familyId, athleteId, estado: data.estado ?? 'ACTIVO', esPrincipal: data.esPrincipal ?? false };
     if (link.esPrincipal && link.estado !== 'ACTIVO') throw new Error('Only an ACTIVE fake link can be the principal');
     if (link.esPrincipal && this.adminLinks.some((l) => l.athleteId === athleteId && l.estado === 'ACTIVO' && l.esPrincipal)) throw new Error('The fake athlete already has a principal link');
     if (!this.adminLinkVersions.has(athleteId)) this.adminLinkVersions.set(athleteId, this.adminAthletes.find((a) => a.id === athleteId)!.version);
@@ -2912,7 +3003,7 @@ export class FakeBackend {
     if (responsables) return responsables;
     const adultsAdmin = this.adultsAdminRoute(method, parsed.pathname, parsed.searchParams, current, body);
     if (adultsAdmin) return adultsAdmin;
-    const solicitudesAdmin = this.solicitudesAdminRoute(method, parsed.pathname, parsed.searchParams, current);
+    const solicitudesAdmin = this.solicitudesAdminRoute(method, parsed.pathname, parsed.searchParams, current, body);
     if (solicitudesAdmin) return solicitudesAdmin;
     const adminDocuments = this.adminDocumentsRoute(method, parsed.pathname, parsed.searchParams, current, csrfHeader, body);
     if (adminDocuments) return adminDocuments;
