@@ -26,6 +26,7 @@ import { AdminDatosDeportivosHistorialPage } from '@/features/admin-datos-deport
 import { AdminDeportistaEditarPage } from '@/features/admin-deportistas/AdminDeportistaEditarPage';
 import { AdminDeportistaNuevoPage } from '@/features/admin-deportistas/AdminDeportistaNuevoPage';
 import { AdminDeportistasPage } from '@/features/admin-deportistas/AdminDeportistasPage';
+import { SolicitudesAdminPage } from '@/features/admin-solicitudes/SolicitudesAdminPage';
 import { AdminDocumentosPendientesPage } from '@/features/admin-documentos-pendientes/AdminDocumentosPendientesPage';
 import { AdminTemporadasPage } from '@/features/admin-temporadas/AdminTemporadasPage';
 import { AdminResponsablesPage } from '@/features/admin-responsables/AdminResponsablesPage';
@@ -103,6 +104,8 @@ export function AppRoutes() {
           <Route path="/admin/deportistas/:id/temporadas/nueva" element={<AdminDatosDeportivosAltaPage />} />
           <Route path="/admin/deportistas/:id/temporadas/:temporadaId" element={<AdminDatosDeportivosDetallePage />} />
           <Route path="/admin/deportistas/:id/temporadas/:temporadaId/editar" element={<AdminDatosDeportivosEdicionPage />} />
+          <Route path="/admin/solicitudes-familiares" element={<SolicitudesAdminPage />} />
+          <Route path="/admin/solicitudes-familiares/:solicitudId" element={<SolicitudesAdminPage />} />
           <Route path="/admin/documentos/pendientes" element={<AdminDocumentosPendientesPage />} />
           <Route path="/admin/tutores/por-verificar" element={<AdminTutoresPorVerificarPage />} />
           <Route path="/admin/temporadas" element={<AdminTemporadasPage />} />

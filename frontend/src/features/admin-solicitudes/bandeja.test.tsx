@@ -1,0 +1,104 @@
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, expect, it } from 'vitest';
+import { admin, createBackend, family, renderApp } from '@/test/render';
+
+const ruta = '/admin/solicitudes-familiares';
+const id = 'b46fa05a-3f19-4910-acc7-2c29aa973ef5';
+const familiaId = 'ce6cb60e-f566-4ddf-aa3c-240af76caad7';
+const otraFamilia = 'cddda123-bf3c-4a0d-8f67-22d46a892cf1';
+const base = {
+  id, version: '9007199254740993', estado: 'PENDIENTE', creadaEn: '2026-05-01T12:00:00Z', actualizadaEn: '2026-05-01T12:00:00Z',
+};
+const declarados = { nombre: 'Alex', apellido: 'Ejemplo', dni: '45123456', telefonoContacto: '11 1234 5678' };
+const coincidencia = {
+  deportistaId: '79a8c7c8-3103-42d9-91c2-7d8fccf3ed39', activo: true,
+  datos: { ...declarados, nombre: 'Alejandro' }, estadoVinculoPropio: 'REVOCADO', otrasFamiliasVinculadas: [otraFamilia],
+};
+let backend: ReturnType<typeof createBackend>;
+const lecturas = () => backend.requests.filter((r) => r.method === 'get' && r.url.startsWith(ruta));
+
+beforeEach(() => {
+  backend = createBackend();
+  backend.signIn(admin.email);
+});
+afterEach(cleanup);
+
+function familia(id: string, nombre: string) {
+  backend.addFamily(nombre).id = id;
+  backend.addPortalFamily(id, nombre);
+}
+
+it('llega desde el menú y muestra datos declarados y coincidencia solo al abrir el detalle', async () => {
+  familia(familiaId, 'Referente ficticio');
+  backend.habilitarSolicitudesFamilia()
+    .agregarSolicitudAdmin(familiaId, base, { datosDeclarados: declarados, relacionDeclarada: 'Madre', coincidencia });
+  renderApp('/admin');
+  await userEvent.click(await screen.findByRole('link', { name: 'Solicitudes familiares' }));
+  expect(await screen.findByText('1 pendiente de revisión')).toBeVisible();
+  expect(screen.queryByText('45123456')).not.toBeInTheDocument();
+  expect(lecturas().map((r) => r.url)).toEqual([ruta + '?tipo=ALTA_DEPORTISTA&page=0&size=20']);
+  await userEvent.click(screen.getByRole('link', { name: /Revisar solicitud de Referente ficticio/ }));
+  const declaracion = await screen.findByRole('region', { name: 'Datos declarados por la familia' });
+  expect(within(declaracion).getByText('Alex')).toBeVisible();
+  expect(within(declaracion).getByText('45123456')).toBeVisible();
+  expect(within(await screen.findByRole('region', { name: 'Coincidencia por DNI' })).getByText('Alejandro')).toBeVisible();
+  expect(screen.getByText('Esta familia tiene un vínculo inactivo.')).toBeVisible();
+  expect(screen.queryByText(base.version)).not.toBeInTheDocument();
+});
+
+it('pagina del lado del servidor y conserva el contador de pendientes al filtrar por estado', async () => {
+  familia(familiaId, 'Referente ficticio');
+  backend.habilitarSolicitudesFamilia();
+  for (let i = 1; i <= 21; i++) {
+    backend.agregarSolicitudAdmin(familiaId, { ...base, id: crypto.randomUUID() }, { datosDeclarados: declarados });
+  }
+  renderApp(ruta);
+  expect(await screen.findByText('21 pendientes de revisión')).toBeVisible();
+  await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+  expect(await screen.findByText('Página 2 de 2 · 21 en total')).toBeVisible();
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Estado' }), 'OBSERVADA');
+  expect(await screen.findByText('No hay solicitudes para estos filtros.')).toBeVisible();
+  expect(screen.getByText('21 pendientes de revisión')).toBeVisible();
+  expect(lecturas().at(-1)?.url).toBe(ruta + '?tipo=ALTA_DEPORTISTA&page=0&size=20&estado=OBSERVADA');
+});
+
+it('filtra por familia seleccionada por nombre sin convertir el ID en un campo de entrada', async () => {
+  familia(familiaId, 'Referente ficticio');
+  familia(otraFamilia, 'Otra familia ficticia');
+  backend.habilitarSolicitudesFamilia()
+    .agregarSolicitudAdmin(familiaId, base, { datosDeclarados: declarados })
+    .agregarSolicitudAdmin(otraFamilia, { ...base, id: crypto.randomUUID() }, { datosDeclarados: declarados });
+  renderApp(ruta);
+  await screen.findByText('2 pendientes de revisión');
+  await userEvent.click(screen.getByRole('button', { name: 'Filtrar por familia' }));
+  const filtro = await screen.findByRole('region', { name: 'Elegir familia' });
+  await userEvent.click(await within(filtro).findByRole('button', { name: 'Referente ficticio' }));
+  expect(await screen.findByText('1 pendiente de revisión')).toBeVisible();
+  expect(screen.queryByRole('link', { name: /Revisar solicitud de Otra familia ficticia/ })).not.toBeInTheDocument();
+  expect(lecturas().at(-1)?.url).toBe(ruta + '?tipo=ALTA_DEPORTISTA&page=0&size=20&familiaId=' + familiaId);
+});
+
+it('no abre la bandeja desde una sesión familiar ni desde un ADMIN con MFA pendiente', async () => {
+  backend.habilitarSolicitudesFamilia().signIn(family.email);
+  renderApp(ruta + '/' + id);
+  expect(await screen.findByRole('heading', { name: 'No tenés permiso para ver esta sección' })).toBeVisible();
+  expect(lecturas()).toHaveLength(0);
+  cleanup();
+  backend.signIn(admin.email, true);
+  renderApp(ruta);
+  await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/admin/mfa'));
+  expect(lecturas()).toHaveLength(0);
+});
+
+it('trata un pedido de otra escuela como no encontrado y respeta la bandera apagada', async () => {
+  familia(familiaId, 'Referente ficticio');
+  backend.agregarSolicitudAdmin(familiaId, base, { datosDeclarados: declarados, escuelaId: 'otra-escuela' });
+  renderApp(ruta);
+  expect(await screen.findByText('Las solicitudes familiares no están disponibles por ahora.')).toBeVisible();
+  cleanup();
+  backend.habilitarSolicitudesFamilia();
+  renderApp(ruta + '/' + id);
+  expect(await screen.findByText('No encontramos esta solicitud.')).toBeVisible();
+  expect(screen.queryByText('45123456')).not.toBeInTheDocument();
+});
