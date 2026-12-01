@@ -93,6 +93,8 @@ export interface WriteOptions {
   headers?: Record<string, string>;
   timeout?: number;
   signal?: AbortSignal;
+  /** Recheck a private form's identity after capturing CSRF and before dispatch. */
+  verifyBeforeDispatch?: () => Promise<void>;
   onUploadProgress?: (fraction: number) => void;
 }
 
@@ -111,6 +113,7 @@ export async function apiWrite<T = void>(
   options: WriteOptions = {},
 ): Promise<T> {
   const { headerName, token } = await fetchCsrf();
+  if (options.verifyBeforeDispatch) await options.verifyBeforeDispatch();
   beforeWrite?.();
   const progress = options.onUploadProgress;
   const response = await http.request<T>({
@@ -119,6 +122,8 @@ export async function apiWrite<T = void>(
     data,
     ...(options.signal ? { signal: options.signal } : {}),
     headers: withCsrfHeader(options.headers, headerName, token),
+    // After the identity check, do not let the adapter replace the captured token with a newer cookie.
+    ...(options.verifyBeforeDispatch ? { withXSRFToken: false } : {}),
     ...(options.timeout === undefined ? {} : { timeout: options.timeout }),
     ...(progress ? { onUploadProgress: (event) => event.total && progress(Math.min(event.loaded / event.total, 1)) } : {}),
   });

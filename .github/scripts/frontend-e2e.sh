@@ -24,6 +24,8 @@
 #               «Mis datos» de la familia); false lo prueba apagado, como en produccion: lo usa el shard 3.
 #   E2E_ADULTOS_FAMILIA (true por defecto SOLO en esta base descartable de E2E): enciende AUTOSERVICIO_TUTORES_HABILITADO (U21-BIS C2,
 #               «Otros adultos» de la familia); false lo prueba apagado, como en produccion: lo usa el shard 3.
+#   E2E_SOLICITUDES (true solo en la base E2E del shard 2 o en ejecución local sin shard, por defecto).
+#               false prueba el valor por defecto de producción en el shard 3.
 #   E2E_SHARD   (numero de shard, segun frontend/e2e/shards.json). Sin ella corre la suite COMPLETA, como siempre. Con ella corre solo
 #               los archivos de ese shard, en una base, un backend y unas credenciales propios: los shards de CI son runners distintos
 #               y cada uno tiene su administrador. Dos shards no pueden correr a la vez en la misma maquina (mismos puertos 8080/5173).
@@ -91,9 +93,23 @@ if [ "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:${BACKEND_PORT}
   echo "El puerto ${BACKEND_PORT} ya está en uso: detené ese backend antes de correr los E2E." >&2
   exit 1
 fi
+if [ "$(curl --max-time 2 -s -o /dev/null -w '%{http_code}' http://127.0.0.1:5173/login || true)" != "000" ]; then
+  echo "El puerto 5173 ya está en uso: los E2E necesitan su propio frontend." >&2
+  exit 1
+fi
 
 # Credenciales efímeras.
 DB_PASSWORD="$(openssl rand -hex 16)"
+C3="${E2E_SOLICITUDES:-}"
+if [ -z "$C3" ]; then
+  case "$SHARD" in ""|2) C3=true;; *) C3=false;; esac
+fi
+case "$C3" in true|false) ;; *) echo "E2E_SOLICITUDES debe ser true o false." >&2; exit 1;; esac
+RUNTIME_USER="$PG_USER"
+RUNTIME_PASSWORD="$DB_PASSWORD"
+RESOLUCION_PASSWORD=""
+FLYWAY_EN_EJECUCION=true
+BACKEND_CMD=("$ROOT/backend/mvnw" -B -q -f "$ROOT/backend/pom.xml" spring-boot:run)
 JWT_SECRET="$(openssl rand -base64 48 | tr -d '\n')"
 MFA_CLAVE_CIFRADO="$(openssl rand -base64 32 | tr -d '\n')"
 ADMIN_EMAIL="ci-admin@example.test"
@@ -121,6 +137,51 @@ for _ in $(seq 1 60); do
 done
 [ "$ready" = 1 ] || { echo "PostgreSQL no quedó listo a tiempo." >&2; exit 1; }
 
+# C3 usa la misma separación de propietario, migrador, runtime y resolución que el despliegue.
+# No se usan estos roles ni el puerto de la base para otros entornos.
+if [ "$C3" = true ]; then
+  MIGRADOR_PASSWORD="$(openssl rand -hex 16)"
+  RUNTIME_PASSWORD="$(openssl rand -hex 16)"
+  RESOLUCION_PASSWORD="$(openssl rand -hex 16)"
+  if [ "${GITHUB_ACTIONS:-}" = true ]; then
+    for value in "$MIGRADOR_PASSWORD" "$RUNTIME_PASSWORD" "$RESOLUCION_PASSWORD"; do echo "::add-mask::${value}"; done
+  fi
+  psql_e2e() { docker exec -i "$PG_NAME" psql -X -q -v ON_ERROR_STOP=1 -U "$PG_USER" -d "$PG_DB"; }
+  psql_e2e <<SQL
+REVOKE CREATE ON DATABASE bp_e2e FROM PUBLIC;
+CREATE ROLE banfield_schema_owner NOLOGIN;
+CREATE ROLE banfield_migrator LOGIN NOINHERIT PASSWORD '$MIGRADOR_PASSWORD';
+CREATE ROLE banfield_runtime LOGIN NOINHERIT PASSWORD '$RUNTIME_PASSWORD';
+CREATE ROLE banfield_resolucion_admin LOGIN NOINHERIT PASSWORD '$RESOLUCION_PASSWORD';
+SQL
+  OPS="$ROOT/backend/ops/postgresql"
+  psql_e2e < "$OPS/preparar-migracion.sql"
+  echo "Empaquetando el backend y migrando la base E2E de C3..."
+  "$ROOT/backend/mvnw" -B -q -f "$ROOT/backend/pom.xml" -Dmaven.test.skip=true package
+  JAR="$ROOT/backend/target/backend-0.0.1-SNAPSHOT.jar"
+  mkdir "$WORK/boot"
+  (cd "$WORK/boot" && jar xf "$JAR")
+  cat > "$WORK/MigrarE2e.java" <<'JAVA'
+import org.flywaydb.core.Flyway;
+class MigrarE2e {
+  public static void main(String[] args) {
+    Flyway.configure().dataSource(args[0], "banfield_migrator", System.getenv("E2E_MIGRADOR_PASSWORD"))
+        .schemas("gestion_patin").defaultSchema("gestion_patin").locations("classpath:db/migration")
+        .initSql("SET ROLE banfield_schema_owner").load().migrate();
+  }
+}
+JAVA
+  E2E_MIGRADOR_PASSWORD="$MIGRADOR_PASSWORD" \
+    java -cp "$WORK/boot/BOOT-INF/classes:$WORK/boot/BOOT-INF/lib/*" "$WORK/MigrarE2e.java" \
+      "jdbc:postgresql://127.0.0.1:${PG_PORT}/${PG_DB}"
+  for etapa in c1 c2a c2b c3a c3a1 c3b; do
+    { printf 'SET ROLE banfield_schema_owner;\n'; cat "$OPS/autorizar-runtime-$etapa.sql"; } | psql_e2e
+  done
+  RUNTIME_USER=banfield_runtime
+  FLYWAY_EN_EJECUCION=false
+  BACKEND_CMD=(java -jar "$JAR")
+fi
+
 echo "Iniciando los dobles de Storage y clamd (solo 127.0.0.1)..."
 mkdir -m 700 "$STORAGE_OBJECTS" "$WORK/cargas"
 E2E_STORAGE_CREDENTIAL="$STORAGE_CREDENTIAL" node "$ROOT/frontend/e2e/support/fakes/storage-fake.ts" \
@@ -140,8 +201,9 @@ CLAMD_PORT="$(cat "$WORK/clamd.port")"
 
 echo "Iniciando el backend..."
 setsid env \
-  SPRING_PROFILES_ACTIVE=dev \
-  DB_URL="jdbc:postgresql://127.0.0.1:${PG_PORT}/${PG_DB}" DB_USERNAME="$PG_USER" DB_PASSWORD="$DB_PASSWORD" \
+  SPRING_PROFILES_ACTIVE=dev SERVER_ADDRESS=127.0.0.1 \
+  DB_URL="jdbc:postgresql://127.0.0.1:${PG_PORT}/${PG_DB}" DB_USERNAME="$RUNTIME_USER" DB_PASSWORD="$RUNTIME_PASSWORD" \
+  SPRING_FLYWAY_ENABLED="$FLYWAY_EN_EJECUCION" DB_RESOLUCION_ADMIN_PASSWORD="$RESOLUCION_PASSWORD" \
   JWT_SECRET="$JWT_SECRET" MFA_CLAVE_CIFRADO="$MFA_CLAVE_CIFRADO" \
   AUTH_COOKIE_SECURE=false FRONTEND_URL_BASE="http://127.0.0.1:5173" \
   BOOTSTRAP_ADMIN_HABILITADO=true BOOTSTRAP_ADMIN_EMAIL="$ADMIN_EMAIL" BOOTSTRAP_ADMIN_NOMBRE=Admin \
@@ -151,11 +213,12 @@ setsid env \
   CUENTAS_GESTION_HABILITADA="${E2E_GESTION_CUENTAS:-true}" \
   AUTOSERVICIO_PERFIL_HABILITADO="${E2E_PERFIL_FAMILIAR:-true}" \
   AUTOSERVICIO_TUTORES_HABILITADO="${E2E_ADULTOS_FAMILIA:-true}" \
+  AUTOSERVICIO_SOLICITUDES_HABILITADO="$C3" AUTOSERVICIO_TOPE_CLAVES_PROTEGIDAS=4 \
   SUPABASE_URL="http://127.0.0.1:${STORAGE_PORT}" SUPABASE_BUCKET_DOCUMENTOS="$STORAGE_BUCKET" \
   SUPABASE_SERVICE_ROLE_KEY="$STORAGE_CREDENTIAL" \
   BANFIELD_DOCUMENTOS_CARGA_SCANNERHOST=127.0.0.1 BANFIELD_DOCUMENTOS_CARGA_SCANNERPUERTO="$CLAMD_PORT" \
   BANFIELD_DOCUMENTOS_CARGA_TEMPORALES="$WORK/cargas" \
-  "$ROOT/backend/mvnw" -B -q -f "$ROOT/backend/pom.xml" spring-boot:run >"$WORK/backend.log" 2>&1 &
+  "${BACKEND_CMD[@]}" >"$WORK/backend.log" 2>&1 &
 BACKEND_PID=$!
 
 up=0
@@ -175,6 +238,6 @@ if [ "$NEEDS_ENROLMENT" = "yes" ]; then
     node e2e/support/enrol-admin.ts
 fi
 E2E_ADMIN_EMAIL="$ADMIN_EMAIL" E2E_ADMIN_PASSWORD="$ADMIN_PASSWORD" E2E_CARGA_DOCUMENTAL="${E2E_CARGA_DOCUMENTAL:-true}" \
-  E2E_DB_CONTAINER="$PG_NAME" E2E_DB_NAME="$PG_DB" \
+  E2E_SOLICITUDES="$C3" E2E_DB_CONTAINER="$PG_NAME" E2E_DB_NAME="$PG_DB" \
   E2E_STORAGE_OBJECTS_DIR="$STORAGE_OBJECTS" E2E_STORAGE_BUCKET="$STORAGE_BUCKET" \
   npm run test:e2e -- ${E2E_ARGS[@]+"${E2E_ARGS[@]}"}

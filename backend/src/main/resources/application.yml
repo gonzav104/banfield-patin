@@ -101,6 +101,13 @@ banfield:
     tutores-habilitado: ${AUTOSERVICIO_TUTORES_HABILITADO:false}
     # Adultos activos que una familia puede cargar sola (perfil propio incluido). Provisorio: validar con el club antes de producción.
     tope-tutores-por-familia: ${AUTOSERVICIO_TOPE_TUTORES_POR_FAMILIA:10}
+    # U21-BIS C3-A: no habilitar en producción antes de las condiciones documentadas.
+    solicitudes:
+      clave-resolucion: ${DB_RESOLUCION_ADMIN_PASSWORD:}
+      habilitado: ${AUTOSERVICIO_SOLICITUDES_HABILITADO:false}
+      tope-abiertas: ${AUTOSERVICIO_TOPE_SOLICITUDES_ABIERTAS:5}
+      tope-claves-protegidas: ${AUTOSERVICIO_TOPE_CLAVES_PROTEGIDAS:100}
+      proteccion-idempotente-dias: ${AUTOSERVICIO_PROTECCION_IDEMPOTENTE_DIAS:30}
 
   cuentas:
     # U21-BIS C0: desactivar/reactivar cuentas familiares desde el panel ADMIN (apagado por defecto).
