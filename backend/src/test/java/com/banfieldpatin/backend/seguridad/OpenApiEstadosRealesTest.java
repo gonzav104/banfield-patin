@@ -170,9 +170,9 @@ class OpenApiEstadosRealesTest extends BaseOpenApiWebMvc {
 				"POST /api/admin/familias/{familiaId}/tutores", "POST /api/admin/deportistas", "POST /api/admin/invitaciones",
 				"POST /api/auth/registro/invitacion", "POST /api/admin/temporadas",
 				"POST /api/admin/deportistas/{deportistaId}/temporadas",
-				"POST /api/admin/deportistas/{deportistaId}/vinculos-tutores", "POST /api/familia/tutores", "POST /api/familia/solicitudes/deportistas");
+				"POST /api/admin/deportistas/{deportistaId}/vinculos-tutores", "POST /api/familia/tutores", "POST /api/familia/solicitudes/deportistas", "POST /api/familia/solicitudes/responsabilidades");
 		assertThat(OpenApiRutasTest.SIN_CONTENIDO).containsExactlyInAnyOrder("POST /api/auth/logout",
-				"POST /api/admin/usuarios/{id}/mfa/reiniciar", "DELETE /api/familia/solicitudes/deportistas/{id}");
+				"POST /api/admin/usuarios/{id}/mfa/reiniciar", "DELETE /api/familia/solicitudes/deportistas/{id}", "DELETE /api/familia/solicitudes/responsabilidades/{id}");
 		assertThat(OpenApiConfig.RUTAS.entrySet().stream().filter(e -> e.getValue().exito() == 201).map(java.util.Map.Entry::getKey))
 				.containsExactlyInAnyOrderElementsOf(OpenApiRutasTest.CREAN);
 		assertThat(OpenApiConfig.RUTAS.entrySet().stream().filter(e -> e.getValue().exito() == 204).map(java.util.Map.Entry::getKey))

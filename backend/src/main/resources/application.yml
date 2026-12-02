@@ -109,6 +109,13 @@ banfield:
       tope-claves-protegidas: ${AUTOSERVICIO_TOPE_CLAVES_PROTEGIDAS:100}
       proteccion-idempotente-dias: ${AUTOSERVICIO_PROTECCION_IDEMPOTENTE_DIAS:30}
 
+    # U21-bis/C4 T1: solo solicitudes; no habilita el alta de vigencias.
+    responsabilidades:
+      habilitado: ${AUTOSERVICIO_RESPONSABILIDADES_HABILITADO:false}
+      tope-abiertas: ${AUTOSERVICIO_RESPONSABILIDADES_TOPE_ABIERTAS:5}
+      tope-claves: ${AUTOSERVICIO_RESPONSABILIDADES_TOPE_CLAVES:100}
+      proteccion-idempotente-dias: ${AUTOSERVICIO_RESPONSABILIDADES_PROTECCION_IDEMPOTENTE_DIAS:30}
+
   cuentas:
     # U21-BIS C0: desactivar/reactivar cuentas familiares desde el panel ADMIN (apagado por defecto).
     gestion-habilitada: ${CUENTAS_GESTION_HABILITADA:false}

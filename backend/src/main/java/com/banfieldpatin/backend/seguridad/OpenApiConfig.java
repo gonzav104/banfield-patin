@@ -196,6 +196,17 @@ public class OpenApiConfig {
 			entry("DELETE /api/familia/solicitudes/deportistas/{id}", ruta(204, "404 SOLICITUD_NO_ENCONTRADA",
 					"409 EDICION_DESACTUALIZADA, ESTADO_INCOMPATIBLE o CONFLICTO_CONCURRENCIA",
 					"503 AUTOSERVICIO_SOLICITUDES_DESHABILITADO")),
+			// U21-bis/C4 T1: solicitudes de responsabilidad, no vigencias ni permisos.
+			entry("GET /api/familia/solicitudes/responsabilidades", ruta(200, "503 AUTOSERVICIO_RESPONSABILIDADES_DESHABILITADO")),
+			entry("GET /api/familia/solicitudes/responsabilidades/{id}", ruta(200, "404 SOLICITUD_NO_ENCONTRADA",
+					"503 AUTOSERVICIO_RESPONSABILIDADES_DESHABILITADO")),
+			entry("POST /api/familia/solicitudes/responsabilidades", creada("404 SOLICITUD_NO_ENCONTRADA",
+					"409 OPERACION_NO_REPETIBLE, SOLICITUD_ABIERTA_DUPLICADA, RESPONSABILIDAD_YA_VIGENTE, TOPE_SOLICITUDES_ALCANZADO o CONFLICTO_CONCURRENCIA",
+					"429 TOPE_CLAVES_IDEMPOTENTES_ALCANZADO", "503 AUTOSERVICIO_RESPONSABILIDADES_DESHABILITADO")),
+			entry("PUT /api/familia/solicitudes/responsabilidades/{id}", ruta(200, "404 SOLICITUD_NO_ENCONTRADA",
+					"409 EDICION_DESACTUALIZADA, ESTADO_INCOMPATIBLE o CONFLICTO_CONCURRENCIA", "503 AUTOSERVICIO_RESPONSABILIDADES_DESHABILITADO")),
+			entry("DELETE /api/familia/solicitudes/responsabilidades/{id}", ruta(204, "404 SOLICITUD_NO_ENCONTRADA",
+					"409 EDICION_DESACTUALIZADA, ESTADO_INCOMPATIBLE o CONFLICTO_CONCURRENCIA", "503 AUTOSERVICIO_RESPONSABILIDADES_DESHABILITADO")),
 			entry("GET /api/admin/solicitudes-familiares", ruta(200, "503 AUTOSERVICIO_SOLICITUDES_DESHABILITADO")),
 			entry("GET /api/admin/solicitudes-familiares/{id}", ruta(200, "404 SOLICITUD_NO_ENCONTRADA",
 					"503 AUTOSERVICIO_SOLICITUDES_DESHABILITADO")),
@@ -386,6 +397,11 @@ public class OpenApiConfig {
 		if (clave.equals("POST /api/familia/solicitudes/deportistas")) {
 			respuestas.addApiResponse("200", new ApiResponse()
 					.description("Solicitud abierta propia para ese DNI (o repetición de ese resultado), sin cambios.")
+					.content(exito.getContent()));
+		}
+		if (clave.equals("POST /api/familia/solicitudes/responsabilidades")) {
+			respuestas.addApiResponse("200", new ApiResponse()
+					.description("Solicitud abierta propia con las mismas referencias y tipo (o repetición del resultado original).")
 					.content(exito.getContent()));
 		}
 		operacion.setResponses(respuestas);

@@ -65,6 +65,8 @@ Garantías estructurales ya existentes que el diseño reutiliza: `ck_fd_activo_a
 5. **Deportistas:** envía una **solicitud de alta** por cada deportista con todos sus datos y la relación declarada del solicitante (4.2).
 6. ADMIN resuelve desde su bandeja; al **aprobar** nace el vínculo `ACTIVO` (acceso) y recién entonces la familia ve la ficha y puede cargar documentación (4.11).
 
+El alcance específico de C4 y sus decisiones aprobadas D10–D14 se registran en el [contrato C4](U21-BIS-C4-RESPONSABILIDADES.md). No incluye confirmación conjunta con C3.
+
 ### 4.2 Solicitudes: estados y ciclo de vida (punto 2)
 
 Tabla `solicitud_familiar` (sobre común) con `tipo` ∈ `ALTA_DEPORTISTA` (C3), `RESPONSABILIDAD` (C4), `CORRECCION_IDENTIDAD` (C5).
@@ -156,7 +158,7 @@ Los datos de la solicitud viven **solo mientras sirven**: al ser terminal con ef
 
 Bandeja «**Solicitudes familiares**» (hermana de «Documentos pendientes»): filtros por tipo/estado/familia, orden por antigüedad, contador de pendientes. Cada solicitud es una **ficha** con lo que la familia declaró **ya listo**:
 
-- **Aprobar** (un clic): *Crear y vincular* — crea el deportista con los datos declarados y el vínculo `ACTIVO` con `autorizado_por`; si la solicitud declaró una relación y la bandera de responsables está encendida, ofrece **confirmar también la responsabilidad** en la misma acción.
+- **Aprobar** (un clic): *Crear y vincular* — crea el deportista con los datos declarados y el vínculo `ACTIVO` con `autorizado_por`. La confirmación conjunta de responsabilidad que sugería el bosquejo original queda fuera de C4 (D10).
 - **Vincular al existente:** muestra la coincidencia y las diferencias; crea el vínculo `ACTIVO` (opcionalmente `principal`).
 - **Observar:** motivo codificado + detalle; vuelve a la familia.
 - **Rechazar:** motivo codificado; neutro para la familia.
@@ -262,4 +264,4 @@ Orden recomendado: **C0 → C1 → C2 → C3 → C4 → C5**. C3 es el que entre
 2. Topes iniciales por familia en la base, con valores a validar con el club.
 3. Hardening de `usuario.familia_id` como migración propia antes de C2: **autorizado e implementado en C0 (V18)**.
 4. Sin adjuntar documentos a solicitudes pendientes.
-5. Confirmar la responsabilidad en la misma acción de aprobar, solo cuando la bandera de responsables esté encendida.
+5. La confirmación conjunta del bosquejo original queda fuera de C4 por D10.
