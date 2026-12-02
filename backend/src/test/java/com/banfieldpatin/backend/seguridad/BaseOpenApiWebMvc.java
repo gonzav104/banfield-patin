@@ -183,6 +183,8 @@ abstract class BaseOpenApiWebMvc {
 	@MockitoBean
 	protected com.banfieldpatin.backend.familias.solicitudes.SolicitudesAdminService solicitudesAdminService;
 	@MockitoBean
+	protected com.banfieldpatin.backend.familias.solicitudes.ResolucionResponsabilidadService resolucionResponsabilidad;
+	@MockitoBean
 	protected com.banfieldpatin.backend.familias.tutores.verificacion.VerificacionTutoresService verificacionTutoresService;
 
 	protected Cookie sesion(Rol rol) {
