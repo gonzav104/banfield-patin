@@ -12,6 +12,7 @@ import com.fasterxml.jackson.annotation.JsonAnySetter;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotNull;
@@ -99,7 +100,12 @@ public final class ResolucionResponsabilidadDtos {
 	@Schema(name = "SolicitudAdminDetalleC4")
 	public record Detalle(Resumen solicitud, UUID solicitanteId, UUID tutorId, UUID deportistaId,
 			TipoVinculoTutor tipoDeclarado, boolean elegible, String motivoCodigo, String motivoDetalle,
-			UUID resultadoVigenciaId) {
+			UUID resultadoVigenciaId, @JsonInclude(JsonInclude.Include.NON_NULL) ReferenciasResponsabilidad referencias) {
+		public Detalle conReferencias(ReferenciasResponsabilidad nuevas) {
+			return new Detalle(solicitud, solicitanteId, tutorId, deportistaId, tipoDeclarado, elegible, motivoCodigo,
+					motivoDetalle, resultadoVigenciaId, nuevas);
+		}
+
 		@Override
 		public String toString() {
 			return "Detalle[***]";

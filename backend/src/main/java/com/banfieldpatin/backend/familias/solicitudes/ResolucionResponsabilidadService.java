@@ -66,8 +66,13 @@ public class ResolucionResponsabilidadService {
 
 	public Detalle consultar(UsuarioAutenticado admin, UUID id) {
 		exigirDisponible(admin);
-		return dedicada(lectura, () -> repositorio.consultarResponsabilidad(admin.escuelaId(), admin.id(), id)
+		var detalle = dedicada(lectura, () -> repositorio.consultarResponsabilidad(admin.escuelaId(), admin.id(), id)
 				.orElseThrow(() -> error("SOLICITUD_NO_ENCONTRADA")));
+		// Outside the dedicated connection on purpose: names need no new privilege there.
+		return detalle.conReferencias(SolicitudesFamiliaService.proteger(() -> repositorio
+				.referenciasResponsabilidad(admin.escuelaId(), detalle.solicitud().familiaId(), detalle.tutorId(),
+						detalle.deportistaId())
+				.orElse(null)));
 	}
 
 	public Resultado resolver(UsuarioAutenticado admin, UUID id, Entrada orden) {

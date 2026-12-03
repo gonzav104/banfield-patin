@@ -15,6 +15,7 @@ import org.springframework.stereotype.Repository;
 
 import com.banfieldpatin.backend.deportistas.dto.DeportistaSolicitud;
 import com.banfieldpatin.backend.familias.responsables.TipoVinculoTutor;
+import com.banfieldpatin.backend.familias.solicitudes.dto.ReferenciasResponsabilidad;
 import com.banfieldpatin.backend.familias.solicitudes.dto.ResolucionResponsabilidadDtos;
 import com.banfieldpatin.backend.familias.solicitudes.dto.SolicitudAdminDtos.Bandeja;
 import com.banfieldpatin.backend.familias.solicitudes.dto.SolicitudAdminDtos.Resumen;
@@ -156,7 +157,24 @@ class SolicitudesAdminRepository {
 						r.getObject("solicitante_id", UUID.class), r.getObject("tutor_id", UUID.class),
 						r.getObject("deportista_id", UUID.class), TipoVinculoTutor.valueOf(r.getString("tipo_declarado")),
 						r.getBoolean("elegible"), r.getString("motivo_codigo"), r.getString("motivo_detalle"),
-						r.getObject("vigencia_id", UUID.class))).optional();
+						r.getObject("vigencia_id", UUID.class), null)).optional();
+	}
+
+	/**
+	 * Names for an already authorized C4 detail, read on the common connection (the dedicated role has no table access).
+	 * Same reach as the ADMIN family sheet: an adult of that family and an athlete with a link to it, in any state.
+	 */
+	Optional<ReferenciasResponsabilidad> referenciasResponsabilidad(UUID escuela, UUID familia, UUID tutor, UUID deportista) {
+		return jdbc.sql("""
+				SELECT t.nombre AS adulto_nombre, t.apellido AS adulto_apellido,
+				       d.nombre AS deportista_nombre, d.apellido AS deportista_apellido
+				FROM gestion_patin.tutor t
+				JOIN gestion_patin.familia_deportista fd
+				  ON fd.escuela_id = t.escuela_id AND fd.familia_id = t.familia_id AND fd.deportista_id = :d
+				JOIN gestion_patin.deportista d ON d.escuela_id = fd.escuela_id AND d.id = fd.deportista_id
+				WHERE t.escuela_id = :e AND t.familia_id = :f AND t.id = :t
+				""").param("e", escuela).param("f", familia).param("t", tutor).param("d", deportista)
+				.query((r, n) -> SolicitudesResponsabilidadesRepository.referencias(r)).optional();
 	}
 
 	record ResolucionC4(String codigo, Estado estado, long version, UUID vigenciaId) { }

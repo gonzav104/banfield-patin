@@ -40,10 +40,12 @@ public final class SolicitudResponsabilidadDtos {
 	public record ResultadoAlta(UUID id, Estado estado) { }
 
 	@Schema(name = "SolicitudResponsabilidadResumen")
-	public record Resumen(UUID id, Estado estado, String version, OffsetDateTime creadaEn, OffsetDateTime actualizadaEn) { }
+	public record Resumen(UUID id, Estado estado, String version, OffsetDateTime creadaEn, OffsetDateTime actualizadaEn,
+			@JsonInclude(JsonInclude.Include.NON_NULL) ReferenciasResponsabilidad referencias) { }
 
 	@JsonInclude(JsonInclude.Include.NON_NULL)
 	@Schema(name = "SolicitudResponsabilidadDetalle")
 	public record Detalle(UUID id, Estado estado, String version, OffsetDateTime creadaEn, OffsetDateTime actualizadaEn,
-			String motivoCodigo, String motivoDetalle, UUID tutorId, UUID deportistaId, TipoVinculoTutor tipoDeclarado) { }
+			String motivoCodigo, String motivoDetalle, UUID tutorId, UUID deportistaId, TipoVinculoTutor tipoDeclarado,
+			ReferenciasResponsabilidad referencias) { }
 }

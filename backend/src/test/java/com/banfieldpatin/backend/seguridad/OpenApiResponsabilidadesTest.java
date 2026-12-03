@@ -35,6 +35,24 @@ class OpenApiResponsabilidadesTest extends BaseOpenApiWebMvc {
 	}
 
 	@Test
+	void documentaReferenciasNominalesOpcionalesSoloEnLasLecturasDeC4() throws Exception {
+		var esquemas = arbol().path("components").path("schemas");
+		for (String nombre : new String[] {"SolicitudResponsabilidadResumen", "SolicitudResponsabilidadDetalle", "SolicitudAdminDetalleC4"}) {
+			var esquema = esquemas.path(nombre);
+			assertThat(esquema.path("properties").path("referencias").path("$ref").asString())
+					.as(nombre).endsWith("/ReferenciasResponsabilidad");
+			assertThat(esquema.path("required").toString()).as(nombre).doesNotContain("referencias");
+		}
+		assertThat(esquemas.path("ReferenciasResponsabilidad").path("properties").propertyNames())
+				.containsExactlyInAnyOrder("adulto", "deportista");
+		assertThat(esquemas.path("NombreReferenciaResponsabilidad").path("properties").propertyNames())
+				.containsExactlyInAnyOrder("nombre", "apellido");
+		for (String nombre : new String[] {"SolicitudResponsabilidadResultadoAlta", "SolicitudAdminResultadoC4"}) {
+			assertThat(esquemas.path(nombre).path("properties").has("referencias")).as(nombre).isFalse();
+		}
+	}
+
+	@Test
 	void exigeFamiliaCsrfYClaveYResponde201ConLocation200SinLocationY204AlRetirar() throws Exception {
 		var id = UUID.randomUUID();
 		var alta = new ResultadoAlta(id, Estado.PENDIENTE);
