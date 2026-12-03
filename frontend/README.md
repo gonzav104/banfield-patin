@@ -296,7 +296,12 @@ prueba (necesarios entre corridas): es local, ignorado por Git, con permisos 600
 - **E2E reales:** `.github/scripts/frontend-e2e.sh` levanta una PostgreSQL descartable con Docker, el backend y Vite, y
   corre Playwright. Las credenciales se generan en cada ejecución y el contenedor se elimina al terminar. El mismo
   script sirve en local (Docker, Java 21, `npm ci` y `npx playwright install chromium`): `bash .github/scripts/frontend-e2e.sh`
-  **sin ninguna variable corre la suite completa**, como siempre.
+  Sin `E2E_SHARD` se lanzan todos los archivos con las banderas encendidas, pero los specs de bandera apagada y los que
+  corren antes de `auth.real.spec.ts` fallan: para una corrida completa equivalente a CI hay que ejecutar los shards 1, 2
+  y 3 con las variables de `.github/workflows/frontend.yml`.
+  `responsabilidades.real.spec.ts` (U21-BIS C4 y aislamiento de sesión entre pestañas, shard 2) corre con
+  `E2E_RESPONSABILIDADES=true`, que por defecto sigue a `E2E_SOLICITUDES` y enciende
+  `AUTOSERVICIO_RESPONSABILIDADES_HABILITADO` y sus permisos solo en la base descartable.
 
 ### 7. Deportistas en el panel ADMIN (FE-05 / U7, U8, U10-A, U10-B, U10-C y U11-B)
 
