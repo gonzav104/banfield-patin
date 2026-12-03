@@ -1,7 +1,9 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import type { Rol } from './roles';
 import { ForbiddenScreen, LoadingScreen, UnavailableScreen } from './screens';
+import { useDiscardOnNavigation } from './retention';
 import { homePathFor, useSession } from './session';
+import { UnverifiedSession } from './UnverifiedSession';
 
 export interface RedirectState {
   from?: string;
@@ -24,6 +26,7 @@ export function RequireRole({ role }: { role: Rol }) {
   const session = useSession();
   const location = useLocation();
   const loginPath = role === 'ADMIN' ? '/admin/login' : '/login';
+  useDiscardOnNavigation(session.status === 'authenticated' && session.sinVerificar, location.pathname);
 
   switch (session.status) {
     case 'loading':
@@ -36,6 +39,8 @@ export function RequireRole({ role }: { role: Rol }) {
       // Password alone never opens the admin panel (nor any other area): finish the second factor first.
       return <Navigate to="/admin/mfa" replace state={{ from: role === 'ADMIN' ? location.pathname : undefined }} />;
     case 'authenticated':
+      // An unverified identity comes first: its role proves nothing, so no screen built on it is offered.
+      if (session.sinVerificar) return <UnverifiedSession retry={session.reverificar} />;
       if (session.user.rol !== role) {
         return <ForbiddenScreen homePath={homePathFor(session.user)} logoutRedirect={loginPath} />;
       }

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { commonErrorMessage } from '@/features/auth/messages';
+import { identityOf, useSession } from '@/features/auth/session';
 import { ApiError } from '@/lib/api-error';
 import { cn } from '@/lib/utils';
 import { PAGE_SIZE } from './api';
@@ -123,7 +124,13 @@ const FILTERS: { value: InvitationStatus | ''; label: string }[] = [
   { value: 'EXPIRADA', label: 'Vencidas' },
 ];
 
+/** Everything here, one-time links included, belongs to one account: another one starts from an empty screen. */
 export function AdminInvitationsPage() {
+  const session = useSession();
+  return <Invitations key={identityOf(session.status === 'authenticated' ? session.user : null)} />;
+}
+
+function Invitations() {
   const [status, setStatus] = useState<InvitationStatus | ''>('');
   const [page, setPage] = useState(0);
   const [creating, setCreating] = useState(false);
