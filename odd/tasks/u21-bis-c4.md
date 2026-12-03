@@ -446,9 +446,9 @@ Si detectás que el contrato OpenAPI actual impide representar correctamente los
 - [x] T3-G · S17–S21 · inline · lote H1–H4 y corrección R1; riesgo 2. Recheck R1 PASS (L23). Commits `c5059fe`, `989a761`, `bffc6bc` (L25).
 - [x] P1 · S20 · inline · aislamiento de sesión entre pestañas y en `/admin/familias/nueva`; riesgo 2. Commit `5aab8bc` (L28).
 - [x] T4-1 · S6 · inline · entorno E2E descartable con C4 y línea base de la suite real; riesgo 5. Commit `59d128f`.
-- [ ] T4-2 · S6, S20 · inline · E2E reales de C4 y P1; riesgo 2/5. Commit `59d128f`. Reabierta por L32.
-- [ ] T4-3 · S6, S21 · inline · móvil y accesibilidad en navegador. Ver L31. Reabierta por L32.
-- [ ] T4-4 · S6 · inline · suites completas, preparación de la demostración y propuesta de PRs. Ver L31. Reabierta por L32.
+- [x] T4-2 · S6, S20 · inline · E2E reales de C4 y P1; riesgo 2/5. Commit `59d128f`. Reabierta por L32 y cerrada en L33 (`b3a79da`).
+- [x] T4-3 · S6, S21 · inline · móvil y accesibilidad en navegador. Ver L31. Reabierta por L32 y cerrada en L33 (`b3a79da`).
+- [x] T4-4 · S6 · inline · suites completas, preparación de la demostración y propuesta de PRs. Ver L31. Reabierta por L32 y cerrada en L33 (`b3a79da`).
 
 ## Log
 
@@ -2448,3 +2448,52 @@ Al finalizar, actualizar ODD y Engram, presentar el estado definitivo de C4 y re
 
 No hacer push, PR, merge ni desplegar la demo todavía.
 ```
+
+### L33 — Cierre de T4 (2026-12-03)
+
+Correcciones (`b3a79da`):
+
+- Barra inferior: `scroll-padding-bottom` por debajo de `md` mientras existe la navegación fija (`data-bottom-nav`).
+  E2E nuevo a 320×568 con Tab y Shift+Tab en inicio, lista, alta con errores, detalle y lista con datos, sin desborde
+  horizontal; a 1280 no se reserva nada. RED: 6 controles tapados. GREEN: ninguno.
+- R3-001: el caso administrativo entra con una segunda cuenta ADMIN (creada por SQL solo en la base descartable) en
+  el mismo documento y llega al formulario por los enlaces de la aplicación; el caso familiar prepara un alta y la
+  cuenta siguiente tampoco recarga. Mutación en copia temporal (borrador retenido en memoria): el caso administrativo
+  falla mostrando el texto de la otra cuenta.
+- Afectados: E2E de portal, ficha, responsables, mis datos, solicitudes, C4 y P1 62/62, y `adultos-familia` 4/4 con el
+  enrolamiento por API de CI (la primera corrida falló solo por orden de enrolamiento). Lint 0, typecheck 0, unitarias
+  afectadas 447/447, build 0. No se repitieron las suites completas.
+
+Verificación independiente del script de CI (Sonnet High, base `5d5a741`, `82ba226`): PASS sin bloqueantes. Matriz de
+banderas, valores inválidos que fallan antes de levantar nada, permisos en el catálogo real (6 entradas nuevas, sin
+`GRANT OPTION` ni `PUBLIC`), shard 3 7/7, enmascarado y limpieza. Comprobación del padre: reparto 146+131+7=284.
+No instalado `_shared/verify-method.md`; se usó un encargo explícito. Observaciones no bloqueantes, no corregidas:
+con `E2E_SHARD` definido y C4 apagado los specs C4 no se omiten; los permisos C4 se aplican con C3 aunque C4 esté
+apagado; sin shard y con C4 apagado también se omiten los casos P1; la verificación de artefactos no conoce el secreto
+TOTP de la segunda ADMIN; `docker rm` sin `-v` deja volúmenes (anterior). No medidos: fuentes y tiempos del runner real.
+
+RDD: `f4f7ec4..82ba226` riesgo medio bajo presupuesto, sin revisión exigida. El hook ofreció el acumulado
+`bffc6bc..82ba226` y el usuario eligió omitirlo.
+
+Fallo preexistente, documentado y sin modificar: `vinculos-vinculacion.real.spec.ts:99` («suppresses double submission
+while pending and keeps its lock after SPA navigation away and back»): tras volver atrás con la vinculación en vuelo,
+`toBeDisabled` no encuentra el botón «Vincular deportistas» porque el selector sigue abierto. Reproducción en la base
+`75f7bb5` (frontend idéntico a `origin/main` `e1fad07`): 14 pasan y 1 falla, igual que en el árbol de la rama; además
+2 de 2 corridas por shards. Evidencia: `banfield-patin-evidencias/u21-bis-t4/one-75f7bb5.log` y
+`one-75f7bb5-context.md`. CI remoto sin consultar: si allí también falla, bloqueará el control E2E de los PR.
+
+Estado definitivo de C4: T1–T4 y P1 cerradas en local. Sin push, PR, merge ni despliegue; banderas apagadas por
+defecto. No verificado: lector de pantalla, dispositivo físico, build desplegado y CI remoto.
+
+PR en cadena (líneas agregadas más eliminadas: producción / pruebas / documentación = total), cada uno sobre el anterior:
+
+1. `e3ae59f` `2ea7ce6` `75f7bb5`, backend C4 con V24 y V25: 1268/1470/921 = 3659.
+2. `3a3ca70`, nombres autorizados (depende de 1): 113/156/0 = 269.
+3. `c5059fe`, aislamiento de sesión sin verificar: 300/491/0 = 791.
+4. `989a761`, portal familiar (depende de 2 y 3): 748/1624/0 = 2372.
+5. `bffc6bc` `9bfbd05`, bandeja administrativa (depende de 1 a 4): 421/945/1578 = 2944.
+6. `5aab8bc` `5d5a741`, aislamiento entre pestañas (depende de 3; sus pruebas usan 4): 101/278/66 = 445.
+7. `59d128f` a `HEAD`, E2E, ejecutor de CI y barra móvil (depende de 4 a 6): 17/334/93 = 444, más este registro.
+
+Los siete superan o rondan las 400 líneas salvo el 2. La separación se verificó por revisión de T3; CI por PR no
+se ejecutó. Elegir la estrategia de cadena y publicar queda para el usuario.
