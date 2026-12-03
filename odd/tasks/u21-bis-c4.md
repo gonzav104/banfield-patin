@@ -445,7 +445,10 @@ Si detectás que el contrato OpenAPI actual impide representar correctamente los
 - [x] T3-F · S17–S21 · inline · consumo de `referencias`; riesgo 2. Commits `989a761`, `bffc6bc` (L25).
 - [x] T3-G · S17–S21 · inline · lote H1–H4 y corrección R1; riesgo 2. Recheck R1 PASS (L23). Commits `c5059fe`, `989a761`, `bffc6bc` (L25).
 - [x] P1 · S20 · inline · aislamiento de sesión entre pestañas y en `/admin/familias/nueva`; riesgo 2. Commit `5aab8bc` (L28).
-- [ ] T4 · S6 · verificación integral y preparación de demostración; no autorizado.
+- [x] T4-1 · S6 · inline · entorno E2E descartable con C4 y línea base de la suite real; riesgo 5. Commit `59d128f`.
+- [x] T4-2 · S6, S20 · inline · E2E reales de C4 y P1; riesgo 2/5. Commit `59d128f`.
+- [ ] T4-3 · S6, S21 · inline · móvil y accesibilidad en navegador.
+- [ ] T4-4 · S6 · inline · suites completas, preparación de la demostración y propuesta de PRs.
 
 ## Log
 
@@ -2368,3 +2371,36 @@ manejo normal y puede cerrar la nueva (R4-001, R3-002, preexistente); falta la p
 (R3-001); `SESION_FINALIZADA` no distingue «no se envió» de «el servidor pudo aplicarlo» (R4-002, sugerencia).
 
 P1 cerrada. T4 no autorizada. Riesgo: ítem 2.
+
+### L29 — Autorización de T4 (2026-12-03)
+
+Propuesta presentada:
+
+```text
+1. Entorno E2E descartable con datos sintéticos, sin tocar demo ni producción.
+2. E2E de C4 y P1.
+3. Móvil y accesibilidad.
+4. Suites completas y preparación de la demo.
+5. Decidir cómo partir la rama en PRs; el push sigue siendo decisión tuya.
+¿Autorizás iniciar T4 con ese orden?
+```
+
+Respuesta del usuario: «si autorizo». Se mantiene: sin push, PR ni merge; sin tocar demo, producción, Supabase ni
+contenedores ajenos. Supuesto: los hallazgos que exijan cambiar código de producto se informan antes de corregirlos.
+
+Ejecutor E2E existente: `.github/scripts/frontend-e2e.sh` (PostgreSQL descartable, backend, Vite, Playwright). No aplica
+los permisos de C4 ni enciende su bandera. Pronóstico: menos de 400 líneas autoradas; estrategia `ask-on-risk`.
+
+### L30 — T4-1 y T4-2: E2E reales (2026-12-03)
+
+- El ejecutor aplica los permisos `c4` y `c4-t2` y enciende C4 solo en su base descartable (`E2E_RESPONSABILIDADES`).
+- Nuevo `frontend/e2e/responsabilidades.real.spec.ts` (shard 2, 5 escenarios): alta a 320 px, aislamiento y
+  confirmación; observación, corrección y rechazo; respuesta perdida con reenvío de la misma clave y retiro; cierre en
+  otra pestaña (familia y alta administrativa a medio escribir).
+- Corrida sin `E2E_SHARD`: 266 pasan, 5 fallan, 3 omitidos, 4 sin ejecutar (modo no equivalente a CI; README corregido).
+- Por shards con las variables de CI: shard 1 146/146; shard 2 129 pasan y 1 falla; shard 3 7/7. Los 5 nuevos pasan.
+- Falla abierta, sin corregir: `vinculos-vinculacion.real.spec.ts:99` (volver atrás con una vinculación en vuelo
+  muestra el selector abierto y no el botón «Vincular deportistas»). Se reproduce en `75f7bb5`, cuyo frontend es
+  idéntico al de `origin/main` (`e1fad07`). No se consultó el estado de CI remoto.
+- Frontend: lint 0, typecheck 0, 2031/2031 pruebas, build 0.
+- Evidencias: `banfield-patin-evidencias/u21-bis-t4/`.
