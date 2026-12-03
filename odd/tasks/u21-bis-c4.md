@@ -447,8 +447,8 @@ Si detectás que el contrato OpenAPI actual impide representar correctamente los
 - [x] P1 · S20 · inline · aislamiento de sesión entre pestañas y en `/admin/familias/nueva`; riesgo 2. Commit `5aab8bc` (L28).
 - [x] T4-1 · S6 · inline · entorno E2E descartable con C4 y línea base de la suite real; riesgo 5. Commit `59d128f`.
 - [x] T4-2 · S6, S20 · inline · E2E reales de C4 y P1; riesgo 2/5. Commit `59d128f`.
-- [ ] T4-3 · S6, S21 · inline · móvil y accesibilidad en navegador.
-- [ ] T4-4 · S6 · inline · suites completas, preparación de la demostración y propuesta de PRs.
+- [x] T4-3 · S6, S21 · inline · móvil y accesibilidad en navegador. Ver L31.
+- [x] T4-4 · S6 · inline · suites completas, preparación de la demostración y propuesta de PRs. Ver L31.
 
 ## Log
 
@@ -2404,3 +2404,25 @@ los permisos de C4 ni enciende su bandera. Pronóstico: menos de 400 líneas aut
   idéntico al de `origin/main` (`e1fad07`). No se consultó el estado de CI remoto.
 - Frontend: lint 0, typecheck 0, 2031/2031 pruebas, build 0.
 - Evidencias: `banfield-patin-evidencias/u21-bis-t4/`.
+
+### L31 — T4-3 y T4-4: verificación integral y preparación (2026-12-03)
+
+- Suites: frontend lint 0, typecheck 0, 2031/2031, build 0; backend `mvnw verify` 1568 pruebas, 0 fallos, 0 omitidas.
+- Móvil y teclado (sonda no commiteada; familia 320×568; administración 320, 390 y 1280): sin desborde horizontal,
+  sin controles sin nombre ni objetivos menores de 44 px en las pantallas recorridas.
+- Abierto: la barra inferior fija del portal familiar tapa, total o parcialmente, controles enfocados por teclado a
+  320×568 (inicio, lista, alta y «Cerrar sesión»). Requiere cambio de producto; no se corrigió.
+- No verificado: lector de pantalla, dispositivo físico, compilación de producción desplegada, CI remoto.
+- RDD de `59d128f` y `242ed69`: `review-8b523bcb0438801a` (riesgo y confiabilidad), aprobada y confirmada. Aviso no
+  bloqueante R3-001: el último E2E de P1 vuelve a cargar el documento antes de comprobar el campo vacío, así que no
+  demuestra que el borrador no quede en memoria (eso lo cubren las pruebas unitarias de P1).
+- Rango `bffc6bc..242ed69` ofrecido por el hook: revisión omitida por el usuario.
+- No se ejecutó verificador independiente en T4.
+
+Preparación de una demostración (no se tocó ningún entorno): migraciones hasta V25; roles separados incluido
+`banfield_resolucion_admin`; permisos en orden `c1`, `c2a`, `c2b`, `c3a`, `c3a1`, `c3b`, `c4`, `c4-t2`; encender
+`AUTOSERVICIO_RESPONSABILIDADES_HABILITADO` y `BANFIELD_RESPONSABLES_ALTA_HABILITADA`; datos sintéticos.
+
+Propuesta de PRs en cadena (decisión y publicación del usuario): 1) `e3ae59f` `2ea7ce6` `75f7bb5`; 2) `3a3ca70`;
+3) `c5059fe`; 4) `989a761`; 5) `bffc6bc` `9bfbd05`; 6) `5aab8bc` `5d5a741`; 7) `59d128f` `242ed69` y este registro.
+Los tramos 1, 3, 4 y 5 superan las 400 líneas y necesitarían excepción de tamaño o división.
