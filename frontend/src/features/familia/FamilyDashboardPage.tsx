@@ -112,6 +112,13 @@ function FamilySections({ identity }: { identity: FamilyIdentity }) {
       <FamilyCard identity={identity} />
       <MyDataCard />
       <OtherAdultsCard />
+      <section className="rounded-2xl border border-line bg-white p-5">
+        <h2 className="text-lg font-bold">Responsabilidades</h2>
+        <p className="mt-1 text-sm text-muted">Solicitá y consultá responsabilidades familiares.</p>
+        <Button asChild variant="outline" className="mt-3">
+          <Link to="/familia/responsabilidades">Ver solicitudes de responsabilidad</Link>
+        </Button>
+      </section>
       <AthletesSummary identity={identity} />
       <section aria-labelledby="solicitudes-title" className="rounded-2xl border border-line bg-white p-5">
         <h2 id="solicitudes-title" className="text-lg font-bold">Solicitudes de deportistas</h2>
