@@ -250,7 +250,9 @@ prueba (necesarios entre corridas): es local, ignorado por Git, con permisos 600
 ## Seguridad (cómo está resuelto)
 
 - Sesión entre pestañas: el logout en una pestaña cierra la sesión en las demás, y un login en otra pestaña hace que
-  esta limpie sus datos y revalide la identidad (`BroadcastChannel`, solo el tipo de evento, sin datos).
+  esta limpie sus datos y revalide la identidad (`BroadcastChannel`, solo el tipo de evento, sin datos). La pestaña que
+  recibe el cierre retira la pantalla privada y lleva al ingreso. Tras un cierre o un cambio de cuenta, una escritura o
+  descarga pendiente no se despacha ni aplica su respuesta; si ya había salido, el servidor puede haberla procesado.
 - Un 401 sin código en una petición autenticada (por ejemplo, de un proxy) revalida `/api/auth/me` en lugar de cerrar la
   sesión; un 503 o la falta de conexión nunca la cierran. Al iniciar sesión (o completar el MFA) se descarta todo dato
   privado cacheado de la identidad anterior.

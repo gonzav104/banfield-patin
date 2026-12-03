@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
+import { identityOf, useSession } from '@/features/auth/session';
 import { ApiError } from '@/lib/api-error';
 import { NAME_MAX_LENGTH } from './api';
 import { useCreateFamily } from './hooks';
@@ -19,7 +20,13 @@ const formSchema = z.object({
 });
 type FormValues = z.infer<typeof formSchema>;
 
+/** What was typed belongs to one account: another one on the same screen starts from an empty form. */
 export function AdminFamiliaNuevaPage() {
+  const session = useSession();
+  return <NuevaFamilia key={identityOf(session.status === 'authenticated' ? session.user : null)} />;
+}
+
+function NuevaFamilia() {
   const navigate = useNavigate();
   const create = useCreateFamily();
   const {

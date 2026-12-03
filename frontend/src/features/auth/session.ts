@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ApiError } from '@/lib/api-error';
+import { endSessionEpoch } from '@/lib/http';
 import { captureRetained, discardRetained, replaceRetained } from './retention';
 import { broadcastSessionSignal } from './sessionSync';
 import {
@@ -19,6 +21,22 @@ import {
 } from './api';
 
 export const sessionKey = ['session'] as const;
+
+/** Per client: `change` moves whenever a session check is superseded; `signOuts` counts explicit sign-outs. */
+const marks = new WeakMap<QueryClient, { change: number; signOuts: number }>();
+
+function marksOf(queryClient: QueryClient) {
+  let value = marks.get(queryClient);
+  if (!value) marks.set(queryClient, (value = { change: 0, signOuts: 0 }));
+  return value;
+}
+
+/** True once the session was signed out while the calling guard was mounted: that redirect carries nothing over. */
+export function useSignedOutWhileMounted(): boolean {
+  const queryClient = useQueryClient();
+  const [seen] = useState(() => marksOf(queryClient).signOuts);
+  return marksOf(queryClient).signOuts !== seen;
+}
 
 export type SessionState =
   | { status: 'loading' }
@@ -67,10 +85,17 @@ export function identityInDoubt(queryClient: QueryClient): boolean {
 async function readSession(queryClient: QueryClient): Promise<AuthUser | null> {
   const known = queryClient.getQueryData<AuthUser | null>(sessionKey);
   const doubted = identityInDoubt(queryClient);
+  const state = marksOf(queryClient);
+  const ticket = ++state.change;
+  // A newer check, a sign-in or the end of the session leaves this one without effect: its late answer changes nothing.
+  const superseded = () => state.change !== ticket;
+  const current = () => queryClient.getQueryData<AuthUser | null>(sessionKey) ?? null;
   let user: AuthUser | null;
   try {
     user = await (known && !known.mfaPendiente ? verificarSesion() : fetchSession());
+    if (superseded()) return current();
   } catch (error) {
+    if (superseded()) return current();
     // Only a successful or definitive answer ends the doubt: a later 503 or lost connection reveals nothing.
     if (doubted) throw new SesionSinVerificar();
     if (!(error instanceof SesionSinVerificar)) throw error;
@@ -86,11 +111,29 @@ async function readSession(queryClient: QueryClient): Promise<AuthUser | null> {
   return user;
 }
 
-/** Drops every cached server value: used when the session ends so nothing leaks to the next user. */
-export function resetSessionCache(queryClient: QueryClient): void {
+/**
+ * The server said the session is gone: drop the identity and every cached private value. The session entry stays, since
+ * mounted guards observe it. An anonymous visitor has no session to end, so public requests in flight are left alone.
+ */
+export function endSession(queryClient: QueryClient): void {
+  marksOf(queryClient).change += 1;
+  if (queryClient.getQueryData(sessionKey)) endSessionEpoch();
   discardRetained(queryClient);
-  queryClient.clear();
+  clearPrivateState(queryClient);
   queryClient.setQueryData(sessionKey, null);
+}
+
+/**
+ * The session was signed out, here or in another tab: end it, drop pending mutations too and cancel a session check in
+ * flight, so that its late answer cannot restore it.
+ */
+export function resetSessionCache(queryClient: QueryClient): void {
+  const cancelled = queryClient.cancelQueries({ queryKey: sessionKey });
+  marksOf(queryClient).signOuts += 1;
+  endSession(queryClient);
+  queryClient.getMutationCache().clear();
+  // Cancelling restores what the entry held before that check, so anonymous is set again once it has settled.
+  void cancelled.then(() => queryClient.setQueryData(sessionKey, null));
 }
 
 const isPrivateQuery = (query: { queryKey: readonly unknown[] }) => query.queryKey[0] !== sessionKey[0];
@@ -114,11 +157,14 @@ export function identityOf(user: AuthUser | null | undefined): string {
 export function dropPrivateStateIfIdentityChanged(queryClient: QueryClient, next: AuthUser | null): void {
   const previous = queryClient.getQueryData<AuthUser | null>(sessionKey);
   if (previous === undefined || identityOf(previous) === identityOf(next)) return;
+  if (previous) endSessionEpoch();
   clearPrivateState(queryClient); // removing a query also aborts its in-flight request, so late responses are discarded
 }
 
 /** A new identity (or a privilege upgrade) starts from an empty cache, and other tabs are told to re-check. */
 function startSession(queryClient: QueryClient, user: AuthUser): void {
+  marksOf(queryClient).change += 1;
+  dropPrivateStateIfIdentityChanged(queryClient, user);
   discardRetained(queryClient);
   clearPrivateState(queryClient);
   queryClient.setQueryData(sessionKey, user);

@@ -474,9 +474,7 @@ describe('C4: retención mínima', () => {
       broadcastSessionSignal({ type: 'logout' });
       await new Promise((r) => setTimeout(r, 80));
     });
-    // The screen of this tab does not leave by itself (preexisting P1): the retry does, and nothing comes back.
-    me = fail(401, 'NO_AUTENTICADO');
-    await userEvent.click(screen.getByRole('button', { name: reintentar }));
+    // The screen of this tab leaves by itself, and nothing comes back.
     await waitFor(() => expect(ubicacion()).toBe('/login'));
     await ingresa(queryClient, family.email);
     await waitFor(() => expect(ubicacion()).not.toBe('/login'));
