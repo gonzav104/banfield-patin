@@ -444,7 +444,7 @@ Si detectás que el contrato OpenAPI actual impide representar correctamente los
 - [x] T3-E · S3, S8, S9, S18, S19 · inline · `referencias` aditivas en contratos T1/T2, sin migración; riesgo 2/3. Commit `3a3ca70` (L25).
 - [x] T3-F · S17–S21 · inline · consumo de `referencias`; riesgo 2. Commits `989a761`, `bffc6bc` (L25).
 - [x] T3-G · S17–S21 · inline · lote H1–H4 y corrección R1; riesgo 2. Recheck R1 PASS (L23). Commits `c5059fe`, `989a761`, `bffc6bc` (L25).
-- [ ] P1 · S20 · inline · aislamiento de sesión entre pestañas y en `/admin/familias/nueva`; riesgo 2. Autorizada (L26); en curso.
+- [x] P1 · S20 · inline · aislamiento de sesión entre pestañas y en `/admin/familias/nueva`; riesgo 2. Commit `5aab8bc` (L28).
 - [ ] T4 · S6 · verificación integral y preparación de demostración; no autorizado.
 
 ## Log
@@ -2355,3 +2355,16 @@ Base: `9bfbd05`. Diseño: la señal `logout` sigue el camino del evento `lost`; 
   nueva (la base se comporta igual).
 - No verificado: E2E contra backend real, build de producción, móvil. Una petición ya despachada puede completarse en el
   servidor. Evidencia: `~/banfield-patin-evidencias/u21-bis-p1/` y `u21-bis-p1-verificacion/`. Riesgo: ítem 2.
+
+### L28 — P1: RDD, commit y cierre (2026-12-03)
+
+Consentimiento específico `granted`; riesgo alto, ítem 2; lentes risk, resilience y reliability; aprobado sin corrección y
+reconocido (`review-41fc6667dba52304`, autoridad consumida). Commit local `5aab8bc`, árbol
+`e182a0a3033bb2f109020b2f1baa5371be35e052`, frontend `f1bb6de5e4b313aba04b89ea53b89a4eef331307`, backend `6be9c72c` sin
+cambios. Sin push, PR ni merge.
+
+Avisos no bloqueantes, sin corregir: un error tardío (incluido `401 NO_AUTENTICADO`) de la sesión anterior conserva su
+manejo normal y puede cerrar la nueva (R4-001, R3-002, preexistente); falta la prueba de una descarga ya despachada
+(R3-001); `SESION_FINALIZADA` no distingue «no se envió» de «el servidor pudo aplicarlo» (R4-002, sugerencia).
+
+P1 cerrada. T4 no autorizada. Riesgo: ítem 2.
