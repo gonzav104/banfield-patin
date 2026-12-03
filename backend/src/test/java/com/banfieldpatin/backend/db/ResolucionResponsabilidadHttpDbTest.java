@@ -99,9 +99,12 @@ class ResolucionResponsabilidadHttpDbTest extends BaseDbTest {
 
 	@Test
 	void permiteObservarYRechazarSinUnaVigencia() throws Exception {
-		resolver("OBSERVAR", "0", ",\"motivoCodigo\":\"DATOS_INCOMPLETOS\",\"motivoDetalle\":\" Corregir el tipo \"")
+		var detalle = "a".repeat(500);
+		resolver("OBSERVAR", "0", ",\"motivoCodigo\":\"DATOS_INCOMPLETOS\",\"motivoDetalle\":\" " + detalle + " \"")
 				.andExpect(status().isOk()).andExpect(jsonPath("$.estado").value("OBSERVADA"));
 		assertThat(estado()).isEqualTo("OBSERVADA:1");
+		assertThat(jdbc.sql("SELECT motivo_detalle FROM gestion_patin.solicitud_familiar WHERE id=:id")
+				.param("id", solicitud).query(String.class).single()).isEqualTo(detalle);
 		assertThat(vigencias()).isZero();
 		jdbc.sql("SELECT gestion_patin.c4_transicionar_solicitud(:e,:f,:u,:id,1,'PADRE')")
 				.param("e", escuela).param("f", familia).param("u", cuenta).param("id", solicitud).query(String.class).single();

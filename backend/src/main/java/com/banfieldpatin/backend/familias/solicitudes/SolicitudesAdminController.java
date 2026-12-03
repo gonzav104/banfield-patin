@@ -1,8 +1,10 @@
 package com.banfieldpatin.backend.familias.solicitudes;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.http.CacheControl;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.http.server.ServletServerHttpRequest;
@@ -14,6 +16,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import com.banfieldpatin.backend.familias.solicitudes.dto.ResolucionResponsabilidadDtos;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -22,6 +25,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
+import com.banfieldpatin.backend.compartido.error.DetalleError;
+import com.banfieldpatin.backend.compartido.error.ExcepcionNegocio;
 import com.banfieldpatin.backend.compartido.web.DatosSolicitud;
 import com.banfieldpatin.backend.familias.solicitudes.dto.SolicitudAdminDtos.Resolucion;
 import com.banfieldpatin.backend.familias.solicitudes.dto.SolicitudAdminDtos.Resultado;
@@ -75,10 +80,27 @@ public class SolicitudesAdminController {
 	public ResponseEntity<?> resolver(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
 			@io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(mediaType = "application/json",
 					schema = @Schema(anyOf = {Resolucion.class, ResolucionResponsabilidadDtos.ResolucionC4.class})))
-			@Valid @RequestBody ResolucionResponsabilidadDtos.Entrada orden, HttpServletRequest peticion) {
+			@Valid @RequestBody ResolucionResponsabilidadDtos.Entrada orden, BindingResult validacion,
+			HttpServletRequest peticion) {
+		var recortada = orden.conMotivoDetalleRecortado();
+		if (validacion.hasErrors() && !longitudValidaTrasRecortar(validacion, recortada)) {
+			throw errorValidacion(validacion);
+		}
 		var admin = UsuarioAutenticado.desde(jwt);
-		var tipoPersistido = c4.tipo(admin, id);
+		Optional<Tipo> tipoPersistido;
+		try {
+			tipoPersistido = c4.tipo(admin, id);
+		} catch (ExcepcionNegocio e) {
+			// Si no se puede acreditar que es C4, no se flexibiliza la validación original.
+			if (validacion.hasErrors()) {
+				throw errorValidacion(validacion);
+			}
+			throw e;
+		}
 		boolean responsabilidad = tipoPersistido.orElse(null) == Tipo.RESPONSABILIDAD;
+		if (validacion.hasErrors() && !responsabilidad) {
+			throw errorValidacion(validacion);
+		}
 		boolean exclusivaC4 = orden.accion() == ResolucionResponsabilidadDtos.Accion.CONFIRMAR;
 		boolean exclusivaC3 = orden.accion() == ResolucionResponsabilidadDtos.Accion.CREAR_Y_VINCULAR
 				|| orden.accion() == ResolucionResponsabilidadDtos.Accion.VINCULAR_EXISTENTE;
@@ -88,8 +110,22 @@ public class SolicitudesAdminController {
 		if ((responsabilidad && (exclusivaC3 || orden.referenciaDeportista() != null)) || (!responsabilidad && exclusivaC4)) {
 			throw new HttpMessageNotReadableException("Acción no admitida", new ServletServerHttpRequest(peticion));
 		}
-		Object resultado = responsabilidad ? c4.resolver(admin, id, orden)
+		Object resultado = responsabilidad ? c4.resolver(admin, id, recortada)
 				: servicio.resolver(admin, id, orden.comoC3(), DatosSolicitud.de(peticion));
 		return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(resultado);
+	}
+
+	// Solo C4 admite medir el detalle después del recorte; cualquier otro error conserva la validación compartida.
+	private static boolean longitudValidaTrasRecortar(BindingResult validacion, ResolucionResponsabilidadDtos.Entrada orden) {
+		var error = validacion.getFieldError("motivoDetalle");
+		return validacion.getErrorCount() == 1 && error != null && "Size".equals(error.getCode())
+				&& orden.accion() == ResolucionResponsabilidadDtos.Accion.OBSERVAR
+				&& orden.motivoDetalle() != null && orden.motivoDetalle().length() <= 500;
+	}
+
+	private static ExcepcionNegocio errorValidacion(BindingResult validacion) {
+		var detalles = validacion.getFieldErrors().stream()
+				.map(error -> new DetalleError(error.getField(), error.getDefaultMessage())).toList();
+		return new ExcepcionNegocio(HttpStatus.BAD_REQUEST, "VALIDACION", "Hay datos inválidos en la solicitud.", detalles);
 	}
 }

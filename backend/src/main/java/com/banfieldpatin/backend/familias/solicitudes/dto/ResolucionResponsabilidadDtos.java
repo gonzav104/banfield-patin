@@ -32,7 +32,9 @@ public final class ResolucionResponsabilidadDtos {
 	@Schema(name = "SolicitudAdminResolucionC4", additionalProperties = Schema.AdditionalPropertiesValue.FALSE)
 	public record ResolucionC4(@NotNull AccionC4 accion,
 			@Schema(type = "string", pattern = "^[0-9]{1,19}$") @NotNull Long versionEsperada,
-			Motivo motivoCodigo, @Size(max = 500) String motivoDetalle) { }
+			Motivo motivoCodigo,
+			@Schema(description = "Solo al observar: de 1 a 500 caracteres después de recortar los espacios externos.")
+			String motivoDetalle) { }
 
 	/** Adaptador HTTP del sobre compartido. El servicio C3 conserva su DTO de entrada y de salida. */
 	public record Entrada(@NotNull Accion accion,
@@ -47,6 +49,11 @@ public final class ResolucionResponsabilidadDtos {
 			return accion == null || (accion == Accion.CONFIRMAR
 					? deportistaId() == null && motivoCodigo == null && motivoDetalle == null
 					: comoC3().isAccionCoherente());
+		}
+
+		public Entrada conMotivoDetalleRecortado() {
+			return motivoDetalle == null ? this
+					: new Entrada(accion, versionEsperada, referenciaDeportista, motivoCodigo, motivoDetalle.strip());
 		}
 
 		public Resolucion comoC3() {
