@@ -9,14 +9,28 @@ Ruta base: `/api/familia/solicitudes/responsabilidades`. Sesión FAMILIA vigente
 | Operación | Entrada | Éxito |
 |---|---|---|
 | POST | `Idempotency-Key` UUID; `{tutorId, deportistaId, tipoDeclarado}` | `201` y Location si es nueva, `200` si reapunta a una abierta idéntica; `{id, estado}`. Replay devuelve el mismo estado HTTP, cuerpo y Location del éxito original. |
-| GET | `page` y `size` (predeterminados 0 y 20, máximo 100 por página) | `200`: página de solicitudes propias, más recientes primero. |
-| GET /{id} | ID propio | `200`: estado, versión decimal como cadena, fechas, motivo y referencias únicamente si a la fecha de lectura existe acceso a ambas. Nunca leer ni devolver nombres, DNI o datos de las fichas. |
+| GET | `page` y `size` (predeterminados 0 y 20, máximo 100 por página) | `200`: página de solicitudes propias, más recientes primero; cada fila puede incluir `referencias`. |
+| GET /{id} | ID propio | `200`: estado, versión decimal como cadena, fechas, motivo, y identificadores y `referencias` únicamente si a la fecha de lectura existe acceso a ambas personas. Nunca leer ni devolver DNI, contacto u otros datos de las fichas. |
 | PUT /{id} | `{tipoDeclarado, versionEsperada}` (versión decimal como cadena) | `200`: detalle tras corregir. No cambia el par tutor–deportista. |
 | DELETE /{id} | `versionEsperada` en query | `204`: retiro lógico, incluso si se perdió la elegibilidad de las referencias mientras la sesión y la titularidad sigan vigentes. |
 
-Se acepta el catálogo existente de tipos declarados: MADRE, PADRE, TUTOR_LEGAL, OTRO_RESPONSABLE y SIN_DETERMINAR. Un POST nuevo requiere tutor activo de la familia (también DECLARADO o sin cuenta) y deportista activo con vínculo ACTIVO. Cuerpo/parámetros inválidos: `400`; sesión/rol/CSRF: `401/403`. Referencia inaccesible, inactiva o inexistente, y solicitud ajena o inexistente: `404 SOLICITUD_NO_ENCONTRADA` uniforme. Pérdida de elegibilidad oculta en el detalle ambas referencias, el tipo y el detalle libre de observación; no cancela ni altera la solicitud. La lista expone solo metadatos de solicitudes, sin referencias ni motivos.
+Se acepta el catálogo existente de tipos declarados: MADRE, PADRE, TUTOR_LEGAL, OTRO_RESPONSABLE y SIN_DETERMINAR. Un POST nuevo requiere tutor activo de la familia (también DECLARADO o sin cuenta) y deportista activo con vínculo ACTIVO. Cuerpo/parámetros inválidos: `400`; sesión/rol/CSRF: `401/403`. Referencia inaccesible, inactiva o inexistente, y solicitud ajena o inexistente: `404 SOLICITUD_NO_ENCONTRADA` uniforme. Pérdida de elegibilidad oculta en el detalle ambas referencias, el tipo y el detalle libre de observación; no cancela ni altera la solicitud. La lista expone metadatos de solicitudes y `referencias`, sin identificadores de personas ni motivos.
+
+### `referencias` (N4/N7)
+
+Campo opcional y aditivo de las lecturas de C4: `{adulto: {nombre, apellido}, deportista: {nombre, apellido}}`. Está en cada fila del listado familiar, en el detalle familiar (GET y respuesta de PUT) y en el detalle administrativo C4. Sirve solo para identificar la solicitud: no autoriza nada ni habilita consultas o permisos.
+
+- FAMILIA: se resuelve en la misma sentencia que la solicitud (sin consultas por fila) y solo mientras `c4_referencias_elegibles` sea verdadera. Si cualquiera de las dos personas deja de ser accesible se omite el objeto completo, sin código ni error propio.
+- ADMIN: mismo alcance que la ficha administrativa de la familia solicitante (adulto de esa familia y deportista con un vínculo a ella, en cualquier estado). Se lee en la conexión común después de autorizar el detalle en la conexión dedicada; el rol dedicado no recibe privilegios nuevos. Si alguna no se resuelve, se omite el objeto.
+- Sin cambios: POST, DELETE, la resolución, la bandeja administrativa, las respuestas idempotentes guardadas, C3, la persistencia (sin migración), las cuotas, la auditoría y la concurrencia.
 
 `409`: `OPERACION_NO_REPETIBLE` (otra huella con una clave vigente), `SOLICITUD_ABIERTA_DUPLICADA` (mismo par, otro tipo), `RESPONSABILIDAD_YA_VIGENTE`, `TOPE_SOLICITUDES_ALCANZADO`, `EDICION_DESACTUALIZADA`, `ESTADO_INCOMPATIBLE` o `CONFLICTO_CONCURRENCIA`. `429 TOPE_CLAVES_IDEMPOTENTES_ALCANZADO`: cupo de claves, incluidas las claves alternativas. `503 AUTOSERVICIO_RESPONSABILIDADES_DESHABILITADO`: C4 apagado.
+
+## Comportamiento del portal (T3)
+
+- Observación administrativa: el portal es más estricto que el backend en un caso aceptado (N1). Un texto que, tras el recorte de Java, queda formado solo por U+00A0, U+2007, U+202F o U+FEFF recibe `200` del backend, pero el portal no lo envía. Los 11 casos divergentes de la verificación pertenecen a esa clase; no hay casos que el portal acepte y el backend rechace.
+- Observación, sin política nueva: caracteres invisibles como U+200B, U+0085 o U+180E, solos, son aceptados por el portal y por el backend.
+- Sesión sin verificar: un `401` sin código en `/api/auth/me` cierra la sesión, como en el resto del portal. La única excepción es una sesión ya conocida en la que una pantalla de responsabilidades tenga una operación preparada (borrador, decisión, versión o clave de envío): toda el área protegida se desmonta (pantallas, diálogos y datos), queda solo el aviso con reintento, también en áreas de otro rol, y ninguna escritura se despacha hasta verificar la identidad. La única excepción es `POST /api/auth/logout`, que conserva su CSRF: el portal solo da la sesión por cerrada ante la respuesta exitosa del servidor o un `401 NO_AUTENTICADO`; un rechazo local, un fallo de transporte o un `401` sin código no confirman el cierre. Se conserva en la memoria de la pestaña, sin almacenamiento del navegador, lo mínimo ligado a cuenta, operación y solicitud; una confirmación administrativa nunca se restaura. Se descarta ante un `401` con código, MFA pendiente, otra cuenta, cierre o nuevo inicio de sesión, o al navegar a otra pantalla después de recuperar. Abortar la espera en el cliente no revierte una petición ya enviada: el alta familiar conserva su clave para el reenvío.
 
 ## Transiciones y almacenamiento
 
