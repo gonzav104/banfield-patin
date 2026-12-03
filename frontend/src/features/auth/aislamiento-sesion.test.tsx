@@ -557,6 +557,46 @@ describe('C4: envíos ya despachados', () => {
   });
 });
 
+const solicitudAdmin = { id: solicitudId, familiaId: 'ce6cb60e-f566-4ddf-aa3c-240af76caad7', familiaNombre: 'Familia Reservada',
+  tipo: 'RESPONSABILIDAD', estado: 'PENDIENTE', version: '1', creadaEn: '2026-01-01T00:00:00Z', actualizadaEn: '2026-01-01T00:00:00Z' };
+const apiAdmin = '/admin/solicitudes-familiares/' + solicitudId;
+const rutaAdmin = apiAdmin + '?tipo=RESPONSABILIDAD';
+async function observacionPreparada() {
+  h.backend.signIn(admin.email);
+  h.on('get', apiAdmin, ok({ solicitud: solicitudAdmin, solicitanteId: tutorId, tutorId, deportistaId, tipoDeclarado: 'MADRE',
+    elegible: true, motivoCodigo: null, motivoDetalle: null, resultadoVigenciaId: null }));
+  const app = renderApp(rutaAdmin);
+  await userEvent.click(await screen.findByRole('button', { name: 'Pedir correcciones' }));
+  await userEvent.selectOptions(screen.getByLabelText('Motivo'), 'NO_PUDIMOS_VERIFICAR');
+  await userEvent.type(screen.getByLabelText('Qué debe corregir la familia'), 'Texto reservado');
+  return app;
+}
+
+describe('C4 administrativo: retención', () => {
+  it.each<[string, Record<string, unknown> | null]>([['otra cuenta', null], ['otra escuela', deOtraEscuela]])(
+    'no entrega la observación a %s', async (_, sobre) => {
+      const { queryClient } = await observacionPreparada();
+      await sinCodigo(queryClient);
+      await screen.findByText(sinVerificar);
+      expect(html()).not.toContain('reservado');
+      expect(html()).not.toContain('Familia Reservada');
+      await ingresa(queryClient, otraAdmin.email, false, sobre);
+      await screen.findByRole('button', { name: 'Pedir correcciones' });
+      expect(screen.queryByLabelText('Qué debe corregir la familia')).not.toBeInTheDocument();
+      expect(screen.getByText(/Cambió la cuenta de esta sesión/)).toBeInTheDocument();
+    });
+
+  it('si al recuperar ya no hay acceso a la solicitud, la descarta y lo informa', async () => {
+    const { queryClient } = await observacionPreparada();
+    await sinCodigo(queryClient);
+    await screen.findByText(sinVerificar);
+    h.on('get', apiAdmin, fail(403, 'ACCESO_DENEGADO'));
+    await recuperar();
+    expect(await screen.findByText('Descartamos la decisión que estabas preparando.')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Qué debe corregir la familia')).not.toBeInTheDocument();
+  });
+});
+
 const cierres = () => h.find('post', '/auth/logout');
 const salir = 'Cerrar sesión';
 /** Records the cross-tab signals this tab emits. */

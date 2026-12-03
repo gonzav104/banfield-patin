@@ -1,27 +1,42 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { FocusIfLost } from '@/components/ui/focus-if-lost';
 import { FIELD_LABELS, FIELDS } from '@/features/admin-deportistas/athlete-form';
+import { useRevokedRetention } from '@/features/auth/retention';
 import { useSession } from '@/features/auth/session';
+import { accountChangedNotice, useAccountChanged } from '@/features/auth/useAccountChanged';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
 import { Pagination } from '@/features/familia/Pagination';
+import { nombreCompletoDe } from '@/features/responsables/referencias';
+import { tipoLabel } from '@/features/responsables/tipo';
 import { etiquetasEstado, estadoSolicitud } from '@/features/solicitudes-familia/lectura';
 import { ApiError } from '@/lib/api-error';
 import { claveAdminSolicitudes, consultarBandeja, consultarDetalleAdmin, rutaAdminSolicitudes, uuidSolicitud,
   type DatosDeclarados, type DetalleAdminSolicitud, type FiltrosBandeja } from './api';
 import { FiltroFamilia } from './FiltroFamilia';
-import { ResolverAdminSolicitud } from './ResolverAdminSolicitud';
+import { claveResolucion, ResolverAdminSolicitud } from './ResolverAdminSolicitud';
+import { motivosResolucion, nombresMotivo } from './resolucion-api';
 
 const fecha = new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Argentina/Buenos_Aires' });
+
+const banderasApagadas = new Map([
+  ['AUTOSERVICIO_SOLICITUDES_DESHABILITADO', 'Las solicitudes familiares no están disponibles por ahora.'],
+  ['AUTOSERVICIO_RESPONSABILIDADES_DESHABILITADO', 'Las solicitudes de responsabilidad no están disponibles por ahora.'],
+]);
+
+function banderaApagada(error: unknown) {
+  const codigo = ApiError.from(error).code;
+  return codigo !== null && banderasApagadas.has(codigo);
+}
 
 function ErrorAdmin({ error, reintentar }: { error: unknown; reintentar: () => void }) {
   const api = ApiError.from(error);
   if (api.status === 404) return <Alert>No encontramos esta solicitud.</Alert>;
-  if (api.code === 'AUTOSERVICIO_SOLICITUDES_DESHABILITADO') {
-    return <Alert>Las solicitudes familiares no están disponibles por ahora.</Alert>;
-  }
+  const apagada = api.code ? banderasApagadas.get(api.code) : undefined;
+  if (apagada) return <Alert>{apagada}</Alert>;
   return <div className="space-y-3">
     <Alert tone="error">No pudimos cargar las solicitudes. Volvé a intentar en un momento.</Alert>
     <Button variant="outline" onClick={reintentar}>Volver a intentar</Button>
@@ -34,6 +49,7 @@ function filtrosDe(params: URLSearchParams): FiltrosBandeja {
     pagina: page && /^[1-9][0-9]{0,5}$/.test(page) ? Number(page) - 1 : 0,
     estado: estadoSolicitud.safeParse(params.get('estado')).data ?? '',
     familiaId: uuidSolicitud.safeParse(params.get('familiaId')).data ?? null,
+    tipo: params.get('tipo') === 'RESPONSABILIDAD' ? 'RESPONSABILIDAD' : 'ALTA_DEPORTISTA',
   };
 }
 
@@ -51,11 +67,14 @@ function Bandeja({ cuenta }: { cuenta: string }) {
     const query = new URLSearchParams();
     if (siguiente.pagina > 0) query.set('pagina', String(siguiente.pagina + 1));
     if (siguiente.estado) query.set('estado', siguiente.estado);
+    if (siguiente.tipo === 'RESPONSABILIDAD') query.set('tipo', siguiente.tipo);
     if (siguiente.familiaId) query.set('familiaId', siguiente.familiaId);
     cambiarParams(query);
   }
 
-  if (consulta.isError) return <ErrorAdmin error={consulta.error} reintentar={() => void consulta.refetch()} />;
+  // With one request type switched off, the filters stay so the other type remains reachable.
+  const apagada = consulta.isError && banderaApagada(consulta.error);
+  if (consulta.isError && !apagada) return <ErrorAdmin error={consulta.error} reintentar={() => void consulta.refetch()} />;
   return (
     <div className="space-y-4">
       <section aria-label="Filtros de solicitudes" className="flex flex-wrap items-end gap-3">
@@ -73,14 +92,22 @@ function Bandeja({ cuenta }: { cuenta: string }) {
             <Button variant="outline" onClick={() => { cambiarElegida(null); filtrar({ familiaId: null, pagina: 0 }); }}>Ver todas las familias</Button>
           )}
         </div>
-        <p className="text-sm text-muted">Tipo: incorporación de deportista</p>
+        <div>
+          <label htmlFor="tipo-bandeja" className="block text-sm font-semibold">Tipo de solicitud</label>
+          <select id="tipo-bandeja" value={filtros.tipo} className="min-h-11 rounded-lg border border-line bg-white px-2"
+            onChange={(e) => filtrar({ pagina: 0, tipo: e.target.value === 'RESPONSABILIDAD' ? 'RESPONSABILIDAD' : 'ALTA_DEPORTISTA' })}>
+            <option value="ALTA_DEPORTISTA">Incorporación de deportista</option>
+            <option value="RESPONSABILIDAD">Responsabilidad</option>
+          </select>
+        </div>
       </section>
       {filtros.familiaId && <p className="break-words text-sm">{elegida?.id === filtros.familiaId
         ? 'Familia: ' + elegida.nombre : 'Resultados de una sola familia'}</p>}
       {selector && <FiltroFamilia cuenta={cuenta} cerrar={() => cambiarSelector(false)} elegir={(familia) => {
         cambiarElegida(familia); cambiarSelector(false); filtrar({ familiaId: familia.id, pagina: 0 });
       }} />}
-      {consulta.isPending ? <LoadingBlock label="Cargando solicitudes…" /> : pagina && (
+      {apagada ? <ErrorAdmin error={consulta.error} reintentar={() => void consulta.refetch()} />
+        : consulta.isPending ? <LoadingBlock label="Cargando solicitudes…" /> : pagina && (
         <section aria-label="Resultados" className="space-y-3">
           <p role="status">{pagina.pendientes === 1 ? '1 pendiente de revisión' : pagina.pendientes + ' pendientes de revisión'}</p>
           {!pagina.contenido.length ? <p>No hay solicitudes para estos filtros.</p> : (
@@ -121,8 +148,37 @@ function Datos({ datos }: { datos: DatosDeclarados }) {
   </dl>;
 }
 
-function InfoSolicitud({ detalle }: { detalle: DetalleAdminSolicitud }) {
+function InfoResponsabilidad({ detalle, releer }: {
+  detalle: Extract<DetalleAdminSolicitud, { tutorId: string }>; releer: () => void;
+}) {
+  const { solicitud, referencias } = detalle;
+  const motivo = motivosResolucion.safeParse(detalle.motivoCodigo);
+  const raiz = useRef<HTMLDivElement>(null);
+  return (
+    <div ref={raiz} tabIndex={-1} className="space-y-3 break-words">
+      <FocusIfLost as="h2" className="text-xl font-bold">{solicitud.familiaNombre}</FocusIfLost>
+      <p><strong>Estado:</strong> {etiquetasEstado[solicitud.estado]}</p>
+      <p><strong>Adulto:</strong> <span>{referencias ? nombreCompletoDe(referencias.adulto) : 'No disponible'}</span></p>
+      <p><strong>Deportista:</strong> <span>{referencias ? nombreCompletoDe(referencias.deportista) : 'No disponible'}</span></p>
+      {!referencias && (
+        <div className="space-y-2">
+          <p role="alert">Los nombres de las personas no están disponibles; no se puede confirmar la responsabilidad.</p>
+          <Button variant="outline" onClick={() => { raiz.current?.focus(); releer(); }}>Volver a consultar la solicitud</Button>
+        </div>
+      )}
+      <p><strong>Responsabilidad declarada:</strong> {tipoLabel(detalle.tipoDeclarado)}</p>
+      {!detalle.elegible && <p role="alert">La solicitud perdió elegibilidad y no puede confirmarse.</p>}
+      {detalle.motivoCodigo && <p><strong>Motivo:</strong> {motivo.success ? nombresMotivo[motivo.data] : 'Motivo no reconocido'}</p>}
+      {detalle.motivoDetalle && <p>{detalle.motivoDetalle}</p>}
+    </div>
+  );
+}
+
+function InfoSolicitud({ detalle, releer }: { detalle: DetalleAdminSolicitud; releer: () => void }) {
   const { solicitud, datosDeclarados, relacionDeclarada, coincidencia, otrasSolicitudesAbiertas } = detalle;
+  if ('tutorId' in detalle) {
+    return <InfoResponsabilidad detalle={detalle} releer={releer} />;
+  }
   return (
     <div className="space-y-4">
       <h2 className="break-words text-xl font-bold">{solicitud.familiaNombre}</h2>
@@ -152,18 +208,37 @@ function InfoSolicitud({ detalle }: { detalle: DetalleAdminSolicitud }) {
   );
 }
 
-function Detalle({ id, cuenta }: { id: string; cuenta: string }) {
+function Detalle({ id, cuenta, vistaResponsabilidad }: { id: string; cuenta: string; vistaResponsabilidad: boolean }) {
   const consulta = useQuery({ queryKey: [...claveAdminSolicitudes(cuenta), 'detalle', id],
     queryFn: () => consultarDetalleAdmin(id), retry: false, gcTime: 0 });
-  if (consulta.isPending) return <LoadingBlock label="Cargando solicitud…" />;
-  const error = consulta.isError ? ApiError.from(consulta.error) : null;
-  if (!consulta.data || (error && ([401, 403, 404].includes(error.status ?? 0) ||
-      error.code === 'AUTOSERVICIO_SOLICITUDES_DESHABILITADO'))) {
-    return <ErrorAdmin error={consulta.error} reintentar={() => void consulta.refetch()} />;
+  const responsabilidad = Boolean(consulta.data && 'tutorId' in consulta.data);
+  const negada = consulta.isError ? ApiError.from(consulta.error) : null;
+  // Access definitely gone before the request could be read again: what was preserved for it is dropped.
+  const retiradaSinDatos = useRevokedRetention(claveResolucion(cuenta, id), !consulta.data && Boolean(negada &&
+    ([403, 404].includes(negada.status ?? 0) && negada.kind !== 'csrf' || banderaApagada(negada))));
+  // Focus is only managed for responsibility requests; incorporation requests keep their behaviour.
+  const enfocar = responsabilidad || vistaResponsabilidad;
+  if (consulta.isPending) {
+    return <FocusIfLost as="div" key="carga" active={enfocar}><LoadingBlock label="Cargando solicitud…" /></FocusIfLost>;
   }
+  const error = consulta.isError ? ApiError.from(consulta.error) : null;
+  const fallo = (
+    <FocusIfLost as="div" key="error" active={enfocar}>
+      <ErrorAdmin error={consulta.error} reintentar={() => void consulta.refetch()} />
+    </FocusIfLost>
+  );
+  const sinAcceso = Boolean(error && ([401, 403, 404].includes(error.status ?? 0) || banderaApagada(error)));
+  if (!consulta.data || (!responsabilidad && sinAcceso)) {
+    return <>{fallo}{retiradaSinDatos && <Alert tone="warning">Descartamos la decisión que estabas preparando.</Alert>}</>;
+  }
+  // A 401 without a code or a rejected token proves nothing: only a definitive answer drops what was being prepared.
+  const accesoRetirado = Boolean(error && sinAcceso && error.kind !== 'csrf' && !(error.status === 401 && error.code === null));
   return <>
-    {error ? <ErrorAdmin error={error} reintentar={() => void consulta.refetch()} /> : <InfoSolicitud detalle={consulta.data} />}
-    <ResolverAdminSolicitud cuenta={cuenta} detalle={consulta.data} lecturaBloqueada={consulta.isFetching || consulta.isError} />
+    {error
+      ? fallo
+      : <InfoSolicitud detalle={consulta.data} releer={() => void consulta.refetch()} />}
+    <ResolverAdminSolicitud cuenta={cuenta} detalle={consulta.data} puedeConfirmarResponsabilidad={'referencias' in consulta.data && Boolean(consulta.data.referencias)}
+      lecturaBloqueada={consulta.isFetching || consulta.isError} accesoRetirado={accesoRetirado} />
   </>;
 }
 
@@ -171,12 +246,19 @@ export function SolicitudesAdminPage() {
   const sesion = useSession();
   const { solicitudId } = useParams();
   const [params] = useSearchParams();
+  const vistaResponsabilidad = params.get('tipo') === 'RESPONSABILIDAD';
+  const cambioDeCuenta = useAccountChanged(
+    sesion.status === 'authenticated' ? JSON.stringify([sesion.user.id, sesion.user.escuelaId ?? null]) : null);
   if (sesion.status !== 'authenticated' || sesion.user.rol !== 'ADMIN') return null;
   const cuenta = JSON.stringify([sesion.user.id, sesion.user.escuelaId ?? null]);
   return <div className="max-w-5xl space-y-4">
     {solicitudId && <Link className="inline-flex min-h-11 items-center font-semibold text-brand-700 hover:underline"
       to={{ pathname: rutaAdminSolicitudes, search: params.toString() }}>Volver a solicitudes</Link>}
-    <h1 className="text-2xl font-extrabold">Solicitudes familiares</h1>
-    {solicitudId ? <Detalle key={cuenta + ':' + solicitudId} id={solicitudId} cuenta={cuenta} /> : <Bandeja key={cuenta} cuenta={cuenta} />}
+    <FocusIfLost key={solicitudId ?? 'bandeja'} as="h1" active={vistaResponsabilidad} className="text-2xl font-extrabold">
+      Solicitudes familiares
+    </FocusIfLost>
+    {cambioDeCuenta && vistaResponsabilidad && <Alert tone="warning">{accountChangedNotice}</Alert>}
+    {solicitudId ? <Detalle key={cuenta + ':' + solicitudId} id={solicitudId} cuenta={cuenta}
+      vistaResponsabilidad={vistaResponsabilidad} /> : <Bandeja key={cuenta} cuenta={cuenta} />}
   </div>;
 }

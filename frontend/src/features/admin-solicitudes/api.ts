@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { ApiError } from '@/lib/api-error';
 import { apiGet } from '@/lib/http';
+import { referenciasResponsabilidad } from '@/features/responsables/referencias';
+import { responsableTipoSchema } from '@/features/responsables/tipo';
 import { estadoSolicitud } from '@/features/solicitudes-familia/lectura';
 
 export const rutaAdminSolicitudes = '/admin/solicitudes-familiares';
@@ -10,7 +12,7 @@ const version = z.string().regex(/^[0-9]{1,19}$/);
 const instante = z.iso.datetime({ offset: true });
 const opcional = z.string().nullish();
 const resumen = z.object({
-  id: uuidSolicitud, familiaId: uuidSolicitud, familiaNombre: z.string(), tipo: z.literal('ALTA_DEPORTISTA'),
+  id: uuidSolicitud, familiaId: uuidSolicitud, familiaNombre: z.string(), tipo: z.enum(['ALTA_DEPORTISTA', 'RESPONSABILIDAD']),
   estado: estadoSolicitud, version, creadaEn: instante, actualizadaEn: instante,
 });
 const bandeja = z.object({
@@ -22,7 +24,7 @@ const datosDeclarados = z.object({
   nacionalidad: opcional, domicilio: opcional, otrosDatosDomicilio: opcional, localidad: opcional,
   partido: opcional, codigoPostal: opcional, telefonoContacto: opcional, emailFederativo: opcional,
 });
-const detalle = z.object({
+const detalleAlta = z.object({
   solicitud: resumen, datosDeclarados: datosDeclarados.nullable(), relacionDeclarada: opcional, motivoCodigo: opcional,
   resultadoDeportistaId: uuidSolicitud.nullish(), resultadoVinculoId: uuidSolicitud.nullish(),
   coincidencia: z.object({
@@ -32,10 +34,36 @@ const detalle = z.object({
   otrasSolicitudesAbiertas: z.array(z.object({ id: uuidSolicitud, familiaId: uuidSolicitud, estado: estadoSolicitud })),
 });
 
+const detalleResponsabilidad = z.object({
+  solicitud: resumen.refine((s) => s.tipo === 'RESPONSABILIDAD'),
+  solicitanteId: uuidSolicitud,
+  tutorId: uuidSolicitud,
+  deportistaId: uuidSolicitud,
+  tipoDeclarado: responsableTipoSchema,
+  elegible: z.boolean(),
+  motivoCodigo: opcional,
+  motivoDetalle: opcional,
+  resultadoVigenciaId: uuidSolicitud.nullish(),
+  referencias: referenciasResponsabilidad.optional(),
+}).transform((valor) => ({
+  ...valor,
+  datosDeclarados: null,
+  relacionDeclarada: null,
+  coincidencia: null,
+  otrasSolicitudesAbiertas: [],
+  resultadoDeportistaId: null,
+  resultadoVinculoId: null,
+}));
+const detalle = z.union([detalleResponsabilidad, detalleAlta.refine((d) => d.solicitud.tipo === 'ALTA_DEPORTISTA')]);
 export type DatosDeclarados = z.infer<typeof datosDeclarados>;
 export type DetalleAdminSolicitud = z.infer<typeof detalle>;
 export type EstadoAdminSolicitud = z.infer<typeof estadoSolicitud>;
-export type FiltrosBandeja = { pagina: number; estado: EstadoAdminSolicitud | ''; familiaId: string | null };
+export type FiltrosBandeja = {
+  pagina: number;
+  estado: EstadoAdminSolicitud | '';
+  familiaId: string | null;
+  tipo?: 'ALTA_DEPORTISTA' | 'RESPONSABILIDAD';
+};
 
 export const claveAdminSolicitudes = (cuenta: string) => ['admin-solicitudes', cuenta] as const;
 
@@ -45,16 +73,21 @@ async function consultar<T>(url: string, esquema: z.ZodType<T>): Promise<T> {
   return datos.data;
 }
 
-export function consultarBandeja({ pagina, estado, familiaId }: FiltrosBandeja) {
-  const filtros = new URLSearchParams({ tipo: 'ALTA_DEPORTISTA', page: String(pagina), size: String(tamanioBandeja) });
+export function consultarBandeja({ pagina, estado, familiaId, tipo }: FiltrosBandeja) {
+  const filtros = new URLSearchParams({ tipo: tipo ?? 'ALTA_DEPORTISTA', page: String(pagina), size: String(tamanioBandeja) });
   if (estado) filtros.set('estado', estado);
   if (familiaId) filtros.set('familiaId', familiaId);
   return consultar(rutaAdminSolicitudes + '?' + filtros.toString(), bandeja);
 }
 
-export function consultarDetalleAdmin(id: string) {
+export async function consultarDetalleAdmin(id: string) {
   if (!uuidSolicitud.safeParse(id).success) {
-    return Promise.reject(new ApiError('unknown', 'No encontramos esta solicitud.', { status: 404 }));
+    throw new ApiError('unknown', 'No encontramos esta solicitud.', { status: 404 });
   }
-  return consultar(rutaAdminSolicitudes + '/' + encodeURIComponent(id), detalle);
+  const recibido = await consultar(rutaAdminSolicitudes + '/' + encodeURIComponent(id), detalle);
+  // A well-formed answer about another request must never be shown or resolved under this one.
+  if (recibido.solicitud.id.toLowerCase() !== id.toLowerCase()) {
+    throw new ApiError('server', 'La información recibida no corresponde a la solicitud.');
+  }
+  return recibido;
 }
