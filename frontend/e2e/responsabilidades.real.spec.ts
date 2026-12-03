@@ -1,6 +1,9 @@
 import { randomBytes } from 'node:crypto';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { dbQuery, hasDisposableDb } from './support/db';
 import { AdminSeed, loginAdminUi, type SeededFamily } from './support/seed';
+import { adminCredentials } from './support/state';
+import { freshCode } from './support/totp';
 
 /**
  * Responsibility requests (U21-BIS C4) and session isolation across tabs (P1), against the real backend and a
@@ -66,6 +69,48 @@ async function abrirEnBandeja(id: string) {
 }
 
 const sinDesborde = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+
+/** Marks the current document: the mark only survives while the page is never loaded again. */
+const marcarCarga = (page: Page) => page.evaluate(() => { document.documentElement.dataset.mismaCarga = 'si'; });
+const esLaMismaCarga = (page: Page) => page.evaluate(() => document.documentElement.dataset.mismaCarga === 'si');
+
+/** Walks the page with the keyboard and returns the focused controls that the fixed bottom bar covers, even partly. */
+async function tapadosPorLaBarra(page: Page, tecla: 'Tab' | 'Shift+Tab'): Promise<string[]> {
+  await page.waitForLoadState('networkidle');
+  const tapados: string[] = [];
+  const vistos = new Set<number>();
+  for (let paso = 0; paso < 60; paso++) {
+    await page.keyboard.press(tecla);
+    const foco = await page.evaluate(() => {
+      const elemento = document.activeElement;
+      const barra = document.querySelector('nav[aria-label="Principal"]');
+      if (!elemento || elemento === document.body || !barra) return null;
+      const indice = Array.from(document.querySelectorAll('*')).indexOf(elemento);
+      const caja = elemento.getBoundingClientRect();
+      const tapado = !barra.contains(elemento) && (caja.bottom > barra.getBoundingClientRect().top || caja.top < 0);
+      return { indice, tapado, nombre: `${elemento.tagName} ${(elemento.textContent ?? '').trim().slice(0, 40)}` };
+    });
+    if (!foco) continue;
+    if (vistos.has(foco.indice)) break;
+    vistos.add(foco.indice);
+    if (foco.tapado) tapados.push(`${tecla}: ${foco.nombre}`);
+  }
+  expect(vistos.size).toBeGreaterThan(2);
+  return tapados;
+}
+
+/** A second administrator of the same school, without a second factor yet. Only in the disposable database. */
+function segundaAdministradora(): string {
+  const email = `c4-admin-${randomBytes(4).toString('hex')}@example.test`;
+  const salida = dbQuery(
+    `INSERT INTO gestion_patin.usuario (escuela_id, nombre, apellido, email, password_hash, rol, email_verificado)
+       SELECT escuela_id, 'Segunda', 'Ficticia', :'nuevo', password_hash, rol, email_verificado
+         FROM gestion_patin.usuario WHERE email = :'origen';`,
+    { nuevo: email, origen: adminCredentials().email },
+  );
+  expect(salida.trim()).toBe('INSERT 0 1');
+  return email;
+}
 
 test.skip(!process.env.E2E_SHARD && process.env.E2E_RESPONSABILIDADES !== 'true', 'requiere bandera encendida');
 
@@ -176,11 +221,48 @@ test('respuesta perdida: reenvío confirmado con la misma clave, una sola solici
   expect(lista.contenido[0]?.estado).toBe('CANCELADA');
 });
 
+test('teclado en un teléfono de 320×568: la barra inferior no tapa el control enfocado', async () => {
+  const tapados: string[] = [];
+  const recorrer = async () => {
+    expect(await sinDesborde(pagina)).toBe(true);
+    tapados.push(...await tapadosPorLaBarra(pagina, 'Tab'), ...await tapadosPorLaBarra(pagina, 'Shift+Tab'));
+  };
+  await expect(pagina.getByRole('link', { name: 'Ver solicitudes de responsabilidad' })).toBeVisible();
+  await recorrer();
+  await pagina.goto(portal);
+  await expect(pagina.getByText('Todavía no tenés solicitudes de responsabilidad.')).toBeVisible();
+  await recorrer();
+  await pagina.getByRole('button', { name: 'Solicitar responsabilidad' }).click();
+  await expect(pagina.getByLabel('Deportista', { exact: true })).toBeVisible();
+  await pagina.getByRole('button', { name: 'Enviar solicitud' }).click();
+  await recorrer();
+  await solicitar(propia);
+  await pagina.getByRole('link', { name: 'Ver estado de la solicitud' }).click();
+  await expect(pagina.getByRole('button', { name: 'Retirar solicitud' })).toBeVisible();
+  await recorrer();
+  await pagina.getByRole('link', { name: 'Volver a solicitudes' }).click();
+  await expect(pagina.getByRole('list', { name: 'Tus solicitudes de responsabilidad' })).toBeVisible();
+  await recorrer();
+  expect(tapados).toEqual([]);
+
+  // From the lateral navigation on, nothing is reserved at the bottom.
+  const reserva = () => pagina.evaluate(() => getComputedStyle(document.documentElement).scrollPaddingBottom);
+  await pagina.setViewportSize({ width: 1280, height: 800 });
+  expect(await reserva()).toBe('auto');
+});
+
 test('P1: cerrar sesión en otra pestaña retira los datos familiares y la cuenta siguiente no los hereda', async () => {
   const otra = await sembrar('Familia C');
   const id = await solicitar(propia);
   await pagina.goto(`${portal}/${id}`);
   await expect(pagina.getByText(`Adulto: ${propia.adulto} Ficticio`)).toBeVisible();
+  // From here on the page is never loaded again: whatever the next account sees comes from this same document.
+  await marcarCarga(pagina);
+  await pagina.getByRole('link', { name: 'Volver a solicitudes' }).click();
+  await pagina.getByRole('button', { name: 'Solicitar responsabilidad' }).click();
+  await pagina.getByLabel('Deportista', { exact: true }).selectOption(propia.deportistaId);
+  await pagina.getByLabel('Adulto', { exact: true }).selectOption(propia.tutorId);
+  await pagina.getByLabel('Tipo de responsabilidad').selectOption('PADRE');
 
   const segunda = await familia.newPage();
   await segunda.goto('/familia');
@@ -195,18 +277,28 @@ test('P1: cerrar sesión en otra pestaña retira los datos familiares y la cuent
   await pagina.getByLabel(/^Contraseña/).fill(otra.password);
   await pagina.getByRole('button', { name: 'Ingresar' }).click();
   await expect(pagina).toHaveURL(/\/familia$/);
-  await pagina.goto(portal);
+  await pagina.getByRole('link', { name: 'Ver solicitudes de responsabilidad' }).click();
   await expect(pagina.getByText('Todavía no tenés solicitudes de responsabilidad.')).toBeVisible();
+  await expect(pagina.getByLabel('Tipo de responsabilidad')).toHaveCount(0);
+  await pagina.getByRole('button', { name: 'Solicitar responsabilidad' }).click();
+  await expect(pagina.getByLabel('Deportista', { exact: true })).toHaveValue('');
+  await expect(pagina.getByLabel('Adulto', { exact: true })).toHaveValue('');
+  await expect(pagina.getByLabel('Tipo de responsabilidad')).toHaveValue('');
   expect(await pagina.content()).not.toContain(propia.adulto);
+  expect(await pagina.content()).not.toContain(propia.deportista);
+  expect(await esLaMismaCarga(pagina)).toBe(true);
 });
 
 // Last on purpose: it signs in the administrator again and closes that session.
-test('P1: el alta de familia a medio escribir no sobrevive al cierre en otra pestaña', async ({ browser, baseURL }) => {
+test('P1: el alta de familia a medio escribir no queda accesible para otra cuenta, sin recargar la página', async ({ browser, baseURL }) => {
+  test.skip(!hasDisposableDb(), 'necesita la base descartable para crear la segunda cuenta administradora');
+  const otraCuenta = segundaAdministradora();
   const propio = await browser.newContext({ baseURL });
   try {
     const primera = await propio.newPage();
     await loginAdminUi(primera);
     await primera.goto('/admin/familias/nueva');
+    await marcarCarga(primera);
     const escrito = 'Dato sin guardar ' + randomBytes(3).toString('hex');
     await primera.getByLabel(/^Nombre de referencia/).fill(escrito);
 
@@ -217,9 +309,22 @@ test('P1: el alta de familia a medio escribir no sobrevive al cierre en otra pes
     await expect(primera).toHaveURL(/\/admin\/login$/);
     expect(await primera.content()).not.toContain(escrito);
 
-    await loginAdminUi(primera);
-    await primera.goto('/admin/familias/nueva');
+    // The other account signs in on this same document and reaches the form through the application's own links.
+    await primera.getByLabel(/^Correo electrónico/).fill(otraCuenta);
+    await primera.getByLabel(/^Contraseña/).fill(adminCredentials().password);
+    await primera.getByRole('button', { name: 'Continuar' }).click();
+    await expect(primera).toHaveURL(/\/admin\/mfa$/);
+    await primera.getByRole('button', { name: 'Empezar configuración' }).click();
+    const secreto = ((await primera.getByTestId('mfa-secret').textContent()) ?? '').replace(/\s/g, '');
+    await primera.getByLabel(/^Código de 6 dígitos/).fill((await freshCode(secreto, null)).code);
+    await primera.getByRole('button', { name: 'Confirmar y activar' }).click();
+    await expect(primera).toHaveURL(/\/admin$/);
+    await expect(primera.getByRole('complementary').getByText(otraCuenta)).toBeVisible();
+    await primera.getByRole('link', { name: 'Familias', exact: true }).first().click();
+    await primera.getByRole('link', { name: 'Nueva familia' }).click();
     await expect(primera.getByLabel(/^Nombre de referencia/)).toHaveValue('');
+    expect(await primera.content()).not.toContain(escrito);
+    expect(await esLaMismaCarga(primera)).toBe(true);
   } finally {
     await propio.close();
   }

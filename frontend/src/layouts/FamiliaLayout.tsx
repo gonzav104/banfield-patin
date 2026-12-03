@@ -39,6 +39,7 @@ export function FamiliaLayout() {
       <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col md:flex-row md:gap-8 md:pl-[max(1rem,env(safe-area-inset-left))] md:pr-[max(1rem,env(safe-area-inset-right))]">
         <nav
           aria-label="Principal"
+          data-bottom-nav=""
           className={cn(
             'fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]',
             'md:static md:z-auto md:w-52 md:shrink-0 md:border-t-0 md:bg-transparent md:p-0 md:py-6',
