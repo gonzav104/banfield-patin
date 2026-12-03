@@ -446,9 +446,9 @@ Si detectás que el contrato OpenAPI actual impide representar correctamente los
 - [x] T3-G · S17–S21 · inline · lote H1–H4 y corrección R1; riesgo 2. Recheck R1 PASS (L23). Commits `c5059fe`, `989a761`, `bffc6bc` (L25).
 - [x] P1 · S20 · inline · aislamiento de sesión entre pestañas y en `/admin/familias/nueva`; riesgo 2. Commit `5aab8bc` (L28).
 - [x] T4-1 · S6 · inline · entorno E2E descartable con C4 y línea base de la suite real; riesgo 5. Commit `59d128f`.
-- [x] T4-2 · S6, S20 · inline · E2E reales de C4 y P1; riesgo 2/5. Commit `59d128f`.
-- [x] T4-3 · S6, S21 · inline · móvil y accesibilidad en navegador. Ver L31.
-- [x] T4-4 · S6 · inline · suites completas, preparación de la demostración y propuesta de PRs. Ver L31.
+- [ ] T4-2 · S6, S20 · inline · E2E reales de C4 y P1; riesgo 2/5. Commit `59d128f`. Reabierta por L32.
+- [ ] T4-3 · S6, S21 · inline · móvil y accesibilidad en navegador. Ver L31. Reabierta por L32.
+- [ ] T4-4 · S6 · inline · suites completas, preparación de la demostración y propuesta de PRs. Ver L31. Reabierta por L32.
 
 ## Log
 
@@ -2426,3 +2426,25 @@ Preparación de una demostración (no se tocó ningún entorno): migraciones has
 Propuesta de PRs en cadena (decisión y publicación del usuario): 1) `e3ae59f` `2ea7ce6` `75f7bb5`; 2) `3a3ca70`;
 3) `c5059fe`; 4) `989a761`; 5) `bffc6bc` `9bfbd05`; 6) `5aab8bc` `5d5a741`; 7) `59d128f` `242ed69` y este registro.
 Los tramos 1, 3, 4 y 5 superan las 400 líneas y necesitarían excepción de tamaño o división.
+
+### L32 — Autorización para completar T4 (2026-12-03)
+
+```text
+Autorizo completar T4 con las siguientes correcciones:
+
+1. Corregir la barra inferior del portal familiar que tapa controles enfocados a 320×568. Verificar navegación por teclado y adaptación móvil, sin rediseñar la interfaz.
+2. Corregir el E2E correspondiente a R3-001. Demostrar que el borrador de una cuenta no permanece accesible para otra sin recargar la página.
+3. Ejecutar la verificación independiente obligatoria del cambio en el script de CI.
+4. Ejecutar las pruebas afectadas y cumplir los gates de RDD correspondientes.
+5. Realizar los commits locales y cerrar T4 si se cumplen los criterios de aceptación.
+
+El fallo preexistente vinculos-vinculacion:99 debe quedar documentado con su evidencia de reproducción en la base. No modificarlo en este lote ni ocultarlo.
+
+No repetir suites completas que no estén afectadas, salvo exigencia obligatoria. No incorporar mejoras opcionales ni reabrir T3.
+
+Autorizo la secuencia completa sin confirmaciones intermedias, salvo bloqueantes reales o consentimiento obligatorio de RDD.
+
+Al finalizar, actualizar ODD y Engram, presentar el estado definitivo de C4 y recuperar la propuesta de los siete PR encadenados con sus dependencias y tamaños.
+
+No hacer push, PR, merge ni desplegar la demo todavía.
+```

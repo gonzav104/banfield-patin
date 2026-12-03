@@ -230,8 +230,8 @@ no se reescribió y la corrección está en `e04b891` y en este texto.
 
 Los escenarios con `page.route` (respuesta lenta y caída del servidor) están rotulados como **SIMULADOS**: la demora o la caída se inyectan, pero la respuesta es la del servidor real.
 
-**Salvaguarda del SQL de los E2E (`e2e/support/db.ts`):** solo dos escenarios usan SQL, porque la API de ADMIN no puede producir esos estados (invitación vencida y
-escuela sin temporada activa); cada sentencia se limita por id o por nombre sembrado y quien la llama comprueba que cambió exactamente 1 fila (`UPDATE 1`). Antes de ejecutar nada
+**Salvaguarda del SQL de los E2E (`e2e/support/db.ts`):** solo unos pocos escenarios usan SQL, porque la API de ADMIN no puede producir esos estados (por ejemplo, invitación
+vencida, escuela sin temporada activa o una segunda cuenta administradora); cada sentencia se limita por id o por nombre sembrado y quien la llama comprueba que cambió exactamente 1 fila (`UPDATE 1`). Antes de ejecutar nada
 **se niega** salvo que: el contenedor se llame `bp-e2e-postgres-*`, la base sea exactamente `bp_e2e` y el contenedor lleve la etiqueta
 `com.banfieldpatin.e2e.disposable=true`, que solo le pone `.github/scripts/frontend-e2e.sh` al crear el suyo. Un contenedor de desarrollo, de otro proyecto o
 configurado a mano se rechaza sin tocar la base (si querés usar uno propio, tenés que crearlo a propósito con esa etiqueta). El SQL viaja por stdin y los valores
