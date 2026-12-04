@@ -14,6 +14,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 import com.banfieldpatin.backend.deportistas.dto.DeportistaSolicitud;
+import com.banfieldpatin.backend.familias.responsables.TipoVinculoTutor;
+import com.banfieldpatin.backend.familias.solicitudes.dto.ResolucionResponsabilidadDtos;
 import com.banfieldpatin.backend.familias.solicitudes.dto.SolicitudAdminDtos.Bandeja;
 import com.banfieldpatin.backend.familias.solicitudes.dto.SolicitudAdminDtos.Resumen;
 import com.banfieldpatin.backend.familias.solicitudes.dto.SolicitudAdminDtos.SolicitudAfin;
@@ -30,7 +32,7 @@ class SolicitudesAdminRepository {
 	private static final String FILTRO_BANDEJA = """
 			FROM gestion_patin.solicitud_familiar s
 			JOIN gestion_patin.familia f ON f.id = s.familia_id AND f.escuela_id = s.escuela_id
-			WHERE s.escuela_id = :escuela AND s.tipo = 'ALTA_DEPORTISTA'
+			WHERE s.escuela_id = :escuela AND s.tipo = :tipo
 			  AND s.familia_id = coalesce(:familia, s.familia_id)
 			""";
 
@@ -41,16 +43,20 @@ class SolicitudesAdminRepository {
 	}
 
 	Bandeja listar(UUID escuela, UUID familia, Estado estado, Pageable pagina) {
+		return listar(escuela, familia, estado, pagina, Tipo.ALTA_DEPORTISTA);
+	}
+
+	Bandeja listar(UUID escuela, UUID familia, Estado estado, Pageable pagina, Tipo tipo) {
 		var filtroEstado = estado == null ? null : estado.name();
 		var conteos = filtro("""
 				SELECT count(*) FILTER (WHERE s.estado = coalesce(:estado, s.estado)) AS total,
 				       count(*) FILTER (WHERE s.estado = 'PENDIENTE') AS pendientes
-				""" + FILTRO_BANDEJA, escuela, familia, filtroEstado)
+				""" + FILTRO_BANDEJA, escuela, familia, filtroEstado, tipo)
 				.query((rs, n) -> new Conteos(rs.getLong("total"), rs.getLong("pendientes"))).single();
 		var contenido = filtro("SELECT " + CAMPOS_RESUMEN + FILTRO_BANDEJA + """
 				  AND s.estado = coalesce(:estado, s.estado)
 				ORDER BY s.creada_en, s.id LIMIT :limite OFFSET :desplazamiento
-				""", escuela, familia, filtroEstado).param("limite", pagina.getPageSize())
+				""", escuela, familia, filtroEstado, tipo).param("limite", pagina.getPageSize())
 				.param("desplazamiento", pagina.getOffset()).query((rs, n) -> resumen(rs)).list();
 		return new Bandeja(contenido, pagina.getPageNumber(), pagina.getPageSize(), conteos.total(), conteos.pendientes());
 	}
@@ -109,6 +115,16 @@ class SolicitudesAdminRepository {
 	}
 
 	boolean conexionDeResolucionAutorizada() {
+		return conexionAutorizada("gestion_patin.bloquear_solicitud_deportista_admin(uuid,uuid,uuid)",
+				"gestion_patin.resolver_solicitud_deportista_admin(uuid,uuid,uuid,bigint,text,text,text,uuid)");
+	}
+
+	boolean conexionDeResponsabilidadesAutorizada() {
+		return conexionAutorizada("gestion_patin.c4_consultar_solicitud_admin(uuid,uuid,uuid)",
+				"gestion_patin.c4_resolver_solicitud_admin(uuid,uuid,uuid,bigint,text,text,text)");
+	}
+
+	private boolean conexionAutorizada(String lectura, String resolucion) {
 		return jdbc.sql("""
 				SELECT EXISTS (
 				    SELECT 1 FROM pg_catalog.pg_roles r
@@ -119,12 +135,43 @@ class SolicitudesAdminRepository {
 					      AND NOT EXISTS (SELECT 1 FROM pg_catalog.pg_shdepend d
 					          WHERE d.refclassid = 'pg_catalog.pg_authid'::regclass AND d.refobjid = r.oid AND d.deptype = 'o')
 				      AND pg_catalog.has_function_privilege(r.oid, pg_catalog.to_regprocedure(
-				          'gestion_patin.bloquear_solicitud_deportista_admin(uuid,uuid,uuid)'), 'EXECUTE')
+				          :lectura), 'EXECUTE')
 				      AND pg_catalog.has_function_privilege(r.oid, pg_catalog.to_regprocedure(
-				          'gestion_patin.resolver_solicitud_deportista_admin(uuid,uuid,uuid,bigint,text,text,text,uuid)'), 'EXECUTE')
+				          :resolucion), 'EXECUTE')
 				)
 				""").param("rol", com.banfieldpatin.backend.compartido.bd.ConexionesResolucionAdmin.ROL)
-				.query(Boolean.class).single();
+				.param("lectura", lectura).param("resolucion", resolucion).query(Boolean.class).single();
+	}
+
+	Optional<Tipo> tipo(UUID escuela, UUID id) {
+		return jdbc.sql("""
+				SELECT tipo FROM gestion_patin.solicitud_familiar WHERE escuela_id=:e AND id=:id
+				""").param("e", escuela).param("id", id).query(String.class).optional().map(Tipo::valueOf);
+	}
+
+	Optional<ResolucionResponsabilidadDtos.Detalle> consultarResponsabilidad(UUID escuela, UUID actor, UUID id) {
+		return jdbc.sql("SELECT * FROM gestion_patin.c4_consultar_solicitud_admin(:e,:u,:id)")
+				.param("e", escuela).param("u", actor).param("id", id)
+				.query((r, n) -> new ResolucionResponsabilidadDtos.Detalle(resumen(r),
+						r.getObject("solicitante_id", UUID.class), r.getObject("tutor_id", UUID.class),
+						r.getObject("deportista_id", UUID.class), TipoVinculoTutor.valueOf(r.getString("tipo_declarado")),
+						r.getBoolean("elegible"), r.getString("motivo_codigo"), r.getString("motivo_detalle"),
+						r.getObject("vigencia_id", UUID.class))).optional();
+	}
+
+	record ResolucionC4(String codigo, Estado estado, long version, UUID vigenciaId) { }
+
+	ResolucionC4 resolverResponsabilidad(UUID escuela, UUID actor, UUID id, ResolucionResponsabilidadDtos.Entrada orden) {
+		return jdbc.sql("SELECT * FROM gestion_patin.c4_resolver_solicitud_admin(:e,:u,:id,:v,:accion,:codigo,:detalle)")
+				.param("e", escuela).param("u", actor).param("id", id).param("v", orden.versionEsperada())
+				.param("accion", orden.accion().name())
+				.param("codigo", orden.motivoCodigo() == null ? null : orden.motivoCodigo().name(), Types.VARCHAR)
+				.param("detalle", orden.motivoDetalle() == null ? null : orden.motivoDetalle().strip(), Types.VARCHAR)
+				.query((r, n) -> {
+					var estado = r.getString("estado");
+					return new ResolucionC4(r.getString("codigo"), estado == null ? null : Estado.valueOf(estado),
+							r.getLong("version"), r.getObject("vigencia_id", UUID.class));
+				}).single();
 	}
 
 	boolean bloquearParaResolver(UUID escuela, UUID actor, UUID id) {
@@ -140,9 +187,9 @@ class SolicitudesAdminRepository {
 				.param("vinculo", vinculo, Types.OTHER).query(Boolean.class).single();
 	}
 
-	private JdbcClient.StatementSpec filtro(String sql, UUID escuela, UUID familia, String estado) {
+	private JdbcClient.StatementSpec filtro(String sql, UUID escuela, UUID familia, String estado, Tipo tipo) {
 		return jdbc.sql(sql).param("escuela", escuela).param("familia", familia, Types.OTHER)
-				.param("estado", estado, Types.VARCHAR);
+				.param("estado", estado, Types.VARCHAR).param("tipo", tipo.name());
 	}
 
 	private static Resumen resumen(ResultSet rs) throws SQLException {

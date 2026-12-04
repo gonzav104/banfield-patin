@@ -125,6 +125,18 @@ en las respuestas de las escrituras es la revisión posterior a la operación (s
 
 Los `409` de DNI y CUIL, `EDICION_DESACTUALIZADA`, `VINCULO_PRINCIPAL_EN_CONFLICTO` y `CONFLICTO_CONCURRENCIA` nunca incluyen el nombre de la restricción, el id en conflicto ni el valor.
 
+### Solicitudes familiares de responsabilidad · U21-bis/C4
+
+Las solicitudes no abren vigencias ni conceden permisos. Véase el [contrato C4](U21-BIS-C4-RESPONSABILIDADES.md).
+
+| Ruta | Rol | Entrada | Éxito | Errores de negocio |
+|---|---|---|---|---|
+| `GET /api/familia/solicitudes/responsabilidades` | FAMILIA | Paginación | `200` página propia | `503` si C4 está apagado |
+| `POST /api/familia/solicitudes/responsabilidades` | FAMILIA | UUID de idempotencia y referencias propias | `201` nueva; `200` abierta idéntica | `404`, `409`, `429`, `503` |
+| `GET /api/familia/solicitudes/responsabilidades/{id}` | FAMILIA | ID propio | `200` detalle con referencias solo si siguen accesibles | `404`, `503` |
+| `PUT /api/familia/solicitudes/responsabilidades/{id}` | FAMILIA | Tipo y versión esperada | `200` corrección | `404`, `409`, `503` |
+| `DELETE /api/familia/solicitudes/responsabilidades/{id}` | FAMILIA | Versión esperada | `204` retiro lógico | `404`, `409`, `503` |
+
 ## 3. Decisiones del módulo
 
 **F1–F12** (valores por defecto del equipo; F1 y F2 confirmados por el responsable):

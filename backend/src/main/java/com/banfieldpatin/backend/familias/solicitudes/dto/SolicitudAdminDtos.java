@@ -20,7 +20,7 @@ public final class SolicitudAdminDtos {
 
 	private SolicitudAdminDtos() { }
 
-	public enum Tipo { ALTA_DEPORTISTA }
+	public enum Tipo { ALTA_DEPORTISTA, RESPONSABILIDAD }
 
 	public enum Accion { CREAR_Y_VINCULAR, VINCULAR_EXISTENTE, OBSERVAR, RECHAZAR }
 
