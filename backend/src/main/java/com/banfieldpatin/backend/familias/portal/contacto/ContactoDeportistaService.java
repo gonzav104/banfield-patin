@@ -26,10 +26,11 @@ import com.banfieldpatin.backend.seguridad.UsuarioAutenticado;
  * Contact and address of an athlete of the own family (U21-BIS C5-1). A family edits them directly only while the athlete
  * is active and no other family holds an ACTIVO link; otherwise the change goes through the club.
  *
- * <p>A write locks the athlete row {@code FOR UPDATE} (the lock every link change takes, and the one a new link's foreign
- * key waits on) and decides ownership, exclusivity and the revision after it. Ownership is also checked before the lock so
- * that an account without a link never locks somebody else's athlete. The save advances the athlete revision, so a stale
- * ADMIN form is refused. Audit carries ids and field names only.
+ * <p>A write takes the explicit athlete row lock that every link change takes ({@code bloquearParaVincular}) and decides
+ * ownership, exclusivity and the revision after it. The serialization rests on that shared lock: PostgreSQL emits it as
+ * {@code FOR NO KEY UPDATE}, which a new link's foreign key alone does not wait on, so any future writer of links must take
+ * it too. Ownership is also checked before the lock so that an account without a link never locks somebody else's athlete.
+ * The save advances the athlete revision, so a stale ADMIN form is refused. Audit carries ids and field names only.
  */
 @Service
 @EnableConfigurationProperties(ContactoPropiedades.class)

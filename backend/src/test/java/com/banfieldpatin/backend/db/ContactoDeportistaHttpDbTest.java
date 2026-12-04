@@ -2,6 +2,7 @@ package com.banfieldpatin.backend.db;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -288,7 +289,72 @@ class ContactoDeportistaHttpDbTest extends BaseDbTest {
 		}
 	}
 
+	// ---------- concurrency with the real link paths ----------
+
+	/** The real family edit holds the athlete (parked on its audit insert): a real ADMIN link of another family waits for it. */
+	@Test
+	void unaVinculacionRealDelAdminEsperaALaEdicionEnCurso() throws Exception {
+		MockHttpServletRequestBuilder edicion = escribir(deportista, cuerpo("Calle 3", "Banfield", "3", version()), madre, fam1);
+		MockHttpServletRequestBuilder vinculacion = vincular(fam2);
+		List<MockHttpServletResponse> respuestas = enOrden(edicion, vinculacion);
+		assertThat(respuestas.get(0).getStatus()).as(respuestas.get(0).getContentAsString()).isEqualTo(200);
+		assertThat(respuestas.get(1).getStatus()).as(respuestas.get(1).getContentAsString()).isEqualTo(200);
+	}
+
+	/** A real ADMIN reactivation of another family's revoked link holds the athlete: the edit waits and is then refused. */
+	@Test
+	void unaReactivacionRealEnCursoHaceRechazarLaEdicion() throws Exception {
+		datos.vinculo(escuela, fam2, deportista, "REVOCADO", false, admin);
+		MockHttpServletRequestBuilder vinculacion = vincular(fam2);
+		MockHttpServletRequestBuilder edicion = escribir(deportista, cuerpo("Calle 4", "Banfield", "4", version()), madre, fam1);
+		List<MockHttpServletResponse> respuestas = enOrden(vinculacion, edicion);
+		assertThat(respuestas.get(0).getStatus()).as(respuestas.get(0).getContentAsString()).isEqualTo(200);
+		assertThat(respuestas.get(1).getStatus()).as(respuestas.get(1).getContentAsString()).isEqualTo(409);
+		assertThat(respuestas.get(1).getContentAsString()).contains("CONTACTO_REQUIERE_SOLICITUD");
+		assertThat(contacto()).containsEntry("domicilio", null);
+	}
+
 	// ---------- helpers ----------
+
+	private MockHttpServletRequestBuilder vincular(UUID familia) throws Exception {
+		Cookie x = csrf();
+		String revision = jdbc.sql("SELECT version_vinculos::text FROM gestion_patin.deportista WHERE id = :d")
+				.param("d", deportista).query(String.class).single();
+		return post("/api/admin/familias/" + familia + "/deportistas")
+				.cookie(x, new Cookie(COOKIE, tokens.emitir(admin, Rol.ADMIN, escuela, null, versionSesion(admin))))
+				.header("X-XSRF-TOKEN", x.getValue()).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"deportistas\":[{\"deportistaId\":\"" + deportista + "\",\"versionEsperada\":\"" + revision + "\"}]}");
+	}
+
+	/**
+	 * Sends {@code primera}, parks it on its audit insert while it holds the athlete, sends {@code segunda}, waits until it is
+	 * blocked by the first one and releases the audit table.
+	 */
+	private List<MockHttpServletResponse> enOrden(MockHttpServletRequestBuilder primera, MockHttpServletRequestBuilder segunda)
+			throws Exception {
+		ExecutorService hilos = Executors.newFixedThreadPool(2);
+		try (Connection traba = fuente.getConnection()) {
+			traba.setAutoCommit(false);
+			try (var s = traba.createStatement()) {
+				s.execute("LOCK TABLE gestion_patin.auditoria IN EXCLUSIVE MODE");
+			}
+			Future<MockHttpServletResponse> a = hilos.submit(() -> mvc.perform(primera).andReturn().getResponse());
+			long pidPrimera = esperarBloqueadaPor(pid(traba));
+			Future<MockHttpServletResponse> b = hilos.submit(() -> mvc.perform(segunda).andReturn().getResponse());
+			esperarBloqueadaPor(pidPrimera);
+			traba.rollback();
+			return List.of(a.get(30, TimeUnit.SECONDS), b.get(30, TimeUnit.SECONDS));
+		} finally {
+			hilos.shutdownNow();
+		}
+	}
+
+	private static long pid(Connection c) throws SQLException {
+		try (var s = c.createStatement(); var rs = s.executeQuery("SELECT pg_backend_pid()")) {
+			rs.next();
+			return rs.getLong(1);
+		}
+	}
 
 	private interface Cambio {
 		void aplicar(Connection c) throws SQLException;
@@ -312,24 +378,22 @@ class ContactoDeportistaHttpDbTest extends BaseDbTest {
 	}
 
 	private long retener(Connection c) throws SQLException {
-		try (var ps = c.prepareStatement("SELECT id FROM gestion_patin.deportista WHERE id = ? FOR UPDATE")) {
+		try (var ps = c.prepareStatement("SELECT id FROM gestion_patin.deportista WHERE id = ? FOR NO KEY UPDATE")) {
 			ps.setObject(1, deportista);
 			ps.executeQuery();
 		}
-		try (var s = c.createStatement(); var rs = s.executeQuery("SELECT pg_backend_pid()")) {
-			rs.next();
-			return rs.getLong(1);
-		}
+		return pid(c);
 	}
 
-	private void esperarBloqueadaPor(long pid) throws InterruptedException {
+	/** Waits until exactly one session is blocked by {@code pid} and returns it. */
+	private long esperarBloqueadaPor(long pid) throws InterruptedException {
 		for (int i = 0; i < 200; i++) {
-			long bloqueadas = jdbc.sql("""
-					SELECT count(*) FROM pg_stat_activity
+			List<Long> bloqueadas = jdbc.sql("""
+					SELECT pid FROM pg_stat_activity
 					WHERE datname = current_database() AND :pid = ANY(pg_blocking_pids(pid))
-					""").param("pid", pid).query(Long.class).single();
-			if (bloqueadas == 1) {
-				return;
+					""").param("pid", pid).query(Long.class).list();
+			if (bloqueadas.size() == 1) {
+				return bloqueadas.getFirst();
 			}
 			Thread.sleep(20);
 		}

@@ -462,9 +462,11 @@ podía vencer antes de `confirmar` (`401 NO_AUTENTICADO`, que ni llega a registr
 - **Exclusividad:** la familia edita directo solo si el deportista está activo y ninguna otra familia tiene un vínculo `ACTIVO`.
   En cualquier otro caso responde `409 CONTACTO_REQUIERE_SOLICITUD` con un único texto neutro. **Riesgo residual aceptado:**
   `editable=false` en un deportista activo permite inferir que el cambio pasa por el club; no revela quién ni por qué.
-- **Concurrencia:** la escritura bloquea la fila del deportista (el mismo bloqueo de la vinculación, y el que espera la clave
-  foránea de un vínculo nuevo) y decide pertenencia, exclusividad y revisión después de obtenerlo, con espera acotada. Una cuenta
-  sin vínculo se rechaza antes de bloquear. Una edición familiar avanza `version`, así que un formulario ADMIN viejo recibe `409`.
+- **Concurrencia:** la escritura toma el mismo bloqueo explícito de la fila del deportista que toda operación de vínculos y decide
+  pertenencia, exclusividad y revisión después de obtenerlo, con espera acotada. La serialización depende de ese bloqueo compartido
+  (`FOR NO KEY UPDATE`, que la clave foránea de un vínculo nuevo no espera por sí sola): toda escritura futura de vínculos debe
+  tomarlo. Una cuenta sin vínculo se rechaza antes de bloquear. Una edición familiar avanza `version`, así que un formulario ADMIN
+  viejo recibe `409`.
 - **Auditoría:** `DEPORTISTA_CONTACTO_ACTUALIZADO_POR_FAMILIA` con `familiaId` y nombres de campos; nunca valores.
 - **Sin migración ni concesiones nuevas.** Bandera `AUTOSERVICIO_CONTACTO_HABILITADO` (`false` por defecto): apagada, la familia
   consulta y la escritura responde `503 AUTOSERVICIO_CONTACTO_DESHABILITADO`.
