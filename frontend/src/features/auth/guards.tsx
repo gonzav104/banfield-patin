@@ -2,7 +2,7 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import type { Rol } from './roles';
 import { ForbiddenScreen, LoadingScreen, UnavailableScreen } from './screens';
 import { useDiscardOnNavigation } from './retention';
-import { homePathFor, useSession } from './session';
+import { homePathFor, useSession, useSignedOutWhileMounted } from './session';
 import { UnverifiedSession } from './UnverifiedSession';
 
 export interface RedirectState {
@@ -26,6 +26,7 @@ export function RequireRole({ role }: { role: Rol }) {
   const session = useSession();
   const location = useLocation();
   const loginPath = role === 'ADMIN' ? '/admin/login' : '/login';
+  const signedOut = useSignedOutWhileMounted();
   useDiscardOnNavigation(session.status === 'authenticated' && session.sinVerificar, location.pathname);
 
   switch (session.status) {
@@ -34,7 +35,8 @@ export function RequireRole({ role }: { role: Rol }) {
     case 'unavailable':
       return <UnavailableScreen {...session} />;
     case 'anonymous':
-      return <Navigate to={loginPath} replace state={{ from: location.pathname } satisfies RedirectState} />;
+      // After a sign-out the next account starts from its own home; a lost session returns to where it was.
+      return <Navigate to={loginPath} replace state={signedOut ? undefined : ({ from: location.pathname } satisfies RedirectState)} />;
     case 'mfa-pending':
       // Password alone never opens the admin panel (nor any other area): finish the second factor first.
       return <Navigate to="/admin/mfa" replace state={{ from: role === 'ADMIN' ? location.pathname : undefined }} />;
@@ -73,6 +75,7 @@ export function PublicOnly({ area }: { area: 'family' | 'admin' }) {
 /** Second-factor screen: only reachable with an ADMIN password-only session. */
 export function RequireMfaPending() {
   const session = useSession();
+  const signedOut = useSignedOutWhileMounted();
   const location = useLocation();
   const state = (location.state ?? {}) as RedirectState;
 
@@ -83,7 +86,7 @@ export function RequireMfaPending() {
       return <UnavailableScreen {...session} />;
     case 'anonymous':
       // Someone on the second-factor screen without a session lost it (the pending token lives only minutes).
-      return <Navigate to="/admin/login" replace state={{ expired: true } satisfies RedirectState} />;
+      return <Navigate to="/admin/login" replace state={signedOut ? undefined : ({ expired: true } satisfies RedirectState)} />;
     case 'authenticated': {
       const target = safeReturnPath(state.from, '/admin');
       return <Navigate to={session.user.rol === 'ADMIN' ? (target ?? '/admin') : homePathFor(session.user)} replace />;

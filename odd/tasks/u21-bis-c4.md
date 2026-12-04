@@ -444,7 +444,7 @@ Si detectás que el contrato OpenAPI actual impide representar correctamente los
 - [x] T3-E · S3, S8, S9, S18, S19 · inline · `referencias` aditivas en contratos T1/T2, sin migración; riesgo 2/3. Commit `3a3ca70` (L25).
 - [x] T3-F · S17–S21 · inline · consumo de `referencias`; riesgo 2. Commits `989a761`, `bffc6bc` (L25).
 - [x] T3-G · S17–S21 · inline · lote H1–H4 y corrección R1; riesgo 2. Recheck R1 PASS (L23). Commits `c5059fe`, `989a761`, `bffc6bc` (L25).
-- [ ] P1 · S20 · prioritaria, separada de T3 · el cierre de sesión en otra pestaña no limpia la pantalla (defecto transversal preexistente, L14); tarea independiente posterior al cierre técnico de T3 y anterior a T4 (decisiones L15 y L16); propuesta preparada, sin implementar; evaluar junto con ella el aislamiento del formulario de alta familiar `/admin/familias/nueva`, que conserva lo tipeado tras un cambio directo de cuenta (preexistente, L20–L21); riesgo 2.
+- [x] P1 · S20 · inline · aislamiento de sesión entre pestañas y en `/admin/familias/nueva`; riesgo 2. Commit `5aab8bc` (L28).
 - [ ] T4 · S6 · verificación integral y preparación de demostración; no autorizado.
 
 ## Log
@@ -2308,3 +2308,63 @@ Avisos no bloqueantes de RDD, sin corregir, para trabajo posterior (8 avisos y 4
 **Cierre técnico de T3**: T3-A a T3-G implementadas, verificadas y entregadas en commits locales. Sin push, PR ni merge.
 No hubo E2E contra backend real sobre el candidato final. Siguen pendientes P1 (anterior a T4) y T4 (no autorizada).
 Riesgo: ítem 2.
+
+### L26 — Autorización de P1 (2026-12-03)
+
+```text
+T3 cerrada y aprobada. Autorizo continuar con P1.
+
+Implementá la corrección acotada del aislamiento de sesión:
+
+- El cierre de sesión desde otra pestaña debe retirar los datos privados de pantalla, limpiar la caché correspondiente y llevar al ingreso.
+- Las respuestas tardías no deben restaurar información ni estados de una sesión anterior.
+- Corregí el defecto preexistente de /admin/familias/nueva, evitando que los datos introducidos por una cuenta permanezcan visibles para otra.
+- Preservá R1, H1–H4 y las garantías de C4.
+- No implementes revocación de tokens ni rediseñes la autenticación.
+
+Ejecutá las pruebas de regresión, las verificaciones necesarias de frontend y la verificación independiente focalizada.
+
+Si el resultado es PASS, ejecutá RDD según los gates correspondientes y, una vez aprobado, realizá el commit local de P1 y actualizá ODD y Engram.
+
+Autorizo toda esta secuencia sin confirmaciones intermedias, salvo bloqueantes reales o consentimiento obligatorio de RDD.
+
+No reabras T3, no incorpores los avisos no bloqueantes de L25, no modifiques el backend y no hagas push, PR ni merge.
+
+Al finalizar P1, presentá un informe breve y el plan original de T4 para continuar.
+
+Priorizá cerrar la tarea y avanzar, sin ampliar su alcance.
+```
+
+Base: `9bfbd05`. Diseño: la señal `logout` sigue el camino del evento `lost`; ver propuesta en
+`~/banfield-patin-evidencias/u21-bis-c4-t3-recheck/propuestas/P1.md`.
+
+### L27 — P1: implementación y verificación (2026-12-03)
+
+- RED: 8 de 10 pruebas nuevas fallan sobre `9bfbd05`. Cambios: la señal `logout` usa el mismo camino que la sesión
+  perdida y conserva la entrada observada; una escritura o descarga de una sesión terminada o reemplazada no se despacha ni
+  entrega su respuesta (el cierre de sesión queda exceptuado, R1); `/admin/familias/nueva` se remonta por identidad. Una
+  prueba que afirmaba el defecto anterior se actualizó.
+- Verificación independiente (odd-verify, Sonnet High), frontend `52d7cddc`: **FAIL**. B1 el cierre propio conservaba la
+  ruta para la cuenta siguiente; B2 «Ingresar con otra cuenta» informaba una sesión vencida; B3 un `/auth/me` tardío
+  rechazaba una escritura de la sesión nueva. Observación: la descarga pendiente se despachaba.
+- Un lote de corrección: RED en B1 (pestaña receptora), B3 y descarga. Tras cierre explícito los guards no arrastran ruta
+  ni aviso de vencimiento; una verificación de sesión superada no tiene efectos; la descarga se comprueba antes de salir.
+- Recheck limitado, frontend `f1bb6de5e4b313aba04b89ea53b89a4eef331307`, backend sin cambios: **PASS**. Autor: suite
+  2031/2031, lint y build 0.
+- No bloqueante preexistente, sin corregir: un `401 NO_AUTENTICADO` tardío de una verificación anterior cierra la sesión
+  nueva (la base se comporta igual).
+- No verificado: E2E contra backend real, build de producción, móvil. Una petición ya despachada puede completarse en el
+  servidor. Evidencia: `~/banfield-patin-evidencias/u21-bis-p1/` y `u21-bis-p1-verificacion/`. Riesgo: ítem 2.
+
+### L28 — P1: RDD, commit y cierre (2026-12-03)
+
+Consentimiento específico `granted`; riesgo alto, ítem 2; lentes risk, resilience y reliability; aprobado sin corrección y
+reconocido (`review-41fc6667dba52304`, autoridad consumida). Commit local `5aab8bc`, árbol
+`e182a0a3033bb2f109020b2f1baa5371be35e052`, frontend `f1bb6de5e4b313aba04b89ea53b89a4eef331307`, backend `6be9c72c` sin
+cambios. Sin push, PR ni merge.
+
+Avisos no bloqueantes, sin corregir: un error tardío (incluido `401 NO_AUTENTICADO`) de la sesión anterior conserva su
+manejo normal y puede cerrar la nueva (R4-001, R3-002, preexistente); falta la prueba de una descarga ya despachada
+(R3-001); `SESION_FINALIZADA` no distingue «no se envió» de «el servidor pudo aplicarlo» (R4-002, sugerencia).
+
+P1 cerrada. T4 no autorizada. Riesgo: ítem 2.

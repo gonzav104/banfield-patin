@@ -62,6 +62,21 @@ export function setWriteBarrier(barrier: (() => void) | null): void {
   writeBarrier = barrier;
 }
 
+let sessionEpoch = 0;
+
+/** Marks that the session ended or changed hands: what was requested on its behalf is no longer dispatched or applied. */
+export function endSessionEpoch(): void {
+  sessionEpoch += 1;
+}
+
+/** Captures the current session; the returned check throws once it has ended or belongs to someone else. */
+function sameSession(): () => void {
+  const epoch = sessionEpoch;
+  return () => {
+    if (epoch !== sessionEpoch) throw new ApiError('unauthenticated', 'La sesión cambió.', { code: 'SESION_FINALIZADA' });
+  };
+}
+
 const CSRF_COOKIE = 'XSRF-TOKEN';
 const DEFAULT_CSRF_HEADER = 'X-XSRF-TOKEN';
 
@@ -119,11 +134,14 @@ export async function apiWrite<T = void>(
   beforeWrite?: () => void,
   options: WriteOptions = {},
 ): Promise<T> {
+  // Signing out is the one write allowed while the identity is unverified or already gone: it only takes access away.
+  const signingOut = method === 'post' && url === '/auth/logout';
+  const stillCurrent = signingOut ? () => undefined : sameSession();
   const { headerName, token } = await fetchCsrf();
   if (options.verifyBeforeDispatch) await options.verifyBeforeDispatch();
   beforeWrite?.();
-  // Signing out is the one write allowed while the identity is unverified: it only takes access away.
-  if (!(method === 'post' && url === '/auth/logout')) writeBarrier?.();
+  stillCurrent();
+  if (!signingOut) writeBarrier?.();
   const progress = options.onUploadProgress;
   const response = await http.request<T>({
     method,
@@ -136,6 +154,7 @@ export async function apiWrite<T = void>(
     ...(options.timeout === undefined ? {} : { timeout: options.timeout }),
     ...(progress ? { onUploadProgress: (event) => event.total && progress(Math.min(event.loaded / event.total, 1)) } : {}),
   });
+  stillCurrent(); // a late answer never restores anything of a session that is gone
   return response.data;
 }
 
@@ -191,7 +210,9 @@ async function readJsonError(data: unknown): Promise<unknown> {
  * surfaced by this function; only `codigo` drives the UI.
  */
 export async function apiGetBlob(url: string, options: BlobOptions = {}): Promise<BlobResponse> {
+  const stillCurrent = sameSession();
   const { headerName, token } = await fetchCsrf();
+  stillCurrent();
   const response = await http.request<unknown>({
     method: 'get',
     url,
@@ -200,6 +221,7 @@ export async function apiGetBlob(url: string, options: BlobOptions = {}): Promis
     timeout: options.timeout ?? BLOB_TIMEOUT_MS,
     validateStatus: () => true,
   });
+  stillCurrent(); // a private file of a session that is gone is never handed over
   if (response.status < 200 || response.status >= 300) {
     const data = await readJsonError(response.data);
     const failed = new AxiosError(`Request failed with status code ${response.status}`, AxiosError.ERR_BAD_RESPONSE, response.config, response.request, {

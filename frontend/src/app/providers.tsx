@@ -1,8 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
 import { SesionSinVerificar } from '@/features/auth/api';
-import { discardRetained } from '@/features/auth/retention';
-import { clearPrivateState, identityInDoubt, resetSessionCache, sessionKey } from '@/features/auth/session';
+import { clearPrivateState, endSession, identityInDoubt, resetSessionCache, sessionKey } from '@/features/auth/session';
 import { subscribeSessionSignals } from '@/features/auth/sessionSync';
 import { setSessionEventListener, setWriteBarrier } from '@/lib/http';
 
@@ -30,9 +29,7 @@ export function AppProviders({ children, client }: { children: ReactNode; client
   useEffect(() => {
     setSessionEventListener((event) => {
       if (event === 'lost') {
-        discardRetained(queryClient);
-        clearPrivateState(queryClient);
-        queryClient.setQueryData(sessionKey, null);
+        endSession(queryClient);
       } else {
         void queryClient.invalidateQueries({ queryKey: sessionKey });
       }
