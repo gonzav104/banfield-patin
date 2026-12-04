@@ -31,7 +31,7 @@ Fuera de C5-1: solicitudes de corrección (C5-2), resolución (C5-3), adultos ve
 ## Tasks
 
 - [x] T1 · S6–S12 · inline · backend C5-1 con pruebas unitarias/WebMvc/PostgreSQL y documentación de contrato · commit d030350
-- [ ] T2 · S13 S12 · inline · pantalla, Vitest y E2E real · commit 178121d (E2E pendiente)
+- [x] T2 · S13 S12 · inline · pantalla, Vitest y E2E real · commits 178121d, eb88001
 - [ ] T3 · S6–S13 · delegado (verificador independiente: Risk ítems 2 y 4) · verificación, RDD, PR, merge y CI de `main`
 
 ## Log
@@ -43,3 +43,4 @@ Fuera de C5-1: solicitudes de corrección (C5-2), resolución (C5-3), adultos ve
 - L5: PR documental #73 (bitácora C4) integrado como `312eb1e`.
 - L6 (verificador independiente, `312eb1e..c147fae`): S6–S13 conformes (S13 solo con Vitest), S3 y S5 respetadas, sin bloqueantes; login `banfield_runtime` con las concesiones actuales escribe y audita. Corrección: el bloqueo emitido es `FOR NO KEY UPDATE`, que la clave foránea de un vínculo nuevo no espera; la exclusividad se sostiene porque todos los caminos de vínculo toman ese bloqueo. Se corrigieron comentario y documentación, la prueba usa ese mismo bloqueo y se sumaron dos regresiones con las rutas reales de vinculación.
 - L7 (observaciones no bloqueantes, sin cambios): ADMIN admite caracteres de control, y un tabulador guardado haría fallar la edición familiar hasta borrarlo; un sustituto UTF-16 suelto se acepta; un `codigoPostal` numérico se convierte a texto; S8 corregido: una familia inactiva recibe `401`.
+- L8 (T2): primer E2E del shard 1: pasaron los 2 escenarios de contacto y falló la lista exacta de encabezados de `portal-ficha.real.spec.ts` (128 pasaron, 19 sin correr). La sección cerrada pasó a llamarse «Datos de contacto» (commit eb88001) y la lista esperada suma ese encabezado. Segundo E2E del shard 1: 148/148. `ContactoDeportista*` en base: 12/12; Vitest 2039/2039.
