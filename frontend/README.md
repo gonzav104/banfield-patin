@@ -254,6 +254,10 @@ prueba (necesarios entre corridas): es local, ignorado por Git, con permisos 600
 - Un 401 sin código en una petición autenticada (por ejemplo, de un proxy) revalida `/api/auth/me` en lugar de cerrar la
   sesión; un 503 o la falta de conexión nunca la cierran. Al iniciar sesión (o completar el MFA) se descarta todo dato
   privado cacheado de la identidad anterior.
+- Si esa revalidación responde otro 401 sin código, la sesión se cierra. Excepción: con una operación preparada en
+  responsabilidades, el área protegida se desmonta, se muestra solo un aviso con reintento y no se despacha ninguna
+  escritura (salvo el cierre de sesión) hasta verificar la identidad (detalle en `docs/U21-BIS-C4-RESPONSABILIDADES.md`).
+- Los enlaces de invitación y el secreto TOTP en pantalla pertenecen a una cuenta: al cambiar la identidad se descartan.
 
 - Sesión en cookie `HttpOnly` emitida por el backend; el JS nunca ve el JWT. Nada sensible en `localStorage`/`sessionStorage`.
 - CSRF: antes de **cada** escritura se pide `GET /api/auth/csrf`, se lee la cookie `XSRF-TOKEN` y se envía en

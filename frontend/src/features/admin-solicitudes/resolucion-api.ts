@@ -12,9 +12,10 @@ export const nombresMotivo: Record<MotivoResolucion, string> = {
   CONTACTE_AL_CLUB: 'Contactar al club',
 };
 
-export type AccionResolucion = 'CREAR_Y_VINCULAR' | 'VINCULAR_EXISTENTE' | 'OBSERVAR' | 'RECHAZAR';
+export type AccionResolucion = 'CONFIRMAR' | 'CREAR_Y_VINCULAR' | 'VINCULAR_EXISTENTE' | 'OBSERVAR' | 'RECHAZAR';
 export type OrdenResolucion = { versionEsperada: string } & (
-  { accion: 'CREAR_Y_VINCULAR' } | { accion: 'VINCULAR_EXISTENTE'; deportistaId: string } |
+  { accion: 'CONFIRMAR' } | { accion: 'CREAR_Y_VINCULAR' } |
+  { accion: 'VINCULAR_EXISTENTE'; deportistaId: string } |
   { accion: 'OBSERVAR'; motivoCodigo: MotivoResolucion; motivoDetalle: string } |
   { accion: 'RECHAZAR'; motivoCodigo: MotivoResolucion }
 );
@@ -22,6 +23,7 @@ export type OrdenResolucion = { versionEsperada: string } & (
 const transicion = z.object({
   id: uuidSolicitud, version: z.string().regex(/^[0-9]{1,19}$/), estado: estadoSolicitud,
   deportistaId: uuidSolicitud.nullish(), vinculoId: uuidSolicitud.nullish(),
+  resultadoVigenciaId: uuidSolicitud.nullish(),
 });
 
 export async function resolverSolicitudAdmin(id: string, orden: OrdenResolucion, opciones: {
@@ -30,10 +32,12 @@ export async function resolverSolicitudAdmin(id: string, orden: OrdenResolucion,
   const respuesta = transicion.safeParse(await apiWrite('post', rutaAdminSolicitudes + '/' + encodeURIComponent(id) + '/resolucion',
     orden, undefined, opciones));
   const vinculando = orden.accion === 'CREAR_Y_VINCULAR' || orden.accion === 'VINCULAR_EXISTENTE';
-  const esperado = vinculando ? 'APROBADA' : orden.accion === 'OBSERVAR' ? 'OBSERVADA' : 'RECHAZADA';
+  const aprueba = vinculando || orden.accion === 'CONFIRMAR';
+  const esperado = aprueba ? 'APROBADA' : orden.accion === 'OBSERVAR' ? 'OBSERVADA' : 'RECHAZADA';
   if (!respuesta.success || respuesta.data.id !== id || respuesta.data.estado !== esperado
     || BigInt(respuesta.data.version) !== BigInt(orden.versionEsperada) + 1n
     || (vinculando ? (!respuesta.data.deportistaId || !respuesta.data.vinculoId) : Boolean(respuesta.data.deportistaId || respuesta.data.vinculoId))
+    || (orden.accion === 'CONFIRMAR' && !respuesta.data.resultadoVigenciaId)
     || (orden.accion === 'VINCULAR_EXISTENTE' && respuesta.data.deportistaId !== orden.deportistaId)) {
     throw new ApiError('server', 'No pudimos confirmar el resultado.');
   }
