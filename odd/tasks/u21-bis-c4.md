@@ -2497,3 +2497,29 @@ PR en cadena (líneas agregadas más eliminadas: producción / pruebas / documen
 
 Los siete superan o rondan las 400 líneas salvo el 2. La separación se verificó por revisión de T3; CI por PR no
 se ejecutó. Elegir la estrategia de cadena y publicar queda para el usuario.
+
+### L34 — Publicación: PR 1 abierto y bloqueado por la auditoría (2026-12-03)
+
+Autorización del usuario (resumen): consultar `origin/main` y su CI, investigar `vinculos-vinculacion:99`, verificar
+protección, tamaño y checks, comprobar los siete PR sin reescribir historial, preparar ramas locales que reproduzcan
+`4a42148` y, si el primer PR es viable y cumple los gates, push y apertura contra `main`. Sin merge, activación ni
+despliegue; sin desactivar controles ni debilitar pruebas.
+
+- `origin/main` = `e1fad07`, CI en verde. Protección: PR obligatorio sin aprobaciones, `enforce_admins`, no estricta,
+  cinco checks (`Suite normal`, `Suite db (PostgreSQL 17)`, `Verificación (tipos, lint, pruebas y build)`,
+  `Auditoría de dependencias`, `E2E reales (backend + PostgreSQL descartable)`). Sin check de tamaño; existe la etiqueta
+  `size:exception`, ya usada en #64.
+- `vinculos-vinculacion:99` pasa en la CI remota de `main` y en los dos shards 2 de #65. En local pasa (15/15) si la
+  prueba espera el listado de familias antes de volver atrás: carrera de tiempos de la prueba. No se modificó.
+- Ramas locales `feat/u21-bis-c4-pr1-backend` … `pr7-e2e-movil` en `75f7bb5`, `3a3ca70`, `c5059fe`, `989a761`,
+  `9bfbd05`, `5d5a741`, `4a42148`; la cadena de merges simulada da el árbol de `4a42148` (`b0da65dd`).
+- Local por corte: backend `75f7bb5` 1566 y DB 1202, `3a3ca70` 1568 y DB 1210; frontend `c5059fe` 1837/1837,
+  `989a761` 1946/1946, `5d5a741` y `4a42148` 2031/2031; `9bfbd05` falló 1 prueba en 2 de 3 corridas completas (pruebas
+  distintas, en archivos sin cambios) y pasó 2014/2014 en la tercera. E2E por corte intermedio no ejecutados.
+- PR #65 (corte 1, `size:exception`): en verde las suites backend, la verificación frontend y los E2E; en rojo
+  `Auditoría de dependencias`: `GHSA-ghv9-86vm-4v8m` (cross-spawn 7.0.6) y `GHSA-37g9-w4hg-h9qr` (ws 8.22.2), sólo
+  desarrollo. El lockfile es el de `main` y toda la cadena: bloquea cualquier PR.
+- Propuesta no publicada: PR independiente que sólo actualiza el lockfile (cross-spawn 7.1.2, ws 8.23.1). En copia
+  temporal de `origin/main`: auditoría limpia, lint, typecheck y build 0; 1803/1804 y luego 1804/1804 (intermitencia
+  de foco en `deportista-documentos.test.tsx`). Después, integrar `main` en cada rama con un merge, sin reescribir.
+- Vence además el 2026-12-17 la excepción de `picomatch`, que la auditoría ya informa sin uso.
