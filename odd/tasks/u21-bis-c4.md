@@ -2546,3 +2546,36 @@ activar banderas.
 - La integración secuencial simulada de los cortes 1–7 sobre `main` da el árbol de `4a42148` más el lockfile.
 - Pendiente: integrar #65 (decisión del usuario); traer `main` a cada rama antes de publicar el siguiente corte; la
   excepción de auditoría `GHSA-fc5q-39xc-vjpf` ya no se usa y vence el 2026-12-17.
+
+### L36 — Publicación secuencial: cortes 1 a 6 integrados, corte 7 bloqueado (2026-12-04)
+
+Autorización del usuario (resumen): integrar #65 y publicar los cortes 2 a 7 de a uno, trayendo `main` con merge,
+integrando con merge commit sólo con checks en verde, `CLEAN` y sin bloqueantes, y verificando la CI de `main` antes de
+seguir; sin reescribir historial, desactivar controles, debilitar pruebas, activar banderas, desplegar ni iniciar C5.
+
+| Corte | PR | Cabeza | Merge en `main` | CI posterior de `main` (backend, frontend) |
+|---|---|---|---|---|
+| 1 | #65 | `4b5e266` | `8c1a833` | verde (47256845463, 47256845651) |
+| 2 | #67 | `feb3ee0` | `1d420fa` | verde (47266872168, 47266872136) |
+| 3 | #68 | `8f7200d` | `4c96889` | verde (47384771676, 47384771761) |
+| 4 | #69 | `3260295` | `5427257` | verde (47393559344, 47393559331) |
+| 5 | #70 | `26db0ba` | `74759a9` | verde (47402240246, 47402240301) |
+| 6 | #71 | `8fdf4db` | `9ec9d89` | verde (47410531531, 47410531525) |
+| 7 | #72 | `48bb679` | no integrado | bloqueado |
+
+- En cada corte el diff contra `main` coincidió con el del tramo revisado; assess del merge: medio, `under_budget`.
+- #67: `vinculos-vinculacion:99` falló en una de las dos corridas del mismo commit; se relanzaron una vez los jobs
+  fallidos (run 47259938437), sin modificar la prueba, y pasaron. La intermitencia también ocurre en CI remota.
+- Suite DB en CI del corte 2: 1208 pruebas (corrige el 1210 anotado en L34).
+- Hook RDD sobre `9bfbd05..b59fb1d`: omitido por el usuario.
+- `main` = `9ec9d89`, árbol idéntico a `5d5a741` más la corrección de dependencias.
+- #72 bloqueado: `teclado en un teléfono de 320×568` falla en las dos corridas del shard 2 (runs 47414570374 y
+  47414559233; 130 pasan, 1 falla): `expect(vistos.size).toBeGreaterThan(2)` recibe 2 en el recorrido posterior a
+  enviar el formulario vacío. En local había pasado.
+- Causa: `react-hook-form` 7.92.0 enfoca el primer campo inválido dos veces (la segunda con `setTimeout`). Si ocurre a
+  mitad del recorrido, el foco vuelve atrás y el recorrido se corta. Reproducido en copia temporal retrasando ese
+  segundo enfoque 25 ms: 4 elementos en lugar de 9, volviendo al mismo control. El valor exacto 2 de CI no se reprodujo.
+- Propuesta no aplicada (`propuesta-teclado.diff`, sólo la especificación): esperar el foco en `Deportista` y una tarea
+  del navegador antes del recorrido; no cambia aserciones. En copia temporal: 14/14 con CPU limitada, lint y typecheck 0.
+- Falta en `main`: E2E de C4, opción `E2E_RESPONSABILIDADES` del ejecutor, corrección de la barra inferior móvil
+  (`b3a79da`) y la documentación de T4.
