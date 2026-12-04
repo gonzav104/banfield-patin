@@ -23,6 +23,12 @@
   html {
     -webkit-text-size-adjust: 100%;
   }
+  /* Below `md` the family portal fixes its navigation to the bottom: scrolling to a focused control must clear it. */
+  @media (width < 48rem) {
+    html:has([data-bottom-nav]) {
+      scroll-padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+    }
+  }
   body {
     margin: 0;
     background: var(--color-paper);

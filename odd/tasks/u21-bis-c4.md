@@ -445,7 +445,10 @@ Si detectás que el contrato OpenAPI actual impide representar correctamente los
 - [x] T3-F · S17–S21 · inline · consumo de `referencias`; riesgo 2. Commits `989a761`, `bffc6bc` (L25).
 - [x] T3-G · S17–S21 · inline · lote H1–H4 y corrección R1; riesgo 2. Recheck R1 PASS (L23). Commits `c5059fe`, `989a761`, `bffc6bc` (L25).
 - [x] P1 · S20 · inline · aislamiento de sesión entre pestañas y en `/admin/familias/nueva`; riesgo 2. Commit `5aab8bc` (L28).
-- [ ] T4 · S6 · verificación integral y preparación de demostración; no autorizado.
+- [x] T4-1 · S6 · inline · entorno E2E descartable con C4 y línea base de la suite real; riesgo 5. Commit `59d128f`.
+- [x] T4-2 · S6, S20 · inline · E2E reales de C4 y P1; riesgo 2/5. Commit `59d128f`. Reabierta por L32 y cerrada en L33 (`b3a79da`).
+- [x] T4-3 · S6, S21 · inline · móvil y accesibilidad en navegador. Ver L31. Reabierta por L32 y cerrada en L33 (`b3a79da`).
+- [x] T4-4 · S6 · inline · suites completas, preparación de la demostración y propuesta de PRs. Ver L31. Reabierta por L32 y cerrada en L33 (`b3a79da`).
 
 ## Log
 
@@ -2368,3 +2371,129 @@ manejo normal y puede cerrar la nueva (R4-001, R3-002, preexistente); falta la p
 (R3-001); `SESION_FINALIZADA` no distingue «no se envió» de «el servidor pudo aplicarlo» (R4-002, sugerencia).
 
 P1 cerrada. T4 no autorizada. Riesgo: ítem 2.
+
+### L29 — Autorización de T4 (2026-12-03)
+
+Propuesta presentada:
+
+```text
+1. Entorno E2E descartable con datos sintéticos, sin tocar demo ni producción.
+2. E2E de C4 y P1.
+3. Móvil y accesibilidad.
+4. Suites completas y preparación de la demo.
+5. Decidir cómo partir la rama en PRs; el push sigue siendo decisión tuya.
+¿Autorizás iniciar T4 con ese orden?
+```
+
+Respuesta del usuario: «si autorizo». Se mantiene: sin push, PR ni merge; sin tocar demo, producción, Supabase ni
+contenedores ajenos. Supuesto: los hallazgos que exijan cambiar código de producto se informan antes de corregirlos.
+
+Ejecutor E2E existente: `.github/scripts/frontend-e2e.sh` (PostgreSQL descartable, backend, Vite, Playwright). No aplica
+los permisos de C4 ni enciende su bandera. Pronóstico: menos de 400 líneas autoradas; estrategia `ask-on-risk`.
+
+### L30 — T4-1 y T4-2: E2E reales (2026-12-03)
+
+- El ejecutor aplica los permisos `c4` y `c4-t2` y enciende C4 solo en su base descartable (`E2E_RESPONSABILIDADES`).
+- Nuevo `frontend/e2e/responsabilidades.real.spec.ts` (shard 2, 5 escenarios): alta a 320 px, aislamiento y
+  confirmación; observación, corrección y rechazo; respuesta perdida con reenvío de la misma clave y retiro; cierre en
+  otra pestaña (familia y alta administrativa a medio escribir).
+- Corrida sin `E2E_SHARD`: 266 pasan, 5 fallan, 3 omitidos, 4 sin ejecutar (modo no equivalente a CI; README corregido).
+- Por shards con las variables de CI: shard 1 146/146; shard 2 129 pasan y 1 falla; shard 3 7/7. Los 5 nuevos pasan.
+- Falla abierta, sin corregir: `vinculos-vinculacion.real.spec.ts:99` (volver atrás con una vinculación en vuelo
+  muestra el selector abierto y no el botón «Vincular deportistas»). Se reproduce en `75f7bb5`, cuyo frontend es
+  idéntico al de `origin/main` (`e1fad07`). No se consultó el estado de CI remoto.
+- Frontend: lint 0, typecheck 0, 2031/2031 pruebas, build 0.
+- Evidencias: `banfield-patin-evidencias/u21-bis-t4/`.
+
+### L31 — T4-3 y T4-4: verificación integral y preparación (2026-12-03)
+
+- Suites: frontend lint 0, typecheck 0, 2031/2031, build 0; backend `mvnw verify` 1568 pruebas, 0 fallos, 0 omitidas.
+- Móvil y teclado (sonda no commiteada; familia 320×568; administración 320, 390 y 1280): sin desborde horizontal,
+  sin controles sin nombre ni objetivos menores de 44 px en las pantallas recorridas.
+- Abierto: la barra inferior fija del portal familiar tapa, total o parcialmente, controles enfocados por teclado a
+  320×568 (inicio, lista, alta y «Cerrar sesión»). Requiere cambio de producto; no se corrigió.
+- No verificado: lector de pantalla, dispositivo físico, compilación de producción desplegada, CI remoto.
+- RDD de `59d128f` y `242ed69`: `review-8b523bcb0438801a` (riesgo y confiabilidad), aprobada y confirmada. Aviso no
+  bloqueante R3-001: el último E2E de P1 vuelve a cargar el documento antes de comprobar el campo vacío, así que no
+  demuestra que el borrador no quede en memoria (eso lo cubren las pruebas unitarias de P1).
+- Rango `bffc6bc..242ed69` ofrecido por el hook: revisión omitida por el usuario.
+- No se ejecutó verificador independiente en T4.
+
+Preparación de una demostración (no se tocó ningún entorno): migraciones hasta V25; roles separados incluido
+`banfield_resolucion_admin`; permisos en orden `c1`, `c2a`, `c2b`, `c3a`, `c3a1`, `c3b`, `c4`, `c4-t2`; encender
+`AUTOSERVICIO_RESPONSABILIDADES_HABILITADO` y `BANFIELD_RESPONSABLES_ALTA_HABILITADA`; datos sintéticos.
+
+Propuesta de PRs en cadena (decisión y publicación del usuario): 1) `e3ae59f` `2ea7ce6` `75f7bb5`; 2) `3a3ca70`;
+3) `c5059fe`; 4) `989a761`; 5) `bffc6bc` `9bfbd05`; 6) `5aab8bc` `5d5a741`; 7) `59d128f` `242ed69` y este registro.
+Los tramos 1, 3, 4 y 5 superan las 400 líneas y necesitarían excepción de tamaño o división.
+
+### L32 — Autorización para completar T4 (2026-12-03)
+
+```text
+Autorizo completar T4 con las siguientes correcciones:
+
+1. Corregir la barra inferior del portal familiar que tapa controles enfocados a 320×568. Verificar navegación por teclado y adaptación móvil, sin rediseñar la interfaz.
+2. Corregir el E2E correspondiente a R3-001. Demostrar que el borrador de una cuenta no permanece accesible para otra sin recargar la página.
+3. Ejecutar la verificación independiente obligatoria del cambio en el script de CI.
+4. Ejecutar las pruebas afectadas y cumplir los gates de RDD correspondientes.
+5. Realizar los commits locales y cerrar T4 si se cumplen los criterios de aceptación.
+
+El fallo preexistente vinculos-vinculacion:99 debe quedar documentado con su evidencia de reproducción en la base. No modificarlo en este lote ni ocultarlo.
+
+No repetir suites completas que no estén afectadas, salvo exigencia obligatoria. No incorporar mejoras opcionales ni reabrir T3.
+
+Autorizo la secuencia completa sin confirmaciones intermedias, salvo bloqueantes reales o consentimiento obligatorio de RDD.
+
+Al finalizar, actualizar ODD y Engram, presentar el estado definitivo de C4 y recuperar la propuesta de los siete PR encadenados con sus dependencias y tamaños.
+
+No hacer push, PR, merge ni desplegar la demo todavía.
+```
+
+### L33 — Cierre de T4 (2026-12-03)
+
+Correcciones (`b3a79da`):
+
+- Barra inferior: `scroll-padding-bottom` por debajo de `md` mientras existe la navegación fija (`data-bottom-nav`).
+  E2E nuevo a 320×568 con Tab y Shift+Tab en inicio, lista, alta con errores, detalle y lista con datos, sin desborde
+  horizontal; a 1280 no se reserva nada. RED: 6 controles tapados. GREEN: ninguno.
+- R3-001: el caso administrativo entra con una segunda cuenta ADMIN (creada por SQL solo en la base descartable) en
+  el mismo documento y llega al formulario por los enlaces de la aplicación; el caso familiar prepara un alta y la
+  cuenta siguiente tampoco recarga. Mutación en copia temporal (borrador retenido en memoria): el caso administrativo
+  falla mostrando el texto de la otra cuenta.
+- Afectados: E2E de portal, ficha, responsables, mis datos, solicitudes, C4 y P1 62/62, y `adultos-familia` 4/4 con el
+  enrolamiento por API de CI (la primera corrida falló solo por orden de enrolamiento). Lint 0, typecheck 0, unitarias
+  afectadas 447/447, build 0. No se repitieron las suites completas.
+
+Verificación independiente del script de CI (Sonnet High, base `5d5a741`, `82ba226`): PASS sin bloqueantes. Matriz de
+banderas, valores inválidos que fallan antes de levantar nada, permisos en el catálogo real (6 entradas nuevas, sin
+`GRANT OPTION` ni `PUBLIC`), shard 3 7/7, enmascarado y limpieza. Comprobación del padre: reparto 146+131+7=284.
+No instalado `_shared/verify-method.md`; se usó un encargo explícito. Observaciones no bloqueantes, no corregidas:
+con `E2E_SHARD` definido y C4 apagado los specs C4 no se omiten; los permisos C4 se aplican con C3 aunque C4 esté
+apagado; sin shard y con C4 apagado también se omiten los casos P1; la verificación de artefactos no conoce el secreto
+TOTP de la segunda ADMIN; `docker rm` sin `-v` deja volúmenes (anterior). No medidos: fuentes y tiempos del runner real.
+
+RDD: `f4f7ec4..82ba226` riesgo medio bajo presupuesto, sin revisión exigida. El hook ofreció el acumulado
+`bffc6bc..82ba226` y el usuario eligió omitirlo.
+
+Fallo preexistente, documentado y sin modificar: `vinculos-vinculacion.real.spec.ts:99` («suppresses double submission
+while pending and keeps its lock after SPA navigation away and back»): tras volver atrás con la vinculación en vuelo,
+`toBeDisabled` no encuentra el botón «Vincular deportistas» porque el selector sigue abierto. Reproducción en la base
+`75f7bb5` (frontend idéntico a `origin/main` `e1fad07`): 14 pasan y 1 falla, igual que en el árbol de la rama; además
+2 de 2 corridas por shards. Evidencia: `banfield-patin-evidencias/u21-bis-t4/one-75f7bb5.log` y
+`one-75f7bb5-context.md`. CI remoto sin consultar: si allí también falla, bloqueará el control E2E de los PR.
+
+Estado definitivo de C4: T1–T4 y P1 cerradas en local. Sin push, PR, merge ni despliegue; banderas apagadas por
+defecto. No verificado: lector de pantalla, dispositivo físico, build desplegado y CI remoto.
+
+PR en cadena (líneas agregadas más eliminadas: producción / pruebas / documentación = total), cada uno sobre el anterior:
+
+1. `e3ae59f` `2ea7ce6` `75f7bb5`, backend C4 con V24 y V25: 1268/1470/921 = 3659.
+2. `3a3ca70`, nombres autorizados (depende de 1): 113/156/0 = 269.
+3. `c5059fe`, aislamiento de sesión sin verificar: 300/491/0 = 791.
+4. `989a761`, portal familiar (depende de 2 y 3): 748/1624/0 = 2372.
+5. `bffc6bc` `9bfbd05`, bandeja administrativa (depende de 1 a 4): 421/945/1578 = 2944.
+6. `5aab8bc` `5d5a741`, aislamiento entre pestañas (depende de 3; sus pruebas usan 4): 101/278/66 = 445.
+7. `59d128f` a `HEAD`, E2E, ejecutor de CI y barra móvil (depende de 4 a 6): 17/334/93 = 444, más este registro.
+
+Los siete superan o rondan las 400 líneas salvo el 2. La separación se verificó por revisión de T3; CI por PR no
+se ejecutó. Elegir la estrategia de cadena y publicar queda para el usuario.
