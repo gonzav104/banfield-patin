@@ -235,6 +235,9 @@ test('teclado en un teléfono de 320×568: la barra inferior no tapa el control 
   await pagina.getByRole('button', { name: 'Solicitar responsabilidad' }).click();
   await expect(pagina.getByLabel('Deportista', { exact: true })).toBeVisible();
   await pagina.getByRole('button', { name: 'Enviar solicitud' }).click();
+  await expect(pagina.getByLabel('Deportista', { exact: true })).toBeFocused();
+  // The form library focuses the first invalid field again on the next task.
+  await pagina.evaluate(() => new Promise<void>((resolve) => { setTimeout(resolve); }));
   await recorrer();
   await solicitar(propia);
   await pagina.getByRole('link', { name: 'Ver estado de la solicitud' }).click();
