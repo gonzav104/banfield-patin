@@ -2497,3 +2497,107 @@ PR en cadena (líneas agregadas más eliminadas: producción / pruebas / documen
 
 Los siete superan o rondan las 400 líneas salvo el 2. La separación se verificó por revisión de T3; CI por PR no
 se ejecutó. Elegir la estrategia de cadena y publicar queda para el usuario.
+
+### L34 — Publicación: PR 1 abierto y bloqueado por la auditoría (2026-12-03)
+
+Autorización del usuario (resumen): consultar `origin/main` y su CI, investigar `vinculos-vinculacion:99`, verificar
+protección, tamaño y checks, comprobar los siete PR sin reescribir historial, preparar ramas locales que reproduzcan
+`4a42148` y, si el primer PR es viable y cumple los gates, push y apertura contra `main`. Sin merge, activación ni
+despliegue; sin desactivar controles ni debilitar pruebas.
+
+- `origin/main` = `e1fad07`, CI en verde. Protección: PR obligatorio sin aprobaciones, `enforce_admins`, no estricta,
+  cinco checks (`Suite normal`, `Suite db (PostgreSQL 17)`, `Verificación (tipos, lint, pruebas y build)`,
+  `Auditoría de dependencias`, `E2E reales (backend + PostgreSQL descartable)`). Sin check de tamaño; existe la etiqueta
+  `size:exception`, ya usada en #64.
+- `vinculos-vinculacion:99` pasa en la CI remota de `main` y en los dos shards 2 de #65. En local pasa (15/15) si la
+  prueba espera el listado de familias antes de volver atrás: carrera de tiempos de la prueba. No se modificó.
+- Ramas locales `feat/u21-bis-c4-pr1-backend` … `pr7-e2e-movil` en `75f7bb5`, `3a3ca70`, `c5059fe`, `989a761`,
+  `9bfbd05`, `5d5a741`, `4a42148`; la cadena de merges simulada da el árbol de `4a42148` (`b0da65dd`).
+- Local por corte: backend `75f7bb5` 1566 y DB 1202, `3a3ca70` 1568 y DB 1210; frontend `c5059fe` 1837/1837,
+  `989a761` 1946/1946, `5d5a741` y `4a42148` 2031/2031; `9bfbd05` falló 1 prueba en 2 de 3 corridas completas (pruebas
+  distintas, en archivos sin cambios) y pasó 2014/2014 en la tercera. E2E por corte intermedio no ejecutados.
+- PR #65 (corte 1, `size:exception`): en verde las suites backend, la verificación frontend y los E2E; en rojo
+  `Auditoría de dependencias`: `GHSA-ghv9-86vm-4v8m` (cross-spawn 7.0.6) y `GHSA-37g9-w4hg-h9qr` (ws 8.22.2), sólo
+  desarrollo. El lockfile es el de `main` y toda la cadena: bloquea cualquier PR.
+- Propuesta no publicada: PR independiente que sólo actualiza el lockfile (cross-spawn 7.1.2, ws 8.23.1). En copia
+  temporal de `origin/main`: auditoría limpia, lint, typecheck y build 0; 1803/1804 y luego 1804/1804 (intermitencia
+  de foco en `deportista-documentos.test.tsx`). Después, integrar `main` en cada rama con un merge, sin reescribir.
+- Vence además el 2026-12-17 la excepción de `picomatch`, que la auditoría ya informa sin uso.
+
+### L35 — Corrección de dependencias integrada y PR 1 listo (2026-12-03)
+
+Autorización del usuario (resumen): PR independiente contra `main` que actualice únicamente
+`frontend/package-lock.json`, integrarlo con merge commit si todo pasa, traer `main` a la rama del PR #65 sin reescribir
+historial y verificar su CI. Sin integrar #65, sin tocar C4, sin corregir avisos no bloqueantes, desactivar controles ni
+activar banderas.
+
+- Revisión RDD previa del acumulado `bffc6bcd..f63baf1` (consentida): `review-3cd9cc52998d7f88`, aprobada y reconocida,
+  sin bloqueantes. Avisos para seguimiento: legibilidad R2-001…008; E2E de C4 que no se saltea con `E2E_SHARD` y la
+  bandera apagada (R3-001/R4-003); sin prueba del rechazo de una descarga ya enviada (R3-002); `401` tardío preexistente
+  (R3-003/R4-001); `SESION_FINALIZADA` no distingue antes y después del envío (R4-002).
+- `f6804fc`: cross-spawn 7.0.6→7.1.2 y ws 8.22.2→8.23.1, 6 líneas; descartadas dos marcas `devOptional` colaterales.
+  Resuelve `GHSA-ghv9-86vm-4v8m`, `GHSA-37g9-w4hg-h9qr` y `GHSA-m6qr-m48x-3xhh` (publicado durante la corrección).
+  Auditoría 0 vulnerabilidades, evaluador 65/65, lint/typecheck/build 0, frontend 1804/1804, verificación
+  independiente PASS, RDD `review-f806495b482776aa` aprobada y reconocida sin hallazgos.
+- PR #66: 16/16 checks en verde; integrado con merge commit `fbf1122`. CI de `main` en `fbf1122`: backend y frontend en
+  verde.
+- PR #65: `main` integrado con `4b5e266` (árbol = `75f7bb5` + lockfile; assess: medio, `under_budget`, sin revisión
+  pendiente). 16/16 checks en verde, `CLEAN`, sin comentarios de revisión. Listo para integrar; no integrado.
+- La integración secuencial simulada de los cortes 1–7 sobre `main` da el árbol de `4a42148` más el lockfile.
+- Pendiente: integrar #65 (decisión del usuario); traer `main` a cada rama antes de publicar el siguiente corte; la
+  excepción de auditoría `GHSA-fc5q-39xc-vjpf` ya no se usa y vence el 2026-12-17.
+
+### L36 — Publicación secuencial: cortes 1 a 6 integrados, corte 7 bloqueado (2026-12-04)
+
+Autorización del usuario (resumen): integrar #65 y publicar los cortes 2 a 7 de a uno, trayendo `main` con merge,
+integrando con merge commit sólo con checks en verde, `CLEAN` y sin bloqueantes, y verificando la CI de `main` antes de
+seguir; sin reescribir historial, desactivar controles, debilitar pruebas, activar banderas, desplegar ni iniciar C5.
+
+| Corte | PR | Cabeza | Merge en `main` | CI posterior de `main` (backend, frontend) |
+|---|---|---|---|---|
+| 1 | #65 | `4b5e266` | `8c1a833` | verde (47256845463, 47256845651) |
+| 2 | #67 | `feb3ee0` | `1d420fa` | verde (47266872168, 47266872136) |
+| 3 | #68 | `8f7200d` | `4c96889` | verde (47384771676, 47384771761) |
+| 4 | #69 | `3260295` | `5427257` | verde (47393559344, 47393559331) |
+| 5 | #70 | `26db0ba` | `74759a9` | verde (47402240246, 47402240301) |
+| 6 | #71 | `8fdf4db` | `9ec9d89` | verde (47410531531, 47410531525) |
+| 7 | #72 | `48bb679` | no integrado | bloqueado |
+
+- En cada corte el diff contra `main` coincidió con el del tramo revisado; assess del merge: medio, `under_budget`.
+- #67: `vinculos-vinculacion:99` falló en una de las dos corridas del mismo commit; se relanzaron una vez los jobs
+  fallidos (run 47259938437), sin modificar la prueba, y pasaron. La intermitencia también ocurre en CI remota.
+- Suite DB en CI del corte 2: 1208 pruebas (corrige el 1210 anotado en L34).
+- Hook RDD sobre `9bfbd05..b59fb1d`: omitido por el usuario.
+- `main` = `9ec9d89`, árbol idéntico a `5d5a741` más la corrección de dependencias.
+- #72 bloqueado: `teclado en un teléfono de 320×568` falla en las dos corridas del shard 2 (runs 47414570374 y
+  47414559233; 130 pasan, 1 falla): `expect(vistos.size).toBeGreaterThan(2)` recibe 2 en el recorrido posterior a
+  enviar el formulario vacío. En local había pasado.
+- Causa: `react-hook-form` 7.92.0 enfoca el primer campo inválido dos veces (la segunda con `setTimeout`). Si ocurre a
+  mitad del recorrido, el foco vuelve atrás y el recorrido se corta. Reproducido en copia temporal retrasando ese
+  segundo enfoque 25 ms: 4 elementos en lugar de 9, volviendo al mismo control. El valor exacto 2 de CI no se reprodujo.
+- Propuesta no aplicada (`propuesta-teclado.diff`, sólo la especificación): esperar el foco en `Deportista` y una tarea
+  del navegador antes del recorrido; no cambia aserciones. En copia temporal: 14/14 con CPU limitada, lint y typecheck 0.
+- Falta en `main`: E2E de C4, opción `E2E_RESPONSABILIDADES` del ejecutor, corrección de la barra inferior móvil
+  (`b3a79da`) y la documentación de T4.
+
+### L37 — Cierre de la integración de C4 (2026-12-04)
+
+Autorización del usuario (resumen): aplicar la corrección propuesta en `responsabilidades.real.spec.ts` como commit nuevo
+en #72, preservando las aserciones; verificarla, cumplir RDD, publicar, integrar con merge commit si los 16 checks están
+en verde, `CLEAN` y sin bloqueantes, verificar `main` y registrar el cierre. Sin mejoras, banderas, demo ni C5.
+
+- `2a4e97a`: 3 líneas añadidas sólo en la especificación (esperar el foco en `Deportista` y una tarea del navegador);
+  ninguna aserción cambiada. Lint y typecheck 0; E2E de autenticación y C4 14/14 en tres corridas. Con una sonda en copia
+  temporal, también con CPU limitada ×20, los dos `focus()` programáticos terminan antes del recorrido y no hay otro
+  durante él. RDD: assess medio, `under_budget`, sin revisión pendiente. Riesgo: ninguno de la lista.
+- #72: 16/16 checks en verde y `CLEAN`, sin reintentos; integrado con merge commit `6934323`. La revisión automática del
+  PR corresponde a la cabeza anterior `48bb679`, sin hallazgos.
+- CI de `main` en `6934323`: backend 47428487727 y frontend 47428487738 en verde.
+- `main` = candidato `4a42148` + corrección de dependencias (#66, `fbf1122`) + las 3 líneas de `2a4e97a`; los commits
+  revisados son ancestros de `main`; V24 y V25 presentes; `AUTOSERVICIO_RESPONSABILIDADES_HABILITADO` sigue en `false`.
+- **U21-bis/C4 integrada en `main`.** No activada ni desplegada; C5 no iniciada.
+- Las entradas L34–L37 de esta bitácora están sólo en la rama local `feat/u21-bis-c4-responsabilidades`; publicarlas
+  requiere un PR documental aparte.
+- Pendientes: excepción de auditoría `GHSA-fc5q-39xc-vjpf` sin uso, vence el 2026-12-17; intermitencias de
+  `vinculos-vinculacion:99` y de algunas pruebas unitarias de foco y paginación; avisos RDD no bloqueantes (L35); antes
+  de habilitar C4, medir V24/V25, validar el orden de permisos en el destino y confirmar límites y políticas con el club.
