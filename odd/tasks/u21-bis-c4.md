@@ -2523,3 +2523,26 @@ despliegue; sin desactivar controles ni debilitar pruebas.
   temporal de `origin/main`: auditoría limpia, lint, typecheck y build 0; 1803/1804 y luego 1804/1804 (intermitencia
   de foco en `deportista-documentos.test.tsx`). Después, integrar `main` en cada rama con un merge, sin reescribir.
 - Vence además el 2026-12-17 la excepción de `picomatch`, que la auditoría ya informa sin uso.
+
+### L35 — Corrección de dependencias integrada y PR 1 listo (2026-12-03)
+
+Autorización del usuario (resumen): PR independiente contra `main` que actualice únicamente
+`frontend/package-lock.json`, integrarlo con merge commit si todo pasa, traer `main` a la rama del PR #65 sin reescribir
+historial y verificar su CI. Sin integrar #65, sin tocar C4, sin corregir avisos no bloqueantes, desactivar controles ni
+activar banderas.
+
+- Revisión RDD previa del acumulado `bffc6bcd..f63baf1` (consentida): `review-3cd9cc52998d7f88`, aprobada y reconocida,
+  sin bloqueantes. Avisos para seguimiento: legibilidad R2-001…008; E2E de C4 que no se saltea con `E2E_SHARD` y la
+  bandera apagada (R3-001/R4-003); sin prueba del rechazo de una descarga ya enviada (R3-002); `401` tardío preexistente
+  (R3-003/R4-001); `SESION_FINALIZADA` no distingue antes y después del envío (R4-002).
+- `f6804fc`: cross-spawn 7.0.6→7.1.2 y ws 8.22.2→8.23.1, 6 líneas; descartadas dos marcas `devOptional` colaterales.
+  Resuelve `GHSA-ghv9-86vm-4v8m`, `GHSA-37g9-w4hg-h9qr` y `GHSA-m6qr-m48x-3xhh` (publicado durante la corrección).
+  Auditoría 0 vulnerabilidades, evaluador 65/65, lint/typecheck/build 0, frontend 1804/1804, verificación
+  independiente PASS, RDD `review-f806495b482776aa` aprobada y reconocida sin hallazgos.
+- PR #66: 16/16 checks en verde; integrado con merge commit `fbf1122`. CI de `main` en `fbf1122`: backend y frontend en
+  verde.
+- PR #65: `main` integrado con `4b5e266` (árbol = `75f7bb5` + lockfile; assess: medio, `under_budget`, sin revisión
+  pendiente). 16/16 checks en verde, `CLEAN`, sin comentarios de revisión. Listo para integrar; no integrado.
+- La integración secuencial simulada de los cortes 1–7 sobre `main` da el árbol de `4a42148` más el lockfile.
+- Pendiente: integrar #65 (decisión del usuario); traer `main` a cada rama antes de publicar el siguiente corte; la
+  excepción de auditoría `GHSA-fc5q-39xc-vjpf` ya no se usa y vence el 2026-12-17.
