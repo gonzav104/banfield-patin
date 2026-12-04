@@ -6,6 +6,7 @@ import { AdminHomePage } from '@/features/auth/HomePages';
 import { AthletesPage } from '@/features/familia/AthletesPage';
 import { AthleteSheetPage } from '@/features/familia/AthleteSheetPage';
 import { TutorDocumentsPage } from '@/features/familia/TutorDocumentsPage';
+import { ResponsabilidadesFamiliaPage } from '@/features/responsabilidades-familia/ResponsabilidadesFamiliaPage';
 import { SolicitudesFamiliaPage } from '@/features/solicitudes-familia/SolicitudesFamiliaPage';
 import { FamilyDashboardPage } from '@/features/familia/FamilyDashboardPage';
 import { MisDatosPage } from '@/features/mis-datos/MisDatosPage';
@@ -74,6 +75,8 @@ export function AppRoutes() {
       <Route element={<RequireRole role="FAMILIA" />}>
         <Route element={<FamiliaLayout />}>
           <Route path="/familia" element={<FamilyDashboardPage />} />
+          <Route path="/familia/responsabilidades" element={<ResponsabilidadesFamiliaPage />} />
+          <Route path="/familia/responsabilidades/:id" element={<ResponsabilidadesFamiliaPage />} />
           <Route path="/familia/solicitudes" element={<SolicitudesFamiliaPage />} />
           <Route path="/familia/solicitudes/:solicitudId" element={<SolicitudesFamiliaPage />} />
           <Route path="/familia/mis-datos" element={<MisDatosPage />} />

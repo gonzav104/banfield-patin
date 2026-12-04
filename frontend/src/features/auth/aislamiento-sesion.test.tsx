@@ -1,9 +1,14 @@
 // Regression probes H1-H4 of the failed U21-bis/C4 T3 verification, plus the invariants of the retention used by C4.
-import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AxiosError, type AxiosAdapter } from 'axios';
+import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { http } from '@/lib/http';
+import { App } from '@/app/App';
+import { AppProviders, createQueryClient } from '@/app/providers';
+import { logout } from '@/features/auth/api';
+import { broadcastSessionSignal } from '@/features/auth/sessionSync';
+import { apiWrite, http } from '@/lib/http';
 import { fail, harness, ok, recheckSession, settle, type Reply } from '@/test/adapterHarness';
 import { admin, family, newAdmin, renderApp } from '@/test/render';
 
@@ -370,6 +375,189 @@ describe('H4: los otros puntos señalados y el segundo factor', () => {
   });
 });
 
+const solicitudId = '80276546-502b-43c6-905a-1d2a402be23d';
+const tutorId = '123e4567-e89b-42d3-a456-426614174001';
+const deportistaId = '123e4567-e89b-42d3-a456-426614174002';
+const api = '/familia/solicitudes/responsabilidades';
+const portal = '/familia/responsabilidades';
+function seguimientoFamiliar() {
+  h.backend.signIn(family.email);
+  h.on('get', api + '/' + solicitudId, ok({ id: solicitudId, estado: 'PENDIENTE', version: '1', creadaEn: '2026-01-01T00:00:00Z',
+    actualizadaEn: '2026-01-01T00:00:00Z', tutorId, deportistaId, tipoDeclarado: 'MADRE',
+    referencias: { adulto: { nombre: 'Adela', apellido: 'Reservada' }, deportista: { nombre: 'Dario', apellido: 'Reservado' } } }));
+  return renderApp(portal + '/' + solicitudId);
+}
+async function prepararCorreccion() {
+  await userEvent.click(await screen.findByRole('button', { name: 'Corregir tipo declarado' }));
+  await userEvent.selectOptions(screen.getByLabelText('Tipo de responsabilidad'), 'PADRE');
+}
+
+describe('C4: retención mínima', () => {
+  it('sin una operación preparada, un 401 sin código cierra la sesión como en el resto', async () => {
+    const { queryClient } = seguimientoFamiliar();
+    await screen.findByRole('button', { name: 'Corregir tipo declarado' });
+    await sinCodigo(queryClient);
+    await waitFor(() => expect(ubicacion()).toBe('/login'));
+    expect(html()).not.toContain('Reservad');
+  });
+
+  it('con un borrador, nada privado queda en el DOM, la caché ni el almacenamiento, y no se puede escribir', async () => {
+    const { queryClient } = seguimientoFamiliar();
+    await prepararCorreccion();
+    await sinCodigo(queryClient);
+    const aviso = await screen.findByText(sinVerificar);
+    expect(aviso).toBeVisible();
+    expect(html()).not.toContain('Reservad');
+    expect(html()).not.toContain('Lucía');
+    expect(document.querySelectorAll('select, input, textarea, dialog, a')).toHaveLength(0);
+    expect(queryClient.getQueryCache().getAll().filter((q) => q.queryKey[0] !== 'session')).toHaveLength(0);
+    expect(localStorage.length + sessionStorage.length).toBe(0);
+    await expect(apiWrite('post', '/admin/temporadas', { anio: 2031 })).rejects.toThrow();
+    expect(h.find('post', '/admin/temporadas')).toHaveLength(0);
+  });
+
+  it('se recupera con teclado y restaura el borrador de la misma cuenta', async () => {
+    const { queryClient } = seguimientoFamiliar();
+    await prepararCorreccion();
+    await sinCodigo(queryClient);
+    await screen.findByText(sinVerificar);
+    me = null;
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: reintentar })).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    expect(await screen.findByLabelText('Tipo de responsabilidad')).toHaveValue('PADRE');
+    await waitFor(() => expect(document.activeElement).not.toBe(document.body));
+  });
+
+  it('otra cuenta no recibe el borrador, aunque luego vuelva la primera', async () => {
+    const { queryClient } = seguimientoFamiliar();
+    await prepararCorreccion();
+    await sinCodigo(queryClient);
+    await screen.findByText(sinVerificar);
+    await ingresa(queryClient, 'b-family@example.com');
+    expect(await screen.findByText(/Cambió la cuenta de esta sesión/)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Tipo de responsabilidad')).not.toBeInTheDocument();
+    await ingresa(queryClient, family.email);
+    await screen.findByRole('button', { name: 'Corregir tipo declarado' });
+    expect(screen.queryByLabelText('Tipo de responsabilidad')).not.toBeInTheDocument();
+  });
+
+  it('un borrador retenido no pasa a otra pantalla tras recuperar', async () => {
+    const { queryClient } = seguimientoFamiliar();
+    await prepararCorreccion();
+    await sinCodigo(queryClient);
+    await screen.findByText(sinVerificar);
+    me = null;
+    await userEvent.click(screen.getByRole('button', { name: reintentar }));
+    await screen.findByLabelText('Tipo de responsabilidad');
+    await userEvent.click(screen.getByRole('button', { name: 'Volver sin cambiar' }));
+    await userEvent.click(screen.getByRole('link', { name: 'Volver a solicitudes' }));
+    await sinCodigo(queryClient);
+    await waitFor(() => expect(ubicacion()).toBe('/login'));
+  });
+
+  it('el aviso es lo único accionable mientras no se verifica', async () => {
+    const { queryClient } = seguimientoFamiliar();
+    await prepararCorreccion();
+    await sinCodigo(queryClient);
+    await screen.findByText(sinVerificar);
+    const botones = within(document.body).getAllByRole('button');
+    expect(botones.map((b) => b.textContent)).toEqual([reintentar]);
+  });
+
+  it('un cierre de sesión en otra pestaña descarta lo retenido', async () => {
+    const { queryClient } = seguimientoFamiliar();
+    await prepararCorreccion();
+    await sinCodigo(queryClient);
+    await screen.findByText(sinVerificar);
+    await act(async () => {
+      broadcastSessionSignal({ type: 'logout' });
+      await new Promise((r) => setTimeout(r, 80));
+    });
+    // The screen of this tab does not leave by itself (preexisting P1): the retry does, and nothing comes back.
+    me = fail(401, 'NO_AUTENTICADO');
+    await userEvent.click(screen.getByRole('button', { name: reintentar }));
+    await waitFor(() => expect(ubicacion()).toBe('/login'));
+    await ingresa(queryClient, family.email);
+    await waitFor(() => expect(ubicacion()).not.toBe('/login'));
+    expect(screen.queryByLabelText('Tipo de responsabilidad')).not.toBeInTheDocument();
+  });
+});
+
+async function completarAlta() {
+  await userEvent.click(await screen.findByRole('button', { name: 'Solicitar responsabilidad' }));
+  await userEvent.selectOptions(await screen.findByLabelText('Deportista'), deportistaId);
+  await userEvent.selectOptions(screen.getByLabelText('Adulto'), tutorId);
+  await userEvent.selectOptions(screen.getByLabelText('Tipo de responsabilidad'), 'SIN_DETERMINAR');
+}
+function altaFamiliar() {
+  h.backend.signIn(family.email);
+  h.on('get', api + '?page=0&size=20', ok({ contenido: [], pagina: 0, tamanio: 20, totalElementos: 0 }));
+  h.on('get', '/familia/mi-familia', ok({ id: 'familia-1', tutores: [{ id: tutorId, nombre: 'Adela', apellido: 'Adulta' }] }));
+  h.on('get', '/familia/deportistas?page=0&size=100', ok({
+    contenido: [{ id: deportistaId, nombre: 'Dario', apellido: 'Menor', activo: true }], pagina: 0, tamanio: 100, totalElementos: 1 }));
+  return renderApp(portal);
+}
+const claves = () => new Set(h.find('post', api).map((e) => e.headers['Idempotency-Key']));
+const aceptada: Reply = { status: 201, body: { id: solicitudId, estado: 'PENDIENTE' } };
+async function recuperar() {
+  me = null;
+  await userEvent.click(screen.getByRole('button', { name: reintentar }));
+}
+async function reenviar() {
+  await userEvent.click(await screen.findByRole('button', { name: 'Reintentar el mismo envío' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Confirmar reenvío' }));
+}
+
+describe('C4: envíos ya despachados', () => {
+  it('conserva la clave de un envío en vuelo, no afirma que se anuló y la reutiliza', async () => {
+    const { queryClient } = altaFamiliar();
+    await completarAlta();
+    const enVuelo = h.gate('post', api, aceptada);
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar solicitud' }));
+    await alcanzado(enVuelo);
+    await sinCodigo(queryClient);
+    await enVuelo.release();
+    expect(screen.queryByText('Recibimos tu solicitud.')).not.toBeInTheDocument();
+    h.on('post', api, aceptada);
+    await recuperar();
+    expect(await screen.findByText(/No pudimos confirmar el envío/)).toBeInTheDocument();
+    await reenviar();
+    expect(await screen.findByText('Recibimos tu solicitud.')).toBeInTheDocument();
+    expect(h.find('post', api)).toHaveLength(2);
+    expect(claves().size).toBe(1);
+  });
+
+  it('conserva la clave cuando el propio envío responde 401 sin código y la sesión no se puede verificar', async () => {
+    altaFamiliar();
+    await completarAlta();
+    h.on('post', api, () => { me = fail(401); return fail(401); });
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar solicitud' }));
+    await screen.findByText(sinVerificar);
+    h.on('post', api, aceptada);
+    await recuperar();
+    await reenviar();
+    expect(await screen.findByText('Recibimos tu solicitud.')).toBeInTheDocument();
+    expect(claves().size).toBe(1);
+  });
+
+  it('la respuesta tardía de una cuenta no llega a otra ni le deja su clave', async () => {
+    const { queryClient } = altaFamiliar();
+    await completarAlta();
+    const enVuelo = h.gate('post', api, aceptada);
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar solicitud' }));
+    await alcanzado(enVuelo);
+    await sinCodigo(queryClient);
+    await ingresa(queryClient, 'b-family@example.com');
+    await enVuelo.release();
+    await settle(100);
+    expect(screen.queryByText('Recibimos tu solicitud.')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reintentar el mismo envío' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Deportista')).not.toBeInTheDocument();
+  });
+});
+
+const cierres = () => h.find('post', '/auth/logout');
 const salir = 'Cerrar sesión';
 /** Records the cross-tab signals this tab emits. */
 function senales() {
@@ -378,7 +566,57 @@ function senales() {
   canal.onmessage = (event) => vistas.push((event.data as { type?: unknown }).type);
   return { vistas, cerrar: () => canal.close() };
 }
+/** A portal screen with an administrative page behind it in the history. */
+function conHistorialAdministrativo() {
+  const queryClient = createQueryClient();
+  function Navegacion() {
+    const navigate = useNavigate();
+    const location = useLocation();
+    return <><output data-testid="location">{location.pathname}</output>
+      <span data-testid="atras" onClick={() => void navigate(-1)} /></>;
+  }
+  render(<AppProviders client={queryClient}>
+    <MemoryRouter initialEntries={['/admin', portal + '/' + solicitudId]} initialIndex={1}><App /><Navegacion /></MemoryRouter>
+  </AppProviders>);
+  return { queryClient };
+}
+
 describe('R1: cierre de sesión', () => {
+  it('preparado antes de la duda llega al servidor con CSRF y recién entonces muestra el ingreso', async () => {
+    const { queryClient } = seguimientoFamiliar();
+    await prepararCorreccion();
+    h.on('post', '/auth/logout', { status: 204 }); // the held token is not one the fake backend issued
+    const csrf = csrfRetenido();
+    await userEvent.click(screen.getByRole('button', { name: salir }));
+    await alcanzado(csrf);
+    await sinCodigo(queryClient);
+    await screen.findByText(sinVerificar);
+    await csrf.release();
+    await waitFor(() => expect(ubicacion()).toBe('/login'));
+    expect(cierres()).toHaveLength(1);
+    expect(cierres()[0]?.headers['X-XSRF-TOKEN']).toBe('retenido');
+    // What the screen had prepared does not survive a confirmed logout.
+    await ingresa(queryClient, family.email);
+    expect(screen.queryByLabelText('Tipo de responsabilidad')).not.toBeInTheDocument();
+  });
+
+  it('durante la duda, volver a un área de otro rol muestra el aviso y no el acceso denegado', async () => {
+    seguimientoFamiliar();
+    cleanup();
+    h.on('get', api + '/' + solicitudId, ok({ id: solicitudId, estado: 'PENDIENTE', version: '1',
+      creadaEn: '2026-01-01T00:00:00Z', actualizadaEn: '2026-01-01T00:00:00Z', tutorId, deportistaId, tipoDeclarado: 'MADRE' }));
+    const { queryClient } = conHistorialAdministrativo();
+    await prepararCorreccion();
+    await sinCodigo(queryClient);
+    await screen.findByText(sinVerificar);
+    await userEvent.click(screen.getByTestId('atras'));
+    await waitFor(() => expect(ubicacion()).toBe('/admin'));
+    expect(screen.getByText(sinVerificar)).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'No tenés permiso para ver esta sección' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: salir })).not.toBeInTheDocument();
+    expect(cierres()).toHaveLength(0);
+  });
+
   const fallas: [string, 'post' | 'get', string, Reply][] = [
     ['sin conexión al cerrar', 'post', '/auth/logout', 'network'],
     ['401 sin código al cerrar', 'post', '/auth/logout', fail(401)],
@@ -411,4 +649,37 @@ describe('R1: cierre de sesión', () => {
       await userEvent.click(boton);
       await waitFor(() => expect(ubicacion()).toBe('/login'));
     });
+
+  it('un cierre preparado que falla durante la duda conserva el aviso y el borrador', async () => {
+    const { queryClient } = seguimientoFamiliar();
+    await prepararCorreccion();
+    h.on('post', '/auth/logout', 'network');
+    const csrf = csrfRetenido();
+    await userEvent.click(screen.getByRole('button', { name: salir }));
+    await alcanzado(csrf);
+    await sinCodigo(queryClient);
+    await csrf.release();
+    await settle(150);
+    expect(cierres()).toHaveLength(1);
+    expect(screen.getByText(sinVerificar)).toBeInTheDocument();
+    expect(ubicacion()).toBe(portal + '/' + solicitudId);
+    await recuperar();
+    expect(await screen.findByLabelText('Tipo de responsabilidad')).toHaveValue('PADRE');
+  });
+
+  it('la excepción de la barrera alcanza solo a POST /auth/logout', async () => {
+    const { queryClient } = seguimientoFamiliar();
+    await prepararCorreccion();
+    await sinCodigo(queryClient);
+    await screen.findByText(sinVerificar);
+    const antes = h.backend.requests.length;
+    await expect(apiWrite('delete', '/auth/logout')).rejects.toMatchObject({ name: 'ApiError' });
+    await expect(apiWrite('post', '/auth/logout/todas')).rejects.toMatchObject({ name: 'ApiError' });
+    await expect(apiWrite('post', '/auth/familia/login', {})).rejects.toMatchObject({ name: 'ApiError' });
+    await expect(apiWrite('post', api, {})).rejects.toMatchObject({ name: 'ApiError' });
+    expect(h.backend.requests.slice(antes).filter((r) => r.method !== 'get')).toHaveLength(0);
+    h.on('post', '/auth/logout', { status: 204 });
+    await act(() => logout());
+    expect(cierres()).toHaveLength(1);
+  });
 });
