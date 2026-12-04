@@ -49,6 +49,7 @@ class SolicitudesResponsabilidadesHttpDbTest extends BaseDbTest {
 	@Autowired MockMvc mvc;
 	@Autowired ServicioTokens tokens;
 	@Autowired JdbcClient jdbc;
+	@Autowired SesionVigenteHttpDbTest.Contador contador;
 	@MockitoBean AlmacenDocumentos almacen;
 	private DatosDb datos;
 	private Familia propia;
@@ -100,6 +101,7 @@ class SolicitudesResponsabilidadesHttpDbTest extends BaseDbTest {
 		mvc.perform(get(RUTA).cookie(sesion(propia))).andExpect(status().isOk())
 				.andExpect(jsonPath("$.totalElementos").value(1)).andExpect(jsonPath("$.contenido[0].id").value(id))
 				.andExpect(jsonPath("$.contenido[0].tutorId").doesNotHaveJsonPath());
+		mvc.perform(get(RUTA).cookie(sesion(externa))).andExpect(status().isOk()).andExpect(jsonPath("$.totalElementos").value(0));
 		for (var ajena : List.of(otra, externa)) {
 			var fuera = mvc.perform(get(RUTA + "/{id}", id).cookie(sesion(ajena))).andExpect(status().isNotFound()).andReturn();
 			var falta = mvc.perform(get(RUTA + "/{id}", UUID.randomUUID()).cookie(sesion(ajena)))
@@ -112,6 +114,70 @@ class SolicitudesResponsabilidadesHttpDbTest extends BaseDbTest {
 		postear(externa, externa.tutor(), deportista, "MADRE", UUID.randomUUID()).andExpect(status().isNotFound());
 		assertThat(jdbc.sql("SELECT count(*) FROM gestion_patin.tutor_deportista WHERE deportista_id=:d")
 				.param("d", deportista).query(Long.class).single()).isZero();
+	}
+
+	@Test
+	void listaDetalleYCorreccionIdentificanSoloLasPersonasPropiasConNombresMinimos() throws Exception {
+		jdbc.sql("UPDATE gestion_patin.tutor SET nombre='Ajena', apellido='Reservada' WHERE id=:id").param("id", otra.tutor()).update();
+		var id = id(postear(propia, propia.tutor(), deportista, "MADRE", UUID.randomUUID()).andExpect(status().isCreated()).andReturn());
+		var lista = mvc.perform(get(RUTA).cookie(sesion(propia))).andExpect(status().isOk()).andReturn();
+		var detalle = mvc.perform(get(RUTA + "/{id}", id).cookie(sesion(propia))).andExpect(status().isOk()).andReturn();
+		var correccion = corregir(id, "{\"tipoDeclarado\":\"PADRE\",\"versionEsperada\":\"0\"}").andExpect(status().isOk()).andReturn();
+		var esperadas = java.util.Map.of("adulto", java.util.Map.of("nombre", "Adulto", "apellido", "Sintético"),
+				"deportista", java.util.Map.of("nombre", "Patinador", "apellido", "Sintético"));
+		assertThat((Object) JsonPath.read(cuerpo(lista), "$.contenido[0].referencias")).isEqualTo(esperadas);
+		for (var respuesta : List.of(detalle, correccion)) {
+			assertThat((Object) JsonPath.read(cuerpo(respuesta), "$.referencias")).isEqualTo(esperadas);
+		}
+		for (var respuesta : List.of(lista, detalle, correccion)) {
+			assertThat(cuerpo(respuesta)).doesNotContain("20598764", "Reservada", "@c4.invalid");
+		}
+	}
+
+	@org.junit.jupiter.params.ParameterizedTest
+	@org.junit.jupiter.params.provider.ValueSource(strings = {
+			"UPDATE gestion_patin.familia_deportista SET estado='REVOCADO', es_principal=false WHERE familia_id=:f AND deportista_id=:d",
+			"UPDATE gestion_patin.tutor SET activo=false WHERE familia_id=:f AND :d::uuid IS NOT NULL",
+			"UPDATE gestion_patin.deportista SET activo=false WHERE id=:d AND :f::uuid IS NOT NULL"})
+	void lasReferenciasQueDejanDeSerAccesiblesSeOmitenEnListaYDetalle(String perdida) throws Exception {
+		var id = id(postear(propia, propia.tutor(), deportista, "MADRE", UUID.randomUUID()).andExpect(status().isCreated()).andReturn());
+		mvc.perform(get(RUTA).cookie(sesion(propia))).andExpect(jsonPath("$.contenido[0].referencias").exists());
+		jdbc.sql(perdida).param("f", propia.id()).param("d", deportista).update();
+		var lista = mvc.perform(get(RUTA).cookie(sesion(propia))).andExpect(status().isOk())
+				.andExpect(jsonPath("$.totalElementos").value(1)).andExpect(jsonPath("$.contenido[0].id").value(id))
+				.andExpect(jsonPath("$.contenido[0].referencias").doesNotHaveJsonPath()).andReturn();
+		var detalle = mvc.perform(get(RUTA + "/{id}", id).cookie(sesion(propia))).andExpect(status().isOk())
+				.andExpect(jsonPath("$.referencias").doesNotHaveJsonPath()).andReturn();
+		assertThat(cuerpo(lista) + cuerpo(detalle)).doesNotContain("Patinador", "Adulto");
+	}
+
+	@Test
+	void laListaPaginadaResuelveLasReferenciasSinConsultasPorFila() throws Exception {
+		crearDirecta(propia.tutor());
+		var una = sentenciasDeLaLista(1);
+		for (var nombre : List.of("Segundo", "Tercero", "Cuarto")) {
+			crearDirecta(datos.tutor(propia.escuela(), propia.id(), nombre, "Sintético"));
+		}
+		assertThat(sentenciasDeLaLista(4)).isEqualTo(una);
+		mvc.perform(get(RUTA).param("size", "2").param("page", "1").cookie(sesion(propia))).andExpect(status().isOk())
+				.andExpect(jsonPath("$.contenido.length()").value(2))
+				.andExpect(jsonPath("$.contenido[0].referencias.adulto.nombre").exists())
+				.andExpect(jsonPath("$.contenido[1].referencias.adulto.nombre").exists());
+	}
+
+	private int sentenciasDeLaLista(int filas) throws Exception {
+		var cookie = sesion(propia);
+		contador.sentencias.set(0);
+		mvc.perform(get(RUTA).cookie(cookie)).andExpect(status().isOk())
+				.andExpect(jsonPath("$.contenido.length()").value(filas))
+				.andExpect(jsonPath("$.contenido[" + (filas - 1) + "].referencias.deportista.nombre").value("Patinador"));
+		return contador.sentencias.get();
+	}
+
+	private void crearDirecta(UUID tutor) {
+		jdbc.sql("SELECT id FROM gestion_patin.c4_crear_solicitud(:e,:f,:u,:t,:d,'MADRE',:k,repeat('a',64),10,100,30)")
+				.param("e", propia.escuela()).param("f", propia.id()).param("u", propia.cuenta()).param("t", tutor)
+				.param("d", deportista).param("k", UUID.randomUUID()).query(UUID.class).single();
 	}
 
 	@Test

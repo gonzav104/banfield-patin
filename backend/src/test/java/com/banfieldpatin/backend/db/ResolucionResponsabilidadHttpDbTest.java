@@ -163,6 +163,30 @@ class ResolucionResponsabilidadHttpDbTest extends BaseDbTest {
 	}
 
 	@Test
+	void elDetalleAdministrativoIdentificaALasPersonasDeLaFamiliaSinDatosDeLaFicha() throws Exception {
+		var esperadas = java.util.Map.of("adulto", java.util.Map.of("nombre", "Tutora", "apellido", "Sintética"),
+				"deportista", java.util.Map.of("nombre", "Persona", "apellido", "Sintética"));
+		var antes = detalleAdmin();
+		assertThat((Object) com.jayway.jsonpath.JsonPath.read(antes, "$.referencias")).isEqualTo(esperadas);
+		assertThat(antes).doesNotContain("20590881", "familia@t2.invalid");
+		// ADMIN keeps reading its own family's people after eligibility is lost, as the family sheet already allows.
+		revocarVinculo();
+		jdbc.sql("UPDATE gestion_patin.tutor SET activo=false WHERE id=:t").param("t", tutor).update();
+		var despues = detalleAdmin();
+		assertThat((Object) com.jayway.jsonpath.JsonPath.read(despues, "$.referencias")).isEqualTo(esperadas);
+		assertThat((Boolean) com.jayway.jsonpath.JsonPath.read(despues, "$.elegible")).isFalse();
+		mvc.perform(get(RUTA).param("tipo", "RESPONSABILIDAD").cookie(sesionAdmin(admin, escuela)))
+				.andExpect(jsonPath("$.contenido[0].referencias").doesNotHaveJsonPath());
+		resolver("RECHAZAR", "0", ",\"motivoCodigo\":\"CONTACTE_AL_CLUB\"").andExpect(status().isOk())
+				.andExpect(jsonPath("$.referencias").doesNotHaveJsonPath());
+	}
+
+	private String detalleAdmin() throws Exception {
+		return mvc.perform(get(RUTA + "/{id}", solicitud).cookie(sesionAdmin(admin, escuela))).andExpect(status().isOk())
+				.andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+	}
+
+	@Test
 	void revocarAntesDeConfirmarNoAbreVigenciaYPuedeObservarse() throws Exception {
 		revocarVinculo();
 		mvc.perform(get(RUTA + "/{id}", solicitud).cookie(sesionAdmin(admin, escuela))).andExpect(status().isOk())
@@ -332,7 +356,9 @@ class ResolucionResponsabilidadHttpDbTest extends BaseDbTest {
 				.param("d", deportista).query(UUID.class).single()).isEqualTo(familia);
 		mvc.perform(get(RUTA + "/{id}", otraSolicitud).cookie(sesionAdmin(admin, escuela))).andExpect(status().isOk())
 				.andExpect(jsonPath("$.solicitud.estado").value("PENDIENTE"))
-				.andExpect(jsonPath("$.tutorId").value(otroTutor.toString()));
+				.andExpect(jsonPath("$.tutorId").value(otroTutor.toString()))
+				.andExpect(jsonPath("$.referencias.adulto.nombre").value("Persona"))
+				.andExpect(jsonPath("$.referencias.deportista.nombre").value("Persona"));
 	}
 
 	@Test

@@ -15,6 +15,8 @@ import org.springframework.stereotype.Repository;
 
 import com.banfieldpatin.backend.compartido.web.Pagina;
 import com.banfieldpatin.backend.familias.responsables.TipoVinculoTutor;
+import com.banfieldpatin.backend.familias.solicitudes.dto.ReferenciasResponsabilidad;
+import com.banfieldpatin.backend.familias.solicitudes.dto.ReferenciasResponsabilidad.NombreReferenciaResponsabilidad;
 import com.banfieldpatin.backend.familias.solicitudes.dto.SolicitudFamiliaDtos.Estado;
 import com.banfieldpatin.backend.seguridad.UsuarioAutenticado;
 
@@ -31,6 +33,21 @@ class SolicitudesResponsabilidadesRepository {
 			      AND u.activo AND u.rol='FAMILIA')
 			""";
 
+	// Names only, resolved in the same statement as the rows and only while both people remain eligible for this family.
+	private static final String COLUMNAS_REFERENCIAS = ", ref.adulto_nombre, ref.adulto_apellido,"
+			+ " ref.deportista_nombre, ref.deportista_apellido";
+
+	private static final String REFERENCIAS = """
+			LEFT JOIN LATERAL (
+			   SELECT t.nombre AS adulto_nombre, t.apellido AS adulto_apellido,
+			          d.nombre AS deportista_nombre, d.apellido AS deportista_apellido
+			   FROM gestion_patin.tutor t
+			   JOIN gestion_patin.deportista d ON d.escuela_id=t.escuela_id AND d.id=r.deportista_id
+			   WHERE t.escuela_id=s.escuela_id AND t.familia_id=s.familia_id AND t.id=r.tutor_id
+			     AND gestion_patin.c4_referencias_elegibles(s.escuela_id, s.familia_id, r.tutor_id, r.deportista_id)
+			) ref ON true
+			""";
+
 	private final JdbcClient jdbc;
 
 	SolicitudesResponsabilidadesRepository(JdbcClient jdbc) {
@@ -42,11 +59,12 @@ class SolicitudesResponsabilidadesRepository {
 	Pagina<Resumen> listar(UsuarioAutenticado u, Pageable pagina) {
 		var total = consulta("SELECT count(*) FROM gestion_patin.solicitud_familiar s " + AMBITO, u)
 				.query(Long.class).single();
-		var filas = consulta("SELECT s.id, s.estado, s.version, s.creada_en, s.actualizada_en"
-				+ " FROM gestion_patin.solicitud_familiar s " + AMBITO
+		var filas = consulta("SELECT s.id, s.estado, s.version, s.creada_en, s.actualizada_en" + COLUMNAS_REFERENCIAS
+				+ " FROM gestion_patin.solicitud_familiar s"
+				+ " LEFT JOIN gestion_patin.solicitud_responsabilidad r ON r.solicitud_id=s.id " + REFERENCIAS + AMBITO
 				+ " ORDER BY s.creada_en DESC, s.id LIMIT :limite OFFSET :offset", u)
 				.param("limite", pagina.getPageSize()).param("offset", pagina.getOffset())
-				.query((f, n) -> resumen(f)).list();
+				.query((f, n) -> resumen(f, referencias(f))).list();
 		return new Pagina<>(filas, pagina.getPageNumber(), pagina.getPageSize(), total);
 	}
 
@@ -54,19 +72,20 @@ class SolicitudesResponsabilidadesRepository {
 		return consulta("""
 				SELECT s.id, s.estado, s.version, s.creada_en, s.actualizada_en,
 				       s.motivo_codigo, CASE WHEN acceso.tutor_id IS NOT NULL THEN s.motivo_detalle END AS motivo_detalle,
-				       acceso.tutor_id, acceso.deportista_id, acceso.tipo_declarado
+				       acceso.tutor_id, acceso.deportista_id, acceso.tipo_declarado""" + COLUMNAS_REFERENCIAS + """
+
 				FROM gestion_patin.solicitud_familiar s
 				JOIN gestion_patin.solicitud_responsabilidad r ON r.solicitud_id=s.id
 				LEFT JOIN LATERAL (
 				   SELECT r.tutor_id, r.deportista_id, r.tipo_declarado
 				   WHERE gestion_patin.c4_referencias_elegibles(s.escuela_id, s.familia_id, r.tutor_id, r.deportista_id)
 				) acceso ON true
-				""" + AMBITO + " AND s.id=:id", u).param("id", id).query((f, n) -> {
-					var base = resumen(f);
+				""" + REFERENCIAS + AMBITO + " AND s.id=:id", u).param("id", id).query((f, n) -> {
+					var base = resumen(f, null);
 					String tipo = f.getString("tipo_declarado");
 					return new Detalle(base.id(), base.estado(), base.version(), base.creadaEn(), base.actualizadaEn(),
 							f.getString("motivo_codigo"), f.getString("motivo_detalle"), f.getObject("tutor_id", UUID.class),
-							f.getObject("deportista_id", UUID.class), tipo == null ? null : TipoVinculoTutor.valueOf(tipo));
+							f.getObject("deportista_id", UUID.class), tipo == null ? null : TipoVinculoTutor.valueOf(tipo), referencias(f));
 				}).optional();
 	}
 
@@ -93,9 +112,18 @@ class SolicitudesResponsabilidadesRepository {
 		return jdbc.sql(sql).param("escuela", u.escuelaId()).param("familia", u.familiaId()).param("actor", u.id());
 	}
 
-	private static Resumen resumen(ResultSet f) throws SQLException {
+	static ReferenciasResponsabilidad referencias(ResultSet f) throws SQLException {
+		String adulto = f.getString("adulto_nombre");
+		if (adulto == null) {
+			return null;
+		}
+		return new ReferenciasResponsabilidad(new NombreReferenciaResponsabilidad(adulto, f.getString("adulto_apellido")),
+				new NombreReferenciaResponsabilidad(f.getString("deportista_nombre"), f.getString("deportista_apellido")));
+	}
+
+	private static Resumen resumen(ResultSet f, ReferenciasResponsabilidad referencias) throws SQLException {
 		return new Resumen(f.getObject("id", UUID.class), Estado.valueOf(f.getString("estado")),
 				Long.toString(f.getLong("version")), f.getObject("creada_en", OffsetDateTime.class),
-				f.getObject("actualizada_en", OffsetDateTime.class));
+				f.getObject("actualizada_en", OffsetDateTime.class), referencias);
 	}
 }
