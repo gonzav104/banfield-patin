@@ -22,8 +22,8 @@ function own() {
 
 async function open(id: string) {
   renderApp(`/familia/deportistas/${id}`);
-  const region = await screen.findByRole('region', { name: 'Contacto y domicilio' });
-  await userEvent.setup().click(within(region).getByRole('button', { name: 'Ver contacto y domicilio' }));
+  const region = await screen.findByRole('region', { name: 'Datos de contacto' });
+  await userEvent.setup().click(within(region).getByRole('button', { name: 'Ver datos de contacto' }));
   await within(region).findByText('Calle Uno 1');
   return region;
 }
@@ -47,7 +47,7 @@ describe('contact and address of an own athlete', () => {
   it('requests and shows nothing until the family asks for it', async () => {
     const athlete = own();
     renderApp(`/familia/deportistas/${athlete.id}`);
-    await screen.findByRole('region', { name: 'Contacto y domicilio' });
+    await screen.findByRole('region', { name: 'Datos de contacto' });
     await screen.findByRole('heading', { level: 3, name: 'DNI – frente' });
 
     expect(backend.requests.filter((r) => r.url.endsWith('/contacto'))).toEqual([]);
@@ -59,7 +59,7 @@ describe('contact and address of an own athlete', () => {
     const region = await open(athlete.id);
     const user = userEvent.setup();
 
-    await user.click(within(region).getByRole('button', { name: 'Editar contacto y domicilio' }));
+    await user.click(within(region).getByRole('button', { name: 'Editar datos de contacto' }));
     const save = within(region).getByRole('button', { name: 'Guardar cambios' });
     expect(save).toBeDisabled();
     expect(within(region).getByLabelText('Domicilio (opcional)')).toHaveFocus();
@@ -82,7 +82,7 @@ describe('contact and address of an own athlete', () => {
     const region = await open(athlete.id);
 
     expect(within(region).getByText(CONTACT_THROUGH_CLUB)).toBeInTheDocument();
-    expect(within(region).queryByRole('button', { name: 'Editar contacto y domicilio' })).toBeNull();
+    expect(within(region).queryByRole('button', { name: 'Editar datos de contacto' })).toBeNull();
     expect(region.textContent).not.toMatch(/otra familia|comparti|Ajena/i);
   });
 
@@ -91,14 +91,14 @@ describe('contact and address of an own athlete', () => {
     const region = await open(own().id);
 
     expect(within(region).getByText(CONTACT_DISABLED)).toBeInTheDocument();
-    expect(within(region).queryByRole('button', { name: 'Editar contacto y domicilio' })).toBeNull();
+    expect(within(region).queryByRole('button', { name: 'Editar datos de contacto' })).toBeNull();
   });
 
   it('reloads and tells the person when the data changed meanwhile', async () => {
     const athlete = own();
     const region = await open(athlete.id);
     const user = userEvent.setup();
-    await user.click(within(region).getByRole('button', { name: 'Editar contacto y domicilio' }));
+    await user.click(within(region).getByRole('button', { name: 'Editar datos de contacto' }));
     await user.type(within(region).getByLabelText('Partido (opcional)'), 'Mio');
     backend.setAthleteContact(athlete.id, { domicilio: 'Calle Dos 2' });
     await user.click(within(region).getByRole('button', { name: 'Guardar cambios' }));
@@ -112,21 +112,21 @@ describe('contact and address of an own athlete', () => {
     const athlete = own();
     const region = await open(athlete.id);
     const user = userEvent.setup();
-    await user.click(within(region).getByRole('button', { name: 'Editar contacto y domicilio' }));
+    await user.click(within(region).getByRole('button', { name: 'Editar datos de contacto' }));
     await user.type(within(region).getByLabelText('Partido (opcional)'), 'Mio');
     backend.addPortalFamily('familia-2', 'Familia Ajena');
     backend.linkAthlete('familia-2', athlete.id);
     await user.click(within(region).getByRole('button', { name: 'Guardar cambios' }));
 
     expect((await within(region).findAllByText(CONTACT_THROUGH_CLUB)).length).toBeGreaterThan(0);
-    await waitFor(() => expect(within(region).queryByRole('button', { name: 'Editar contacto y domicilio' })).toBeNull());
+    await waitFor(() => expect(within(region).queryByRole('button', { name: 'Editar datos de contacto' })).toBeNull());
   });
 
   it('never repeats a write whose outcome is unknown: it reloads instead', async () => {
     const athlete = own();
     const region = await open(athlete.id);
     const user = userEvent.setup();
-    await user.click(within(region).getByRole('button', { name: 'Editar contacto y domicilio' }));
+    await user.click(within(region).getByRole('button', { name: 'Editar datos de contacto' }));
     await user.type(within(region).getByLabelText('Partido (opcional)'), 'Avellaneda');
     backend.override('put', url(athlete.id), 'lost');
     await user.click(within(region).getByRole('button', { name: 'Guardar cambios' }));

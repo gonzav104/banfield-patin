@@ -99,7 +99,7 @@ function ContactDetails({ identity, athleteId, onFocusTitle }: { identity: Famil
   return (
     <>
       {notice ? <Alert tone={notice.tone}>{notice.text}</Alert> : null}
-      {query.isPending ? <LoadingBlock label="Cargando contacto y domicilio" /> : null}
+      {query.isPending ? <LoadingBlock label="Cargando datos de contacto" /> : null}
       {query.isError ? <ErrorBlock error={query.error} onRetry={() => void query.refetch()} /> : null}
       {contact && editing ? (
         <ContactForm
@@ -126,7 +126,7 @@ function ContactDetails({ identity, athleteId, onFocusTitle }: { identity: Famil
           </dl>
           {canEdit ? (
             <Button type="button" variant="ghost" onClick={() => { setNotice(null); setEditing(true); }}>
-              Editar contacto y domicilio
+              Editar datos de contacto
             </Button>
           ) : (
             <p className="text-sm text-muted">{contact.habilitado ? CONTACT_THROUGH_CLUB : CONTACT_DISABLED}</p>
@@ -138,8 +138,8 @@ function ContactDetails({ identity, athleteId, onFocusTitle }: { identity: Famil
 }
 
 /**
- * "Contacto y domicilio" in the athlete sheet (U21-BIS C5-1). The sheet stays minimal: these data are neither requested
- * nor shown until the family asks for them. The family edits them directly only when the server says it can; otherwise
+ * "Datos de contacto" (contact and address) in the athlete sheet (U21-BIS C5-1). The sheet stays minimal: these data are
+ * neither requested nor shown until the family asks for them. The family edits them directly only when the server says it can; otherwise
  * the text is neutral and never says why. Nothing is kept as a draft outside this screen.
  */
 export function ContactSection({ identity, athleteId }: { identity: FamilyIdentity; athleteId: string }) {
@@ -149,13 +149,13 @@ export function ContactSection({ identity, athleteId }: { identity: FamilyIdenti
   return (
     <section aria-labelledby="contact-title" className="space-y-4 rounded-2xl border border-line bg-white p-5">
       <h2 id="contact-title" ref={heading} tabIndex={-1} className="text-lg font-bold outline-none">
-        Contacto y domicilio
+        Datos de contacto
       </h2>
       {open ? (
         <ContactDetails identity={identity} athleteId={athleteId} onFocusTitle={focusTitle} />
       ) : (
         <Button type="button" variant="ghost" onClick={() => { setOpen(true); focusTitle(); }}>
-          Ver contacto y domicilio
+          Ver datos de contacto
         </Button>
       )}
     </section>

@@ -20,7 +20,7 @@ let familyA: SeededFamily;
 let familyB: SeededFamily;
 let athleteId = '';
 
-const section = (page: Page) => page.getByRole('region', { name: 'Contacto y domicilio' });
+const section = (page: Page) => page.getByRole('region', { name: 'Datos de contacto' });
 
 async function asFamily(family: SeededFamily): Promise<{ context: BrowserContext; page: Page }> {
   const context = await browserRef.newContext(BASE);
@@ -35,7 +35,7 @@ async function asFamily(family: SeededFamily): Promise<{ context: BrowserContext
 
 async function openContact(page: Page) {
   await page.goto(`/familia/deportistas/${athleteId}`);
-  await section(page).getByRole('button', { name: 'Ver contacto y domicilio' }).click();
+  await section(page).getByRole('button', { name: 'Ver datos de contacto' }).click();
 }
 
 test.beforeAll(async ({ browser }) => {
@@ -65,8 +65,8 @@ test('the only family of an athlete edits contact and address, and nobody else r
   expect(asked).toEqual([]);
 
   const box = section(page);
-  await box.getByRole('button', { name: 'Ver contacto y domicilio' }).click();
-  await box.getByRole('button', { name: 'Editar contacto y domicilio' }).click();
+  await box.getByRole('button', { name: 'Ver datos de contacto' }).click();
+  await box.getByRole('button', { name: 'Editar datos de contacto' }).click();
   await box.getByLabel('Domicilio (opcional)').fill(`Calle Sintetica ${suffix}`);
   await box.getByLabel('Localidad (opcional)').fill('Banfield');
   await box.getByLabel('Teléfono (opcional)').fill('11 5555-0000');
@@ -89,7 +89,7 @@ test('once another family is linked the pending edit is refused with a neutral t
   await page.setViewportSize({ width: 320, height: 568 });
   await openContact(page);
   const box = section(page);
-  await box.getByRole('button', { name: 'Editar contacto y domicilio' }).click();
+  await box.getByRole('button', { name: 'Editar datos de contacto' }).click();
   await box.getByLabel('Partido (opcional)').fill('Lomas de Zamora');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
@@ -97,7 +97,7 @@ test('once another family is linked the pending edit is refused with a neutral t
   await box.getByRole('button', { name: 'Guardar cambios' }).click();
 
   await expect(box.getByRole('alert')).toHaveText('Para cambiar estos datos, comunicate con el club.');
-  await expect(box.getByRole('button', { name: 'Editar contacto y domicilio' })).toHaveCount(0);
+  await expect(box.getByRole('button', { name: 'Editar datos de contacto' })).toHaveCount(0);
   await expect(box).not.toContainText(/otra familia|comparti|Contacto B/i);
   const stored = (await (await adminContext.request.get(`/api/admin/deportistas/${athleteId}`)).json()) as { partido: string | null };
   expect(stored.partido).toBeNull();

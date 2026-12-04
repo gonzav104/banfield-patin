@@ -138,10 +138,9 @@ describe('athlete sheet: what it shows', () => {
     const documents = await screen.findByRole('region', { name: 'Documentos del deportista' });
     // The partial checklist (U20) names the same DNI sides: it is excluded from the label check like the documents section.
     const checklist = await screen.findByRole('region', { name: 'Checklist de documentación' });
-    // Contact and address (U21-BIS C5-1) are asked for on demand: closed, the section is only its title and that button.
-    const contact = screen.getByRole('region', { name: 'Contacto y domicilio' });
-    expect(contact.textContent).toBe('Contacto y domicilioVer contacto y domicilio');
-    const dataText = (main().textContent ?? '').replace(documents.textContent ?? '', '').replace(checklist.textContent ?? '', '').replace(contact.textContent ?? '', '');
+    const dataText = (main().textContent ?? '').replace(documents.textContent ?? '', '').replace(checklist.textContent ?? '', '');
+    // Contact data (U21-BIS C5-1) are asked for on demand: closed, the section is only its title and that button.
+    expect(screen.getByRole('region', { name: 'Datos de contacto' }).textContent).toBe('Datos de contactoVer datos de contacto');
     expect(checklist.textContent).not.toMatch(/CUIL|domicilio|nacimiento|teléfono|correo/i);
     expect(dataText).not.toMatch(/DNI|CUIL|domicilio|nacimiento|teléfono|correo/i);
     expect(documents.textContent).not.toMatch(/CUIL|domicilio|nacimiento|teléfono|correo/i);
@@ -155,7 +154,7 @@ describe('athlete sheet: what it shows', () => {
     await screen.findByRole('heading', { level: 1, name: 'Ana Paz' });
     expect(within(main()).getAllByRole('link').map((link) => link.textContent?.trim())).toEqual(['← Volver a deportistas']);
     // The only action of the data on the sheet: asking for the own contact and address (U21-BIS C5-1).
-    expect(within(main()).queryAllByRole('button').map((button) => button.textContent)).toEqual(['Ver contacto y domicilio']);
+    expect(within(main()).queryAllByRole('button').map((button) => button.textContent)).toEqual(['Ver datos de contacto']);
   });
 });
 
@@ -459,7 +458,7 @@ describe('athlete sheet: accessibility', () => {
 
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     await screen.findByRole('heading', { level: 3, name: 'DNI – frente' });
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Datos del deportista', 'Temporada 2026', 'Contacto y domicilio', 'Responsables', 'Checklist de documentación', 'Documentos del deportista', 'Apto físico']);
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Datos del deportista', 'Temporada 2026', 'Datos de contacto', 'Responsables', 'Checklist de documentación', 'Documentos del deportista', 'Apto físico']);
     expect(screen.getAllByRole('region').map((r) => r.getAttribute('aria-labelledby'))).toEqual(['athlete-data-title', 'season-title', 'contact-title', 'responsables-title', 'document-checklist-title', 'documents-title', 'apto-title']);
     expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['DNI – frente', 'DNI – dorso']);
     expect(within(screen.getByRole('region', { name: 'Temporada 2026' })).getAllByRole('term').map((t) => t.textContent)).toEqual([

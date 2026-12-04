@@ -22,7 +22,7 @@ C5-1 — edición directa de contacto y domicilio de deportistas exclusivos:
 - S10 (aislamiento de datos): la escritura no cambia identidad, `emailFederativo`, estado, vínculos ni temporadas.
 - S11 (auditoría): solo ante cambios reales, acción propia, con `familiaId` y nombres de campos; ningún valor personal en auditoría, logs ni errores.
 - S12 (bandera): `AUTOSERVICIO_CONTACTO_HABILITADO`, `false` por defecto; encendida solo en la base descartable de E2E. No se activa ni se despliega.
-- S13 (pantalla): en la ficha familiar, sección «Contacto y domicilio» con los datos actuales; edición solo si `habilitado` y `editable`; textos neutros cuando no se puede; conflicto de versión recarga y avisa; resultado incierto recarga sin reintentar solo; sin borradores en el almacenamiento del navegador; aislada por identidad y deportista; usable en móvil y con teclado.
+- S13 (pantalla): en la ficha familiar, sección «Datos de contacto» (contacto y domicilio) que carga a pedido; edición solo si `habilitado` y `editable`; textos neutros cuando no se puede; conflicto de versión recarga y avisa; resultado incierto recarga sin reintentar solo; sin borradores en el almacenamiento del navegador; aislada por identidad y deportista; usable en móvil y con teclado.
 
 Supuesto declarado: `otrosDatosDomicilio` es parte del domicilio y se edita junto con él.
 
