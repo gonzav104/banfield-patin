@@ -55,6 +55,13 @@ function rejectAsApiError(error: unknown): Promise<never> {
 
 http.interceptors.response.use((response) => response, rejectAsApiError);
 
+let writeBarrier: (() => void) | null = null;
+
+/** Registers the last check before any write leaves the client; it throws to stop the dispatch. */
+export function setWriteBarrier(barrier: (() => void) | null): void {
+  writeBarrier = barrier;
+}
+
 const CSRF_COOKIE = 'XSRF-TOKEN';
 const DEFAULT_CSRF_HEADER = 'X-XSRF-TOKEN';
 
@@ -115,6 +122,8 @@ export async function apiWrite<T = void>(
   const { headerName, token } = await fetchCsrf();
   if (options.verifyBeforeDispatch) await options.verifyBeforeDispatch();
   beforeWrite?.();
+  // Signing out is the one write allowed while the identity is unverified: it only takes access away.
+  if (!(method === 'post' && url === '/auth/logout')) writeBarrier?.();
   const progress = options.onUploadProgress;
   const response = await http.request<T>({
     method,

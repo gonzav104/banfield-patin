@@ -8,6 +8,7 @@ import { AuthShell } from './AuthShell';
 import { MfaCodeForm } from './MfaCodeForm';
 import { commonErrorMessage } from './messages';
 import {
+  identityOf,
   sessionKey,
   useConfirmMfa,
   useEnrollMfa,
@@ -62,6 +63,12 @@ function EnrollmentQr({ uri }: { uri: string }) {
 
 /** Administrator login, step 2 of 2: enrol the TOTP factor the first time, then enter the code on later logins. */
 export function AdminMfaPage() {
+  const session = useSession();
+  // The secret and the typed code belong to one account: another one starts from an empty screen.
+  return <SecondFactor key={identityOf(session.status === 'mfa-pending' ? session.user : null)} />;
+}
+
+function SecondFactor() {
   const session = useSession();
   const queryClient = useQueryClient();
   const logout = useLogout('/admin/login');
