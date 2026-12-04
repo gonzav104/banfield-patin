@@ -28,6 +28,8 @@ class InventarioRutasTest {
 	private static final Set<String> MUTANTES_ESPERADAS = Set.of("POST /api/familia/solicitudes/deportistas", "PUT /api/familia/solicitudes/deportistas/{id}", "DELETE /api/familia/solicitudes/deportistas/{id}",
 			"POST /api/familia/solicitudes/responsabilidades", "PUT /api/familia/solicitudes/responsabilidades/{id}", "DELETE /api/familia/solicitudes/responsabilidades/{id}",
 			"POST /api/familia/tutores", "PUT /api/familia/tutores/{id}", "POST /api/admin/tutores/{id}/verificacion", "POST /api/admin/tutores/verificacion-lote", "POST /api/familia/mi-perfil", "PUT /api/familia/mi-perfil", "POST /api/familia/mi-perfil/reclamar-tutor", "POST /api/familia/deportistas/{id}/documentos", "POST /api/familia/deportistas/{id}/documentos/{documentoId}/reemplazo", "POST /api/familia/tutores/{id}/documentos", "POST /api/familia/tutores/{id}/documentos/{documentoId}/reemplazo",
+			// U21-BIS C5-1: contact and address of an athlete that is only theirs.
+			"PUT /api/familia/deportistas/{id}/contacto",
 			"POST /api/auth/login",
 			"POST /api/auth/admin/login",
 			"POST /api/auth/logout",
@@ -292,6 +294,8 @@ class InventarioRutasTest {
 				"POST /api/familia/mi-perfil", "PUT /api/familia/mi-perfil", "POST /api/familia/mi-perfil/reclamar-tutor",
 				// U21-BIS C2: la familia carga y edita a otros adultos de su familia (declaración: sin cuenta ni permisos).
 				"POST /api/familia/tutores", "PUT /api/familia/tutores/{id}",
+				// U21-BIS C5-1: contact and address of an athlete that is only theirs.
+				"PUT /api/familia/deportistas/{id}/contacto",
 				"POST /api/familia/solicitudes/deportistas", "PUT /api/familia/solicitudes/deportistas/{id}", "DELETE /api/familia/solicitudes/deportistas/{id}",
 			"POST /api/familia/solicitudes/responsabilidades", "PUT /api/familia/solicitudes/responsabilidades/{id}", "DELETE /api/familia/solicitudes/responsabilidades/{id}");
 	}
@@ -318,6 +322,8 @@ class InventarioRutasTest {
 				"POST /api/familia/mi-perfil/reclamar-tutor",
 				// Otros adultos de la familia (U21-BIS C2).
 				"GET /api/familia/tutores", "POST /api/familia/tutores", "PUT /api/familia/tutores/{id}",
+				// U21-BIS C5-1: contact and address of an athlete that is only theirs.
+				"GET /api/familia/deportistas/{id}/contacto", "PUT /api/familia/deportistas/{id}/contacto",
 				"GET /api/familia/solicitudes/deportistas", "GET /api/familia/solicitudes/deportistas/{id}", "POST /api/familia/solicitudes/deportistas", "PUT /api/familia/solicitudes/deportistas/{id}", "DELETE /api/familia/solicitudes/deportistas/{id}",
 				"GET /api/familia/solicitudes/responsabilidades", "GET /api/familia/solicitudes/responsabilidades/{id}", "POST /api/familia/solicitudes/responsabilidades", "PUT /api/familia/solicitudes/responsabilidades/{id}", "DELETE /api/familia/solicitudes/responsabilidades/{id}");
 	}

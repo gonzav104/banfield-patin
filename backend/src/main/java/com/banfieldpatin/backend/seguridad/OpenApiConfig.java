@@ -169,6 +169,11 @@ public class OpenApiConfig {
 					"503 AUTOSERVICIO_PERFIL_DESHABILITADO")),
 			entry("POST /api/familia/mi-perfil/reclamar-tutor", ruta(200, "404 PERFIL_NO_ENCONTRADO",
 					"409 PERSONA_NO_DISPONIBLE", "503 AUTOSERVICIO_PERFIL_DESHABILITADO")),
+			// --- Contacto y domicilio de un deportista propio (U21-BIS C5-1)
+			entry("GET /api/familia/deportistas/{id}/contacto", ruta(200, "404 DEPORTISTA_NO_ENCONTRADO")),
+			entry("PUT /api/familia/deportistas/{id}/contacto", ruta(200, "404 DEPORTISTA_NO_ENCONTRADO",
+					"409 CONTACTO_REQUIERE_SOLICITUD, EDICION_DESACTUALIZADA o CONFLICTO_CONCURRENCIA",
+					"503 AUTOSERVICIO_CONTACTO_DESHABILITADO")),
 			// --- Otros adultos de la familia y verificación administrativa (U21-BIS C2)
 			entry("GET /api/familia/tutores", ruta(200)),
 			// 201 sin Location: el adulto no tiene una dirección propia para la familia (se lee en el listado).

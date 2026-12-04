@@ -218,6 +218,15 @@ public interface FamiliaDeportistaRepository extends JpaRepository<FamiliaDeport
 	boolean deportistaEsDelPortal(@Param("familiaId") UUID familiaId, @Param("escuelaId") UUID escuelaId,
 			@Param("deportistaId") UUID deportistaId);
 
+	/** Whether any OTHER family holds an ACTIVO link on the athlete: such an athlete is not directly editable (U21-BIS C5-1). */
+	@Query("""
+			select count(fd) > 0 from FamiliaDeportista fd
+			where fd.escuelaId = :escuelaId and fd.deportistaId = :deportistaId and fd.familiaId <> :familiaId
+			  and fd.estado = com.banfieldpatin.backend.familias.vinculos.EstadoVinculo.ACTIVO
+			""")
+	boolean otraFamiliaConVinculoActivo(@Param("escuelaId") UUID escuelaId, @Param("deportistaId") UUID deportistaId,
+			@Param("familiaId") UUID familiaId);
+
 	/**
 	 * Responsables VIGENTES del deportista que son tutores de ESTA familia: compone los mismos fragmentos de alcance y agrega
 	 * la vigencia abierta y el tutor, siempre de la misma familia y escuela. Nada de otras familias llega a la memoria del

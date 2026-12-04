@@ -95,6 +95,9 @@ banfield:
     password: ${BOOTSTRAP_ADMIN_PASSWORD:}
 
   autoservicio:
+    # U21-BIS C5-1: the family edits contact and address of athletes that are only theirs (off by default).
+    contacto:
+      habilitado: ${AUTOSERVICIO_CONTACTO_HABILITADO:false}
     # U21-BIS C1: la familia declara su perfil de tutor y reclama a la persona que ya figura en su familia (apagado por defecto).
     perfil-habilitado: ${AUTOSERVICIO_PERFIL_HABILITADO:false}
     # U21-BIS C2: la familia carga y edita a otros adultos (apagado por defecto).
