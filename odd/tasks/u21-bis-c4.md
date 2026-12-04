@@ -2579,3 +2579,25 @@ seguir; sin reescribir historial, desactivar controles, debilitar pruebas, activ
   del navegador antes del recorrido; no cambia aserciones. En copia temporal: 14/14 con CPU limitada, lint y typecheck 0.
 - Falta en `main`: E2E de C4, opción `E2E_RESPONSABILIDADES` del ejecutor, corrección de la barra inferior móvil
   (`b3a79da`) y la documentación de T4.
+
+### L37 — Cierre de la integración de C4 (2026-12-04)
+
+Autorización del usuario (resumen): aplicar la corrección propuesta en `responsabilidades.real.spec.ts` como commit nuevo
+en #72, preservando las aserciones; verificarla, cumplir RDD, publicar, integrar con merge commit si los 16 checks están
+en verde, `CLEAN` y sin bloqueantes, verificar `main` y registrar el cierre. Sin mejoras, banderas, demo ni C5.
+
+- `2a4e97a`: 3 líneas añadidas sólo en la especificación (esperar el foco en `Deportista` y una tarea del navegador);
+  ninguna aserción cambiada. Lint y typecheck 0; E2E de autenticación y C4 14/14 en tres corridas. Con una sonda en copia
+  temporal, también con CPU limitada ×20, los dos `focus()` programáticos terminan antes del recorrido y no hay otro
+  durante él. RDD: assess medio, `under_budget`, sin revisión pendiente. Riesgo: ninguno de la lista.
+- #72: 16/16 checks en verde y `CLEAN`, sin reintentos; integrado con merge commit `6934323`. La revisión automática del
+  PR corresponde a la cabeza anterior `48bb679`, sin hallazgos.
+- CI de `main` en `6934323`: backend 47428487727 y frontend 47428487738 en verde.
+- `main` = candidato `4a42148` + corrección de dependencias (#66, `fbf1122`) + las 3 líneas de `2a4e97a`; los commits
+  revisados son ancestros de `main`; V24 y V25 presentes; `AUTOSERVICIO_RESPONSABILIDADES_HABILITADO` sigue en `false`.
+- **U21-bis/C4 integrada en `main`.** No activada ni desplegada; C5 no iniciada.
+- Las entradas L34–L37 de esta bitácora están sólo en la rama local `feat/u21-bis-c4-responsabilidades`; publicarlas
+  requiere un PR documental aparte.
+- Pendientes: excepción de auditoría `GHSA-fc5q-39xc-vjpf` sin uso, vence el 2026-12-17; intermitencias de
+  `vinculos-vinculacion:99` y de algunas pruebas unitarias de foco y paginación; avisos RDD no bloqueantes (L35); antes
+  de habilitar C4, medir V24/V25, validar el orden de permisos en el destino y confirmar límites y políticas con el club.
