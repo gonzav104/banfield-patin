@@ -1,6 +1,8 @@
-import { useQuery } from '@tanstack/react-query';
-import { fetchAthleteDocuments, fetchAthleteResponsables, fetchDocumentChecklist, fetchAthleteFicha, fetchAthletes, fetchMyFamily, fetchUploadAvailability, isAthleteId, type DocumentOwnerKind } from './api';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { ApiError } from '@/lib/api-error';
+import { fetchAthleteContact, updateAthleteContact, type AthleteContactInput, fetchAthleteDocuments, fetchAthleteResponsables, fetchDocumentChecklist, fetchAthleteFicha, fetchAthletes, fetchMyFamily, fetchUploadAvailability, isAthleteId, type DocumentOwnerKind } from './api';
 import { identityKey, type FamilyIdentity } from './identity';
+import type { AthleteContact } from './schemas';
 
 /**
  * Query keys carry the identity (user + family). Besides that, the session code drops every private query when
@@ -21,6 +23,7 @@ export const familyKeys = {
   /** User + family + athlete: another identity, family or athlete never shares an entry. */
   responsables: (identity: FamilyIdentity | null, athleteId: string | undefined) =>
     ['familia', identity ? identityKey(identity) : 'sin-sesion', 'responsables', athleteId ?? 'sin-id'] as const,
+  contact: (identity: FamilyIdentity, athleteId: string) => ['familia', identityKey(identity), 'contacto', athleteId] as const,
   uploadAvailability: (identity: FamilyIdentity | null) =>
     ['familia', identity ? identityKey(identity) : 'sin-sesion', 'documentos-disponibilidad'] as const,
 };
@@ -113,5 +116,25 @@ export function useAthleteResponsables(identity: FamilyIdentity | null, athleteI
     enabled: !!identity?.familyId && isAthleteId(athleteId),
     staleTime: 30_000,
     gcTime: 0,
+  });
+}
+
+/** Contact and address of ONE own athlete. Same guards as the sheet; `gcTime: 0`: nothing is kept once no screen shows it. */
+export function useAthleteContact(identity: FamilyIdentity, athleteId: string) {
+  return useQuery({
+    queryKey: familyKeys.contact(identity, athleteId),
+    queryFn: () => fetchAthleteContact(athleteId),
+    enabled: !!identity.familyId && isAthleteId(athleteId),
+    staleTime: 30_000,
+    gcTime: 0,
+  });
+}
+
+/** Whatever the outcome, the screen reads the server again; a late answer never writes into the cache by itself. */
+export function useUpdateAthleteContact(identity: FamilyIdentity, athleteId: string) {
+  const queryClient = useQueryClient();
+  return useMutation<AthleteContact, ApiError, { data: AthleteContactInput; version: string }>({
+    mutationFn: ({ data, version }) => updateAthleteContact(athleteId, data, version),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: familyKeys.contact(identity, athleteId) }),
   });
 }

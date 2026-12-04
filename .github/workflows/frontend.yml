@@ -124,6 +124,8 @@ jobs:
           E2E_PERFIL_FAMILIAR: ${{ matrix.shard == '3' && 'false' || 'true' }}
           # El shard 3 tambien prueba «Otros adultos» (U21-BIS C2) APAGADO, el valor por defecto de produccion.
           E2E_ADULTOS_FAMILIA: ${{ matrix.shard == '3' && 'false' || 'true' }}
+          # U21-BIS C5-1: direct contact edits, off in shard 3 as in production.
+          E2E_CONTACTO_FAMILIA: ${{ matrix.shard == '3' && 'false' || 'true' }}
           # C3 se prueba encendido en el shard 2 y apagado en el 3, sin cambiar el valor por defecto del backend.
           E2E_SOLICITUDES: ${{ matrix.shard == '2' && 'true' || 'false' }}
         run: bash .github/scripts/frontend-e2e.sh

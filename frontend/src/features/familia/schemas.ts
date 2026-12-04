@@ -12,6 +12,23 @@ const tutorSchema = z.object({
   parentesco: z.string().nullable().optional(),
 });
 
+/**
+ * Contact and address of an own athlete (GET/PUT /api/familia/deportistas/{id}/contacto): neither identity nor the
+ * federation e-mail is part of it. `editable` says whether a direct edit is possible, never why it is not.
+ */
+export const athleteContactSchema = z.object({
+  habilitado: z.boolean(),
+  editable: z.boolean(),
+  domicilio: z.string().nullable().optional(),
+  otrosDatosDomicilio: z.string().nullable().optional(),
+  localidad: z.string().nullable().optional(),
+  partido: z.string().nullable().optional(),
+  codigoPostal: z.string().nullable().optional(),
+  telefonoContacto: z.string().nullable().optional(),
+  version: z.string().regex(/^[0-9]{1,19}$/),
+});
+export type AthleteContact = z.infer<typeof athleteContactSchema>;
+
 export const myFamilySchema = z.object({
   id: z.string(),
   nombreReferencia: z.string().nullable().optional(),

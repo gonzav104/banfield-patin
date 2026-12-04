@@ -24,6 +24,8 @@
 #               «Mis datos» de la familia); false lo prueba apagado, como en produccion: lo usa el shard 3.
 #   E2E_ADULTOS_FAMILIA (true por defecto SOLO en esta base descartable de E2E): enciende AUTOSERVICIO_TUTORES_HABILITADO (U21-BIS C2,
 #               «Otros adultos» de la familia); false lo prueba apagado, como en produccion: lo usa el shard 3.
+#   E2E_CONTACTO_FAMILIA (true por defecto SOLO en esta base descartable de E2E): enciende AUTOSERVICIO_CONTACTO_HABILITADO
+#               (U21-BIS C5-1, contacto y domicilio de un deportista propio); false lo apaga, como en produccion: lo usa el shard 3.
 #   E2E_SOLICITUDES (true solo en la base E2E del shard 2 o en ejecución local sin shard, por defecto).
 #               false prueba el valor por defecto de producción en el shard 3.
 #   E2E_RESPONSABILIDADES (por defecto, el mismo valor que E2E_SOLICITUDES): enciende AUTOSERVICIO_RESPONSABILIDADES_HABILITADO
@@ -218,6 +220,7 @@ setsid env \
   CUENTAS_GESTION_HABILITADA="${E2E_GESTION_CUENTAS:-true}" \
   AUTOSERVICIO_PERFIL_HABILITADO="${E2E_PERFIL_FAMILIAR:-true}" \
   AUTOSERVICIO_TUTORES_HABILITADO="${E2E_ADULTOS_FAMILIA:-true}" \
+  AUTOSERVICIO_CONTACTO_HABILITADO="${E2E_CONTACTO_FAMILIA:-true}" \
   AUTOSERVICIO_SOLICITUDES_HABILITADO="$C3" AUTOSERVICIO_TOPE_CLAVES_PROTEGIDAS=4 \
   AUTOSERVICIO_RESPONSABILIDADES_HABILITADO="$C4" \
   SUPABASE_URL="http://127.0.0.1:${STORAGE_PORT}" SUPABASE_BUCKET_DOCUMENTOS="$STORAGE_BUCKET" \
