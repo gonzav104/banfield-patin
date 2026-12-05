@@ -455,6 +455,22 @@ podía vencer antes de `confirmar` (`401 NO_AUTENTICADO`, que ni llega a registr
 - Bandera `AUTOSERVICIO_TUTORES_HABILITADO` (`false` por defecto): apagada, la familia consulta y las escrituras responden
   `503 AUTOSERVICIO_TUTORES_DESHABILITADO`. La bandeja de ADMIN no depende de la bandera (no es superficie familiar).
 
+### U21-BIS C5-1: contacto y domicilio de un deportista propio
+
+- **Alcance:** teléfono, domicilio, complemento, localidad, partido y código postal. Ni identidad, ni `emailFederativo` (excluido
+  hasta confirmar su finalidad con el club), ni estado, vínculos o temporadas.
+- **Exclusividad:** la familia edita directo solo si el deportista está activo y ninguna otra familia tiene un vínculo `ACTIVO`.
+  En cualquier otro caso responde `409 CONTACTO_REQUIERE_SOLICITUD` con un único texto neutro. **Riesgo residual aceptado:**
+  `editable=false` en un deportista activo permite inferir que el cambio pasa por el club; no revela quién ni por qué.
+- **Concurrencia:** la escritura toma el mismo bloqueo explícito de la fila del deportista que toda operación de vínculos y decide
+  pertenencia, exclusividad y revisión después de obtenerlo, con espera acotada. La serialización depende de ese bloqueo compartido
+  (`FOR NO KEY UPDATE`, que la clave foránea de un vínculo nuevo no espera por sí sola): toda escritura futura de vínculos debe
+  tomarlo. Una cuenta sin vínculo se rechaza antes de bloquear. Una edición familiar avanza `version`, así que un formulario ADMIN
+  viejo recibe `409`.
+- **Auditoría:** `DEPORTISTA_CONTACTO_ACTUALIZADO_POR_FAMILIA` con `familiaId` y nombres de campos; nunca valores.
+- **Sin migración ni concesiones nuevas.** Bandera `AUTOSERVICIO_CONTACTO_HABILITADO` (`false` por defecto): apagada, la familia
+  consulta y la escritura responde `503 AUTOSERVICIO_CONTACTO_DESHABILITADO`.
+
 ## 10. Auditoría
 
 Tabla `auditoria` (escritura por `JdbcClient`). Eventos: `LOGIN_EXITOSO`, `LOGIN_FALLIDO`, `LOGOUT`, `ADMIN_BOOTSTRAP`,
@@ -488,6 +504,7 @@ contiene únicamente valores ficticios.
 | `ESCUELA_SLUG` | no | Escuela de esta instalación, `banfield-patin-san-pedro` |
 | `LOGIN_MAX_INTENTOS`, `LOGIN_VENTANA`, `LOGIN_BLOQUEO` | no | Limitador de intentos: 5, `PT15M`, `PT15M` |
 | `AUTOSERVICIO_PERFIL_HABILITADO` | no | `false` por defecto: la familia declara su perfil de tutor y reclama a una persona de su familia (U21-BIS C1) |
+| `AUTOSERVICIO_CONTACTO_HABILITADO` | no | `false` por defecto: la familia edita el contacto y domicilio de los deportistas que son solo suyos (U21-BIS C5-1) |
 | `AUTOSERVICIO_TUTORES_HABILITADO` | no | `false` por defecto: la familia carga y edita a otros adultos de su familia (U21-BIS C2) |
 | `AUTOSERVICIO_TOPE_TUTORES_POR_FAMILIA` | no | `10` (entre 1 y 100): adultos activos que una familia puede cargar sola, perfil propio incluido. Provisorio: validar con el club antes de producción |
 | `CUENTAS_GESTION_HABILITADA` | no | `false` por defecto: desactivar/reactivar cuentas familiares desde el panel ADMIN (U21-BIS C0) |

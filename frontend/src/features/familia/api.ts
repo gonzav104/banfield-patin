@@ -4,6 +4,7 @@ import { apiGet, apiWrite } from '@/lib/http';
 import { documentChecklistSchema, type DocumentChecklist } from '@/features/documentos-checklist/schemas';
 import type { PreparedDocument } from './image-normalization';
 import {
+  athleteContactSchema,
   athleteDocumentPageSchema,
   athleteDocumentSchema,
   athleteFichaSchema,
@@ -11,6 +12,7 @@ import {
   familyResponsablesSchema,
   myFamilySchema,
   uploadAvailabilitySchema,
+  type AthleteContact,
   type AthleteDocument,
   type AthleteFicha,
   type AthletePage,
@@ -71,6 +73,32 @@ export async function fetchAthleteResponsables(athleteId: string): Promise<Famil
     throw new ApiError('validation', 'El identificador del deportista no es válido.', { status: 400, code: 'SOLICITUD_INVALIDA' });
   }
   return parse(familyResponsablesSchema, await apiGet(`/familia/deportistas/${athleteId}/responsables`)).responsables;
+}
+
+/** The six editable fields. A blank one is left out, which clears it (the PUT replaces all six). */
+export interface AthleteContactInput {
+  domicilio?: string;
+  otrosDatosDomicilio?: string;
+  localidad?: string;
+  partido?: string;
+  codigoPostal?: string;
+  telefonoContacto?: string;
+}
+
+function contactPath(athleteId: string): string {
+  if (!isAthleteId(athleteId)) {
+    throw new ApiError('validation', 'El identificador del deportista no es válido.', { status: 400, code: 'SOLICITUD_INVALIDA' });
+  }
+  return `/familia/deportistas/${athleteId}/contacto`;
+}
+
+export async function fetchAthleteContact(athleteId: string): Promise<AthleteContact> {
+  return parse(athleteContactSchema, await apiGet(contactPath(athleteId)));
+}
+
+/** PUT is never retried by the client: the revision protects it and an uncertain outcome is resolved by reading again. */
+export async function updateAthleteContact(athleteId: string, input: AthleteContactInput, version: string): Promise<AthleteContact> {
+  return parse(athleteContactSchema, await apiWrite('put', contactPath(athleteId), { ...input, versionEsperada: version }));
 }
 
 /**

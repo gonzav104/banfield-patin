@@ -366,6 +366,9 @@ export class FakeBackend {
   private adminLinks: FakeAdminLink[] = [];
   private adminLinkVersions = new Map<string, number>();
   private responsables: FakeResponsable[] = [];
+  /** U21-BIS C5-1: contact and address per athlete, with its revision. */
+  contactEnabled = true;
+  private contacts = new Map<string, { data: Record<string, string>; version: number }>();
   private altaEnabled = false;
   private altaKeys = new Map<string, { huella: string; id: string }>();
   private seasons: FakeSeason[] = [];
@@ -1893,6 +1896,34 @@ export class FakeBackend {
     return created;
   }
 
+  /** Replaces the stored contact and advances the revision, like a change made by somebody else (the first call sets revision 0). */
+  setAthleteContact(athleteId: string, data: Record<string, string>): this {
+    const previous = this.contacts.get(athleteId);
+    this.contacts.set(athleteId, { data: { ...data }, version: previous ? previous.version + 1 : 0 });
+    return this;
+  }
+
+  /** Mirrors GET/PUT /api/familia/deportistas/{id}/contacto: own ACTIVE link, direct edit only for an active, exclusive athlete. */
+  private contactRoute(method: string, id: string, family: { id: string; activa: boolean; links: Map<string, boolean> } | undefined, body: unknown) {
+    if (method === 'put' && !this.contactEnabled) return this.error(503, 'AUTOSERVICIO_CONTACTO_DESHABILITADO');
+    if (!UUID_FORMAT.test(id)) return this.error(400, 'SOLICITUD_INVALIDA');
+    const athlete = family && family.activa && family.links.get(id) === true ? this.athletes.get(id) : undefined;
+    if (!family || !athlete) return this.error(404, 'DEPORTISTA_NO_ENCONTRADO', 'El deportista no existe.');
+    const editable = athlete.activo && ![...this.portalFamilies.values()].some((f) => f.id !== family.id && f.links.get(id) === true);
+    const stored = this.contacts.get(id) ?? { data: {}, version: 0 };
+    if (method === 'put') {
+      const { versionEsperada, ...data } = body as Record<string, string>;
+      const allowed = ['domicilio', 'otrosDatosDomicilio', 'localidad', 'partido', 'codigoPostal', 'telefonoContacto'];
+      if (Object.keys(data).some((k) => !allowed.includes(k))) return this.error(400, 'SOLICITUD_INVALIDA');
+      if (!editable) return this.error(409, 'CONTACTO_REQUIERE_SOLICITUD');
+      if (versionEsperada !== String(stored.version)) return this.error(409, 'EDICION_DESACTUALIZADA');
+      this.setAthleteContact(id, data);
+    }
+    const now = this.contacts.get(id) ?? stored;
+    const empty = { domicilio: null, otrosDatosDomicilio: null, localidad: null, partido: null, codigoPostal: null, telefonoContacto: null };
+    return { status: 200, body: { habilitado: this.contactEnabled, editable, ...empty, ...now.data, version: String(now.version) } };
+  }
+
   linkAthlete(familyId: string, athleteId: string): this {
     const family = this.portalFamilies.get(familyId);
     if (!family || !this.athletes.has(athleteId)) throw new Error('Unknown family or athlete');
@@ -2406,6 +2437,9 @@ export class FakeBackend {
     // Like the real backend: the family comes from the session, never from the request (a `familiaId` parameter is ignored).
     const { familiaId: familyId, escuelaId } = this.identity(current, false);
     const family = familyId ? this.portalFamilies.get(familyId) : undefined;
+
+    const contact = /^\/familia\/deportistas\/([^/]+)\/contacto$/.exec(path);
+    if (contact) return this.contactRoute(method, contact[1]!, family, body);
 
     const solicitud = /^\/familia\/solicitudes\/deportistas(?:\/([^/]+))?$/.exec(path);
     if (solicitud && !solicitud[1] && method === 'post') {

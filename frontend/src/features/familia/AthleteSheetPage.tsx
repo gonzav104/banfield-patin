@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
 import { SESSION_EXPIRED_MESSAGE } from '@/features/auth/messages';
 import { useFamilyAccount } from './account';
+import { ContactSection } from './ContactSection';
 import { DocumentsSection } from './DocumentsSection';
 import { ResponsablesSection } from './ResponsablesSection';
 import { FamilyDocumentChecklist } from './FamilyDocumentChecklist';
@@ -52,6 +53,7 @@ function AthleteSheet({ identity, athleteId }: { identity: FamilyIdentity | null
           </section>
           <SeasonCard season={state.season} />
           <p className="text-sm leading-relaxed text-muted">{SCHOOL_VS_SPORT_NOTE}</p>
+          {identity && athleteId ? <ContactSection identity={identity} athleteId={athleteId} /> : null}
           {identity && athleteId ? <ResponsablesSection identity={identity} athleteId={athleteId} /> : null}
           {identity && athleteId ? <FamilyDocumentChecklist identity={identity} athleteId={athleteId} /> : null}
           {identity && athleteId ? <DocumentsSection identity={identity} athleteId={athleteId} /> : null}
@@ -71,8 +73,8 @@ function AthleteSheet({ identity, athleteId }: { identity: FamilyIdentity | null
 }
 
 /**
- * Athlete sheet (/familia/deportistas/:deportistaId), read-only. It is mounted with a key made of the identity AND the
- * athlete, so another user, another family or another athlete always starts from a clean screen (no state, no focus and
+ * Athlete sheet (/familia/deportistas/:deportistaId); its only data edit is contact and address. It is mounted with a key
+ * made of the identity AND the athlete, so another user, another family or another athlete always starts from a clean screen (no state, no focus and
  * nothing of the previous one). All data and authorization come from the typed state of `useAthleteFichaState`.
  */
 export function AthleteSheetPage() {
