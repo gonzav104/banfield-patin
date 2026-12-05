@@ -32,7 +32,7 @@ Fuera de C5-1: solicitudes de corrección (C5-2), resolución (C5-3), adultos ve
 
 - [x] T1 · S6–S12 · inline · backend C5-1 con pruebas unitarias/WebMvc/PostgreSQL y documentación de contrato · commit d030350
 - [x] T2 · S13 S12 · inline · pantalla, Vitest y E2E real · commits 178121d, eb88001
-- [ ] T3 · S6–S13 · delegado (verificador independiente: Risk ítems 2 y 4) · verificación, RDD, PR, merge y CI de `main`
+- [x] T3 · S6–S13 · delegado (verificador independiente: Risk ítems 2 y 4) · verificación, RDD, PR #74, merge `b8688b6` y CI de `main` en verde
 
 ## Log
 
@@ -46,3 +46,4 @@ Fuera de C5-1: solicitudes de corrección (C5-2), resolución (C5-3), adultos ve
 - L8 (T2): primer E2E del shard 1: pasaron los 2 escenarios de contacto y falló la lista exacta de encabezados de `portal-ficha.real.spec.ts` (128 pasaron, 19 sin correr). La sección cerrada pasó a llamarse «Datos de contacto» (commit eb88001) y la lista esperada suma ese encabezado. Segundo E2E del shard 1: 148/148. `ContactoDeportista*` en base: 12/12; Vitest 2039/2039.
 - L9 (RDD): revisión `review-35d74832dd3743e7` de cuatro lentes sobre `312eb1e..6414e41`, aprobada y reconocida; sin correcciones. Avisos no bloqueantes sin corregir: R4-001/R3-002 (si falla una relectura con el formulario abierto, se desmonta y se pierde lo escrito), R3-001 (un carácter de control ya guardado obliga a borrarlo), R3-003 (sin prueba propia del plazo de bloqueo; el verificador lo comprobó), R2-001 a R2-004 (legibilidad).
 - L10 (PR #74): con los 16 controles en verde, la revisión automática marcó un P1 válido: el formulario no usaba React Hook Form + Zod ni mostraba errores por campo (`frontend/AGENTS.md`). No se integró. Corrección: validación Zod (largos y caracteres de control) con el error junto al campo; resuelve además la dificultad de R3-001. RED 1/9 antes del cambio; GREEN en Vitest completo, tipos, lint y build.
+- L11 (cierre C5-1): PR #74 integrado como `b8688b6` con 16/16 controles en el head `26084c8`; backend (47455941420) y frontend (47455941446) de `main` en verde. La revisión automática no volvió a evaluar el head corregido; su único hallazgo quedó atendido por ese commit. La corrección (riesgo medio, bajo presupuesto) no requirió nueva revisión RDD. Bandera apagada; sin despliegue. Siguiente: C5-2, pedir corrección (V26).
