@@ -25,7 +25,8 @@ public record ContactoActualizacion(
 		@Schema(type = "string", pattern = "[0-9]{1,19}", description = "Observed athlete revision, non-negative decimal within BIGINT")
 		@NotNull @PositiveOrZero @JsonDeserialize(using = VersionFamiliaDecimal.class) Long versionEsperada) {
 
-	private static final String SIN_CONTROL = "[^\\p{Cc}]*";
+	/** Shared with the correction requests (C5-2), which propose the same contact data. */
+	public static final String SIN_CONTROL = "[^\\p{Cc}]*";
 
 	public ContactoActualizacion {
 		domicilio = DatosDeportista.opcional(domicilio);

@@ -471,6 +471,21 @@ podía vencer antes de `confirmar` (`401 NO_AUTENTICADO`, que ni llega a registr
 - **Sin migración ni concesiones nuevas.** Bandera `AUTOSERVICIO_CONTACTO_HABILITADO` (`false` por defecto): apagada, la familia
   consulta y la escritura responde `503 AUTOSERVICIO_CONTACTO_DESHABILITADO`.
 
+### U21-BIS C5-2: solicitudes familiares de corrección
+
+- **Alcance:** pedir la corrección de identidad (nombre, apellido, DNI, CUIL, fecha de nacimiento) o de contacto y domicilio de un
+  deportista con vínculo `ACTIVO` propio. No modifica al deportista; la resolución administrativa todavía no existe.
+- **Sin oráculo:** crear o corregir solo comprueba el vínculo propio. No compara con el deportista ni busca DNI, CUIL o solicitudes de
+  otras familias: respuesta, estado y sentencias son iguales exista o no la coincidencia.
+- **Lecturas:** el detalle propio enmascara el DNI y no devuelve el CUIL. Sin vínculo `ACTIVO` no entrega nada del deportista, tampoco
+  lo propuesto ni el detalle del motivo.
+- **Escrituras:** solo por las funciones `SECURITY DEFINER` de V26, serializadas sobre la fila de la familia con espera acotada;
+  aplicar `backend/ops/postgresql/autorizar-runtime-c5.sql`. El rol de runtime no escribe las tablas.
+- **Auditoría:** `SOLICITUD_CORRECCION_CREADA`, `_CORREGIDA` y `_CANCELADA`, sin valores, huellas ni claves.
+- **ADMIN:** la bandeja vigente ignora estos tipos; consultar o resolver su id devuelve el mismo `404` que un id inexistente.
+- Bandera `AUTOSERVICIO_CORRECCIONES_HABILITADO` (`false` por defecto): apagada, todas las rutas responden
+  `503 AUTOSERVICIO_CORRECCIONES_DESHABILITADO`.
+
 ## 10. Auditoría
 
 Tabla `auditoria` (escritura por `JdbcClient`). Eventos: `LOGIN_EXITOSO`, `LOGIN_FALLIDO`, `LOGOUT`, `ADMIN_BOOTSTRAP`,
@@ -505,6 +520,8 @@ contiene únicamente valores ficticios.
 | `LOGIN_MAX_INTENTOS`, `LOGIN_VENTANA`, `LOGIN_BLOQUEO` | no | Limitador de intentos: 5, `PT15M`, `PT15M` |
 | `AUTOSERVICIO_PERFIL_HABILITADO` | no | `false` por defecto: la familia declara su perfil de tutor y reclama a una persona de su familia (U21-BIS C1) |
 | `AUTOSERVICIO_CONTACTO_HABILITADO` | no | `false` por defecto: la familia edita el contacto y domicilio de los deportistas que son solo suyos (U21-BIS C5-1) |
+| `AUTOSERVICIO_CORRECCIONES_HABILITADO` | no | `false` por defecto: la familia pide correcciones de identidad o contacto (U21-BIS C5-2) |
+| `AUTOSERVICIO_TOPE_CORRECCIONES_ABIERTAS`, `AUTOSERVICIO_CORRECCIONES_TOPE_CLAVES`, `AUTOSERVICIO_CORRECCIONES_PROTECCION_IDEMPOTENTE_DIAS` | no | 5 abiertas, 100 claves protegidas y 30 días por familia. Validar con el club antes de producción |
 | `AUTOSERVICIO_TUTORES_HABILITADO` | no | `false` por defecto: la familia carga y edita a otros adultos de su familia (U21-BIS C2) |
 | `AUTOSERVICIO_TOPE_TUTORES_POR_FAMILIA` | no | `10` (entre 1 y 100): adultos activos que una familia puede cargar sola, perfil propio incluido. Provisorio: validar con el club antes de producción |
 | `CUENTAS_GESTION_HABILITADA` | no | `false` por defecto: desactivar/reactivar cuentas familiares desde el panel ADMIN (U21-BIS C0) |

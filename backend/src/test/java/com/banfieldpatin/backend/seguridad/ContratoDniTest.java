@@ -26,9 +26,12 @@ class ContratoDniTest {
 			"PerfilSolicitud", "PerfilActualizacion",
 			// U21-BIS C2: el alta y la edición de otro adulto (ENTRAN; a la familia nunca salen completos) y la bandeja de
 			// verificación de ADMIN (como la ficha del tutor, para verificar sin volver a tipear).
-			"AdultoAlta", "AdultoActualizacion", "TutorPorVerificar");
+			"AdultoAlta", "AdultoActualizacion", "TutorPorVerificar",
+			// U21-BIS C5-2: solo ENTRA (el DNI que la familia propone corregir); a la familia nunca sale completo.
+			"IdentidadSolicitada");
 	/** Records que llevan el DNI enmascarado (listados y tutores anidados). */
-	private static final Set<String> CON_DNI_ENMASCARADO = Set.of("DeportistaResumen", "TutorResumen", "PerfilDatos", "AdultoDeFamilia", "SolicitudDetalle");
+	private static final Set<String> CON_DNI_ENMASCARADO = Set.of("DeportistaResumen", "TutorResumen", "PerfilDatos", "AdultoDeFamilia", "SolicitudDetalle",
+			"IdentidadPropuesta");
 
 	private static Set<Class<?>> dtos() throws ClassNotFoundException {
 		ClassPathScanningCandidateComponentProvider escaner = new ClassPathScanningCandidateComponentProvider(false);
