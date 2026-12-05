@@ -112,6 +112,13 @@ banfield:
       tope-claves-protegidas: ${AUTOSERVICIO_TOPE_CLAVES_PROTEGIDAS:100}
       proteccion-idempotente-dias: ${AUTOSERVICIO_PROTECCION_IDEMPOTENTE_DIAS:30}
 
+    # U21-BIS C5-2: la familia pide correcciones de identidad o contacto (apagado por defecto).
+    correcciones:
+      habilitado: ${AUTOSERVICIO_CORRECCIONES_HABILITADO:false}
+      tope-abiertas: ${AUTOSERVICIO_TOPE_CORRECCIONES_ABIERTAS:5}
+      tope-claves: ${AUTOSERVICIO_CORRECCIONES_TOPE_CLAVES:100}
+      proteccion-idempotente-dias: ${AUTOSERVICIO_CORRECCIONES_PROTECCION_IDEMPOTENTE_DIAS:30}
+
     # U21-bis/C4 T1: solo solicitudes; no habilita el alta de vigencias.
     responsabilidades:
       habilitado: ${AUTOSERVICIO_RESPONSABILIDADES_HABILITADO:false}

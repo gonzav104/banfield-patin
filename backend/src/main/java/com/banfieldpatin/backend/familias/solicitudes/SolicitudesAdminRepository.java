@@ -147,6 +147,7 @@ class SolicitudesAdminRepository {
 	Optional<Tipo> tipo(UUID escuela, UUID id) {
 		return jdbc.sql("""
 				SELECT tipo FROM gestion_patin.solicitud_familiar WHERE escuela_id=:e AND id=:id
+				  AND tipo IN ('ALTA_DEPORTISTA','RESPONSABILIDAD')
 				""").param("e", escuela).param("id", id).query(String.class).optional().map(Tipo::valueOf);
 	}
 

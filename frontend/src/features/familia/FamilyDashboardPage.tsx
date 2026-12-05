@@ -120,6 +120,13 @@ function FamilySections({ identity }: { identity: FamilyIdentity }) {
         </Button>
       </section>
       <AthletesSummary identity={identity} />
+      <section aria-labelledby="correcciones-title" className="rounded-2xl border border-line bg-white p-5">
+        <h2 id="correcciones-title" className="text-lg font-bold">Correcciones de datos</h2>
+        <p className="mt-1 text-sm text-muted">Seguí tus pedidos para corregir datos de un deportista.</p>
+        <Button asChild variant="outline" className="mt-3">
+          <Link to="/familia/correcciones">Ver solicitudes de corrección</Link>
+        </Button>
+      </section>
       <section aria-labelledby="solicitudes-title" className="rounded-2xl border border-line bg-white p-5">
         <h2 id="solicitudes-title" className="text-lg font-bold">Solicitudes de deportistas</h2>
         <p className="mt-1 text-sm text-muted">Consultá el estado de tus pedidos de incorporación.</p>

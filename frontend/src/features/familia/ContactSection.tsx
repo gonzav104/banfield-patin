@@ -1,51 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useWatch } from 'react-hook-form';
-import { z } from 'zod';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
+import { PedirCorreccion } from '@/features/correcciones-familia/PedirCorreccion';
 import { ApiError } from '@/lib/api-error';
-import type { AthleteContactInput } from './api';
-import { CONTACT_DISABLED, CONTACT_FIELD_INVALID, CONTACT_SAVED, CONTACT_THROUGH_CLUB, contactFailure } from './contact-messages';
+import { contactFormSchema, CONTACT_FIELDS as FIELDS, contactValuesOf, toContactInput, type ContactValues as Values } from './contact-form';
+import { CONTACT_DISABLED, CONTACT_SAVED, CONTACT_THROUGH_CLUB, contactFailure } from './contact-messages';
 import { ErrorBlock, LoadingBlock } from './FamilyStates';
 import { useAthleteContact, useUpdateAthleteContact } from './hooks';
 import type { FamilyIdentity } from './identity';
 import type { AthleteContact } from './schemas';
 import { Row } from './SeasonCard';
 
-// The limits mirror ContactoActualizacion in the backend, which is the authority.
-const FIELDS = [
-  { name: 'domicilio', term: 'Domicilio', maxLength: 180 },
-  { name: 'otrosDatosDomicilio', term: 'Piso, departamento u otros datos', maxLength: 250 },
-  { name: 'localidad', term: 'Localidad', maxLength: 100 },
-  { name: 'partido', term: 'Partido', maxLength: 100 },
-  { name: 'codigoPostal', term: 'Código postal', maxLength: 15 },
-  { name: 'telefonoContacto', term: 'Teléfono', maxLength: 40 },
-] as const;
-type FieldName = (typeof FIELDS)[number]['name'];
-type Values = Record<FieldName, string>;
 type Notice = { tone: 'success' | 'error'; text: string };
-
-const field = (maxLength: number) =>
-  z.string().trim().max(maxLength, `Ingresá como máximo ${maxLength} caracteres.`).regex(/^\P{Cc}*$/u, CONTACT_FIELD_INVALID);
-const formSchema = z.object(Object.fromEntries(FIELDS.map((f) => [f.name, field(f.maxLength)])) as Record<FieldName, ReturnType<typeof field>>);
-
-const valuesOf = (contact: AthleteContact) => Object.fromEntries(FIELDS.map((f) => [f.name, contact[f.name] ?? ''])) as Values;
-function toInput(values: Values): AthleteContactInput {
-  const input: AthleteContactInput = {};
-  for (const { name } of FIELDS) {
-    const value = values[name].trim();
-    if (value !== '') input[name] = value;
-  }
-  return input;
-}
 
 function ContactForm({ identity, athleteId, contact, onDone }: { identity: FamilyIdentity; athleteId: string; contact: AthleteContact; onDone: (notice: Notice | null, close: boolean) => void }) {
   const update = useUpdateAthleteContact(identity, athleteId);
   // The values and the revision are those on screen when the edit started: a later refresh never changes them underneath the person.
-  const [start] = useState(() => ({ values: valuesOf(contact), version: contact.version }));
-  const { register, handleSubmit, setFocus, control, formState } = useForm<Values>({ resolver: zodResolver(formSchema), defaultValues: start.values });
+  const [start] = useState(() => ({ values: contactValuesOf(contact), version: contact.version }));
+  const { register, handleSubmit, setFocus, control, formState } = useForm<Values>({ resolver: zodResolver(contactFormSchema), defaultValues: start.values });
   const values = useWatch({ control });
   const sending = useRef(false);
   const unchanged = FIELDS.every((f) => (values[f.name] ?? '').trim() === start.values[f.name]);
@@ -57,7 +32,7 @@ function ContactForm({ identity, athleteId, contact, onDone }: { identity: Famil
     sending.current = true;
     onDone(null, false);
     update.mutate(
-      { data: toInput(valid), version: start.version },
+      { data: toContactInput(valid), version: start.version },
       {
         onSuccess: () => onDone({ tone: 'success', text: CONTACT_SAVED }, true),
         onError: (failure) => {
@@ -135,7 +110,11 @@ function ContactDetails({ identity, athleteId, onFocusTitle }: { identity: Famil
               Editar datos de contacto
             </Button>
           ) : (
-            <p className="text-sm text-muted">{contact.habilitado ? CONTACT_THROUGH_CLUB : CONTACT_DISABLED}</p>
+            <>
+              <p className="text-sm text-muted">{contact.habilitado ? CONTACT_THROUGH_CLUB : CONTACT_DISABLED}</p>
+              {/* Offered whenever the direct edit is not possible, so its presence never tells whether the athlete is shared. */}
+              <PedirCorreccion athleteId={athleteId} kind="contacto" label="Pedir una corrección de contacto" />
+            </>
           )}
         </>
       ) : null}

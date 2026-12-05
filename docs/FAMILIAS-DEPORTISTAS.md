@@ -139,6 +139,18 @@ Las solicitudes no abren vigencias ni conceden permisos. Véase el [contrato C4]
 | `PUT /api/familia/solicitudes/responsabilidades/{id}` | FAMILIA | Tipo y versión esperada | `200` corrección | `404`, `409`, `503` |
 | `DELETE /api/familia/solicitudes/responsabilidades/{id}` | FAMILIA | Versión esperada | `204` retiro lógico | `404`, `409`, `503` |
 
+### Solicitudes familiares de corrección · U21-bis/C5-2
+
+Una solicitud solo registra lo que la familia declara: no modifica al deportista. Véase el [contrato](SOLICITUDES-FAMILIARES.md#solicitudes-de-corrección-u21-bisc5-2).
+
+| Ruta | Rol | Entrada | Éxito | Errores de negocio |
+|---|---|---|---|---|
+| `GET /api/familia/solicitudes/correcciones` | FAMILIA | Paginación | `200` página propia sin valores propuestos | `503` si está apagada |
+| `POST /api/familia/solicitudes/correcciones` | FAMILIA | UUID de idempotencia; `{deportistaId, tipo, identidad \| contacto}` | `201` nueva; `200` abierta idéntica | `400`, `404`, `409`, `429`, `503` |
+| `GET /api/familia/solicitudes/correcciones/{id}` | FAMILIA | ID propio | `200` detalle; sin datos del deportista si ya no hay vínculo activo | `404`, `503` |
+| `PUT /api/familia/solicitudes/correcciones/{id}` | FAMILIA | `{identidad \| contacto, versionEsperada}` | `200` detalle | `400`, `404`, `409`, `503` |
+| `DELETE /api/familia/solicitudes/correcciones/{id}` | FAMILIA | `versionEsperada` | `204` retiro lógico | `404`, `409`, `503` |
+
 ## 3. Decisiones del módulo
 
 **F1–F12** (valores por defecto del equipo; F1 y F2 confirmados por el responsable):

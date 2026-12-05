@@ -1,11 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm, type UseFormRegisterReturn } from 'react-hook-form';
 import { Link, useParams } from 'react-router-dom';
 import { z } from 'zod';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { ErrorNotice as AvisoDeError } from '@/components/ui/error-notice';
 import { FocusIfLost } from '@/components/ui/focus-if-lost';
 import { SesionSinVerificar, verificarSesion } from '@/features/auth/api';
 import { useRetained, useRetention } from '@/features/auth/retention';
@@ -61,13 +62,6 @@ function mensajeError(error: unknown): string {
   if (problema.status === 429) return 'Se alcanzó el límite de solicitudes o envíos. Consultá al club o intentá más tarde.';
   if (problema.status === 409) return 'No pudimos completar el envío. Revisá tus solicitudes o consultá al club.';
   return 'No pudimos completar la operación. Volvé a intentar en un momento.';
-}
-
-/** A failed submission is announced and receives the focus. */
-function AvisoDeError({ children }: { children: ReactNode }) {
-  const contenedor = useRef<HTMLDivElement>(null);
-  useEffect(() => contenedor.current?.focus(), [children]);
-  return <div ref={contenedor} tabIndex={-1}><Alert tone="error">{children}</Alert></div>;
 }
 
 function Seleccion({ id, etiqueta, vacio, error, registro, opciones }: {

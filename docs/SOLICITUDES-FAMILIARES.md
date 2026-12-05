@@ -45,3 +45,25 @@ Con la bandera activa, un ADMIN con sesión completa consulta su escuela, sin ca
 2. Provisionar el login PostgreSQL `banfield_resolucion_admin` únicamente para este flujo, sin membresías en ninguna dirección, herencia, permisos de administración, propiedad de objetos ni privilegios de migración. Asignar su clave por el mecanismo de secretos del entorno como `DB_RESOLUCION_ADMIN_PASSWORD`; no poner credenciales en Git ni en la URL JDBC. Ejecutar el script de concesiones actualizado como propietario del esquema, nunca con esa identidad desde el servidor web.
 3. El backend autentica al actor (ADMIN con MFA, CSRF y alcance). Solo la operación de resolución elige el conjunto de conexiones dedicado, antes de abrir una única transacción de JPA y JDBC. La identidad de la conexión y las concesiones se validan antes de escribir. Una conexión ausente, inaccesible o sin identidad o concesiones de resolución válidas devuelve `503 CONEXION_RESOLUCION_NO_DISPONIBLE`; nunca se intenta con la conexión común. Otros errores de persistencia revierten la operación y no exponen datos ni credenciales. La aprobación, observación o rechazo exige un evento de auditoría en la misma transacción, sin datos declarados ni texto libre.
 4. Habilitar solo tras retirar todas las instancias anteriores, verificar los permisos efectivos y acreditar la resolución con el login dedicado usando la URL y el gestor de conexiones del despliegue. Debe preservar `session_user` y no forzar el rol común. En una reversión, apagar primero la bandera y conservar V23.4 y la revocación; el binario anterior no sabe usar la conexión dedicada. Nunca restaurar el permiso del rol común para habilitarlo. Rotar la clave por el gestor de secretos y renovar el conjunto de conexiones.
+
+## Solicitudes de corrección (U21-bis/C5-2)
+
+La familia pide corregir un deportista; la solicitud no lo modifica y todavía no hay resolución administrativa (C5-3).
+
+### Persistencia y operación de V26
+
+- V26 amplía los tipos del sobre `solicitud_familiar` con `CORRECCION_IDENTIDAD` y `CORRECCION_CONTACTO`, y agrega el detalle tipado `solicitud_correccion` y el registro de claves `solicitud_correccion_clave`. Las FK atan escuela, familia, tipo, estado y vínculo.
+- Las escrituras pasan solo por `c5_crear_solicitud` y `c5_transicionar_solicitud` (`SECURITY DEFINER`, `search_path` fijo), serializadas sobre la fila de la familia (la misma de C3 y C4) con `lock_timeout`.
+- Despliegue: mantener la bandera apagada, aplicar V26 por Flyway y ejecutar `backend/ops/postgresql/autorizar-runtime-c5.sql` como propietario del esquema. En una reversión, apagar la bandera y conservar V26: un binario anterior no debe consultar por id una solicitud de corrección desde la bandeja administrativa.
+- No hay purga programada de los datos propuestos; los plazos se definen antes de producción junto con los de C3.
+
+### Contrato familiar
+
+- Bandera `AUTOSERVICIO_CORRECCIONES_HABILITADO` (apagada por defecto): apagada, las cinco rutas responden `503 AUTOSERVICIO_CORRECCIONES_DESHABILITADO`.
+- Cuerpos cerrados. Crear: `{deportistaId, tipo, identidad}` o `{deportistaId, tipo, contacto}`, solo el bloque del tipo, y `Idempotency-Key` UUID. `identidad` admite `nombre`, `apellido`, `dni`, `cuil` y `fechaNacimiento` (al menos uno; en blanco no se propone), con las validaciones y la normalización del alta, sin caracteres de control en nombres. `contacto` es el reemplazo propuesto de `domicilio`, `otrosDatosDomicilio`, `localidad`, `partido`, `codigoPostal` y `telefonoContacto` (en blanco = sin dato). Sin `nacionalidad` ni `emailFederativo`.
+- Requiere un vínculo `ACTIVO` propio (deportista activo o inactivo, compartido o no); en otro caso `404 SOLICITUD_NO_ENCONTRADA`. No se compara con los datos del deportista ni se buscan DNI, CUIL u otras familias.
+- Una sola abierta por familia, deportista y tipo: otra clave con los mismos datos devuelve la propia (`200`); con otros, `409 SOLICITUD_ABIERTA_DUPLICADA`. Repetir una clave vigente con la misma huella reproduce código, id y estado; otra huella, `409 OPERACION_NO_REPETIBLE`.
+- Cuotas propias por familia: `AUTOSERVICIO_TOPE_CORRECCIONES_ABIERTAS` (5; `409 TOPE_SOLICITUDES_ALCANZADO`), `AUTOSERVICIO_CORRECCIONES_TOPE_CLAVES` (100; `429 TOPE_CLAVES_IDEMPOTENTES_ALCANZADO`) y `AUTOSERVICIO_CORRECCIONES_PROTECCION_IDEMPOTENTE_DIAS` (30).
+- `PUT` reemplaza lo propuesto de una abierta con `versionEsperada` decimal como cadena, exige el vínculo activo, no cambia deportista ni tipo y vuelve a `PENDIENTE` sin motivo. `DELETE` la retira (`CANCELADA`) aun con el vínculo revocado. Revisión vieja: `409 EDICION_DESACTUALIZADA`; terminal: `409 ESTADO_INCOMPATIBLE`; bloqueo no obtenido: `409 CONFLICTO_CONCURRENCIA`.
+- La lista es paginada y no trae valores propuestos. El detalle devuelve lo propuesto con el DNI enmascarado y solo `cuilPropuesto`, más el motivo si fue observada o rechazada. Sin vínculo activo conserva la solicitud y el código de motivo, pero omite deportista, propuesta y detalle del motivo.
+- La bandeja ADMIN vigente no lista, detalla ni resuelve correcciones (`404` por id).
