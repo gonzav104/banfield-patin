@@ -112,10 +112,8 @@ function ContactDetails({ identity, athleteId, onFocusTitle }: { identity: Famil
           ) : (
             <>
               <p className="text-sm text-muted">{contact.habilitado ? CONTACT_THROUGH_CLUB : CONTACT_DISABLED}</p>
-              {/* Requests have their own switch: a shared athlete can ask even while the direct edit is off. */}
-              {!contact.editable ? (
-                <PedirCorreccion athleteId={athleteId} kind="contacto" label="Pedir una corrección de contacto" />
-              ) : null}
+              {/* Offered whenever the direct edit is not possible, so its presence never tells whether the athlete is shared. */}
+              <PedirCorreccion athleteId={athleteId} kind="contacto" label="Pedir una corrección de contacto" />
             </>
           )}
         </>

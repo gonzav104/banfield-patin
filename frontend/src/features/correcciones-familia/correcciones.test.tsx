@@ -62,7 +62,7 @@ describe('entry points', () => {
     ['shared athlete', { shared: true }, true, true],
     ['exclusive athlete, direct edit available', {}, true, false],
     ['shared athlete with the direct edit switched off', { shared: true }, false, true],
-    ['exclusive athlete with the direct edit switched off', {}, false, false],
+    ['exclusive athlete with the direct edit switched off', {}, false, true],
   ])('offers the contact correction only when the direct edit is not available: %s', async (_, extra, enabled, offered) => {
     backend.contactEnabled = enabled;
     const athlete = own(extra);
