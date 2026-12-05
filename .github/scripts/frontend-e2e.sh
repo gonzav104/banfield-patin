@@ -26,6 +26,8 @@
 #               «Otros adultos» de la familia); false lo prueba apagado, como en produccion: lo usa el shard 3.
 #   E2E_CONTACTO_FAMILIA (true por defecto SOLO en esta base descartable de E2E): enciende AUTOSERVICIO_CONTACTO_HABILITADO
 #               (U21-BIS C5-1, contacto y domicilio de un deportista propio); false lo apaga, como en produccion: lo usa el shard 3.
+#   E2E_CORRECCIONES_FAMILIA (true por defecto SOLO en esta base descartable de E2E): enciende AUTOSERVICIO_CORRECCIONES_HABILITADO
+#               (U21-BIS C5-2, pedidos familiares de corrección); false lo apaga, como en produccion: lo usa el shard 3.
 #   E2E_SOLICITUDES (true solo en la base E2E del shard 2 o en ejecución local sin shard, por defecto).
 #               false prueba el valor por defecto de producción en el shard 3.
 #   E2E_RESPONSABILIDADES (por defecto, el mismo valor que E2E_SOLICITUDES): enciende AUTOSERVICIO_RESPONSABILIDADES_HABILITADO
@@ -181,7 +183,7 @@ JAVA
   E2E_MIGRADOR_PASSWORD="$MIGRADOR_PASSWORD" \
     java -cp "$WORK/boot/BOOT-INF/classes:$WORK/boot/BOOT-INF/lib/*" "$WORK/MigrarE2e.java" \
       "jdbc:postgresql://127.0.0.1:${PG_PORT}/${PG_DB}"
-  for etapa in c1 c2a c2b c3a c3a1 c3b c4 c4-t2; do
+  for etapa in c1 c2a c2b c3a c3a1 c3b c4 c4-t2 c5; do
     { printf 'SET ROLE banfield_schema_owner;\n'; cat "$OPS/autorizar-runtime-$etapa.sql"; } | psql_e2e
   done
   RUNTIME_USER=banfield_runtime
@@ -221,6 +223,7 @@ setsid env \
   AUTOSERVICIO_PERFIL_HABILITADO="${E2E_PERFIL_FAMILIAR:-true}" \
   AUTOSERVICIO_TUTORES_HABILITADO="${E2E_ADULTOS_FAMILIA:-true}" \
   AUTOSERVICIO_CONTACTO_HABILITADO="${E2E_CONTACTO_FAMILIA:-true}" \
+  AUTOSERVICIO_CORRECCIONES_HABILITADO="${E2E_CORRECCIONES_FAMILIA:-true}" \
   AUTOSERVICIO_SOLICITUDES_HABILITADO="$C3" AUTOSERVICIO_TOPE_CLAVES_PROTEGIDAS=4 \
   AUTOSERVICIO_RESPONSABILIDADES_HABILITADO="$C4" \
   SUPABASE_URL="http://127.0.0.1:${STORAGE_PORT}" SUPABASE_BUCKET_DOCUMENTOS="$STORAGE_BUCKET" \

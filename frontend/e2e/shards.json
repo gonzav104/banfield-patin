@@ -36,7 +36,8 @@
       "responsables-admin.real.spec.ts",
       "adultos-familia.real.spec.ts",
       "solicitudes-familiares.real.spec.ts",
-      "responsabilidades.real.spec.ts"
+      "responsabilidades.real.spec.ts",
+      "correcciones.real.spec.ts"
     ],
     "3": [
       "responsables-alta-deshabilitada.real.spec.ts",

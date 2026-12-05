@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
 import { SESSION_EXPIRED_MESSAGE } from '@/features/auth/messages';
+import { PedirCorreccion } from '@/features/correcciones-familia/PedirCorreccion';
 import { useFamilyAccount } from './account';
 import { ContactSection } from './ContactSection';
 import { DocumentsSection } from './DocumentsSection';
@@ -50,6 +51,11 @@ function AthleteSheet({ identity, athleteId }: { identity: FamilyIdentity | null
                 <StatusBadge tone={state.ficha.activo ? 'positive' : 'neutral'}>{state.ficha.activo ? 'Activo' : 'Inactivo'}</StatusBadge>
               </Row>
             </dl>
+            {athleteId ? (
+              <div className="mt-3">
+                <PedirCorreccion athleteId={athleteId} kind="identidad" label="Pedir una corrección" />
+              </div>
+            ) : null}
           </section>
           <SeasonCard season={state.season} />
           <p className="text-sm leading-relaxed text-muted">{SCHOOL_VS_SPORT_NOTE}</p>
@@ -73,8 +79,8 @@ function AthleteSheet({ identity, athleteId }: { identity: FamilyIdentity | null
 }
 
 /**
- * Athlete sheet (/familia/deportistas/:deportistaId); its only data edit is contact and address. It is mounted with a key
- * made of the identity AND the athlete, so another user, another family or another athlete always starts from a clean screen (no state, no focus and
+ * Athlete sheet (/familia/deportistas/:deportistaId); its only data edit is contact and address (anything else is asked to the club).
+ * It is mounted with a key made of the identity AND the athlete, so another user, another family or another athlete always starts from a clean screen (no state, no focus and
  * nothing of the previous one). All data and authorization come from the typed state of `useAthleteFichaState`.
  */
 export function AthleteSheetPage() {

@@ -25,9 +25,9 @@ export const banderaApagadaC4 = 'AUTOSERVICIO_RESPONSABILIDADES_DESHABILITADO';
  * The caller definitely lost access, or the feature is off: private data, drafts and pending keys must go. A rejected
  * CSRF token and a 401 without a code (the backend always sends one) do not prove that the session ended.
  */
-export function retiraAcceso(error: unknown): boolean {
+export function retiraAcceso(error: unknown, banderaApagada: string = banderaApagadaC4): boolean {
   const problema = ApiError.from(error);
-  if (problema.code === banderaApagadaC4 || problema.status === 404) return true;
+  if (problema.code === banderaApagada || problema.status === 404) return true;
   if (problema.status === 401) return problema.code !== null;
   return problema.status === 403 && problema.kind !== 'csrf';
 }

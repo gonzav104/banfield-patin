@@ -6,6 +6,8 @@ import { AdminHomePage } from '@/features/auth/HomePages';
 import { AthletesPage } from '@/features/familia/AthletesPage';
 import { AthleteSheetPage } from '@/features/familia/AthleteSheetPage';
 import { TutorDocumentsPage } from '@/features/familia/TutorDocumentsPage';
+import { AltaCorreccionPage } from '@/features/correcciones-familia/AltaCorreccionPage';
+import { CorreccionesFamiliaPage } from '@/features/correcciones-familia/CorreccionesFamiliaPage';
 import { ResponsabilidadesFamiliaPage } from '@/features/responsabilidades-familia/ResponsabilidadesFamiliaPage';
 import { SolicitudesFamiliaPage } from '@/features/solicitudes-familia/SolicitudesFamiliaPage';
 import { FamilyDashboardPage } from '@/features/familia/FamilyDashboardPage';
@@ -77,6 +79,9 @@ export function AppRoutes() {
           <Route path="/familia" element={<FamilyDashboardPage />} />
           <Route path="/familia/responsabilidades" element={<ResponsabilidadesFamiliaPage />} />
           <Route path="/familia/responsabilidades/:id" element={<ResponsabilidadesFamiliaPage />} />
+          <Route path="/familia/correcciones" element={<CorreccionesFamiliaPage />} />
+          <Route path="/familia/correcciones/:id" element={<CorreccionesFamiliaPage />} />
+          <Route path="/familia/deportistas/:deportistaId/correccion/:tipo" element={<AltaCorreccionPage />} />
           <Route path="/familia/solicitudes" element={<SolicitudesFamiliaPage />} />
           <Route path="/familia/solicitudes/:solicitudId" element={<SolicitudesFamiliaPage />} />
           <Route path="/familia/mis-datos" element={<MisDatosPage />} />

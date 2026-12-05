@@ -353,6 +353,26 @@ type FakeSolicitudFamiliaLectura = {
   telefonoContacto?: string;
 };
 
+/** U21-BIS C5-2: one family request to correct an athlete, as the mock stores it (the proposal in clear, like the database). */
+export interface FakeCorreccion {
+  id: string;
+  familiaId: string;
+  deportistaId: string;
+  tipo: 'CORRECCION_IDENTIDAD' | 'CORRECCION_CONTACTO';
+  estado: 'PENDIENTE' | 'OBSERVADA' | 'APROBADA' | 'RECHAZADA' | 'CANCELADA';
+  version: number;
+  creadaEn: string;
+  actualizadaEn: string;
+  datos: Record<string, string>;
+  motivoCodigo?: string | undefined;
+  motivoDetalle?: string | undefined;
+}
+
+const CORRECTION_FIELDS = {
+  CORRECCION_IDENTIDAD: ['nombre', 'apellido', 'dni', 'cuil', 'fechaNacimiento'],
+  CORRECCION_CONTACTO: ['domicilio', 'otrosDatosDomicilio', 'localidad', 'partido', 'codigoPostal', 'telefonoContacto'],
+};
+
 export class FakeBackend {
   readonly requests: LoggedRequest[] = [];
   private users = new Map<string, FakeUser>();
@@ -369,6 +389,10 @@ export class FakeBackend {
   /** U21-BIS C5-1: contact and address per athlete, with its revision. */
   contactEnabled = true;
   private contacts = new Map<string, { data: Record<string, string>; version: number }>();
+  /** Mirrors `AUTOSERVICIO_CORRECCIONES_HABILITADO` (U21-BIS C5-2): off by default, like the real backend. */
+  correctionsEnabled = false;
+  readonly corrections: FakeCorreccion[] = [];
+  private correctionKeys = new Map<string, { huella: string; status: number; body: { id: string; estado: string } }>();
   private altaEnabled = false;
   private altaKeys = new Map<string, { huella: string; id: string }>();
   private seasons: FakeSeason[] = [];
@@ -1924,6 +1948,109 @@ export class FakeBackend {
     return { status: 200, body: { habilitado: this.contactEnabled, editable, ...empty, ...now.data, version: String(now.version) } };
   }
 
+  /** Sends an open correction back to the family, like the admin resolution that C5-3 will add. */
+  observeCorrection(id: string, motivoCodigo: string, motivoDetalle: string): void {
+    const found = this.corrections.find((c) => c.id === id);
+    if (!found) throw new Error(`Unknown correction ${id}`);
+    Object.assign(found, { estado: 'OBSERVADA', motivoCodigo, motivoDetalle, version: found.version + 1 });
+  }
+
+  /** The proposal of one type, or null when the body does not respect the closed contract. Blank = not proposed. */
+  private correctionData(tipo: FakeCorreccion['tipo'], block: unknown): Record<string, string> | null {
+    if (!block || typeof block !== 'object') return null;
+    const entries = Object.entries(block as Record<string, unknown>);
+    if (entries.some(([k, v]) => !CORRECTION_FIELDS[tipo].includes(k) || typeof v !== 'string')) return null;
+    const data = Object.fromEntries((entries as [string, string][]).map(([k, v]): [string, string] => [k, v.trim()]).filter(([, v]) => v !== ''));
+    if (data.dni) data.dni = normalizeDni(data.dni);
+    return tipo === 'CORRECCION_IDENTIDAD' && Object.keys(data).length === 0 ? null : data;
+  }
+
+  /** Mirrors /api/familia/solicitudes/correcciones: own family only, closed bodies, revision as a decimal string. */
+  private correctionsRoute(
+    method: string,
+    id: string | undefined,
+    params: URLSearchParams,
+    current: FakeUser,
+    family: { id: string; activa: boolean; links: Map<string, boolean> } | undefined,
+    body: unknown,
+    idempotencyKey: string | null,
+  ): { status: number; body?: unknown } {
+    if (!this.correctionsEnabled) return this.error(503, 'AUTOSERVICIO_CORRECCIONES_DESHABILITADO');
+    const notFound = () => this.error(404, 'SOLICITUD_NO_ENCONTRADA');
+    if (!family?.activa) return notFound();
+    const input = (body ?? {}) as Record<string, unknown>;
+    const open = (c: FakeCorreccion) => c.estado === 'PENDIENTE' || c.estado === 'OBSERVADA';
+    const linked = (c: FakeCorreccion) => family.links.get(c.deportistaId) === true;
+    const summary = (c: FakeCorreccion) => {
+      const athlete = linked(c) ? this.athletes.get(c.deportistaId) : undefined;
+      return {
+        id: c.id, tipo: c.tipo, estado: c.estado, version: String(c.version), creadaEn: c.creadaEn, actualizadaEn: c.actualizadaEn,
+        ...(athlete ? { deportista: { nombre: athlete.nombre, apellido: athlete.apellido } } : {}),
+      };
+    };
+    const detail = (c: FakeCorreccion) => {
+      const base = { ...summary(c), ...(c.motivoCodigo ? { motivoCodigo: c.motivoCodigo } : {}) };
+      if (!linked(c)) return base;
+      const { dni, cuil, ...identity } = c.datos;
+      const empty = Object.fromEntries(CORRECTION_FIELDS.CORRECCION_CONTACTO.map((f) => [f, null]));
+      return {
+        ...base,
+        ...(c.motivoDetalle ? { motivoDetalle: c.motivoDetalle } : {}),
+        deportistaId: c.deportistaId,
+        ...(c.tipo === 'CORRECCION_IDENTIDAD'
+          ? { identidad: { ...identity, ...(dni ? { dniEnmascarado: maskDni(dni) } : {}), cuilPropuesto: !!cuil } }
+          : { contacto: { ...empty, ...c.datos } }),
+      };
+    };
+    const own = this.corrections.filter((c) => c.familiaId === family.id);
+
+    if (!id && method === 'get') {
+      const pagina = Number(params.get('page') ?? 0);
+      const tamanio = Number(params.get('size') ?? 20);
+      const contenido = [...own].reverse().slice(pagina * tamanio, (pagina + 1) * tamanio).map(summary);
+      return { status: 200, body: { contenido, pagina, tamanio, totalElementos: own.length } };
+    }
+    if (!id && method === 'post') {
+      const tipo = input.tipo as FakeCorreccion['tipo'];
+      const block = tipo === 'CORRECCION_IDENTIDAD' ? input.identidad : input.contacto;
+      const datos = tipo in CORRECTION_FIELDS ? this.correctionData(tipo, block) : null;
+      if (!idempotencyKey || !UUID_FORMAT.test(idempotencyKey) || !datos || Object.keys(input).length !== 3) return this.error(400, 'SOLICITUD_INVALIDA');
+      const deportistaId = String(input.deportistaId);
+      const huella = JSON.stringify([deportistaId, tipo, datos]);
+      const scope = `${current.id}|${idempotencyKey}`;
+      const previous = this.correctionKeys.get(scope);
+      if (previous) return previous.huella === huella ? { status: previous.status, body: previous.body } : this.error(409, 'OPERACION_NO_REPETIBLE');
+      if (family.links.get(deportistaId) !== true) return notFound();
+      const same = own.find((c) => open(c) && c.deportistaId === deportistaId && c.tipo === tipo);
+      if (same && JSON.stringify([deportistaId, tipo, same.datos]) !== huella) return this.error(409, 'SOLICITUD_ABIERTA_DUPLICADA');
+      if (!same && own.filter(open).length >= 5) return this.error(409, 'TOPE_SOLICITUDES_ALCANZADO');
+      const now = new Date().toISOString();
+      const record = same ?? { id: crypto.randomUUID(), familiaId: family.id, deportistaId, tipo, estado: 'PENDIENTE' as const, version: 0, creadaEn: now, actualizadaEn: now, datos };
+      if (!same) this.corrections.push(record);
+      const result = { status: same ? 200 : 201, body: { id: record.id, estado: record.estado } };
+      this.correctionKeys.set(scope, { huella, ...result });
+      return result;
+    }
+
+    const found = own.find((c) => c.id === id);
+    if (method === 'get') return found ? { status: 200, body: detail(found) } : notFound();
+    const version = method === 'delete' ? params.get('versionEsperada') : input.versionEsperada;
+    let datos: Record<string, string> | null = null;
+    if (method === 'put') {
+      const tipo: FakeCorreccion['tipo'] = 'identidad' in input ? 'CORRECCION_IDENTIDAD' : 'CORRECCION_CONTACTO';
+      datos = this.correctionData(tipo, input.identidad ?? input.contacto);
+      if (!datos || Object.keys(input).length !== 2 || (found && found.tipo !== tipo)) return this.error(400, 'SOLICITUD_INVALIDA');
+    }
+    if (typeof version !== 'string' || !/^[0-9]{1,19}$/.test(version)) return this.error(400, 'SOLICITUD_INVALIDA');
+    if (!found) return notFound();
+    if (version !== String(found.version)) return this.error(409, 'EDICION_DESACTUALIZADA');
+    if (!open(found)) return this.error(409, 'ESTADO_INCOMPATIBLE');
+    if (datos && !linked(found)) return notFound();
+    Object.assign(found, { version: found.version + 1, actualizadaEn: new Date().toISOString(), estado: datos ? 'PENDIENTE' : 'CANCELADA', motivoCodigo: undefined, motivoDetalle: undefined });
+    if (datos) found.datos = datos;
+    return datos ? { status: 200, body: detail(found) } : { status: 204 };
+  }
+
   linkAthlete(familyId: string, athleteId: string): this {
     const family = this.portalFamilies.get(familyId);
     if (!family || !this.athletes.has(athleteId)) throw new Error('Unknown family or athlete');
@@ -2441,6 +2568,9 @@ export class FakeBackend {
     const contact = /^\/familia\/deportistas\/([^/]+)\/contacto$/.exec(path);
     if (contact) return this.contactRoute(method, contact[1]!, family, body);
 
+    const correction = /^\/familia\/solicitudes\/correcciones(?:\/([^/]+))?$/.exec(path);
+    if (correction) return this.correctionsRoute(method, correction[1], params, current, family, body, idempotencyKey);
+
     const solicitud = /^\/familia\/solicitudes\/deportistas(?:\/([^/]+))?$/.exec(path);
     if (solicitud && !solicitud[1] && method === 'post') {
       if (!familyId) return this.error(403, 'ACCESO_DENEGADO');
@@ -2590,7 +2720,7 @@ export class FakeBackend {
   }
 
   /** Forces the next (or every) matching request to fail with a status or a network error. */
-  override(method: 'get' | 'post' | 'put', url: string, value: Override, options: { once?: boolean } = {}): this {
+  override(method: 'get' | 'post' | 'put' | 'delete', url: string, value: Override, options: { once?: boolean } = {}): this {
     this.overrides.push({ method, url, value, once: options.once ?? true });
     return this;
   }
@@ -2604,7 +2734,7 @@ export class FakeBackend {
    * Holds the NEXT matching request: the server answers as of now, but the client only receives the response when
    * `release()` is called. Used to reproduce late responses that arrive after the identity changed.
    */
-  hold(method: 'get' | 'post' | 'put', url: string): { release: () => void } {
+  hold(method: 'get' | 'post' | 'put' | 'delete', url: string): { release: () => void } {
     const entry: { method: string; url: string; deliver?: () => void } = { method, url };
     this.holds.push(entry);
     return { release: () => entry.deliver?.() };
