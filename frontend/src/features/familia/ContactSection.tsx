@@ -1,16 +1,20 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm, useWatch } from 'react-hook-form';
+import { z } from 'zod';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { ApiError } from '@/lib/api-error';
 import type { AthleteContactInput } from './api';
-import { CONTACT_DISABLED, CONTACT_SAVED, CONTACT_THROUGH_CLUB, contactFailure } from './contact-messages';
+import { CONTACT_DISABLED, CONTACT_FIELD_INVALID, CONTACT_SAVED, CONTACT_THROUGH_CLUB, contactFailure } from './contact-messages';
 import { ErrorBlock, LoadingBlock } from './FamilyStates';
 import { useAthleteContact, useUpdateAthleteContact } from './hooks';
 import type { FamilyIdentity } from './identity';
 import type { AthleteContact } from './schemas';
 import { Row } from './SeasonCard';
 
+// The limits mirror ContactoActualizacion in the backend, which is the authority.
 const FIELDS = [
   { name: 'domicilio', term: 'Domicilio', maxLength: 180 },
   { name: 'otrosDatosDomicilio', term: 'Piso, departamento u otros datos', maxLength: 250 },
@@ -22,6 +26,10 @@ const FIELDS = [
 type FieldName = (typeof FIELDS)[number]['name'];
 type Values = Record<FieldName, string>;
 type Notice = { tone: 'success' | 'error'; text: string };
+
+const field = (maxLength: number) =>
+  z.string().trim().max(maxLength, `Ingresá como máximo ${maxLength} caracteres.`).regex(/^\P{Cc}*$/u, CONTACT_FIELD_INVALID);
+const formSchema = z.object(Object.fromEntries(FIELDS.map((f) => [f.name, field(f.maxLength)])) as Record<FieldName, ReturnType<typeof field>>);
 
 const valuesOf = (contact: AthleteContact) => Object.fromEntries(FIELDS.map((f) => [f.name, contact[f.name] ?? ''])) as Values;
 function toInput(values: Values): AthleteContactInput {
@@ -37,20 +45,19 @@ function ContactForm({ identity, athleteId, contact, onDone }: { identity: Famil
   const update = useUpdateAthleteContact(identity, athleteId);
   // The values and the revision are those on screen when the edit started: a later refresh never changes them underneath the person.
   const [start] = useState(() => ({ values: valuesOf(contact), version: contact.version }));
-  const [values, setValues] = useState<Values>(start.values);
+  const { register, handleSubmit, setFocus, control, formState } = useForm<Values>({ resolver: zodResolver(formSchema), defaultValues: start.values });
+  const values = useWatch({ control });
   const sending = useRef(false);
-  const first = useRef<HTMLInputElement>(null);
-  const unchanged = FIELDS.every((f) => values[f.name].trim() === start.values[f.name]);
+  const unchanged = FIELDS.every((f) => (values[f.name] ?? '').trim() === start.values[f.name]);
 
-  useEffect(() => first.current?.focus(), []);
+  useEffect(() => setFocus('domicilio'), [setFocus]);
 
-  function submit(event: FormEvent) {
-    event.preventDefault();
+  function save(valid: Values) {
     if (sending.current || unchanged) return;
     sending.current = true;
     onDone(null, false);
     update.mutate(
-      { data: toInput(values), version: start.version },
+      { data: toInput(valid), version: start.version },
       {
         onSuccess: () => onDone({ tone: 'success', text: CONTACT_SAVED }, true),
         onError: (failure) => {
@@ -65,18 +72,17 @@ function ContactForm({ identity, athleteId, contact, onDone }: { identity: Famil
   }
 
   return (
-    <form onSubmit={submit} noValidate aria-labelledby="contact-title" className="space-y-5">
+    <form onSubmit={(event) => void handleSubmit(save)(event)} noValidate aria-labelledby="contact-title" className="space-y-5">
       <div className="grid gap-5 sm:grid-cols-2">
-        {FIELDS.map((f, index) => (
+        {FIELDS.map((f) => (
           <Field
             key={f.name}
-            ref={index === 0 ? first : undefined}
             label={`${f.term} (opcional)`}
             type={f.name === 'telefonoContacto' ? 'tel' : 'text'}
             maxLength={f.maxLength}
             autoComplete="off"
-            value={values[f.name]}
-            onChange={(e) => setValues((current) => ({ ...current, [f.name]: e.target.value }))}
+            error={formState.errors[f.name]?.message}
+            {...register(f.name)}
           />
         ))}
       </div>

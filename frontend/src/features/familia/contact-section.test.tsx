@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { FakeBackend } from '@/test/fakeBackend';
 import { createBackend, family, renderApp } from '@/test/render';
 import { fetchAthleteContact } from './api';
-import { CONTACT_DISABLED, CONTACT_SAVED, CONTACT_STALE, CONTACT_THROUGH_CLUB, CONTACT_UNCERTAIN } from './contact-messages';
+import { CONTACT_DISABLED, CONTACT_FIELD_INVALID, CONTACT_SAVED, CONTACT_STALE, CONTACT_THROUGH_CLUB, CONTACT_UNCERTAIN } from './contact-messages';
 import { athleteContactSchema } from './schemas';
 
 // MOCK backend (src/test/fakeBackend.ts mirrors GET/PUT /api/familia/deportistas/{id}/contacto).
@@ -133,6 +133,29 @@ describe('contact and address of an own athlete', () => {
 
     expect(await within(region).findByText(CONTACT_UNCERTAIN)).toBeInTheDocument();
     expect(await within(region).findByText('Avellaneda')).toBeInTheDocument();
+    expect(writes()).toHaveLength(1);
+  });
+
+  it('shows the error beside the field that is wrong and sends nothing', async () => {
+    const athlete = own();
+    backend.setAthleteContact(athlete.id, { domicilio: 'Calle Uno 1', partido: 'Lomas\tde Zamora' });
+    const region = await open(athlete.id);
+    const user = userEvent.setup();
+    await user.click(within(region).getByRole('button', { name: 'Editar datos de contacto' }));
+    await user.type(within(region).getByLabelText('Localidad (opcional)'), 'Banfield');
+    await user.click(within(region).getByRole('button', { name: 'Guardar cambios' }));
+
+    const partido = within(region).getByLabelText('Partido (opcional)');
+    await waitFor(() => expect(partido).toHaveAttribute('aria-invalid', 'true'));
+    expect(partido).toHaveAccessibleDescription(CONTACT_FIELD_INVALID);
+    expect(partido).toHaveFocus();
+    expect(within(region).getByLabelText('Localidad (opcional)')).not.toHaveAttribute('aria-invalid');
+    expect(writes()).toHaveLength(0);
+
+    await user.clear(partido);
+    await user.type(partido, 'Lomas de Zamora');
+    await user.click(within(region).getByRole('button', { name: 'Guardar cambios' }));
+    expect(await within(region).findByText(CONTACT_SAVED)).toBeInTheDocument();
     expect(writes()).toHaveLength(1);
   });
 });
