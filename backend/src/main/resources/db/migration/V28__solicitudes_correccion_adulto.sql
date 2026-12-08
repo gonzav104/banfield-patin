@@ -183,6 +183,7 @@ DECLARE
     v_replay record;
     v_abierta gestion_patin.solicitud_correccion_adulto%ROWTYPE;
     v_d gestion_patin.solicitud_correccion_adulto%ROWTYPE;
+    v_cuenta uuid;
 BEGIN
     IF p_tope_abiertas NOT BETWEEN 1 AND 100 OR p_tope_claves NOT BETWEEN 1 AND 1000 OR p_dias NOT BETWEEN 1 AND 365 THEN
         RAISE EXCEPTION 'Límites de C5 inválidos' USING ERRCODE = '22023';
@@ -203,7 +204,7 @@ BEGIN
         RETURN;
     END IF;
     -- Activo, verificado y sin cuenta ajena: quien tiene cuenta propia solo se corrige desde ella.
-    PERFORM 1 FROM gestion_patin.tutor t
+    SELECT t.usuario_id INTO v_cuenta FROM gestion_patin.tutor t
      WHERE t.escuela_id = p_e AND t.familia_id = p_f AND t.id = p_t AND t.activo AND t.verificacion = 'VERIFICADO'
        AND (t.usuario_id IS NULL OR t.usuario_id = p_u)
      FOR SHARE;
@@ -215,8 +216,11 @@ BEGIN
     v_d := jsonb_populate_record(NULL::gestion_patin.solicitud_correccion_adulto, p_datos);
     SELECT c.* INTO v_abierta FROM gestion_patin.solicitud_correccion_adulto c
      WHERE c.escuela_id = p_e AND c.familia_id = p_f AND c.tutor_id = p_t AND c.estado IN ('PENDIENTE', 'OBSERVADA');
-    IF v_abierta.solicitud_id IS NOT NULL AND ROW(v_abierta.nombre, v_abierta.apellido, v_abierta.dni)
-        IS DISTINCT FROM ROW(v_d.nombre, v_d.apellido, v_d.dni) THEN
+    -- Con cuenta propia, una abierta que pidió otra persona ya no vale: no se devuelve como propia, solo se puede retirar.
+    IF v_abierta.solicitud_id IS NOT NULL AND (ROW(v_abierta.nombre, v_abierta.apellido, v_abierta.dni)
+            IS DISTINCT FROM ROW(v_d.nombre, v_d.apellido, v_d.dni)
+        OR (v_cuenta IS NOT NULL AND EXISTS (SELECT 1 FROM gestion_patin.solicitud_familiar s
+             WHERE s.id = v_abierta.solicitud_id AND s.solicitante_id <> v_cuenta))) THEN
         RETURN QUERY SELECT 'SOLICITUD_ABIERTA_DUPLICADA'::text, NULL::uuid, NULL::text, 409;
         RETURN;
     END IF;
@@ -246,8 +250,8 @@ BEGIN
 END;
 $$;
 
--- p_datos nulo representa el retiro; el adulto nunca cambia. Retirar no exige que el adulto siga elegible, pero una
--- cuenta ajena a un adulto con cuenta propia solo puede retirar lo que ella misma pidió.
+-- p_datos nulo representa el retiro; el adulto nunca cambia. Retirar no exige que el adulto siga elegible. Si el adulto
+-- tiene cuenta, solo corrige esa cuenta y solo lo que ella misma pidió; retiran esa cuenta y quien lo pidió.
 CREATE FUNCTION gestion_patin.c5_transicionar_solicitud_adulto(
     p_e uuid, p_f uuid, p_u uuid, p_id uuid, p_v bigint, p_tipo text, p_datos jsonb
 ) RETURNS text LANGUAGE plpgsql SECURITY DEFINER
@@ -266,8 +270,9 @@ BEGIN
     IF NOT FOUND THEN RETURN 'SOLICITUD_NO_ENCONTRADA'; END IF;
     SELECT t.activo, t.verificacion, t.usuario_id INTO v_tutor FROM gestion_patin.tutor t
      WHERE t.escuela_id = p_e AND t.familia_id = p_f AND t.id = v_registro.tutor_id FOR SHARE;
-    IF v_tutor.usuario_id IS NOT NULL AND v_tutor.usuario_id <> p_u
-            AND (p_datos IS NOT NULL OR v_registro.solicitante_id <> p_u) THEN
+    IF v_tutor.usuario_id IS NOT NULL AND (
+            (p_datos IS NULL AND p_u NOT IN (v_tutor.usuario_id, v_registro.solicitante_id))
+            OR (p_datos IS NOT NULL AND (v_tutor.usuario_id <> p_u OR v_registro.solicitante_id <> p_u))) THEN
         RETURN 'SOLICITUD_NO_ENCONTRADA';
     END IF;
     IF v_registro.version IS DISTINCT FROM p_v THEN RETURN 'EDICION_DESACTUALIZADA'; END IF;

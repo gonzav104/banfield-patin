@@ -37,7 +37,8 @@ class SolicitudesCorreccionesRepository {
 			+ " adulto.adulto_apellido";
 
 	// The person's name, resolved in the same statement as the rows: the athlete's only while this family keeps an ACTIVE
-	// link; the adult's only while this account may still ask to correct them (active, verified, no other account).
+	// link; the adult's only while this account may still ask to correct them (active, verified, and either without account or
+	// both this account's and requested by it).
 	private static final String DESDE = """
 			 FROM gestion_patin.solicitud_familiar s
 			LEFT JOIN gestion_patin.solicitud_correccion c ON c.solicitud_id=s.id
@@ -53,7 +54,8 @@ class SolicitudesCorreccionesRepository {
 			   SELECT t.id AS tutor_id, t.nombre AS adulto_nombre, t.apellido AS adulto_apellido
 			   FROM gestion_patin.tutor t
 			   WHERE t.escuela_id=s.escuela_id AND t.familia_id=s.familia_id AND t.id=a.tutor_id
-			     AND t.activo AND t.verificacion='VERIFICADO' AND (t.usuario_id IS NULL OR t.usuario_id=:actor)
+			     AND t.activo AND t.verificacion='VERIFICADO'
+			     AND (t.usuario_id IS NULL OR (t.usuario_id=:actor AND s.solicitante_id=:actor))
 			) adulto ON true
 			""";
 
