@@ -208,7 +208,8 @@ function Alta({ identity, athleteId, tipo }: { identity: FamilyIdentity; athlete
 
   if (apagada(disponible.error)) return <p role="status">{TODAVIA_NO}</p>;
   if (ficha.status === 'not-found' || ficha.status === 'invalid-id') return <AthleteNotFoundNotice />;
-  const listo = retenido || (ficha.status === 'ready' && !disponible.isPending);
+  // `isFetched` stays true while a failed first read is retried; `isPending` would unmount the form.
+  const listo = retenido || (ficha.status === 'ready' && disponible.isFetched);
   return (
     <>
       {ficha.status === 'ready' && <p className="break-words font-semibold">{ficha.ficha.nombre} {ficha.ficha.apellido}</p>}

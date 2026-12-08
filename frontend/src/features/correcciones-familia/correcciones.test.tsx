@@ -1,4 +1,5 @@
-import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import { focusManager } from '@tanstack/react-query';
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FakeBackend } from '@/test/fakeBackend';
@@ -43,7 +44,7 @@ beforeEach(() => {
   backend.correctionsEnabled = true;
   backend.signIn(family.email);
 });
-afterEach(cleanup);
+afterEach(() => { cleanup(); focusManager.setFocused(undefined); });
 
 describe('entry points', () => {
   it('offers the identity correction from the athlete sheet and the request list from the family home', async () => {
@@ -86,6 +87,20 @@ describe('entry points', () => {
 });
 
 describe('new request', () => {
+  it('keeps what was typed while a failed availability read is retried on focus', async () => {
+    const athlete = own();
+    const availability = `${api}?page=0&size=20`;
+    backend.override('get', availability, 'network');
+    await openNew(athlete.id);
+    await userEvent.type(field('Nombre (opcional)'), 'Anita');
+    const retry = backend.hold('get', availability);
+    await act(() => { focusManager.setFocused(false); focusManager.setFocused(true); return Promise.resolve(); });
+    await waitFor(() => expect(sent('get').filter((r) => r.url === availability)).toHaveLength(2));
+    expect(screen.queryByRole('button', { name: 'Enviar pedido' })).not.toBeNull();
+    expect(field('Nombre (opcional)')).toHaveValue('Anita');
+    await act(() => { retry.release(); return Promise.resolve(); });
+  });
+
   it('shows each identity error beside its field, asks for at least one value and sends only what was typed', async () => {
     const athlete = own();
     await openNew(athlete.id);
