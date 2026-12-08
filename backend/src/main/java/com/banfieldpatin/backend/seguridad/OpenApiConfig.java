@@ -201,6 +201,17 @@ public class OpenApiConfig {
 			entry("DELETE /api/familia/solicitudes/deportistas/{id}", ruta(204, "404 SOLICITUD_NO_ENCONTRADA",
 					"409 EDICION_DESACTUALIZADA, ESTADO_INCOMPATIBLE o CONFLICTO_CONCURRENCIA",
 					"503 AUTOSERVICIO_SOLICITUDES_DESHABILITADO")),
+			// U21-BIS C5-2: solicitudes de corrección; no modifican al deportista.
+			entry("GET /api/familia/solicitudes/correcciones", ruta(200, "503 AUTOSERVICIO_CORRECCIONES_DESHABILITADO")),
+			entry("GET /api/familia/solicitudes/correcciones/{id}", ruta(200, "404 SOLICITUD_NO_ENCONTRADA",
+					"503 AUTOSERVICIO_CORRECCIONES_DESHABILITADO")),
+			entry("POST /api/familia/solicitudes/correcciones", creada("404 SOLICITUD_NO_ENCONTRADA",
+					"409 OPERACION_NO_REPETIBLE, SOLICITUD_ABIERTA_DUPLICADA, TOPE_SOLICITUDES_ALCANZADO o CONFLICTO_CONCURRENCIA",
+					"429 TOPE_CLAVES_IDEMPOTENTES_ALCANZADO", "503 AUTOSERVICIO_CORRECCIONES_DESHABILITADO")),
+			entry("PUT /api/familia/solicitudes/correcciones/{id}", ruta(200, "404 SOLICITUD_NO_ENCONTRADA",
+					"409 EDICION_DESACTUALIZADA, ESTADO_INCOMPATIBLE o CONFLICTO_CONCURRENCIA", "503 AUTOSERVICIO_CORRECCIONES_DESHABILITADO")),
+			entry("DELETE /api/familia/solicitudes/correcciones/{id}", ruta(204, "404 SOLICITUD_NO_ENCONTRADA",
+					"409 EDICION_DESACTUALIZADA, ESTADO_INCOMPATIBLE o CONFLICTO_CONCURRENCIA", "503 AUTOSERVICIO_CORRECCIONES_DESHABILITADO")),
 			// U21-bis/C4 T1: solicitudes de responsabilidad, no vigencias ni permisos.
 			entry("GET /api/familia/solicitudes/responsabilidades", ruta(200, "503 AUTOSERVICIO_RESPONSABILIDADES_DESHABILITADO")),
 			entry("GET /api/familia/solicitudes/responsabilidades/{id}", ruta(200, "404 SOLICITUD_NO_ENCONTRADA",
@@ -403,6 +414,11 @@ public class OpenApiConfig {
 		if (clave.equals("POST /api/familia/solicitudes/deportistas")) {
 			respuestas.addApiResponse("200", new ApiResponse()
 					.description("Solicitud abierta propia para ese DNI (o repetición de ese resultado), sin cambios.")
+					.content(exito.getContent()));
+		}
+		if (clave.equals("POST /api/familia/solicitudes/correcciones")) {
+			respuestas.addApiResponse("200", new ApiResponse()
+					.description("Solicitud abierta propia del mismo tipo y datos para ese deportista (o repetición del resultado original).")
 					.content(exito.getContent()));
 		}
 		if (clave.equals("POST /api/familia/solicitudes/responsabilidades")) {

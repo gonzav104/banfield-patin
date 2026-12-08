@@ -115,7 +115,8 @@ class RutasDocumentadasTest {
 						// U21-BIS C5-1: contacto y domicilio de un deportista que es solo de la familia.
 						"GET /api/familia/deportistas/{id}/contacto", "PUT /api/familia/deportistas/{id}/contacto",
 						"GET /api/familia/solicitudes/deportistas", "GET /api/familia/solicitudes/deportistas/{id}", "POST /api/familia/solicitudes/deportistas", "PUT /api/familia/solicitudes/deportistas/{id}", "DELETE /api/familia/solicitudes/deportistas/{id}",
-						"GET /api/familia/solicitudes/responsabilidades", "GET /api/familia/solicitudes/responsabilidades/{id}", "POST /api/familia/solicitudes/responsabilidades", "PUT /api/familia/solicitudes/responsabilidades/{id}", "DELETE /api/familia/solicitudes/responsabilidades/{id}");
+						"GET /api/familia/solicitudes/responsabilidades", "GET /api/familia/solicitudes/responsabilidades/{id}", "POST /api/familia/solicitudes/responsabilidades", "PUT /api/familia/solicitudes/responsabilidades/{id}", "DELETE /api/familia/solicitudes/responsabilidades/{id}",
+						"GET /api/familia/solicitudes/correcciones", "GET /api/familia/solicitudes/correcciones/{id}", "POST /api/familia/solicitudes/correcciones", "PUT /api/familia/solicitudes/correcciones/{id}", "DELETE /api/familia/solicitudes/correcciones/{id}");
 	}
 
 	@Test

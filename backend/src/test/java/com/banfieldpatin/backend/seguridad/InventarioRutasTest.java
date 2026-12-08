@@ -24,8 +24,9 @@ class InventarioRutasTest {
 
 	/** Rutas mutantes esperadas, con el formato "METODO /ruta". */
 	// Cancelar una solicitud cambia su estado y su versión; no borra ninguna fila ni un deportista.
-	private static final Set<String> CANCELACIONES_LOGICAS = Set.of("DELETE /api/familia/solicitudes/deportistas/{id}", "DELETE /api/familia/solicitudes/responsabilidades/{id}");
-	private static final Set<String> MUTANTES_ESPERADAS = Set.of("POST /api/familia/solicitudes/deportistas", "PUT /api/familia/solicitudes/deportistas/{id}", "DELETE /api/familia/solicitudes/deportistas/{id}",
+	private static final Set<String> CANCELACIONES_LOGICAS = Set.of("DELETE /api/familia/solicitudes/deportistas/{id}", "DELETE /api/familia/solicitudes/responsabilidades/{id}", "DELETE /api/familia/solicitudes/correcciones/{id}");
+	private static final Set<String> MUTANTES_ESPERADAS = Set.of("POST /api/familia/solicitudes/correcciones", "PUT /api/familia/solicitudes/correcciones/{id}", "DELETE /api/familia/solicitudes/correcciones/{id}",
+			"POST /api/familia/solicitudes/deportistas", "PUT /api/familia/solicitudes/deportistas/{id}", "DELETE /api/familia/solicitudes/deportistas/{id}",
 			"POST /api/familia/solicitudes/responsabilidades", "PUT /api/familia/solicitudes/responsabilidades/{id}", "DELETE /api/familia/solicitudes/responsabilidades/{id}",
 			"POST /api/familia/tutores", "PUT /api/familia/tutores/{id}", "POST /api/admin/tutores/{id}/verificacion", "POST /api/admin/tutores/verificacion-lote", "POST /api/familia/mi-perfil", "PUT /api/familia/mi-perfil", "POST /api/familia/mi-perfil/reclamar-tutor", "POST /api/familia/deportistas/{id}/documentos", "POST /api/familia/deportistas/{id}/documentos/{documentoId}/reemplazo", "POST /api/familia/tutores/{id}/documentos", "POST /api/familia/tutores/{id}/documentos/{documentoId}/reemplazo",
 			// U21-BIS C5-1: contact and address of an athlete that is only theirs.
@@ -297,7 +298,8 @@ class InventarioRutasTest {
 				// U21-BIS C5-1: contact and address of an athlete that is only theirs.
 				"PUT /api/familia/deportistas/{id}/contacto",
 				"POST /api/familia/solicitudes/deportistas", "PUT /api/familia/solicitudes/deportistas/{id}", "DELETE /api/familia/solicitudes/deportistas/{id}",
-			"POST /api/familia/solicitudes/responsabilidades", "PUT /api/familia/solicitudes/responsabilidades/{id}", "DELETE /api/familia/solicitudes/responsabilidades/{id}");
+			"POST /api/familia/solicitudes/responsabilidades", "PUT /api/familia/solicitudes/responsabilidades/{id}", "DELETE /api/familia/solicitudes/responsabilidades/{id}",
+				"POST /api/familia/solicitudes/correcciones", "PUT /api/familia/solicitudes/correcciones/{id}", "DELETE /api/familia/solicitudes/correcciones/{id}");
 	}
 
 	@Test
@@ -325,6 +327,7 @@ class InventarioRutasTest {
 				// U21-BIS C5-1: contact and address of an athlete that is only theirs.
 				"GET /api/familia/deportistas/{id}/contacto", "PUT /api/familia/deportistas/{id}/contacto",
 				"GET /api/familia/solicitudes/deportistas", "GET /api/familia/solicitudes/deportistas/{id}", "POST /api/familia/solicitudes/deportistas", "PUT /api/familia/solicitudes/deportistas/{id}", "DELETE /api/familia/solicitudes/deportistas/{id}",
-				"GET /api/familia/solicitudes/responsabilidades", "GET /api/familia/solicitudes/responsabilidades/{id}", "POST /api/familia/solicitudes/responsabilidades", "PUT /api/familia/solicitudes/responsabilidades/{id}", "DELETE /api/familia/solicitudes/responsabilidades/{id}");
+				"GET /api/familia/solicitudes/responsabilidades", "GET /api/familia/solicitudes/responsabilidades/{id}", "POST /api/familia/solicitudes/responsabilidades", "PUT /api/familia/solicitudes/responsabilidades/{id}", "DELETE /api/familia/solicitudes/responsabilidades/{id}",
+				"GET /api/familia/solicitudes/correcciones", "GET /api/familia/solicitudes/correcciones/{id}", "POST /api/familia/solicitudes/correcciones", "PUT /api/familia/solicitudes/correcciones/{id}", "DELETE /api/familia/solicitudes/correcciones/{id}");
 	}
 }
