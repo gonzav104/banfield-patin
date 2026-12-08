@@ -1,6 +1,6 @@
 # U21-bis/C5 — Contacto del deportista y correcciones de identidad
 
-Objetivo: C5 por unidades. Integradas C5-1 (PR #74, `b8688b6`) y C5-2 (PR #75, `719dc62`). En curso C5-3: rama `feat/u21-bis-c5-resolucion` desde `main` @ `719dc62`. Entrega C5-3: tres PR encadenados contra `main` (migración, API, pantallas), merge commit; previsión ~2000 líneas, estrategia `auto-chain` `stacked-to-main`.
+Objetivo: C5 por unidades. Integradas C5-1 (PR #74), C5-2 (PR #75) y C5-3 (PR #76–#78, `6567a58`). Correcciones previas en PR #79. En curso C5-4: rama `feat/u21-bis-c5-adultos` sobre las correcciones. Entrega C5-4: tres PR encadenados contra `main` (V28 y API familiar, V29 y API administrativa, pantallas), merge commit; estrategia `auto-chain` `stacked-to-main`.
 Pruebas: backend `./mvnw test` y suite `db` (PostgreSQL 17); frontend `npm test`; E2E `.github/scripts/frontend-e2e.sh`.
 
 ## Specs
@@ -66,6 +66,20 @@ Correcciones previas a C5-4 (autorizadas 2026-12-08, L29), citadas:
 - S37: «Mostrar el nombre del deportista en el detalle administrativo de las solicitudes de contacto, respetando el aislamiento y los permisos existentes.»
 - S38: «Validar el carácter nulo en el detalle del motivo para devolver 400 en lugar de 500.»
 
+C5-4 — corrección de identidad de adultos verificados (autorizada 2026-12-08, L29). Alcance citado en L29. Decisión del usuario (2026-12-08, L31): al aprobar un cambio efectivo, el adulto «Sigue verificado», y «La verificación registra quién y cuándo aprobó la corrección».
+
+- S39 (migraciones): `V28` (solicitud y escrituras familiares) y `V29` (resolución administrativa), aditivas y libres en todas las ramas, con el patrón de V26/V27: tipo `CORRECCION_IDENTIDAD_ADULTO` sobre `solicitud_familiar`, detalle y claves propios con FK por escuela, familia y tutor, funciones `SECURITY DEFINER` con `search_path` fijo, rama propia del trigger de auditoría y concesiones en `backend/ops/postgresql/` (aplicadas también en CI y E2E). Sin editar migraciones previas.
+- S40 (quién y sobre quién): solo adultos activos de la propia familia con `verificacion = VERIFICADO`. Un adulto con cuenta propia solo puede ser objeto de la solicitud de esa cuenta; uno sin cuenta, de cualquier cuenta de la familia (permisos vigentes). Cualquier otro caso responde `404 SOLICITUD_NO_ENCONTRADA` uniforme.
+- S41 (solicitud): mismas rutas `/api/familia/solicitudes/correcciones`, cuerpo cerrado `{tutorId, tipo:"CORRECCION_IDENTIDAD_ADULTO", identidad:{nombre?, apellido?, dni?}}` con al menos un campo, validaciones y normalización del alta de adultos. Ciclo, `versionEsperada`, idempotencia, una abierta por familia, adulto y tipo, cupos compartidos, concurrencia, auditoría sin valores y lectura propia con DNI enmascarado como S19–S23. Crear o corregir nunca compara ni busca duplicados: respuesta neutra. Los contratos de los dos tipos de C5-2 no cambian.
+- S42 (ADMIN): la bandeja existente acepta el tipo nuevo; detalle con actual y propuesto, nombre del adulto, versiones, estado del adulto y de la familia, y coincidencias solo para ADMIN: en la propia familia según la regla vigente (mismo DNI, o mismo nombre y apellido si falta un DNI) y en otras familias por DNI. Acciones, motivos, `versionEsperada`, `confirmado` y errores como S30 y S34, con `versionTutorEsperada` al aprobar.
+- S43 (aprobar): atómico. Exige familia activa, adulto activo y todavía `VERIFICADO`, y la misma condición de cuenta de S40 sobre quien pidió. Un duplicado en la propia familia impide aprobar (`409 TUTOR_DUPLICADO`) sin escribir; las coincidencias de otras familias solo informan. Aplica los campos propuestos, avanza `tutor.version` y, ante cambio efectivo, deja `verificado_por/en` con quien aprobó y la fecha (sigue `VERIFICADO`).
+- S44 (documentos): ante cambio efectivo, los vigentes `DNI_TUTOR_FRENTE`/`DORSO` en `APROBADO` pasan a `CARGADO` como en S32; los demás documentos no cambian.
+- S45 (sin nuevos accesos): no cambian `usuario_id`, `vinculo_cuenta`, parentesco, contacto, vigencias `tutor_deportista`, vínculos ni cuentas.
+- S46 (bandera): la misma `AUTOSERVICIO_CORRECCIONES_HABILITADO`, apagada por defecto.
+- S47 (pantallas): desde «Otros adultos» y «Mis datos», pedir la corrección de un adulto verificado; lista y seguimiento en las pantallas de correcciones existentes; bandeja ADMIN con filtro, comparación, coincidencias, aviso del DNI y confirmación. Mismas reglas de S26 y S36.
+
+Supuestos declarados: la identidad de un adulto es nombre, apellido y DNI (no tiene CUIL ni fecha de nacimiento); un adulto no verificado con DNI aprobado queda fuera de C5-4; la edición ADMIN directa del adulto no cambia.
+
 ## Tasks
 
 - [x] T1 · S6–S12 · inline · backend C5-1 con pruebas unitarias/WebMvc/PostgreSQL y documentación de contrato · commit d030350
@@ -78,7 +92,11 @@ Correcciones previas a C5-4 (autorizadas 2026-12-08, L29), citadas:
 - [x] T8 · S28–S35 · delegado (escritor: respaldo de contexto, depende de T7) · API ADMIN, pruebas y documentación · commits c5b102a, eb4255e
 - [x] T9 · S36 · delegado (escritor: respaldo de contexto, depende de T8) · pantallas, Vitest y E2E real · commit 22a0dd6
 - [x] T10 · S27–S36 · verificador independiente (Risk 1, 2, 3, 4), RDD, PR #76, #77 y #78, merge `6567a58` y CI de `main` en verde
-- [ ] T11 · S37 S38 · inline · dos correcciones autorizadas antes de C5-4
+- [x] T11 · S37 S38 · inline · dos correcciones autorizadas antes de C5-4 · commit d4841b4, PR #79
+- [ ] T12 · S39–S41 S46 · delegado (escritor: respaldo de contexto) · `V28`, concesiones, API familiar, pruebas y documentación
+- [ ] T13 · S39 S42–S46 · delegado (escritor: respaldo de contexto, depende de T12) · `V29`, concesiones, API ADMIN, pruebas y documentación
+- [ ] T14 · S47 · delegado (escritor: respaldo de contexto, depende de T13) · pantallas, Vitest y E2E real
+- [ ] T15 · S39–S47 · verificador independiente (Risk 1, 2, 3, 4), RDD por tramo, PR, merges y CI de `main`
 
 ## Log
 
@@ -112,3 +130,4 @@ Correcciones previas a C5-4 (autorizadas 2026-12-08, L29), citadas:
 - L28 (2026-12-08, cierre de C5-3): PR #76 (`79e7a9f`), #77 (`bb217a0`) y #78 (`6567a58`) mergeados con controles en verde; CI de `main` (backend y frontend) en verde. Banderas apagadas, sin despliegue.
 - L29 (2026-12-08, pedido literal): «C5-3 aprobada. Autorizo iniciar y completar C5-4: solicitudes de corrección de identidad de adultos verificados. Antes de comenzar, incorporá dos correcciones focalizadas: [S37, S38] Alcance de C5-4: Permitir que los adultos verificados soliciten correcciones de su identidad, dentro de los permisos definidos. Reutilizar el circuito de solicitudes, seguimiento y resolución administrativa de C5-2 y C5-3. Permitir la comparación de datos actuales y propuestos. Garantizar aislamiento, idempotencia, concurrencia, control de versiones y detección administrativa de duplicados. Aplicar la política de revisión documental aprobada cuando corresponda. Mantener la auditoría sin valores personales y las respuestas familiares neutras. Preservar los permisos y vínculos existentes. Una corrección de identidad no debe conceder nuevos accesos. Mantener las feature flags apagadas. Incorporá el cierre documental pendiente de C5-3. Cumplí ODD, verificación independiente y los gates obligatorios de RDD. Si todos los controles pasan, autorizo los commits, publicación de PR, merge y verificación posterior de main. Avanzá sin confirmaciones intermedias, salvo decisiones funcionales imprescindibles, bloqueantes reales o consentimiento obligatorio. No reabras unidades cerradas fuera de las dos correcciones autorizadas, no incorpores mejoras opcionales, no eludas las restricciones del entorno, no despliegues ni actives funcionalidades. Al finalizar, presentá un informe breve y los pendientes para C5-5.»
 - L30 (T11): RED 2 pruebas PostgreSQL (sin `nombreDeportista`; el NUL respondía `500`); GREEN `db` 1252/0, normal 1575/0, Vitest 2104/2104, tipos, lint y build. La validación del NUL está en el cuerpo de resolución compartido, así que cubre C3, C4 y C5. La prueba de pantalla se agregó junto con el cambio, sin RED propio. Risk: none.
+- L31 (2026-12-08, decisión del usuario): ante la pregunta de si un adulto verificado sigue verificado tras aprobar un cambio efectivo, eligió «Sigue verificado»: «ADMIN comprobó la identidad nueva al aprobar. No cambian sus permisos y la familia sigue sin poder editar la identidad directamente. La verificación registra quién y cuándo aprobó la corrección.»
