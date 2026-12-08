@@ -1,11 +1,12 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { ErrorNotice } from '@/components/ui/error-notice';
 import { FocusIfLost } from '@/components/ui/focus-if-lost';
 import { SesionSinVerificar, verificarSesion } from '@/features/auth/api';
+import { useAdults } from '@/features/adultos-familia/hooks';
 import { useRetained, useRetention } from '@/features/auth/retention';
 import { sessionKey } from '@/features/auth/session';
 import { accountChangedNotice, useAccountChanged } from '@/features/auth/useAccountChanged';
@@ -25,10 +26,11 @@ import {
   apagada, banderaApagadaC5, CAMBIO_SESION, claveLista, ENVIO_SIN_CONFIRMAR, listarCorrecciones, mensajeCorreccion,
   resultadoCorreccion, sinAcceso, TODAVIA_NO, type TipoCorreccion,
 } from './lectura';
-import { bloqueDe, identidadVacia, SIN_CAMBIOS, SIN_DATOS, sinPropuesta, usePropuesta, type Propuesta } from './propuesta';
+import { bloqueDe, identidadAdultoVacia, identidadVacia, SIN_CAMBIOS, SIN_DATOS, sinPropuesta, usePropuesta, type Propuesta } from './propuesta';
 import { apiCorrecciones, portalCorrecciones, type SegmentoCorreccion } from './rutas';
 
-type Envio = { clave: string; contenido: { deportistaId: string; tipo: TipoCorreccion } & ReturnType<typeof bloqueDe> };
+type Destino = { deportistaId: string } | { tutorId: string };
+type Envio = { clave: string; contenido: Destino & { tipo: TipoCorreccion } & ReturnType<typeof bloqueDe> };
 type Retenido = { inicial: Propuesta; valores: Propuesta; incierto: Envio | null; nota: string | null };
 
 // Backend answers given after looking up the key: the submission was certainly not accepted.
@@ -40,8 +42,8 @@ const rechazosDefinitivos = new Set([
  * A new request. An unconfirmed submission keeps its key and content only in the memory of this screen (and, while the session
  * cannot be verified, in the tab's memory): leaving or changing identity discards it, and nothing is retried by itself.
  */
-function Formulario({ cuenta, athleteId, tipo, inicial, retenido, clave }: {
-  cuenta: string; athleteId: string; tipo: TipoCorreccion; inicial: Propuesta; retenido: Retenido | null; clave: string;
+function Formulario({ cuenta, destino, tipo, inicial, retenido, clave }: {
+  cuenta: string; destino: Destino; tipo: TipoCorreccion; inicial: Propuesta; retenido: Retenido | null; clave: string;
 }) {
   const cliente = useQueryClient();
   const [partida] = useState(() => retenido?.inicial ?? inicial);
@@ -132,7 +134,7 @@ function Formulario({ cuenta, athleteId, tipo, inicial, retenido, clave }: {
         // Otherwise the answer says nothing about the first attempt: the same key stays available.
         setIncierto(null);
       }
-      setMensaje(mensajeCorreccion(problema, 'envío'));
+      setMensaje(mensajeCorreccion(problema, 'envío', tipo === 'CORRECCION_IDENTIDAD_ADULTO'));
     } finally {
       activo.current = null;
       if (!peticion.signal.aborted) setEnviando(false);
@@ -141,8 +143,8 @@ function Formulario({ cuenta, athleteId, tipo, inicial, retenido, clave }: {
 
   function revisar(valores: Propuesta) {
     if (activo.current) return;
-    const contenido = { deportistaId: athleteId, tipo, ...bloqueDe(tipo, valores) };
-    if (tipo === 'CORRECCION_IDENTIDAD' && sinPropuesta(valores)) {
+    const contenido = { ...destino, tipo, ...bloqueDe(tipo, valores) };
+    if (tipo !== 'CORRECCION_CONTACTO' && sinPropuesta(valores)) {
       setMensaje(SIN_DATOS);
       return;
     }
@@ -181,7 +183,7 @@ function Formulario({ cuenta, athleteId, tipo, inicial, retenido, clave }: {
     <form noValidate aria-labelledby="titulo-correccion" className="space-y-4 rounded-xl border border-line bg-white p-4"
       onSubmit={(evento) => void form.handleSubmit(revisar)(evento)}>
       <p className="text-sm text-muted">
-        {tipo === 'CORRECCION_IDENTIDAD'
+        {tipo !== 'CORRECCION_CONTACTO'
           ? 'Completá solo los datos que querés corregir. El club va a revisar el pedido.'
           : 'Escribí cómo tienen que quedar estos datos. Un campo vacío significa que no hay dato. El club va a revisar el pedido.'}
       </p>
@@ -217,9 +219,60 @@ function Alta({ identity, athleteId, tipo }: { identity: FamilyIdentity; athlete
       {!inicial && directo ? <p role="status">Podés cambiar estos datos desde la ficha del deportista.</p> : null}
       {!inicial && contacto.isError ? <ErrorBlock error={contacto.error} onRetry={() => void contacto.refetch()} /> : null}
       {listo && inicial ? (
-        <Formulario cuenta={cuenta} athleteId={athleteId} tipo={tipo} inicial={inicial} retenido={retenido} clave={clave} />
+        <Formulario cuenta={cuenta} destino={{ deportistaId: athleteId }} tipo={tipo} inicial={inicial} retenido={retenido} clave={clave} />
       ) : ficha.status === 'loading' || disponible.isPending ? <LoadingBlock label="Preparando el pedido…" /> : null}
     </>
+  );
+}
+
+/** The adult's name is read from «Otros adultos», which also lists the own profile; the server remains the authority. */
+function AltaAdulto({ identity, tutorId }: { identity: FamilyIdentity; tutorId: string }) {
+  const cuenta = identityKey(identity);
+  const clave = `c5-alta:${cuenta}:adulto:${tutorId}`;
+  const retenido = useRetained<Retenido>(clave);
+  const adultos = useAdults(identity);
+  const disponible = useQuery({ queryKey: claveLista(cuenta, 0), queryFn: () => listarCorrecciones(0), retry: false, gcTime: 0 });
+  const adulto = adultos.data?.adultos.find((a) => a.id === tutorId);
+  const permitido = adulto?.estado === 'VERIFICADO' && (adulto.esMiPerfil || !adulto.tieneCuentaPropia);
+  // Taken once: a later re-read never removes the form, or the name above it, underneath the person.
+  const [nombre, setNombre] = useState<string | null>(null);
+  if (nombre === null && adulto && permitido) setNombre(`${adulto.nombre} ${adulto.apellido}`);
+
+  if (apagada(disponible.error)) return <p role="status">{TODAVIA_NO}</p>;
+  const listo = retenido || (nombre !== null && disponible.isFetched);
+  return (
+    <>
+      {nombre !== null && <p className="break-words font-semibold">{nombre}</p>}
+      {nombre === null && !retenido && adultos.isError ? <ErrorBlock error={adultos.error} onRetry={() => void adultos.refetch()} /> : null}
+      {nombre === null && !retenido && adultos.data && !adultos.isError && !permitido
+        ? <p role="status">No se puede pedir esta corrección desde esta cuenta.</p> : null}
+      {listo ? (
+        <Formulario cuenta={cuenta} destino={{ tutorId }} tipo="CORRECCION_IDENTIDAD_ADULTO" inicial={identidadAdultoVacia}
+          retenido={retenido} clave={clave} />
+      ) : adultos.isPending || disponible.isPending ? <LoadingBlock label="Preparando el pedido…" /> : null}
+    </>
+  );
+}
+
+export function AltaCorreccionAdultoPage() {
+  const { tutorId } = useParams();
+  const state = useLocation().state as { desde?: unknown } | null;
+  const cuenta = useFamilyAccount();
+  const cambioDeCuenta = useAccountChanged(cuenta ? identityKey(cuenta.identity) : null);
+  if (!cuenta) return null;
+  if (!cuenta.familyId) return <NoFamilyNotice />;
+  if (!tutorId) return <Navigate to="/familia/adultos" replace />;
+  const desdeMisDatos = state?.desde === 'mis-datos';
+  return (
+    <div className="mx-auto max-w-2xl space-y-4">
+      <Link className="inline-flex min-h-11 items-center font-semibold text-brand-700 hover:underline"
+        to={desdeMisDatos ? '/familia/mis-datos' : '/familia/adultos'}>
+        {desdeMisDatos ? 'Volver a Mis datos' : 'Volver a Otros adultos'}
+      </Link>
+      <FocusIfLost as="h1" id="titulo-correccion" className="text-2xl font-extrabold">Pedir una corrección de identidad</FocusIfLost>
+      {cambioDeCuenta && <Alert tone="warning">{accountChangedNotice}</Alert>}
+      <AltaAdulto key={`${identityKey(cuenta.identity)}|${tutorId}`} identity={cuenta.identity} tutorId={tutorId} />
+    </div>
   );
 }
 

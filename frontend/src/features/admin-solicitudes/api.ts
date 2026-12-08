@@ -11,7 +11,9 @@ export const uuidSolicitud = z.uuid();
 const version = z.string().regex(/^[0-9]{1,19}$/);
 const instante = z.iso.datetime({ offset: true });
 const opcional = z.string().nullish();
-export const tiposSolicitud = z.enum(['ALTA_DEPORTISTA', 'RESPONSABILIDAD', 'CORRECCION_IDENTIDAD', 'CORRECCION_CONTACTO']);
+export const tiposSolicitud = z.enum([
+  'ALTA_DEPORTISTA', 'RESPONSABILIDAD', 'CORRECCION_IDENTIDAD', 'CORRECCION_CONTACTO', 'CORRECCION_IDENTIDAD_ADULTO',
+]);
 export type TipoSolicitud = z.infer<typeof tiposSolicitud>;
 const resumen = z.object({
   id: uuidSolicitud, familiaId: uuidSolicitud, familiaNombre: z.string(), tipo: tiposSolicitud,
@@ -89,12 +91,47 @@ const detalleCorreccion = z.object({
     resultadoDeportistaId: null,
     resultadoVinculoId: null,
   }));
-const detalle = z.union([detalleResponsabilidad, detalleCorreccion, detalleAlta.refine((d) => d.solicitud.tipo === 'ALTA_DEPORTISTA')]);
+const identidadAdulto = z.object({ nombre: opcional, apellido: opcional, dni: opcional });
+const detalleCorreccionAdulto = z.object({
+  solicitud: resumen.refine((s) => s.tipo === 'CORRECCION_IDENTIDAD_ADULTO'),
+  solicitanteId: uuidSolicitud,
+  tutorId: uuidSolicitud,
+  nombreAdulto: z.string(),
+  apellidoAdulto: z.string(),
+  versionTutor: version,
+  adultoActivo: z.boolean(),
+  verificacion: z.enum(['DECLARADO', 'VERIFICADO', 'OBSERVADO']),
+  familiaActiva: z.boolean(),
+  solicitanteHabilitado: z.boolean(),
+  motivoCodigo: opcional,
+  motivoDetalle: opcional,
+  identidad: z.object({ propuesta: identidadAdulto, actual: identidadAdulto }),
+  coincidencias: z.array(z.object({
+    alcance: z.enum(['FAMILIA', 'OTRA_FAMILIA']), tutorId: uuidSolicitud, familiaId: uuidSolicitud, familiaNombre: opcional,
+    nombre: z.string(), apellido: z.string(),
+  })),
+}).transform((valor) => ({
+  ...valor,
+  datosDeclarados: null,
+  relacionDeclarada: null,
+  coincidencia: null,
+  otrasSolicitudesAbiertas: [],
+  resultadoDeportistaId: null,
+  resultadoVinculoId: null,
+}));
+const detalle = z.union([
+  detalleResponsabilidad, detalleCorreccion, detalleCorreccionAdulto, detalleAlta.refine((d) => d.solicitud.tipo === 'ALTA_DEPORTISTA'),
+]);
 export type DatosDeclarados = z.infer<typeof datosDeclarados>;
 export type DetalleAdminSolicitud = z.infer<typeof detalle>;
 export type DetalleAdminCorreccion = Extract<DetalleAdminSolicitud, { versionDeportista: string }>;
 export const esCorreccion = (d: DetalleAdminSolicitud): d is DetalleAdminCorreccion => 'versionDeportista' in d;
-export const esTipoCorreccion = (tipo: string | null | undefined) => tipo === 'CORRECCION_IDENTIDAD' || tipo === 'CORRECCION_CONTACTO';
+export type DetalleAdminAdulto = Extract<DetalleAdminSolicitud, { versionTutor: string }>;
+export const esCorreccionAdulto = (d: DetalleAdminSolicitud): d is DetalleAdminAdulto => 'versionTutor' in d;
+export type DetalleAdminResponsabilidad = Extract<DetalleAdminSolicitud, { tipoDeclarado: unknown }>;
+export const esResponsabilidad = (d: DetalleAdminSolicitud): d is DetalleAdminResponsabilidad => 'tipoDeclarado' in d;
+export const esTipoCorreccion = (tipo: string | null | undefined) =>
+  tipo === 'CORRECCION_IDENTIDAD' || tipo === 'CORRECCION_CONTACTO' || tipo === 'CORRECCION_IDENTIDAD_ADULTO';
 export type EstadoAdminSolicitud = z.infer<typeof estadoSolicitud>;
 export type FiltrosBandeja = {
   pagina: number;

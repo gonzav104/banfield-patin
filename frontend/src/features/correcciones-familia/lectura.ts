@@ -14,11 +14,12 @@ export const ENVIO_SIN_CONFIRMAR = 'No pudimos confirmar el envío. Revisá tus 
 export const CAMBIO_SIN_CONFIRMAR = 'No pudimos confirmar el cambio. Revisá la solicitud antes de volver a intentar.';
 export const PEDIDO_CAMBIO = 'El pedido cambió. Revisá su estado antes de decidir de nuevo.';
 
-export const tipoCorreccion = z.enum(['CORRECCION_IDENTIDAD', 'CORRECCION_CONTACTO']);
+export const tipoCorreccion = z.enum(['CORRECCION_IDENTIDAD', 'CORRECCION_CONTACTO', 'CORRECCION_IDENTIDAD_ADULTO']);
 export type TipoCorreccion = z.infer<typeof tipoCorreccion>;
 export const etiquetasTipo = {
   CORRECCION_IDENTIDAD: 'Identidad',
   CORRECCION_CONTACTO: 'Contacto y domicilio',
+  CORRECCION_IDENTIDAD_ADULTO: 'Identidad de un adulto',
 } satisfies Record<TipoCorreccion, string>;
 export const motivos = new Map([
   ['DATOS_INCOMPLETOS', 'Faltan datos para revisar el pedido.'],
@@ -33,6 +34,7 @@ const resumen = resultadoCorreccion.extend({
   creadaEn: z.iso.datetime({ offset: true }),
   actualizadaEn: z.iso.datetime({ offset: true }),
   deportista: z.object({ nombre: z.string(), apellido: z.string() }).nullish(),
+  adulto: z.object({ nombre: z.string(), apellido: z.string() }).nullish(),
 });
 const texto = z.string().nullish();
 /** An allow-list: a full DNI or a CUIL a server might add never reaches the screen. */
@@ -40,7 +42,9 @@ export const detalleCorreccion = resumen.extend({
   motivoCodigo: texto,
   motivoDetalle: texto,
   deportistaId: z.uuid().nullish(),
-  identidad: z.object({ nombre: texto, apellido: texto, dniEnmascarado: texto, cuilPropuesto: z.boolean(), fechaNacimiento: texto }).nullish(),
+  tutorId: texto,
+  // An adult has no CUIL nor birth date.
+  identidad: z.object({ nombre: texto, apellido: texto, dniEnmascarado: texto, cuilPropuesto: z.boolean().nullish(), fechaNacimiento: texto }).nullish(),
   contacto: z.object({ domicilio: texto, otrosDatosDomicilio: texto, localidad: texto, partido: texto, codigoPostal: texto, telefonoContacto: texto }).nullish(),
 });
 export type DetalleCorreccion = z.infer<typeof detalleCorreccion>;
@@ -64,6 +68,12 @@ export async function leerCorreccion(id: string) {
   return parsed.data;
 }
 
+/** Who the request is about, only while the server still shows it. */
+export function sujetoDe({ tipo, deportista, adulto }: z.infer<typeof resumen>) {
+  const persona = tipo === 'CORRECCION_IDENTIDAD_ADULTO' ? adulto : deportista;
+  return persona ? `${persona.nombre} ${persona.apellido}` : null;
+}
+
 export const claveLista = (cuenta: string, numero: number) => ['correcciones-familia', cuenta, 'lista', numero] as const;
 
 export const apagada = (error: unknown) => ApiError.from(error).code === banderaApagadaC5;
@@ -80,16 +90,24 @@ const porCodigo = new Map([
   ['CONFLICTO_CONCURRENCIA', 'Hubo un cambio al mismo tiempo. Revisá tus solicitudes antes de decidir de nuevo.'],
 ]);
 
+const paraAdulto = new Map([
+  ['SOLICITUD_ABIERTA_DUPLICADA', 'Ya tenés un pedido abierto de este tipo para esta persona. Podés corregirlo o retirarlo desde tus solicitudes.'],
+]);
+
 /** Fixed texts by code: the backend message and what the person typed are never echoed. */
-export function mensajeCorreccion(error: unknown, contexto: 'envío' | 'cambio' | 'lectura'): string {
+export function mensajeCorreccion(error: unknown, contexto: 'envío' | 'cambio' | 'lectura', adulto = false): string {
   if (error instanceof CambioSesionSolicitud) return CAMBIO_SESION;
   const problema = ApiError.from(error);
   const recuperable = avisoDeSesionRecuperable(problema, contexto === 'envío' ? 'el envío' : 'la operación');
   if (recuperable) return recuperable;
-  const especifico = problema.code ? porCodigo.get(problema.code) : undefined;
+  const especifico = problema.code ? (adulto ? paraAdulto.get(problema.code) : undefined) ?? porCodigo.get(problema.code) : undefined;
   if (especifico) return especifico;
   if (problema.status === 401 || problema.status === 403) return 'Tu sesión no tiene acceso. Volvé a ingresar al portal.';
-  if (problema.status === 404) return contexto === 'envío' ? 'No pudimos tomar el pedido para este deportista. Volvé a la lista de deportistas.' : NO_ENCONTRADO;
+  if (problema.status === 404) {
+    if (contexto !== 'envío') return NO_ENCONTRADO;
+    return adulto ? 'No pudimos tomar el pedido para esta persona. Volvé a Otros adultos o a Mis datos.'
+      : 'No pudimos tomar el pedido para este deportista. Volvé a la lista de deportistas.';
+  }
   if (problema.status === 400) return 'Revisá los datos que completaste y volvé a intentar.';
   if (contexto === 'lectura') return 'No pudimos cargar la información. Volvé a intentar en un momento.';
   if (problema.status === 409) return 'No pudimos completar la operación. Revisá tus solicitudes antes de volver a intentar.';

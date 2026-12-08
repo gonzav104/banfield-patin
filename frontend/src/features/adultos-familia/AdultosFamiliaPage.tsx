@@ -4,6 +4,7 @@ import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { EMPTY, sameValues, validate, type Errors, type FieldName, type Values } from '@/features/admin-familias/tutor-form';
+import { PedirCorreccionAdulto } from '@/features/correcciones-familia/PedirCorreccion';
 import { useFamilyAccount } from '@/features/familia/account';
 import { ErrorBlock, LoadingBlock } from '@/features/familia/FamilyStates';
 import type { FamilyIdentity } from '@/features/familia/identity';
@@ -236,9 +237,15 @@ function AdultCard({ adult, identity, canWrite, editing, onEdit, onClose, onNoti
         </Alert>
       ) : null}
       {adult.tieneCuentaPropia && !adult.editable ? <p className="text-sm text-muted">{OWN_ACCOUNT_TEXT}</p> : null}
-      {canWrite && adult.editable && !editing ? (
-        <Button type="button" variant="outline" aria-label={`Editar los datos de ${fullName}`} onClick={onEdit}>Editar</Button>
-      ) : null}
+      <div className="flex flex-wrap gap-3 empty:hidden">
+        {canWrite && adult.editable && !editing ? (
+          <Button type="button" variant="outline" aria-label={`Editar los datos de ${fullName}`} onClick={onEdit}>Editar</Button>
+        ) : null}
+        {/* An adult with an account asks from that account's «Mis datos». */}
+        {adult.estado === 'VERIFICADO' && !adult.tieneCuentaPropia && !adult.esMiPerfil && !editing ? (
+          <PedirCorreccionAdulto tutorId={adult.id} desde="adultos" label="Pedir una corrección" accessibleName={`Pedir una corrección de ${fullName}`} />
+        ) : null}
+      </div>
       {adult.esMiPerfil ? (
         <p className="text-sm text-muted">Tus propios datos se cambian desde <Link className="font-semibold text-brand-700 hover:underline" to="/familia/mis-datos">Mis datos</Link>.</p>
       ) : null}

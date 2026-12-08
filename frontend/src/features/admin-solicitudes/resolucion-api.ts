@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { ApiError } from '@/lib/api-error';
 import { apiWrite } from '@/lib/http';
 import { estadoSolicitud } from '@/features/solicitudes-familia/lectura';
-import { rutaAdminSolicitudes, uuidSolicitud, type DetalleAdminCorreccion } from './api';
+import { rutaAdminSolicitudes, uuidSolicitud, type DetalleAdminAdulto, type DetalleAdminCorreccion } from './api';
 
 export const motivosResolucion = z.enum(['DATOS_INCOMPLETOS', 'NO_PUDIMOS_VERIFICAR', 'CONTACTE_AL_CLUB']);
 export type MotivoResolucion = z.infer<typeof motivosResolucion>;
@@ -23,6 +23,13 @@ export type OrdenResolucion = { versionEsperada: string } & (
 /** Orders of a correction request. Approving also carries the athlete revision that was compared. */
 export type OrdenCorreccion = { versionEsperada: string } & (
   { accion: 'APROBAR'; versionDeportistaEsperada: string; confirmado: true } |
+  { accion: 'OBSERVAR'; motivoCodigo: MotivoResolucion; motivoDetalle: string } |
+  { accion: 'RECHAZAR'; motivoCodigo: MotivoResolucion; confirmado: true }
+);
+
+/** The same for an adult (C5-4), with the adult's revision. */
+export type OrdenAdulto = { versionEsperada: string } & (
+  { accion: 'APROBAR'; versionTutorEsperada: string; confirmado: true } |
   { accion: 'OBSERVAR'; motivoCodigo: MotivoResolucion; motivoDetalle: string } |
   { accion: 'RECHAZAR'; motivoCodigo: MotivoResolucion; confirmado: true }
 );
@@ -60,6 +67,30 @@ export async function resolverCorreccionAdmin(detalle: DetalleAdminCorreccion, o
     || BigInt(resultado.version) !== BigInt(orden.versionEsperada) + 1n || !coherente(resultado, detalle, orden)) {
     throw new ApiError('server', 'No pudimos confirmar el resultado.');
   }
+  return resultado;
+}
+
+const resultadoAdulto = z.object({
+  id: uuidSolicitud, version: z.string().regex(/^[0-9]{1,19}$/), estado: estadoSolicitud,
+  tutorId: uuidSolicitud.nullish(), versionTutor: z.string().regex(/^[0-9]{1,19}$/).nullish(),
+  camposAplicados: z.array(z.enum(['dni', 'nombre', 'apellido'])).nullish(), documentosEnRevision: z.number().int().min(0).max(2),
+});
+
+export async function resolverCorreccionAdulto(detalle: DetalleAdminAdulto, orden: OrdenAdulto, opciones: OpcionesResolucion) {
+  const { id } = detalle.solicitud;
+  const resultado = resultadoAdulto.safeParse(await apiWrite('post', rutaResolucion(id), orden, undefined, opciones)).data;
+  const esperado = orden.accion === 'APROBAR' ? 'APROBADA' : orden.accion === 'OBSERVAR' ? 'OBSERVADA' : 'RECHAZADA';
+  const incoherente = () => {
+    if (!resultado || resultado.id !== id || resultado.estado !== esperado
+      || BigInt(resultado.version) !== BigInt(orden.versionEsperada) + 1n) return true;
+    const { tutorId, versionTutor, camposAplicados, documentosEnRevision } = resultado;
+    if (orden.accion !== 'APROBAR') return Boolean(tutorId || versionTutor || camposAplicados) || documentosEnRevision !== 0;
+    if (tutorId !== detalle.tutorId || !versionTutor || !camposAplicados) return true;
+    // The adult's revision moves by one exactly when something changed; only a change can reopen the DNI.
+    const cambio = camposAplicados.length > 0;
+    return BigInt(versionTutor) !== BigInt(orden.versionTutorEsperada) + (cambio ? 1n : 0n) || (!cambio && documentosEnRevision !== 0);
+  };
+  if (!resultado || incoherente()) throw new ApiError('server', 'No pudimos confirmar el resultado.');
   return resultado;
 }
 
