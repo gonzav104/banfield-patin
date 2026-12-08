@@ -23,7 +23,7 @@ const solicitud = (tipo: Tipo, cambio = {}) => ({
   creadaEn: '2026-01-01T00:00:00Z', actualizadaEn: '2026-01-01T00:00:00Z', ...cambio,
 });
 const comunes = {
-  solicitanteId, deportistaId, deportistaActivo: true, versionDeportista: '4', vinculoActivo: true,
+  solicitanteId, deportistaId, nombreDeportista: 'Olga', apellidoDeportista: 'Propia', deportistaActivo: true, versionDeportista: '4', vinculoActivo: true,
   motivoCodigo: null, motivoDetalle: null, coincidencias: [] as unknown[],
 };
 const identidad = (cambio = {}) => ({
@@ -121,6 +121,7 @@ describe('detalle comparativo', () => {
     expect((await grupo('Teléfono')).getByText('Sin dato')).toBeVisible();
     expect((await grupo('Localidad')).queryByText('Cambia')).not.toBeInTheDocument();
     expect((await grupo('Domicilio')).getByText('Cambia')).toBeVisible();
+    expect(screen.getByText('Olga Propia')).toBeVisible();
     expect(screen.getAllByRole('group')).toHaveLength(6);
     expect(screen.queryByText(/DNI/)).not.toBeInTheDocument();
   });

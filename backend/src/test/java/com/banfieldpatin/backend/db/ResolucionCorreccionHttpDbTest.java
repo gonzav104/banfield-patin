@@ -152,6 +152,7 @@ class ResolucionCorreccionHttpDbTest extends BaseDbTest {
 				.param("d", deportista).update();
 		var id = contacto(deportista, "\"partido\":\"Lomas\"");
 		detalle(id).andExpect(status().isOk()).andExpect(jsonPath("$.contacto.propuesto.partido").value("Lomas"))
+				.andExpect(jsonPath("$.nombreDeportista").isNotEmpty()).andExpect(jsonPath("$.apellidoDeportista").isNotEmpty())
 				.andExpect(jsonPath("$.contacto.actual.localidad").value("Banfield"))
 				.andExpect(jsonPath("$.identidad").doesNotHaveJsonPath())
 				.andExpect(jsonPath("$.coincidencias.length()").value(0));
@@ -243,6 +244,17 @@ class ResolucionCorreccionHttpDbTest extends BaseDbTest {
 		assertThat(foto()).isEqualTo(antes);
 
 		resolver(id, rechazar(0)).andExpect(status().isOk()).andExpect(jsonPath("$.estado").value("RECHAZADA"));
+	}
+
+	@Test
+	void unCaracterNuloEnElMotivoSeRechazaSinEscribir() throws Exception {
+		var id = identidad(deportista, "\"nombre\":\"Otra\"");
+		var antes = foto();
+
+		resolver(id, "{\"accion\":\"OBSERVAR\",\"versionEsperada\":\"0\",\"motivoCodigo\":\"DATOS_INCOMPLETOS\","
+				+ "\"motivoDetalle\":\"x\\u0000\"}").andExpect(status().isBadRequest());
+
+		assertThat(foto()).isEqualTo(antes);
 	}
 
 	@Test

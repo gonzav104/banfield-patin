@@ -61,6 +61,11 @@ C5-3 — resolución administrativa (autorizada 2026-12-08, L22). Decisión cita
 
 Fuera de C5-3: adultos verificados (C5-4), cierre (C5-5). La edición ADMIN directa del deportista no cambia.
 
+Correcciones previas a C5-4 (autorizadas 2026-12-08, L29), citadas:
+
+- S37: «Mostrar el nombre del deportista en el detalle administrativo de las solicitudes de contacto, respetando el aislamiento y los permisos existentes.»
+- S38: «Validar el carácter nulo en el detalle del motivo para devolver 400 en lugar de 500.»
+
 ## Tasks
 
 - [x] T1 · S6–S12 · inline · backend C5-1 con pruebas unitarias/WebMvc/PostgreSQL y documentación de contrato · commit d030350
@@ -72,7 +77,8 @@ Fuera de C5-3: adultos verificados (C5-4), cierre (C5-5). La edición ADMIN dire
 - [x] T7 · S27 S30–S35 · delegado (escritor: respaldo de contexto) · `V27`, concesiones y pruebas PostgreSQL · commit f4c3aa3
 - [x] T8 · S28–S35 · delegado (escritor: respaldo de contexto, depende de T7) · API ADMIN, pruebas y documentación · commits c5b102a, eb4255e
 - [x] T9 · S36 · delegado (escritor: respaldo de contexto, depende de T8) · pantallas, Vitest y E2E real · commit 22a0dd6
-- [ ] T10 · S27–S36 · verificador independiente (Risk 1, 2, 3, 4), RDD, tres PR, merges y CI de `main`
+- [x] T10 · S27–S36 · verificador independiente (Risk 1, 2, 3, 4), RDD, PR #76, #77 y #78, merge `6567a58` y CI de `main` en verde
+- [ ] T11 · S37 S38 · inline · dos correcciones autorizadas antes de C5-4
 
 ## Log
 
@@ -103,3 +109,6 @@ Fuera de C5-3: adultos verificados (C5-4), cierre (C5-5). La edición ADMIN dire
 - L25 (T9): RED 31 pruebas nuevas; GREEN Vitest 2104/2104 (una corrida previa tuvo una falla aislada que no se repitió), tipos, lint, build y E2E real del shard 2: 138/138.
 - L26 (verificador independiente, `719dc62..22a0dd6`): S27–S36 sin bloqueantes; móvil y teclado no reejecutados por él. No bloqueantes, sin cambios: un carácter NUL en `motivoDetalle` responde `500` sin escribir ni repetir valores (C3 usa el mismo patrón); un DNI que ya estaba `CARGADO` puede aprobarse desde una pantalla vieja; un `confirmado` en un id desconocido ahora responde `404`; el detalle de una corrección de contacto no muestra el nombre del deportista (S29 no lo pide; conviene resolverlo antes de encender la bandera).
 - L27 (RDD, consentido por el usuario en cada tramo): migración `review-8f62469209ced4df`, API `review-5b8bebd84e408ce3` y pantallas `review-f837593ec6c76f1a`, aprobadas y reconocidas sin correcciones. En la última, una captura de legibilidad se rechazó por formato y se reejecutó el mismo lugar. El aviso sobre la documentación de requisitos para aprobar se corrigió en `eb4255e`.
+- L28 (2026-12-08, cierre de C5-3): PR #76 (`79e7a9f`), #77 (`bb217a0`) y #78 (`6567a58`) mergeados con controles en verde; CI de `main` (backend y frontend) en verde. Banderas apagadas, sin despliegue.
+- L29 (2026-12-08, pedido literal): «C5-3 aprobada. Autorizo iniciar y completar C5-4: solicitudes de corrección de identidad de adultos verificados. Antes de comenzar, incorporá dos correcciones focalizadas: [S37, S38] Alcance de C5-4: Permitir que los adultos verificados soliciten correcciones de su identidad, dentro de los permisos definidos. Reutilizar el circuito de solicitudes, seguimiento y resolución administrativa de C5-2 y C5-3. Permitir la comparación de datos actuales y propuestos. Garantizar aislamiento, idempotencia, concurrencia, control de versiones y detección administrativa de duplicados. Aplicar la política de revisión documental aprobada cuando corresponda. Mantener la auditoría sin valores personales y las respuestas familiares neutras. Preservar los permisos y vínculos existentes. Una corrección de identidad no debe conceder nuevos accesos. Mantener las feature flags apagadas. Incorporá el cierre documental pendiente de C5-3. Cumplí ODD, verificación independiente y los gates obligatorios de RDD. Si todos los controles pasan, autorizo los commits, publicación de PR, merge y verificación posterior de main. Avanzá sin confirmaciones intermedias, salvo decisiones funcionales imprescindibles, bloqueantes reales o consentimiento obligatorio. No reabras unidades cerradas fuera de las dos correcciones autorizadas, no incorpores mejoras opcionales, no eludas las restricciones del entorno, no despliegues ni actives funcionalidades. Al finalizar, presentá un informe breve y los pendientes para C5-5.»
+- L30 (T11): RED 2 pruebas PostgreSQL (sin `nombreDeportista`; el NUL respondía `500`); GREEN `db` 1252/0, normal 1575/0, Vitest 2104/2104, tipos, lint y build. La validación del NUL está en el cuerpo de resolución compartido, así que cubre C3, C4 y C5. La prueba de pantalla se agregó junto con el cambio, sin RED propio. Risk: none.
