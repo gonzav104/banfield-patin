@@ -474,7 +474,7 @@ podía vencer antes de `confirmar` (`401 NO_AUTENTICADO`, que ni llega a registr
 ### U21-BIS C5-2: solicitudes familiares de corrección
 
 - **Alcance:** pedir la corrección de identidad (nombre, apellido, DNI, CUIL, fecha de nacimiento) o de contacto y domicilio de un
-  deportista con vínculo `ACTIVO` propio. No modifica al deportista; la resolución administrativa todavía no existe.
+  deportista con vínculo `ACTIVO` propio. No modifica al deportista; solo la aprobación de ADMIN (C5-3) lo hace.
 - **Sin oráculo:** crear o corregir solo comprueba el vínculo propio. No compara con el deportista ni busca DNI, CUIL o solicitudes de
   otras familias: respuesta, estado y sentencias son iguales exista o no la coincidencia.
 - **Lecturas:** el detalle propio enmascara el DNI y no devuelve el CUIL. Sin vínculo `ACTIVO` no entrega nada del deportista, tampoco
@@ -482,9 +482,21 @@ podía vencer antes de `confirmar` (`401 NO_AUTENTICADO`, que ni llega a registr
 - **Escrituras:** solo por las funciones `SECURITY DEFINER` de V26, serializadas sobre la fila de la familia con espera acotada;
   aplicar `backend/ops/postgresql/autorizar-runtime-c5.sql`. El rol de runtime no escribe las tablas.
 - **Auditoría:** `SOLICITUD_CORRECCION_CREADA`, `_CORREGIDA` y `_CANCELADA`, sin valores, huellas ni claves.
-- **ADMIN:** la bandeja vigente ignora estos tipos; consultar o resolver su id devuelve el mismo `404` que un id inexistente.
 - Bandera `AUTOSERVICIO_CORRECCIONES_HABILITADO` (`false` por defecto): apagada, todas las rutas responden
   `503 AUTOSERVICIO_CORRECCIONES_DESHABILITADO`.
+
+### U21-BIS C5-3: resolución administrativa de correcciones
+
+- **Alcance:** ADMIN con MFA, de la escuela de la sesión, lista, compara, aprueba, observa o rechaza. Las coincidencias de DNI o
+  CUIL con otros deportistas existen solo en el detalle ADMIN. La bandera `AUTOSERVICIO_CORRECCIONES_HABILITADO` también cierra estas rutas.
+- **Privilegio:** la única escritura es `c5_resolver_solicitud_admin` (`SECURITY DEFINER`, `search_path` fijo), ejecutable solo por
+  `banfield_resolucion_admin` sobre la conexión dedicada; aplicar `backend/ops/postgresql/autorizar-runtime-c5-resolucion.sql`.
+  El rol de runtime no puede ejecutarla y la función vuelve a exigir un ADMIN activo de la escuela.
+- **Atomicidad:** versiones esperadas de la solicitud y de la ficha, bloqueos acotados (familia primero) y ficha, documentos,
+  solicitud y auditoría en una sola transacción.
+- **DNI:** un cambio efectivo de identidad devuelve a `CARGADO` el DNI aprobado del deportista.
+- **Auditoría:** `SOLICITUD_CORRECCION_APROBADA`, `_OBSERVADA`, `_RECHAZADA` y `DOCUMENTO_DNI_DEVUELTO_A_REVISION` (conserva quién
+  y cuándo había aprobado). Nombres de campos, nunca valores; tampoco se repiten en errores ni en registros.
 
 ## 10. Auditoría
 
@@ -520,7 +532,7 @@ contiene únicamente valores ficticios.
 | `LOGIN_MAX_INTENTOS`, `LOGIN_VENTANA`, `LOGIN_BLOQUEO` | no | Limitador de intentos: 5, `PT15M`, `PT15M` |
 | `AUTOSERVICIO_PERFIL_HABILITADO` | no | `false` por defecto: la familia declara su perfil de tutor y reclama a una persona de su familia (U21-BIS C1) |
 | `AUTOSERVICIO_CONTACTO_HABILITADO` | no | `false` por defecto: la familia edita el contacto y domicilio de los deportistas que son solo suyos (U21-BIS C5-1) |
-| `AUTOSERVICIO_CORRECCIONES_HABILITADO` | no | `false` por defecto: la familia pide correcciones de identidad o contacto (U21-BIS C5-2) |
+| `AUTOSERVICIO_CORRECCIONES_HABILITADO` | no | `false` por defecto: la familia pide correcciones de identidad o contacto y ADMIN las resuelve (U21-BIS C5-2 y C5-3) |
 | `AUTOSERVICIO_TOPE_CORRECCIONES_ABIERTAS`, `AUTOSERVICIO_CORRECCIONES_TOPE_CLAVES`, `AUTOSERVICIO_CORRECCIONES_PROTECCION_IDEMPOTENTE_DIAS` | no | 5 abiertas, 100 claves protegidas y 30 días por familia. Validar con el club antes de producción |
 | `AUTOSERVICIO_TUTORES_HABILITADO` | no | `false` por defecto: la familia carga y edita a otros adultos de su familia (U21-BIS C2) |
 | `AUTOSERVICIO_TOPE_TUTORES_POR_FAMILIA` | no | `10` (entre 1 y 100): adultos activos que una familia puede cargar sola, perfil propio incluido. Provisorio: validar con el club antes de producción |

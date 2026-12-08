@@ -464,10 +464,10 @@ class SolicitudesCorreccionesHttpDbTest extends BaseDbTest {
 		assertThat(salida.getAll()).doesNotContain("Reservado", DNI, huella);
 	}
 
-	// ---------- C3, C4 and ADMIN keep ignoring corrections ----------
+	// ---------- C3 and C4 keep ignoring corrections ----------
 
 	@Test
-	void lasBandejasExistentesIgnoranLasCorreccionesYElAdminRecibeElMismo404() throws Exception {
+	void lasBandejasDeOtrosTiposSiguenIgnorandoLasCorrecciones() throws Exception {
 		var identidad = id(crear(propia, identidad(deportista, "\"nombre\":\"X\""), UUID.randomUUID()).andReturn());
 		var contacto = id(crear(propia, contacto(deportista, ""), UUID.randomUUID()).andReturn());
 		mvc.perform(get(RUTA_C3).cookie(sesion(propia))).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
@@ -477,22 +477,12 @@ class SolicitudesCorreccionesHttpDbTest extends BaseDbTest {
 			mvc.perform(get(RUTA_ADMIN).param("tipo", tipo).cookie(cuentaAdmin)).andExpect(status().isOk())
 					.andExpect(jsonPath("$.totalElementos").value(0)).andExpect(jsonPath("$.pendientes").value(0));
 		}
-		mvc.perform(get(RUTA_ADMIN).param("tipo", "CORRECCION_IDENTIDAD").cookie(cuentaAdmin)).andExpect(status().isBadRequest());
-		var falta = cuerpo(mvc.perform(get(RUTA_ADMIN + "/{id}", UUID.randomUUID()).cookie(cuentaAdmin))
-				.andExpect(status().isNotFound()).andReturn());
 		for (var id : List.of(identidad, contacto)) {
-			iguales(falta, mvc.perform(get(RUTA_ADMIN + "/{id}", id).cookie(cuentaAdmin)));
-			for (String orden : List.of(
-					"{\"accion\":\"OBSERVAR\",\"versionEsperada\":\"0\",\"motivoCodigo\":\"DATOS_INCOMPLETOS\",\"motivoDetalle\":\"Revisar.\"}",
-					"{\"accion\":\"RECHAZAR\",\"versionEsperada\":\"0\",\"motivoCodigo\":\"CONTACTE_AL_CLUB\"}",
-					"{\"accion\":\"CREAR_Y_VINCULAR\",\"versionEsperada\":\"0\"}",
+			// ADMIN reaches them since C5-3, but never with the actions of other types.
+			for (String orden : List.of("{\"accion\":\"CREAR_Y_VINCULAR\",\"versionEsperada\":\"0\"}",
 					"{\"accion\":\"CONFIRMAR\",\"versionEsperada\":\"0\"}")) {
-				var existente = mvc.perform(csrfDe(post(RUTA_ADMIN + "/{id}/resolucion", id), cuentaAdmin)
-						.contentType("application/json").content(orden)).andReturn();
-				var inexistente = mvc.perform(csrfDe(post(RUTA_ADMIN + "/{id}/resolucion", UUID.randomUUID()), cuentaAdmin)
-						.contentType("application/json").content(orden)).andReturn();
-				assertThat(existente.getResponse().getStatus()).as(orden).isEqualTo(404);
-				assertThat(cuerpo(existente)).isEqualTo(cuerpo(inexistente));
+				mvc.perform(csrfDe(post(RUTA_ADMIN + "/{id}/resolucion", id), cuentaAdmin).contentType("application/json")
+						.content(orden)).andExpect(status().isBadRequest());
 			}
 			// Neither do the C3 and C4 family routes reach a correction.
 			mvc.perform(get(RUTA_C3 + "/{id}", id).cookie(sesion(propia))).andExpect(status().isNotFound());
@@ -589,7 +579,7 @@ class SolicitudesCorreccionesHttpDbTest extends BaseDbTest {
 		}
 	}
 
-	/** No resolution of corrections exists yet (C5-3): the observed state is seeded around the resolution guard. */
+	/** Seeds the observed state around the resolution guard, without the dedicated connection. */
 	private void observar(String id) throws Exception {
 		try (var c = fuente.getConnection()) {
 			c.setAutoCommit(false);

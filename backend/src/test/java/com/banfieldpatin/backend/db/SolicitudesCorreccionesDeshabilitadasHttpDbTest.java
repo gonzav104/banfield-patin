@@ -60,6 +60,41 @@ class SolicitudesCorreccionesDeshabilitadasHttpDbTest extends BaseDbTest {
 		}
 	}
 
+	/** C5-3: the same flag closes the ADMIN inbox, detail and resolution of corrections. */
+	@Test
+	void apagadaLasRutasAdministrativasDeCorreccionesResponden503SinEfectos() throws Exception {
+		var datos = new DatosDb(jdbc);
+		var escuela = datos.escuela("c5-off-" + UUID.randomUUID());
+		try {
+			var familia = datos.familia(escuela, "Familia sintética", true);
+			var cuenta = datos.usuarioFamilia(escuela, familia, UUID.randomUUID() + "@c5.invalid");
+			var admin = datos.admin(escuela, UUID.randomUUID() + "@c5.invalid", true);
+			var deportista = datos.deportista(escuela, "32111222", "Persona", "Sintética");
+			datos.vinculo(escuela, familia, deportista, "ACTIVO", true, admin);
+			var id = jdbc.sql("""
+					SELECT id FROM gestion_patin.c5_crear_solicitud(:e,:f,:u,:d,'CORRECCION_CONTACTO','{}'::jsonb,
+					    :k,repeat('a',64),5,100,30)
+					""").param("e", escuela).param("f", familia).param("u", cuenta).param("d", deportista)
+					.param("k", UUID.randomUUID()).query(UUID.class).single();
+			var sesion = new Cookie("BP_SESION", tokens.emitir(admin, Rol.ADMIN, escuela, null, 0));
+			var ruta = "/api/admin/solicitudes-familiares";
+			for (var pedido : List.of(get(ruta).param("tipo", "CORRECCION_IDENTIDAD"),
+					get(ruta).param("tipo", "CORRECCION_CONTACTO"), get(ruta + "/" + id),
+					csrf(post(ruta + "/" + id + "/resolucion"), sesion).contentType("application/json").content(
+							"{\"accion\":\"APROBAR\",\"versionEsperada\":\"0\",\"versionDeportistaEsperada\":\"0\",\"confirmado\":true}"))) {
+				mvc.perform(pedido.cookie(sesion)).andExpect(status().isServiceUnavailable())
+						.andExpect(jsonPath("$.codigo").value("AUTOSERVICIO_CORRECCIONES_DESHABILITADO"));
+			}
+			assertThat(jdbc.sql("SELECT estado || ':' || version FROM gestion_patin.solicitud_familiar WHERE id=:id")
+					.param("id", id).query(String.class).single()).isEqualTo("PENDIENTE:0");
+		} finally {
+			for (String tabla : List.of("solicitud_correccion_clave", "solicitud_correccion", "solicitud_familiar")) {
+				jdbc.sql("DELETE FROM gestion_patin." + tabla + " WHERE escuela_id=:e").param("e", escuela).update();
+			}
+			datos.limpiarEscuela(escuela);
+		}
+	}
+
 	private <T extends AbstractMockHttpServletRequestBuilder<T>> T csrf(T req, Cookie sesion) throws Exception {
 		var cookie = mvc.perform(get("/api/auth/csrf")).andReturn().getResponse().getCookie("XSRF-TOKEN");
 		return req.cookie(cookie, sesion).header("X-XSRF-TOKEN", cookie.getValue());

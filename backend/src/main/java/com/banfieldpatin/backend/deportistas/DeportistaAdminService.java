@@ -65,16 +65,16 @@ public class DeportistaAdminService {
 		return new ExcepcionNegocio(HttpStatus.NOT_FOUND, "DEPORTISTA_NO_ENCONTRADO", "El deportista no existe.");
 	}
 
-	static ExcepcionNegocio dniDuplicado() {
+	public static ExcepcionNegocio dniDuplicado() {
 		return new ExcepcionNegocio(HttpStatus.CONFLICT, "DNI_DUPLICADO", "Ya existe un deportista con ese DNI.");
 	}
 
-	static ExcepcionNegocio dniReservadoPorInactivo() {
+	public static ExcepcionNegocio dniReservadoPorInactivo() {
 		return new ExcepcionNegocio(HttpStatus.CONFLICT, "DNI_RESERVADO_POR_INACTIVO",
 				"Ya existe un deportista inactivo con ese DNI. Reactivalo en lugar de crear uno nuevo.");
 	}
 
-	static ExcepcionNegocio cuilDuplicado() {
+	public static ExcepcionNegocio cuilDuplicado() {
 		return new ExcepcionNegocio(HttpStatus.CONFLICT, "CUIL_DUPLICADO", "Ya existe un deportista con ese CUIL.");
 	}
 

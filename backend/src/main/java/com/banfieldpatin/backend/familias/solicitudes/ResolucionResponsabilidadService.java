@@ -3,6 +3,7 @@ package com.banfieldpatin.backend.familias.solicitudes;
 import java.sql.SQLException;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 import org.springframework.dao.DataAccessException;
@@ -92,9 +93,15 @@ public class ResolucionResponsabilidadService {
 	}
 
 	private <T> T dedicada(TransactionTemplate transaccion, Supplier<T> operacion) {
+		return enConexionDedicada(conexiones, transaccion, repositorio::conexionDeResponsabilidadesAutorizada, operacion);
+	}
+
+	/** Transacción en la conexión de resolución, verificada antes de operar. La comparten C4 y las correcciones. */
+	static <T> T enConexionDedicada(ConexionesResolucionAdmin conexiones, TransactionTemplate transaccion,
+			BooleanSupplier autorizada, Supplier<T> operacion) {
 		return conexiones.resolver(() -> transaccion.execute(tx -> SolicitudesFamiliaService.proteger(() -> {
 			try {
-				if (!repositorio.conexionDeResponsabilidadesAutorizada()) {
+				if (!autorizada.getAsBoolean()) {
 					throw ConexionesResolucionAdmin.noDisponible();
 				}
 				return operacion.get();
