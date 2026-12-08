@@ -49,6 +49,8 @@ class SolicitudesCorreccionesDeshabilitadasHttpDbTest extends BaseDbTest {
 					csrf(post(RUTA), sesion).header("Idempotency-Key", id).contentType("application/json").content(alta),
 					csrf(put(RUTA + "/" + id), sesion).contentType("application/json")
 							.content("{\"contacto\":{},\"versionEsperada\":\"0\"}"),
+					csrf(post(RUTA), sesion).header("Idempotency-Key", id).contentType("application/json").content(
+							"{\"tutorId\":\"" + id + "\",\"tipo\":\"CORRECCION_IDENTIDAD_ADULTO\",\"identidad\":{\"nombre\":\"X\"}}"),
 					csrf(delete(RUTA + "/" + id).param("versionEsperada", "0"), sesion))) {
 				mvc.perform(pedido.cookie(sesion)).andExpect(status().isServiceUnavailable())
 						.andExpect(jsonPath("$.codigo").value("AUTOSERVICIO_CORRECCIONES_DESHABILITADO"));

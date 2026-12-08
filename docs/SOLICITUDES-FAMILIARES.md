@@ -63,9 +63,20 @@ La familia pide corregir un deportista; la solicitud no lo modifica. Solo la apr
 - Cuerpos cerrados. Crear: `{deportistaId, tipo, identidad}` o `{deportistaId, tipo, contacto}`, solo el bloque del tipo, y `Idempotency-Key` UUID. `identidad` admite `nombre`, `apellido`, `dni`, `cuil` y `fechaNacimiento` (al menos uno; en blanco no se propone), con las validaciones y la normalización del alta, sin caracteres de control en nombres. `contacto` es el reemplazo propuesto de `domicilio`, `otrosDatosDomicilio`, `localidad`, `partido`, `codigoPostal` y `telefonoContacto` (en blanco = sin dato). Sin `nacionalidad` ni `emailFederativo`.
 - Requiere un vínculo `ACTIVO` propio (deportista activo o inactivo, compartido o no); en otro caso `404 SOLICITUD_NO_ENCONTRADA`. No se compara con los datos del deportista ni se buscan DNI, CUIL u otras familias.
 - Una sola abierta por familia, deportista y tipo: otra clave con los mismos datos devuelve la propia (`200`); con otros, `409 SOLICITUD_ABIERTA_DUPLICADA`. Repetir una clave vigente con la misma huella reproduce código, id y estado; otra huella, `409 OPERACION_NO_REPETIBLE`.
-- Cuotas propias por familia: `AUTOSERVICIO_TOPE_CORRECCIONES_ABIERTAS` (5; `409 TOPE_SOLICITUDES_ALCANZADO`), `AUTOSERVICIO_CORRECCIONES_TOPE_CLAVES` (100; `429 TOPE_CLAVES_IDEMPOTENTES_ALCANZADO`) y `AUTOSERVICIO_CORRECCIONES_PROTECCION_IDEMPOTENTE_DIAS` (30).
+- Cuotas propias por familia, compartidas con las correcciones de adultos (C5-4): `AUTOSERVICIO_TOPE_CORRECCIONES_ABIERTAS` (5; `409 TOPE_SOLICITUDES_ALCANZADO`), `AUTOSERVICIO_CORRECCIONES_TOPE_CLAVES` (100; `429 TOPE_CLAVES_IDEMPOTENTES_ALCANZADO`) y `AUTOSERVICIO_CORRECCIONES_PROTECCION_IDEMPOTENTE_DIAS` (30).
 - `PUT` reemplaza lo propuesto de una abierta con `versionEsperada` decimal como cadena, exige el vínculo activo, no cambia deportista ni tipo y vuelve a `PENDIENTE` sin motivo. `DELETE` la retira (`CANCELADA`) aun con el vínculo revocado. Revisión vieja: `409 EDICION_DESACTUALIZADA`; terminal: `409 ESTADO_INCOMPATIBLE`; bloqueo no obtenido: `409 CONFLICTO_CONCURRENCIA`.
 - La lista es paginada y no trae valores propuestos. El detalle devuelve lo propuesto con el DNI enmascarado y solo `cuilPropuesto`, más el motivo si fue observada o rechazada. Sin vínculo activo conserva la solicitud y el código de motivo, pero omite deportista, propuesta y detalle del motivo.
+
+### Identidad de adultos verificados (C5-4)
+
+- Mismas rutas y bandera. Crear: `{tutorId, tipo: "CORRECCION_IDENTIDAD_ADULTO", identidad}` con `Idempotency-Key`; `identidad` admite `nombre`, `apellido` y `dni` (al menos uno; en blanco no se propone), con las validaciones y la normalización del alta de adultos, sin caracteres de control en nombres. `PUT`: `{identidad, versionEsperada}`.
+- Solo adultos activos y `VERIFICADO` de la propia familia. Uno con cuenta propia, solo desde esa cuenta; sin cuenta, desde cualquiera de la familia. En otro caso `404 SOLICITUD_NO_ENCONTRADA`. No se compara ni se buscan duplicados.
+- Ciclo, idempotencia, errores, auditoría y cuotas como en las correcciones de deportistas; una sola abierta por familia y adulto.
+- Lectura: `adulto` (nombre y apellido de ficha), `tutorId` y lo propuesto con el DNI enmascarado. Si el adulto deja de ser elegible para la cuenta que lee (inactivo, no verificado o con cuenta ajena), la solicitud y el código de motivo siguen visibles sin datos del adulto, propuesta ni detalle del motivo; corregir responde `404`.
+- `DELETE` sigue permitido aunque el adulto ya no sea elegible, salvo que tenga una cuenta ajena a quien retira y la solicitud no sea suya.
+- V28 agrega `solicitud_correccion_adulto` y `solicitud_correccion_adulto_clave`, las funciones `c5_crear_solicitud_adulto` y `c5_transicionar_solicitud_adulto`, y reemplaza `c5_crear_solicitud` para compartir el presupuesto. También permite aprobar este tipo sin deportista resultante.
+- Despliegue: con la bandera apagada, aplicar V28 por Flyway y ejecutar `backend/ops/postgresql/autorizar-runtime-c5-adultos.sql` como propietario del esquema. En una reversión, apagar la bandera y conservar V28.
+- La resolución administrativa todavía no existe: la bandeja ADMIN no lista ni alcanza este tipo.
 
 ### Revisión administrativa (C5-3)
 

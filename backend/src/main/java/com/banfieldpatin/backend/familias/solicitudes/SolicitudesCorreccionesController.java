@@ -29,7 +29,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.PositiveOrZero;
 
 /**
- * Correction requests (U21-BIS C5-2). The security chain requires the FAMILIA role under {@code /api/familia/**}; school,
+ * Correction requests of athletes (U21-BIS C5-2) and of verified adults (C5-4). The security chain requires the FAMILIA role under {@code /api/familia/**}; school,
  * family and account come from the token. Personal data: never cached.
  */
 @RestController
