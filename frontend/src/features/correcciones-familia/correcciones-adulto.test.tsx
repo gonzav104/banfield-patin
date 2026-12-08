@@ -142,7 +142,7 @@ describe('new request', () => {
     backend.override('post', api, { status: 409, body: { codigo: 'SOLICITUD_ABIERTA_DUPLICADA' } });
     await userEvent.type(field('Apellido (opcional)'), 'Souza');
     await click('Enviar pedido');
-    expect(await screen.findByText(/Ya tenés un pedido abierto de este tipo para esta persona/)).toBeVisible();
+    expect(await screen.findByText(/Ya hay un pedido abierto de este tipo para esta persona/)).toBeVisible();
   });
 });
 

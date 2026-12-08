@@ -91,7 +91,8 @@ const porCodigo = new Map([
 ]);
 
 const paraAdulto = new Map([
-  ['SOLICITUD_ABIERTA_DUPLICADA', 'Ya tenés un pedido abierto de este tipo para esta persona. Podés corregirlo o retirarlo desde tus solicitudes.'],
+  // After the adult claims an account, an earlier request from someone else can only be withdrawn.
+  ['SOLICITUD_ABIERTA_DUPLICADA', 'Ya hay un pedido abierto de este tipo para esta persona. Revisalo en tus solicitudes; si no podés corregirlo, retiralo y enviá uno nuevo.'],
 ]);
 
 /** Fixed texts by code: the backend message and what the person typed are never echoed. */
