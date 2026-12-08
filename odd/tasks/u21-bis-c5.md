@@ -1,6 +1,6 @@
 # U21-bis/C5 — Contacto del deportista y correcciones de identidad
 
-Objetivo: C5 por unidades. C5-1 integrada (PR #74, `b8688b6`). En curso C5-2: rama `feat/u21-bis-c5-solicitudes` desde `main` @ `b8688b6`. Entrega por unidad: un PR contra `main` con merge commit; `size:exception` si supera ~400 líneas (previsión C5-2: ~2500).
+Objetivo: C5 por unidades. Integradas C5-1 (PR #74, `b8688b6`) y C5-2 (PR #75, `719dc62`). En curso C5-3: rama `feat/u21-bis-c5-resolucion` desde `main` @ `719dc62`. Entrega C5-3: tres PR encadenados contra `main` (migración, API, pantallas), merge commit; previsión ~2000 líneas, estrategia `auto-chain` `stacked-to-main`.
 Pruebas: backend `./mvnw test` y suite `db` (PostgreSQL 17); frontend `npm test`; E2E `.github/scripts/frontend-e2e.sh`.
 
 ## Specs
@@ -46,6 +46,21 @@ C5-2 — solicitudes familiares de corrección (autorizada 2026-12-04, L12). Con
 
 Fuera de C5-2: resolución administrativa y efecto sobre el DNI aprobado (C5-3), adultos verificados (C5-4).
 
+C5-3 — resolución administrativa (autorizada 2026-12-08, L22). Decisión citada: «cuando ADMIN aprueba un cambio efectivo de identidad, el DNI previamente aprobado vuelve a pendiente de revisión. Se conserva el documento y todo su historial, sin exigir una nueva carga automática. Los cambios de contacto o domicilio no afectan la verificación del DNI.» Alcance citado: «Comparación de datos actuales y propuestos.» «Aprobación, observación y rechazo.» «Aplicación atómica de los cambios, resolución, estado documental y auditoría.» «Control de duplicados de DNI/CUIL exclusivamente visible para ADMIN.» «Aislamiento por escuela, autorización, concurrencia y versionEsperada.» «Confirmación explícita de operaciones sensibles.» «Auditoría sin valores personales.» «Preservá los contratos de C3, C4, C5-1 y C5-2. No adelantes C5-4.»
+
+- S27 (migración y concesiones): `V27` aditiva (V27 libre en todas las ramas). Resolución por función `SECURITY DEFINER` con `search_path` fijo, ejecutable solo por `banfield_resolucion_admin` (patrón C4); concesiones en un script de `backend/ops/postgresql/`; la comprobación de conexión autorizada incluye la firma nueva. El trigger de auditoría de resolución gana una rama propia para los dos tipos de corrección (hoy caerían como alta). No se editan migraciones previas.
+- S28 (API ADMIN): la bandeja existente `/api/admin/solicitudes-familiares` acepta `tipo=CORRECCION_IDENTIDAD` y `CORRECCION_CONTACTO` para listar, detallar y resolver, con aislamiento por escuela (`404` uniforme), sin caché y CSRF. El tipo por defecto y las respuestas de C3 y C4 no cambian.
+- S29 (comparación): el detalle muestra propuesto y actual (identidad o contacto según el tipo), `version` de la solicitud y del deportista, si el deportista está activo, si el vínculo de la familia sigue `ACTIVO` y, en identidad, coincidencias de DNI/CUIL propuestos con otros deportistas de la escuela. Las coincidencias solo existen en respuestas ADMIN; ninguna respuesta FAMILIA cambia.
+- S30 (acciones): `APROBAR`, `OBSERVAR`, `RECHAZAR`, solo sobre `PENDIENTE`. Cuerpo cerrado con `versionEsperada`; `APROBAR` exige además `versionDeportistaEsperada`; `APROBAR` y `RECHAZAR` exigen `confirmado: true`; motivos como en C3 (`OBSERVAR` código y detalle, `RECHAZAR` solo código).
+- S31 (aplicación atómica): `APROBAR` aplica en una sola transacción lo propuesto (identidad: solo los campos propuestos; contacto: los seis, vacío = sin dato), avanza `deportista.version` si hubo cambios, resuelve la solicitud, trata el documento (S32) y audita. Sin cambio efectivo se aprueba sin tocar deportista ni documentos. Cualquier falla revierte todo.
+- S32 (DNI): ante cambio efectivo de identidad (nombre, apellido, DNI, CUIL o fecha de nacimiento), los documentos vigentes `DNI_DEPORTISTA_FRENTE`/`DORSO` en `APROBADO` pasan a `CARGADO`, sin revisor ni fecha de revisión y con su `version` avanzada; archivo, serie y filas anteriores no se tocan; la auditoría conserva quién y cuándo había aprobado. Documentos en otro estado, apto físico, tutores y correcciones de contacto no cambian.
+- S33 (duplicados y vínculo): un DNI o CUIL propuesto que pertenece a otro deportista impide `APROBAR` (`409` con los códigos de la edición ADMIN) sin escribir nada; sin vínculo `ACTIVO` de la familia tampoco se aprueba (observar y rechazar siguen disponibles).
+- S34 (concurrencia): versión de solicitud o de deportista desactualizada, estado no `PENDIENTE` y bloqueo no obtenido responden `409` sin escribir; orden de bloqueo compatible con C4 (familia primero, `lock_timeout`).
+- S35 (auditoría y bandera): acciones propias de aprobada, observada, rechazada y DNI devuelto a revisión; nombres de campos, nunca valores; logs y errores sin eco. Rutas ADMIN de correcciones detrás de `AUTOSERVICIO_CORRECCIONES_HABILITADO` (`503` apagada), encendida solo en E2E.
+- S36 (pantallas ADMIN): filtro por los dos tipos nuevos, detalle comparativo con coincidencias, aviso de que el DNI aprobado volverá a revisión, confirmación explícita antes de aprobar o rechazar, motivo para observar o rechazar, conflicto recarga y avisa, resultado incierto no se reintenta solo; móvil y teclado.
+
+Fuera de C5-3: adultos verificados (C5-4), cierre (C5-5). La edición ADMIN directa del deportista no cambia.
+
 ## Tasks
 
 - [x] T1 · S6–S12 · inline · backend C5-1 con pruebas unitarias/WebMvc/PostgreSQL y documentación de contrato · commit d030350
@@ -53,7 +68,11 @@ Fuera de C5-2: resolución administrativa y efecto sobre el DNI aprobado (C5-3),
 - [x] T3 · S6–S13 · delegado (verificador independiente: Risk ítems 2 y 4) · verificación, RDD, PR #74, merge `b8688b6` y CI de `main` en verde
 - [x] T4 · S14–S25 · delegado (escritor: respaldo de contexto) · migración, concesiones, backend, pruebas y documentación · commits b56b524, f5fccef
 - [x] T5 · S26 S24 · delegado (escritor: respaldo de contexto, depende de T4) · pantallas, Vitest y E2E real · commit de pantallas C5-2
-- [ ] T6 · S14–S26 · verificador independiente (Risk 1, 2, 3, 4), RDD, PR, merge y CI de `main`
+- [x] T6 · S14–S26 · verificador independiente (Risk 1, 2, 3, 4), RDD, PR #75, merge `719dc62` y CI de `main` en verde
+- [ ] T7 · S27 S30–S35 · delegado (escritor: respaldo de contexto) · `V27`, concesiones y pruebas PostgreSQL
+- [ ] T8 · S28–S35 · delegado (escritor: respaldo de contexto, depende de T7) · API ADMIN, pruebas y documentación
+- [ ] T9 · S36 · delegado (escritor: respaldo de contexto, depende de T8) · pantallas, Vitest y E2E real
+- [ ] T10 · S27–S36 · verificador independiente (Risk 1, 2, 3, 4), RDD, tres PR, merges y CI de `main`
 
 ## Log
 
@@ -77,3 +96,6 @@ Fuera de C5-2: resolución administrativa y efecto sobre el DNI aprobado (C5-3),
 - L18 (no bloqueantes, sin cambios): una fecha de nacimiento con año 0 o negativo devuelve `500` en lugar de `400` (sin eco; el alta C3 parece compartirlo); `DELETE` acepta `versionEsperada=0x0`; con la bandera apagada un cuerpo inválido responde `400` antes que `503`; un alta concurrente con una revocación aún no confirmada puede crearse y luego queda sin datos del deportista; un sustituto UTF-16 suelto o un nombre de solo espacio duro se aceptan.
 - L19 (RDD): el rango completo excede el contexto de revisión; se revisó en tres tramos, todos aprobados y reconocidos sin correcciones: migración `review-b9a71909a063b5c1` (`b8688b6..b56b524`), backend `review-794a834785ad7fb1` (`b56b524..23e0657`) y pantallas `review-d269863b0fa7b786` (`23e0657..c772995`). Avisos no bloqueantes sin corregir; los de comportamiento: R4-001/R3-001 (si la primera lectura de disponibilidad falla con otro error, una relectura puede desmontar el formulario nuevo), R4-002 (en el pedido de contacto no hay indicador mientras carga el contacto), R3-001 del tramo 1 y R3-002 (ramas sin prueba propia en esos archivos), R2-005 (falta `.env.example`); el resto es legibilidad.
 - L20 (2026-12-08, comentario P2 del bot en el PR #75; es R4-001/R3-001 de L19): si la primera lectura de disponibilidad fallaba, el reintento al recuperar el foco desmontaba el formulario y se perdía lo escrito. Corregido con `isFetched` (RED 1; GREEN Vitest 2067/2067, tipos, lint y build). Risk: none.
+- L21 (2026-12-08, cierre de C5-2): controles en verde en `c52098c` tras reejecutar un shard E2E por una falla intermitente ajena (`portal-ficha.real.spec.ts:353`, lectura del cuerpo después de navegar). Merge commit `719dc62` y CI de `main` (backend y frontend) en verde.
+- L22 (2026-12-08, pedido literal): «C5-2 aprobada. Autorizo iniciar y completar C5-3: resolución administrativa de solicitudes de corrección. [decisión y alcance citados en Specs] Incorporá el cierre documental pendiente de C5-2 y las variables de configuración faltantes en .env.example si las reglas del entorno lo permiten. No eludas esas restricciones. Cumplí ODD, la verificación independiente y los gates obligatorios de RDD. Organizá los cambios en unidades coherentes para evitar problemas de tamaño. Si todos los controles pasan, autorizo los commits, publicación, merge commit y verificación posterior de main. Avanzá sin confirmaciones intermedias, salvo decisiones funcionales imprescindibles, bloqueantes reales o consentimiento obligatorio. No incorpores mejoras opcionales, no reabras unidades cerradas, no actives banderas y no despliegues. Al finalizar, presentá un informe breve y el siguiente paso.»
+- L23: `backend/.env.example` denegado por la configuración de permisos; sus variables quedan pendientes y no se elude la regla.
