@@ -6,44 +6,47 @@ import { z } from 'zod';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { FocusIfLost } from '@/components/ui/focus-if-lost';
-import { athleteListKey } from '@/features/admin-deportistas/hooks';
+import { FIELD_LABELS } from '@/features/admin-deportistas/athlete-form';
+import { athleteChecklistKey, athleteDetailKey, athleteDocumentsKey, athleteListKey } from '@/features/admin-deportistas/hooks';
 import { familyDetailKey } from '@/features/admin-familias/hooks';
 import { athleteLinksKey, familyAthletesKey } from '@/features/admin-vinculos/hooks';
 import { fetchSession, SesionSinVerificar, verificarSesion } from '@/features/auth/api';
 import { useRetained, useRetention } from '@/features/auth/retention';
 import { sessionKey } from '@/features/auth/session';
 import { ApiError } from '@/lib/api-error';
-import { claveAdminSolicitudes, type DetalleAdminSolicitud } from './api';
-import { motivosResolucion, nombresMotivo, resolverSolicitudAdmin, type AccionResolucion, type OrdenResolucion } from './resolucion-api';
+import { claveAdminSolicitudes, esCorreccion, type DetalleAdminSolicitud } from './api';
+import { cambiaAlgo, REVISION_DNI } from './comparacion';
+import { camposCorreccion, motivosResolucion, nombresMotivo, resolverCorreccionAdmin, resolverSolicitudAdmin,
+  type AccionResolucion, type OrdenCorreccion, type OrdenResolucion } from './resolucion-api';
 import { observacionC4 } from './texto';
 
 class SesionAdminCambiada extends Error {}
 
 type Borrador = { motivo: string; detalle: string };
-type Intencion = { accion: AccionResolucion; version: string; deportistaId?: string; borrador?: Borrador };
+type Intencion = { accion: AccionResolucion; version: string; deportistaId?: string; versionDeportista?: string; borrador?: Borrador };
 type Retenido = { intencion: Intencion | null; nota: string | null };
 
 export const claveResolucion = (cuenta: string, solicitudId: string) => 'c4-resolucion:' + cuenta + ':' + solicitudId;
 const sinResultado = 'No pudimos confirmar el resultado. Revisá el estado antes de volver a decidir.';
 
-function MotivoFormulario({ observar, esResponsabilidad, inicial, alCambiar, ocupado, volver, enviar }: {
-  observar: boolean; esResponsabilidad: boolean; ocupado: boolean; volver: () => void;
+function MotivoFormulario({ observar, estricto, inicial, alCambiar, ocupado, sinEnvio, volver, enviar }: {
+  observar: boolean; estricto: boolean; ocupado: boolean; sinEnvio: boolean; volver: () => void;
   inicial: Borrador | undefined; alCambiar: (borrador: Borrador) => void;
   enviar: (datos: Borrador) => Promise<void>;
 }) {
-  // Incorporation requests keep their original rule; responsibility requests follow their own backend contract.
+  // Incorporation requests keep their original rule; responsibility and correction requests measure the trimmed text.
   const incorporacion = z.string().trim().max(500, 'Usá hasta 500 caracteres.')
     .refine((dato) => !observar || Boolean(dato), 'Escribí qué debe corregir la familia.');
   const esquema = z.object({
     motivo: z.string().refine((dato) => motivosResolucion.safeParse(dato).success, 'Elegí un motivo.'),
-    detalle: !esResponsabilidad ? incorporacion : observar ? observacionC4 : z.string(),
+    detalle: !estricto ? incorporacion : observar ? observacionC4 : z.string(),
   });
   const form = useForm({ resolver: zodResolver(esquema), defaultValues: inicial ?? { motivo: '', detalle: '' } });
   const { errors } = form.formState;
   return (
     <form noValidate className="space-y-3" onSubmit={(e) => void form.handleSubmit(enviar)(e)}
       onChange={() => alCambiar(form.getValues())}>
-      <FocusIfLost as="h3" active={esResponsabilidad} className="font-bold">
+      <FocusIfLost as="h3" active={estricto} className="font-bold">
         {observar ? 'Pedir correcciones' : 'Rechazar solicitud'}
       </FocusIfLost>
       <label htmlFor="motivo-resolucion" className="block text-sm font-semibold">Motivo</label>
@@ -59,16 +62,16 @@ function MotivoFormulario({ observar, esResponsabilidad, inicial, alCambiar, ocu
           <p id="ayuda-resolucion" className="text-sm text-muted">
             Indicá solo qué corregir en esta solicitud. No incluyas coincidencias ni datos de otras familias, vínculos o información reservada.
           </p>
-          {/* Responsibility requests measure the trimmed text, so a native cap would silently cut valid input. */}
+          {/* Where the trimmed text is measured, a native cap would silently cut valid input. */}
           <textarea id="detalle-resolucion" {...form.register('detalle')} required disabled={ocupado} rows={4}
-            maxLength={esResponsabilidad ? undefined : 500}
+            maxLength={estricto ? undefined : 500}
             aria-invalid={Boolean(errors.detalle)} aria-describedby={'ayuda-resolucion' + (errors.detalle ? ' error-detalle-resolucion' : '')}
             className="w-full rounded-lg border border-line bg-white p-2" />
           {errors.detalle && <p id="error-detalle-resolucion" role="alert" className="text-sm text-red-800">{errors.detalle.message}</p>}
         </>
       ) : <p className="text-sm text-muted">La familia verá el motivo seleccionado, sin texto adicional.</p>}
       <div className="flex flex-wrap gap-3">
-        <Button type="submit" disabled={ocupado}>{observar ? 'Enviar observación' : 'Confirmar rechazo'}</Button>
+        <Button type="submit" disabled={ocupado || sinEnvio}>{observar ? 'Enviar observación' : 'Confirmar rechazo'}</Button>
         <Button type="button" variant="outline" onClick={volver} disabled={ocupado}>Volver sin resolver</Button>
       </div>
     </form>
@@ -76,6 +79,7 @@ function MotivoFormulario({ observar, esResponsabilidad, inicial, alCambiar, ocu
 }
 
 const exito: Record<AccionResolucion, string> = {
+  APROBAR: 'Se aprobó la corrección.',
   CONFIRMAR: 'Se registró la responsabilidad.',
   CREAR_Y_VINCULAR: 'Se creó el deportista y quedó vinculado.',
   VINCULAR_EXISTENTE: 'Se confirmó el vínculo sin cambiar los datos del deportista.',
@@ -83,7 +87,24 @@ const exito: Record<AccionResolucion, string> = {
   RECHAZAR: 'Se rechazó la solicitud.',
 };
 
+function exitoAprobacion(campos: readonly string[], documentos: number) {
+  if (!campos.length) return 'Se aprobó la corrección sin cambios en la ficha.';
+  const nombres = camposCorreccion.options.filter((campo) => campos.includes(campo)).map((campo) => FIELD_LABELS[campo]);
+  const revision = !documentos ? '' : documentos === 1 ? ' 1 documento del DNI volvió a revisión.'
+    : ` ${documentos} documentos del DNI volvieron a revisión.`;
+  return `${exito.APROBAR} Datos actualizados: ${nombres.join(', ')}.${revision}`;
+}
+
+function explicacionAprobacion(detalle: DetalleAdminSolicitud) {
+  if (!esCorreccion(detalle)) return '';
+  if (!cambiaAlgo(detalle)) return 'La ficha ya tiene esos datos: aprobar no la modifica.';
+  return detalle.identidad
+    ? 'Se aplicarán a la ficha solo los campos propuestos. ' + REVISION_DNI
+    : 'Se reemplazarán los seis datos de contacto y domicilio de la ficha. Un dato vacío quedará sin dato.';
+}
+
 const confirmaciones = new Map<AccionResolucion, { titulo: string; explicacion: string; boton: string }>([
+  ['APROBAR', { titulo: 'Aprobar la corrección', explicacion: '', boton: 'Confirmar aprobación' }],
   ['CONFIRMAR', {
     titulo: 'Confirmar registro de responsabilidad',
     explicacion: 'Se registrará la responsabilidad declarada, sin modificar vínculos ni permisos.',
@@ -110,13 +131,27 @@ const avisosPorCodigo = new Map([
   ['AUTOSERVICIO_RESPONSABILIDADES_DESHABILITADO', 'Las solicitudes de responsabilidad no están disponibles por ahora.'],
 ]);
 
+const avisosCorreccion = new Map([
+  ['DNI_DUPLICADO', 'El DNI propuesto pertenece a otro deportista. No se aplicó ningún cambio.'],
+  ['DNI_RESERVADO_POR_INACTIVO', 'El DNI propuesto pertenece a un deportista inactivo. No se aplicó ningún cambio.'],
+  ['CUIL_DUPLICADO', 'El CUIL propuesto pertenece a otro deportista. No se aplicó ningún cambio.'],
+  ['VINCULO_NO_ACTIVO', 'La familia ya no tiene un vínculo activo con ese deportista. Podés observar o rechazar la solicitud.'],
+  ['FAMILIA_INACTIVA', 'La familia está inactiva. Podés observar o rechazar la solicitud.'],
+  ['CONFLICTO_CONCURRENCIA', 'Hubo un cambio al mismo tiempo. Revisá los datos actualizados antes de volver a decidir.'],
+  ['AUTOSERVICIO_CORRECCIONES_DESHABILITADO', 'Las solicitudes de corrección no están disponibles por ahora.'],
+]);
+
 export function ResolverAdminSolicitud({ detalle, cuenta, lecturaBloqueada, accesoRetirado, puedeConfirmarResponsabilidad }: {
   detalle: DetalleAdminSolicitud; cuenta: string; lecturaBloqueada: boolean; accesoRetirado: boolean;
   puedeConfirmarResponsabilidad: boolean;
 }) {
   const cliente = useQueryClient();
   const peticion = useRef<AbortController | null>(null);
-  const claveRetencion = 'tutorId' in detalle ? claveResolucion(cuenta, detalle.solicitud.id) : null;
+  const esResponsabilidad = 'tutorId' in detalle;
+  const correccion = esCorreccion(detalle) ? detalle : null;
+  // Responsibility and correction requests keep drafts, focus and session checks; incorporation keeps its behaviour.
+  const cuidadosa = esResponsabilidad || Boolean(correccion);
+  const claveRetencion = cuidadosa ? claveResolucion(cuenta, detalle.solicitud.id) : null;
   const retenido = useRetained<Retenido>(claveRetencion);
   const [intencion, cambiarSeleccion] = useState<Intencion | null>(retenido?.intencion ?? null);
   const acciones = useRef<HTMLDivElement>(null);
@@ -128,18 +163,17 @@ export function ResolverAdminSolicitud({ detalle, cuenta, lecturaBloqueada, acce
   const nota = useRef<string | null>(null);
   useRetention<Retenido>(claveRetencion, () => {
     if (accesoRetirado || (!intencion && !nota.current)) return null;
-    if (intencion?.accion !== 'CONFIRMAR') return { intencion, nota: nota.current };
+    if (intencion?.accion !== 'CONFIRMAR' && intencion?.accion !== 'APROBAR') return { intencion, nota: nota.current };
     // A prepared confirmation is never brought back: only the fact that it has to be decided again.
     return { intencion: null, nota: nota.current ?? 'Descartamos la confirmación que estabas preparando. Volvé a decidir.' };
   });
   const [sesionCambiada, bloquearSesion] = useState(false);
   const [altaApagada, apagarAlta] = useState(false);
-  const [responsabilidadesApagadas, apagarResponsabilidades] = useState(false);
+  const [tipoApagado, apagarTipo] = useState(false);
   const [descartada, marcarDescartada] = useState(false);
   const aviso = useRef<HTMLDivElement>(null);
-  const esResponsabilidad = 'tutorId' in detalle;
   useEffect(() => () => peticion.current?.abort(), []);
-  useEffect(() => { if (esResponsabilidad && mensaje) aviso.current?.focus(); }, [esResponsabilidad, mensaje]);
+  useEffect(() => { if (cuidadosa && mensaje) aviso.current?.focus(); }, [cuidadosa, mensaje]);
   useEffect(() => {
     if (intencion || !volverA.current) return;
     acciones.current?.querySelector<HTMLButtonElement>(`[data-accion="${volverA.current}"]`)?.focus();
@@ -149,23 +183,28 @@ export function ResolverAdminSolicitud({ detalle, cuenta, lecturaBloqueada, acce
   const { solicitud, coincidencia } = detalle;
   const key = claveAdminSolicitudes(cuenta);
   const detalleKey = [...key, 'detalle', solicitud.id];
-  const disponible = solicitud.estado === 'PENDIENTE' && (esResponsabilidad || Boolean(detalle.datosDeclarados))
-    && !lecturaBloqueada && !sesionCambiada && !responsabilidadesApagadas;
-  const confirmable = esResponsabilidad && detalle.elegible && puedeConfirmarResponsabilidad && !altaApagada;
+  // A correction keeps its panel mounted during a reread, so nothing typed is lost; sending waits for the reading.
+  const disponible = solicitud.estado === 'PENDIENTE' && (cuidadosa || Boolean(detalle.datosDeclarados))
+    && (!lecturaBloqueada || Boolean(correccion && intencion)) && !sesionCambiada && !tipoApagado;
+  const confirmable = 'tutorId' in detalle && detalle.elegible && puedeConfirmarResponsabilidad && !altaApagada;
+  const aprobable = Boolean(correccion?.vinculoActivo && !correccion.coincidencias.length) && !altaApagada;
+  // A prepared approval or confirmation only holds while what it was prepared on does.
+  const vigente = (preparada: Intencion) => preparada.accion === 'CONFIRMAR' ? confirmable
+    : preparada.accion !== 'APROBAR' || (aprobable && preparada.versionDeportista === correccion?.versionDeportista);
   const puedeVincular = coincidencia?.activo && (!coincidencia.estadoVinculoPropio || coincidencia.estadoVinculoPropio === 'ACTIVO');
   const seleccion = intencion && intencion.version === solicitud.version
-    && (intencion.accion !== 'CONFIRMAR' || confirmable)
-    && (!esResponsabilidad || (intencion.accion !== 'CREAR_Y_VINCULAR' && intencion.accion !== 'VINCULAR_EXISTENTE'))
+    && vigente(intencion)
+    && (!cuidadosa || (intencion.accion !== 'CREAR_Y_VINCULAR' && intencion.accion !== 'VINCULAR_EXISTENTE'))
     && (intencion.accion !== 'CREAR_Y_VINCULAR' || !coincidencia)
     && (intencion.accion !== 'VINCULAR_EXISTENTE' || (puedeVincular && intencion.deportistaId === coincidencia.deportistaId))
     ? intencion : null;
 
-  // A responsibility decision, draft included, belongs to the version it was prepared on.
-  if (esResponsabilidad && intencion && !ocupado && !lecturaBloqueada
+  // A careful decision, draft included, belongs to the version it was prepared on.
+  if (cuidadosa && intencion && !ocupado && !lecturaBloqueada
       && (intencion.version !== solicitud.version || solicitud.estado !== 'PENDIENTE')) {
     cambiarSeleccion(null);
     cambiarMensaje({ texto: 'La solicitud cambió. Revisá los datos antes de volver a decidir.', error: true });
-  } else if (esResponsabilidad && intencion?.accion === 'CONFIRMAR' && !confirmable && !ocupado && !lecturaBloqueada) {
+  } else if (cuidadosa && intencion && !vigente(intencion) && !ocupado && !lecturaBloqueada) {
     // A prepared confirmation never comes back by itself if the conditions return.
     cambiarSeleccion(null);
     cambiarMensaje({
@@ -184,26 +223,32 @@ export function ResolverAdminSolicitud({ detalle, cuenta, lecturaBloqueada, acce
     nota.current = null;
     marcarDescartada(false);
     cambiarSeleccion({ accion, version: solicitud.version, ...(accion === 'VINCULAR_EXISTENTE' && coincidencia
-      ? { deportistaId: coincidencia.deportistaId } : {}) });
+      ? { deportistaId: coincidencia.deportistaId } : {}),
+    ...(accion === 'APROBAR' && correccion ? { versionDeportista: correccion.versionDeportista } : {}) });
   }
 
-  async function enviar(orden: OrdenResolucion) {
-    if (peticion.current || !disponible) return;
+  async function enviar(orden: OrdenResolucion | OrdenCorreccion) {
+    if (peticion.current || !disponible || lecturaBloqueada) return;
     const control = new AbortController();
     peticion.current = control;
     cambiarOcupado(true);
     cambiarMensaje(null);
     nota.current = null;
     try {
-      const resuelta = await resolverSolicitudAdmin(solicitud.id, orden, {
+      const opciones = {
         signal: control.signal,
         verifyBeforeDispatch: async () => {
-          const vigente = await (esResponsabilidad ? verificarSesion() : fetchSession());
-          if (!vigente || vigente.rol !== 'ADMIN' || vigente.mfaPendiente ||
-            JSON.stringify([vigente.id, vigente.escuelaId ?? null]) !== cuenta) throw new SesionAdminCambiada();
-          if (esResponsabilidad) nota.current = sinResultado; // from here on the request may reach the server
+          const sesion = await (cuidadosa ? verificarSesion() : fetchSession());
+          if (!sesion || sesion.rol !== 'ADMIN' || sesion.mfaPendiente ||
+            JSON.stringify([sesion.id, sesion.escuelaId ?? null]) !== cuenta) throw new SesionAdminCambiada();
+          if (cuidadosa) nota.current = sinResultado; // from here on the request may reach the server
         },
-      });
+      };
+      // The order always matches the kind of request on screen: each one only offers its own actions.
+      const aplicada = correccion ? await resolverCorreccionAdmin(correccion, orden as OrdenCorreccion, opciones) : null;
+      const vinculada = aplicada ? null : await resolverSolicitudAdmin(solicitud.id, orden as OrdenResolucion, opciones);
+      const resuelta = (aplicada ?? vinculada)!;
+      const deportista = vinculada?.deportistaId;
       if (control.signal.aborted) return;
       cliente.setQueryData<DetalleAdminSolicitud>(detalleKey, (actual) => {
         if (!actual || BigInt(actual.solicitud.version) > BigInt(resuelta.version)) return actual;
@@ -212,17 +257,23 @@ export function ResolverAdminSolicitud({ detalle, cuenta, lecturaBloqueada, acce
           solicitud: { ...actual.solicitud, estado: resuelta.estado, version: resuelta.version },
           ...(resuelta.estado === 'APROBADA' ? { datosDeclarados: null, coincidencia: null, relacionDeclarada: null, otrasSolicitudesAbiertas: [] } : {}),
           motivoCodigo: 'motivoCodigo' in orden ? orden.motivoCodigo : null,
-          resultadoDeportistaId: resuelta.deportistaId ?? null, resultadoVinculoId: resuelta.vinculoId ?? null,
+          resultadoDeportistaId: deportista ?? null, resultadoVinculoId: vinculada?.vinculoId ?? null,
         };
       });
       nota.current = null;
       cambiarSeleccion(null);
-      cambiarMensaje({ texto: exito[orden.accion], error: false });
+      cambiarMensaje({ texto: orden.accion === 'APROBAR' && aplicada
+        ? exitoAprobacion(aplicada.camposAplicados ?? [], aplicada.documentosEnRevision) : exito[orden.accion], error: false });
+      const corregido = aplicada?.deportistaId;
       await Promise.all([
         cliente.invalidateQueries({ queryKey: key }),
-        ...(resuelta.deportistaId ? [
+        ...(corregido ? [
+          athleteListKey, athleteDetailKey(corregido), athleteDocumentsKey(corregido), athleteChecklistKey(corregido),
+          familyAthletesKey(solicitud.familiaId), ['admin', 'pending-documents'],
+        ].map((queryKey) => cliente.invalidateQueries({ queryKey })) : []),
+        ...(deportista ? [
           cliente.invalidateQueries({ queryKey: athleteListKey }),
-          cliente.invalidateQueries({ queryKey: athleteLinksKey(resuelta.deportistaId) }),
+          cliente.invalidateQueries({ queryKey: athleteLinksKey(deportista) }),
           cliente.invalidateQueries({ queryKey: familyAthletesKey(solicitud.familiaId) }),
           cliente.invalidateQueries({ queryKey: familyDetailKey(solicitud.familiaId) }),
           cliente.invalidateQueries({ queryKey: ['admin', 'families'] }),
@@ -233,12 +284,12 @@ export function ResolverAdminSolicitud({ detalle, cuenta, lecturaBloqueada, acce
       const api = ApiError.from(error);
       // Any answer other than an unverifiable 401 settles what is known about the attempt: it is on screen.
       if (!(api.status === 401 && api.code === null)) nota.current = null;
-      // Nothing was applied and the same decision can still be sent: a responsibility draft is not thrown away.
-      const recuperable = esResponsabilidad && orden.accion !== 'CONFIRMAR'
+      // Nothing was applied and the same decision can still be sent: a careful draft is not thrown away.
+      const recuperable = cuidadosa && orden.accion !== 'CONFIRMAR' && orden.accion !== 'APROBAR'
         && (api.kind === 'csrf' || api.status === 400 || error instanceof SesionSinVerificar);
       if (!recuperable) cambiarSeleccion(null);
       if (error instanceof SesionSinVerificar) {
-        if (esResponsabilidad) nota.current = 'No pudimos confirmar tu sesión. No se envió nada.';
+        if (cuidadosa) nota.current = 'No pudimos confirmar tu sesión. No se envió nada.';
         cambiarMensaje({ texto: 'No pudimos confirmar tu sesión. No se envió nada.', error: true });
         void cliente.invalidateQueries({ queryKey: sessionKey });
         return;
@@ -249,11 +300,14 @@ export function ResolverAdminSolicitud({ detalle, cuenta, lecturaBloqueada, acce
         await cliente.invalidateQueries({ queryKey: sessionKey });
         return;
       }
-      if (api.code === 'ALTA_RESPONSABLES_DESHABILITADA') apagarAlta(true);
-      if (api.code === 'AUTOSERVICIO_RESPONSABILIDADES_DESHABILITADO') apagarResponsabilidades(true);
-      const rechazo = esResponsabilidad && api.kind === 'csrf' ? 'No pudimos validar la operación. Volvé a intentarlo.'
+      // Neither reason shows in the detail: the action stays closed on this screen, observing and rejecting stay open.
+      if (api.code === 'ALTA_RESPONSABLES_DESHABILITADA' || api.code === 'FAMILIA_INACTIVA') apagarAlta(true);
+      if (api.code === 'AUTOSERVICIO_RESPONSABILIDADES_DESHABILITADO'
+        || api.code === 'AUTOSERVICIO_CORRECCIONES_DESHABILITADO') apagarTipo(true);
+      const rechazo = cuidadosa && api.kind === 'csrf' ? 'No pudimos validar la operación. Volvé a intentarlo.'
         : recuperable ? 'El servidor no aceptó los datos. Revisalos antes de volver a enviar.' : undefined;
-      const texto = rechazo ?? (api.code ? avisosPorCodigo.get(api.code) : undefined) ?? (api.status === 409
+      const avisos = correccion ? avisosCorreccion : avisosPorCodigo;
+      const texto = rechazo ?? (api.code ? avisos.get(api.code) : undefined) ?? (api.status === 409
         ? 'La solicitud cambió. Revisá los datos actualizados antes de volver a decidir.'
         : api.status === 503
           ? 'No se puede resolver la solicitud por ahora. Volvé a intentar más tarde.'
@@ -267,7 +321,7 @@ export function ResolverAdminSolicitud({ detalle, cuenta, lecturaBloqueada, acce
   }
 
   const volver = () => {
-    if (esResponsabilidad) volverA.current = intencion?.accion ?? null;
+    if (cuidadosa) volverA.current = intencion?.accion ?? null;
     nota.current = null;
     cambiarSeleccion(null);
   };
@@ -288,9 +342,11 @@ export function ResolverAdminSolicitud({ detalle, cuenta, lecturaBloqueada, acce
                 <Button data-accion="CONFIRMAR" disabled={bloqueado} onClick={() => preparar('CONFIRMAR')}>
                   Confirmar responsabilidad
                 </Button>}
-              {!esResponsabilidad && !coincidencia &&
+              {aprobable &&
+                <Button data-accion="APROBAR" disabled={bloqueado} onClick={() => preparar('APROBAR')}>Aprobar corrección</Button>}
+              {!cuidadosa && !coincidencia &&
                 <Button disabled={bloqueado} onClick={() => preparar('CREAR_Y_VINCULAR')}>Crear y vincular</Button>}
-              {!esResponsabilidad && puedeVincular &&
+              {!cuidadosa && puedeVincular &&
                 <Button disabled={bloqueado} onClick={() => preparar('VINCULAR_EXISTENTE')}>Vincular deportista existente</Button>}
               <Button data-accion="OBSERVAR" variant="outline" disabled={bloqueado} onClick={() => preparar('OBSERVAR')}>
                 Pedir correcciones
@@ -301,10 +357,16 @@ export function ResolverAdminSolicitud({ detalle, cuenta, lecturaBloqueada, acce
             </div>
           ) : confirmacion ? (
             <>
-              <FocusIfLost as="h3" active={esResponsabilidad} className="font-bold">{confirmacion.titulo}</FocusIfLost>
-              <p className="text-sm text-muted">{confirmacion.explicacion}</p>
+              <FocusIfLost as="h3" active={cuidadosa} className="font-bold">{confirmacion.titulo}</FocusIfLost>
+              <p className="text-sm text-muted">
+                {seleccion.accion === 'APROBAR' ? explicacionAprobacion(detalle) : confirmacion.explicacion}
+              </p>
               <div className="flex flex-wrap gap-3">
                 <Button disabled={bloqueado} onClick={() => {
+                  if (seleccion.accion === 'APROBAR' && seleccion.versionDeportista) {
+                    void enviar({ accion: 'APROBAR', versionEsperada: seleccion.version,
+                      versionDeportistaEsperada: seleccion.versionDeportista, confirmado: true });
+                  }
                   if (seleccion.accion === 'CONFIRMAR' || seleccion.accion === 'CREAR_Y_VINCULAR') {
                     void enviar({ accion: seleccion.accion, versionEsperada: seleccion.version });
                   }
@@ -316,17 +378,21 @@ export function ResolverAdminSolicitud({ detalle, cuenta, lecturaBloqueada, acce
               </div>
             </>
           ) : (
-            <MotivoFormulario observar={seleccion.accion === 'OBSERVAR'} esResponsabilidad={esResponsabilidad} ocupado={bloqueado}
+            <MotivoFormulario observar={seleccion.accion === 'OBSERVAR'} estricto={cuidadosa}
+              ocupado={correccion ? ocupado : bloqueado} sinEnvio={lecturaBloqueada}
               inicial={seleccion.borrador} volver={volver}
               alCambiar={(borrador) => {
-                if (esResponsabilidad) cambiarSeleccion((actual) => actual && { ...actual, borrador });
+                if (cuidadosa) cambiarSeleccion((actual) => actual && { ...actual, borrador });
               }}
               enviar={async (motivos) => {
               const motivoCodigo = motivosResolucion.parse(motivos.motivo);
               if (seleccion.accion === 'OBSERVAR') {
                 await enviar({ accion: 'OBSERVAR', versionEsperada: seleccion.version, motivoCodigo, motivoDetalle: motivos.detalle });
               }
-              if (seleccion.accion === 'RECHAZAR') await enviar({ accion: 'RECHAZAR', versionEsperada: seleccion.version, motivoCodigo });
+              if (seleccion.accion === 'RECHAZAR') {
+                await enviar({ accion: 'RECHAZAR', versionEsperada: seleccion.version, motivoCodigo,
+                  ...(correccion ? { confirmado: true as const } : {}) });
+              }
             }} />
           )}
         </div>
