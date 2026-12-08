@@ -96,6 +96,6 @@ class LockTimeoutVinculosTest {
 		assertThat(usuarios).containsExactlyInAnyOrder("VinculoAdminService", "CierreVigenciasTutor", "TutorAdminService",
 				"ResponsablesAdminService", "ReglasAutoservicioTutores", "VerificacionTutoresService", "SolicitudesFamiliaService",
 				"SolicitudesAdminService", "SolicitudesResponsabilidadesService", "ResolucionResponsabilidadService",
-				"ContactoDeportistaService", "SolicitudesCorreccionesService");
+				"ContactoDeportistaService", "SolicitudesCorreccionesService", "ResolucionCorreccionService");
 	}
 }

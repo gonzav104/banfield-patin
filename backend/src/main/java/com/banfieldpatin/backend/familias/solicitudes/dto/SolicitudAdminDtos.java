@@ -20,7 +20,13 @@ public final class SolicitudAdminDtos {
 
 	private SolicitudAdminDtos() { }
 
-	public enum Tipo { ALTA_DEPORTISTA, RESPONSABILIDAD }
+	public enum Tipo {
+		ALTA_DEPORTISTA, RESPONSABILIDAD, CORRECCION_IDENTIDAD, CORRECCION_CONTACTO;
+
+		public boolean esCorreccion() {
+			return this == CORRECCION_IDENTIDAD || this == CORRECCION_CONTACTO;
+		}
+	}
 
 	public enum Accion { CREAR_Y_VINCULAR, VINCULAR_EXISTENTE, OBSERVAR, RECHAZAR }
 

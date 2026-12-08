@@ -13,6 +13,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 
+import com.banfieldpatin.backend.familias.solicitudes.dto.ResolucionCorreccionDtos;
 import com.banfieldpatin.backend.familias.solicitudes.dto.ResolucionResponsabilidadDtos;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -48,9 +49,13 @@ public class SolicitudesAdminController {
 	private final SolicitudesAdminService servicio;
 	private final ResolucionResponsabilidadService c4;
 
-	SolicitudesAdminController(SolicitudesAdminService servicio, ResolucionResponsabilidadService c4) {
+	private final ResolucionCorreccionService c5;
+
+	SolicitudesAdminController(SolicitudesAdminService servicio, ResolucionResponsabilidadService c4,
+			ResolucionCorreccionService c5) {
 		this.servicio = servicio;
 		this.c4 = c4;
+		this.c5 = c5;
 	}
 
 	@GetMapping
@@ -60,26 +65,32 @@ public class SolicitudesAdminController {
 			@RequestParam(defaultValue = "" + Pagina.TAMANIO_POR_DEFECTO) int size) {
 		var admin = UsuarioAutenticado.desde(jwt);
 		var pagina = Pagina.pedir(page, size);
-		var bandeja = tipo == Tipo.RESPONSABILIDAD
+		var bandeja = tipo.esCorreccion() ? c5.listar(admin, familiaId, estado, pagina, tipo)
+				: tipo == Tipo.RESPONSABILIDAD
 				? c4.listar(admin, familiaId, estado, pagina) : servicio.listar(admin, familiaId, estado, pagina);
 		return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(bandeja);
 	}
 
 	@GetMapping("/{id}")
 	@ApiResponse(responseCode = "200", content = @Content(mediaType = "application/json",
-			schema = @Schema(anyOf = {Detalle.class, ResolucionResponsabilidadDtos.Detalle.class})))
+			schema = @Schema(anyOf = {Detalle.class, ResolucionResponsabilidadDtos.Detalle.class,
+					ResolucionCorreccionDtos.Detalle.class})))
 	public ResponseEntity<?> consultar(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
 		var admin = UsuarioAutenticado.desde(jwt);
-		Object detalle = c4.tipo(admin, id).orElse(null) == Tipo.RESPONSABILIDAD ? c4.consultar(admin, id) : servicio.consultar(admin, id);
+		Tipo tipo = c4.tipo(admin, id).orElse(null);
+		Object detalle = tipo != null && tipo.esCorreccion() ? c5.consultar(admin, id)
+				: tipo == Tipo.RESPONSABILIDAD ? c4.consultar(admin, id) : servicio.consultar(admin, id);
 		return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(detalle);
 	}
 
 	@PostMapping("/{id}/resolucion")
 	@ApiResponse(responseCode = "200", content = @Content(mediaType = "application/json",
-			schema = @Schema(anyOf = {Resultado.class, ResolucionResponsabilidadDtos.Resultado.class})))
+			schema = @Schema(anyOf = {Resultado.class, ResolucionResponsabilidadDtos.Resultado.class,
+					ResolucionCorreccionDtos.Resultado.class})))
 	public ResponseEntity<?> resolver(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
 			@io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(mediaType = "application/json",
-					schema = @Schema(anyOf = {Resolucion.class, ResolucionResponsabilidadDtos.ResolucionC4.class})))
+					schema = @Schema(anyOf = {Resolucion.class, ResolucionResponsabilidadDtos.ResolucionC4.class,
+							ResolucionCorreccionDtos.ResolucionC5.class})))
 			@Valid @RequestBody ResolucionResponsabilidadDtos.Entrada orden, BindingResult validacion,
 			HttpServletRequest peticion) {
 		var recortada = orden.conMotivoDetalleRecortado();
@@ -104,13 +115,16 @@ public class SolicitudesAdminController {
 		boolean exclusivaC4 = orden.accion() == ResolucionResponsabilidadDtos.Accion.CONFIRMAR;
 		boolean exclusivaC3 = orden.accion() == ResolucionResponsabilidadDtos.Accion.CREAR_Y_VINCULAR
 				|| orden.accion() == ResolucionResponsabilidadDtos.Accion.VINCULAR_EXISTENTE;
-		if (exclusivaC4 && tipoPersistido.isEmpty()) {
+		boolean correccion = tipoPersistido.map(Tipo::esCorreccion).orElse(false);
+		if ((exclusivaC4 || orden.isPropiaDeCorreccion()) && tipoPersistido.isEmpty()) {
 			throw ResolucionResponsabilidadService.error("SOLICITUD_NO_ENCONTRADA");
 		}
-		if ((responsabilidad && (exclusivaC3 || orden.referenciaDeportista() != null)) || (!responsabilidad && exclusivaC4)) {
+		if (((responsabilidad || correccion) && (exclusivaC3 || orden.referenciaDeportista() != null))
+				|| (!responsabilidad && exclusivaC4) || (!correccion && orden.isPropiaDeCorreccion())) {
 			throw new HttpMessageNotReadableException("Acción no admitida", new ServletServerHttpRequest(peticion));
 		}
-		Object resultado = responsabilidad ? c4.resolver(admin, id, recortada)
+		Object resultado = correccion ? c5.resolver(admin, id, recortada)
+				: responsabilidad ? c4.resolver(admin, id, recortada)
 				: servicio.resolver(admin, id, orden.comoC3(), DatosSolicitud.de(peticion));
 		return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(resultado);
 	}

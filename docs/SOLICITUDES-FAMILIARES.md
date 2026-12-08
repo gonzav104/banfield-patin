@@ -46,9 +46,9 @@ Con la bandera activa, un ADMIN con sesión completa consulta su escuela, sin ca
 3. El backend autentica al actor (ADMIN con MFA, CSRF y alcance). Solo la operación de resolución elige el conjunto de conexiones dedicado, antes de abrir una única transacción de JPA y JDBC. La identidad de la conexión y las concesiones se validan antes de escribir. Una conexión ausente, inaccesible o sin identidad o concesiones de resolución válidas devuelve `503 CONEXION_RESOLUCION_NO_DISPONIBLE`; nunca se intenta con la conexión común. Otros errores de persistencia revierten la operación y no exponen datos ni credenciales. La aprobación, observación o rechazo exige un evento de auditoría en la misma transacción, sin datos declarados ni texto libre.
 4. Habilitar solo tras retirar todas las instancias anteriores, verificar los permisos efectivos y acreditar la resolución con el login dedicado usando la URL y el gestor de conexiones del despliegue. Debe preservar `session_user` y no forzar el rol común. En una reversión, apagar primero la bandera y conservar V23.4 y la revocación; el binario anterior no sabe usar la conexión dedicada. Nunca restaurar el permiso del rol común para habilitarlo. Rotar la clave por el gestor de secretos y renovar el conjunto de conexiones.
 
-## Solicitudes de corrección (U21-bis/C5-2)
+## Solicitudes de corrección (U21-bis/C5-2 y C5-3)
 
-La familia pide corregir un deportista; la solicitud no lo modifica y todavía no hay resolución administrativa (C5-3).
+La familia pide corregir un deportista; la solicitud no lo modifica. Solo la aprobación de ADMIN (C5-3) aplica el cambio.
 
 ### Persistencia y operación de V26
 
@@ -66,4 +66,19 @@ La familia pide corregir un deportista; la solicitud no lo modifica y todavía n
 - Cuotas propias por familia: `AUTOSERVICIO_TOPE_CORRECCIONES_ABIERTAS` (5; `409 TOPE_SOLICITUDES_ALCANZADO`), `AUTOSERVICIO_CORRECCIONES_TOPE_CLAVES` (100; `429 TOPE_CLAVES_IDEMPOTENTES_ALCANZADO`) y `AUTOSERVICIO_CORRECCIONES_PROTECCION_IDEMPOTENTE_DIAS` (30).
 - `PUT` reemplaza lo propuesto de una abierta con `versionEsperada` decimal como cadena, exige el vínculo activo, no cambia deportista ni tipo y vuelve a `PENDIENTE` sin motivo. `DELETE` la retira (`CANCELADA`) aun con el vínculo revocado. Revisión vieja: `409 EDICION_DESACTUALIZADA`; terminal: `409 ESTADO_INCOMPATIBLE`; bloqueo no obtenido: `409 CONFLICTO_CONCURRENCIA`.
 - La lista es paginada y no trae valores propuestos. El detalle devuelve lo propuesto con el DNI enmascarado y solo `cuilPropuesto`, más el motivo si fue observada o rechazada. Sin vínculo activo conserva la solicitud y el código de motivo, pero omite deportista, propuesta y detalle del motivo.
-- La bandeja ADMIN vigente no lista, detalla ni resuelve correcciones (`404` por id).
+
+### Revisión administrativa (C5-3)
+
+- Misma bandeja: `GET /api/admin/solicitudes-familiares?tipo=CORRECCION_IDENTIDAD` o `CORRECCION_CONTACTO`, `GET .../{id}` y `POST .../{id}/resolucion`. Escuela de la sesión (otra escuela: `404 SOLICITUD_NO_ENCONTRADA`), `no-store` y CSRF. El tipo por defecto y las respuestas de altas y responsabilidades no cambian.
+- El detalle compara lo propuesto con la ficha (`identidad` o `contacto`), con `solicitud.version`, `versionDeportista`, `deportistaActivo` y `vinculoActivo`. En identidad, `coincidencias` lista otros deportistas de la escuela, activos o no, con el DNI o CUIL propuesto. Esas coincidencias existen solo para ADMIN.
+- `APROBAR`: `{accion, versionEsperada, versionDeportistaEsperada, confirmado: true}`. `OBSERVAR`: `{accion, versionEsperada, motivoCodigo, motivoDetalle}`. `RECHAZAR`: `{accion, versionEsperada, motivoCodigo, confirmado: true}`. Cuerpos cerrados; solo sobre `PENDIENTE`.
+- Aprobar aplica en una transacción: en identidad solo los campos propuestos; en contacto los seis (vacío = sin dato). La respuesta trae `camposAplicados` (nombres) y `documentosEnRevision`. Sin cambio efectivo aprueba sin tocar la ficha ni los documentos.
+- Un cambio efectivo de identidad devuelve a `CARGADO` el frente y dorso vigentes del DNI del deportista que estaban `APROBADO`, sin revisor ni fecha, para volver a revisarlos. El archivo, los reemplazos y los demás documentos no cambian.
+- Conflictos sin ninguna escritura: `409 DNI_DUPLICADO`, `DNI_RESERVADO_POR_INACTIVO`, `CUIL_DUPLICADO`, `VINCULO_NO_ACTIVO`, `FAMILIA_INACTIVA` (en ambos, observar y rechazar siguen disponibles), `EDICION_DESACTUALIZADA` (solicitud o ficha), `ESTADO_INCOMPATIBLE` y `CONFLICTO_CONCURRENCIA`.
+- Aprobar exige el vínculo `ACTIVO` y la familia activa.
+
+### Persistencia y operación de V27
+
+- V27 agrega `solicitud_correccion.campos_aplicados` (nombres) y la función `c5_resolver_solicitud_admin` (`SECURITY DEFINER`, `search_path` fijo), ejecutable solo por `banfield_resolucion_admin`.
+- Despliegue: con la bandera apagada, aplicar V27 por Flyway, ejecutar como propietario del esquema `autorizar-runtime-c3b.sql` (si no estaba) y `backend/ops/postgresql/autorizar-runtime-c5-resolucion.sql`, y configurar la conexión de resolución descrita arriba. Sin ella, resolver responde `503 CONEXION_RESOLUCION_NO_DISPONIBLE`.
+- Los valores propuestos se conservan después de resolver.

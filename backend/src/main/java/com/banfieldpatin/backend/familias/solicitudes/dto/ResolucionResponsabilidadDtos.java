@@ -26,7 +26,7 @@ import tools.jackson.databind.annotation.JsonDeserialize;
 public final class ResolucionResponsabilidadDtos {
 	private ResolucionResponsabilidadDtos() { }
 
-	public enum Accion { CREAR_Y_VINCULAR, VINCULAR_EXISTENTE, CONFIRMAR, OBSERVAR, RECHAZAR }
+	public enum Accion { CREAR_Y_VINCULAR, VINCULAR_EXISTENTE, CONFIRMAR, APROBAR, OBSERVAR, RECHAZAR }
 
 	public enum AccionC4 { CONFIRMAR, OBSERVAR, RECHAZAR }
 
@@ -42,19 +42,36 @@ public final class ResolucionResponsabilidadDtos {
 			@Schema(type = "string", pattern = "^[0-9]{1,19}$")
 			@NotNull @PositiveOrZero @JsonDeserialize(using = VersionFamiliaDecimal.class) Long versionEsperada,
 			@JsonProperty("deportistaId") @JsonDeserialize(using = ReferenciaDeportista.Decodificador.class)
-			ReferenciaDeportista referenciaDeportista, Motivo motivoCodigo, @Size(max = 500) String motivoDetalle) {
+			ReferenciaDeportista referenciaDeportista, Motivo motivoCodigo, @Size(max = 500) String motivoDetalle,
+			@JsonDeserialize(using = ResolucionCorreccionDtos.VersionDeportista.Decodificador.class)
+			ResolucionCorreccionDtos.VersionDeportista versionDeportistaEsperada,
+			@JsonDeserialize(using = ResolucionCorreccionDtos.Confirmacion.Decodificador.class)
+			ResolucionCorreccionDtos.Confirmacion confirmado) {
+		public Entrada(Accion accion, Long versionEsperada, ReferenciaDeportista referenciaDeportista, Motivo motivoCodigo,
+				String motivoDetalle) {
+			this(accion, versionEsperada, referenciaDeportista, motivoCodigo, motivoDetalle, null, null);
+		}
+
+		/** Propiedades y acción que solo admiten las correcciones (C5-3). */
+		@JsonIgnore
+		@Schema(hidden = true)
+		public boolean isPropiaDeCorreccion() {
+			return accion == Accion.APROBAR || versionDeportistaEsperada != null || confirmado != null;
+		}
+
 		@AssertTrue(message = "Los datos no corresponden a la acción de resolución.")
 		@JsonIgnore
 		@Schema(hidden = true)
 		public boolean isAccionCoherente() {
-			return accion == null || (accion == Accion.CONFIRMAR
+			return accion == null || (accion == Accion.CONFIRMAR || accion == Accion.APROBAR
 					? deportistaId() == null && motivoCodigo == null && motivoDetalle == null
 					: comoC3().isAccionCoherente());
 		}
 
 		public Entrada conMotivoDetalleRecortado() {
 			return motivoDetalle == null ? this
-					: new Entrada(accion, versionEsperada, referenciaDeportista, motivoCodigo, motivoDetalle.strip());
+					: new Entrada(accion, versionEsperada, referenciaDeportista, motivoCodigo, motivoDetalle.strip(),
+							versionDeportistaEsperada, confirmado);
 		}
 
 		public Resolucion comoC3() {
