@@ -44,6 +44,7 @@ import jakarta.servlet.http.Cookie;
 @SpringBootTest(properties = { "banfield.autoservicio.correcciones.habilitado=true",
 		"banfield.autoservicio.correcciones.tope-abiertas=3", "banfield.autoservicio.correcciones.tope-claves=6",
 		"banfield.autoservicio.solicitudes.habilitado=true", "banfield.autoservicio.responsabilidades.habilitado=true",
+		"banfield.autoservicio.perfil-habilitado=true",
 		"banfield.autoservicio.solicitudes.clave-resolucion=" + RolResolucionPrueba.CLAVE,
 		"spring.datasource.hikari.maximum-pool-size=6", "spring.datasource.hikari.minimum-idle=1" })
 @AutoConfigureMockMvc
@@ -264,6 +265,80 @@ class SolicitudesCorreccionAdultoHttpDbTest extends BaseDbTest {
 		}
 		jdbc.sql("UPDATE gestion_patin.tutor SET activo=false WHERE id=:t").param("t", adulto).update();
 		retirar(propia, id, 1).andExpect(status().isNoContent());
+	}
+
+	/** S40: once the adult has an account, a request somebody else opened can no longer be edited nor taken over. */
+	@Test
+	void trasElReclamoLaSolicitudAbiertaPorOtraCuentaSoloSePuedeRetirar() throws Exception {
+		var reclamante = segundaCuenta(propia);
+		var json = cuerpoAlta(adulto, "\"nombre\":\"Propuesta\"");
+		var clave = UUID.randomUUID();
+		var id = id(crear(propia, json, UUID.randomUUID()).andExpect(status().isCreated()).andReturn());
+		// The claimant repeated it while the adult had no account: that key keeps replaying its result.
+		crear(reclamante, json, clave).andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id));
+		observar(id);
+		reclamar(reclamante, adulto);
+		var antes = foto(id);
+
+		for (var cuenta : List.of(reclamante, propia)) {
+			var lista = lista(cuenta).andExpect(jsonPath("$.contenido[0].id").value(id))
+					.andExpect(jsonPath("$.contenido[0].adulto").doesNotHaveJsonPath()).andReturn();
+			var detalle = leer(cuenta, id).andExpect(status().isOk()).andReturn();
+			sinDatosDelAdulto(detalle);
+			assertThat(cuerpo(lista) + cuerpo(detalle)).doesNotContain("Adulta", "Propuesta", adulto.toString());
+			corregir(cuenta, id, cambio("\"nombre\":\"Otra\"", 1)).andExpect(status().isNotFound())
+					.andExpect(jsonPath("$.codigo").value("SOLICITUD_NO_ENCONTRADA"));
+		}
+		// The function refuses it too, whatever the application does.
+		assertThat(jdbc.sql("""
+				SELECT gestion_patin.c5_transicionar_solicitud_adulto(:e,:f,:u,:id,1,'CORRECCION_IDENTIDAD_ADULTO',
+				    '{"nombre":"Otra"}'::jsonb)
+				""").param("e", propia.escuela()).param("f", propia.id()).param("u", reclamante.cuenta())
+				.param("id", UUID.fromString(id)).query(String.class).single()).isEqualTo("SOLICITUD_NO_ENCONTRADA");
+		for (var pedido : List.of(json, cuerpoAlta(adulto, "\"nombre\":\"Distinta\""))) {
+			crear(reclamante, pedido, UUID.randomUUID()).andExpect(status().isConflict())
+					.andExpect(jsonPath("$.codigo").value("SOLICITUD_ABIERTA_DUPLICADA"));
+		}
+		crear(reclamante, json, clave).andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id));
+		assertThat(foto(id)).isEqualTo(antes);
+
+		retirar(reclamante, id, 1).andExpect(status().isNoContent());
+		var nueva = id(crear(reclamante, json, UUID.randomUUID()).andExpect(status().isCreated()).andReturn());
+		assertThat(nueva).isNotEqualTo(id);
+		leer(reclamante, nueva).andExpect(jsonPath("$.identidad.nombre").value("Propuesta"));
+	}
+
+	@Test
+	void trasElReclamoLaCreadoraPuedeRetirarYLaPropiaDeQuienReclamaSigueVigente() throws Exception {
+		var reclamante = segundaCuenta(propia);
+		var otroAdulto = adulto("Segunda", "Persona");
+		var ajena = id(crear(propia, cuerpoAlta(adulto, "\"nombre\":\"Propuesta\""), UUID.randomUUID()).andReturn());
+		reclamar(reclamante, adulto);
+		retirar(propia, ajena, 0).andExpect(status().isNoContent());
+
+		var tercera = segundaCuenta(propia);
+		var suya = id(crear(tercera, cuerpoAlta(otroAdulto, "\"nombre\":\"Suya\""), UUID.randomUUID()).andReturn());
+		reclamar(tercera, otroAdulto);
+		leer(tercera, suya).andExpect(jsonPath("$.identidad.nombre").value("Suya"));
+		corregir(tercera, suya, cambio("\"nombre\":\"Corregida\"", 0)).andExpect(status().isOk())
+				.andExpect(jsonPath("$.identidad.nombre").value("Corregida"));
+		crear(tercera, cuerpoAlta(otroAdulto, "\"nombre\":\"Corregida\""), UUID.randomUUID()).andExpect(status().isOk())
+				.andExpect(jsonPath("$.id").value(suya));
+	}
+
+	/** «Soy yo», over the real route. */
+	private void reclamar(Familia cuenta, UUID tutor) throws Exception {
+		var version = jdbc.sql("SELECT version FROM gestion_patin.tutor WHERE id=:t").param("t", tutor).query(Long.class).single();
+		mvc.perform(csrf(post("/api/familia/mi-perfil/reclamar-tutor"), cuenta).contentType("application/json")
+				.content("{\"tutorId\":\"" + tutor + "\",\"versionEsperada\":\"" + version + "\"}"))
+				.andExpect(status().isOk());
+	}
+
+	private String foto(String id) {
+		return texto("""
+				SELECT row_to_json(s)::text || row_to_json(a)::text FROM gestion_patin.solicitud_familiar s
+				JOIN gestion_patin.solicitud_correccion_adulto a ON a.solicitud_id=s.id WHERE s.id=:id
+				""", id);
 	}
 
 	// ---------- no oracle ----------
