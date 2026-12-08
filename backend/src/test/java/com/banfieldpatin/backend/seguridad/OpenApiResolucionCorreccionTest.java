@@ -48,6 +48,26 @@ class OpenApiResolucionCorreccionTest extends BaseOpenApiWebMvc {
 	}
 
 	@Test
+	void publicaElContratoDeCorreccionesDeAdultos() throws Exception {
+		var arbol = arbol();
+		var esquemas = arbol.path("components").path("schemas");
+		assertThat(esquemas.path("SolicitudAdminResolucionCorreccionAdulto").path("properties").propertyNames())
+				.containsExactlyInAnyOrder("accion", "versionEsperada", "versionTutorEsperada", "confirmado", "motivoCodigo",
+						"motivoDetalle");
+		assertThat(esquemas.path("SolicitudAdminDetalleCorreccionAdulto").path("properties").propertyNames()).contains(
+				"tutorId", "nombreAdulto", "apellidoAdulto", "versionTutor", "adultoActivo", "verificacion", "familiaActiva",
+				"solicitanteHabilitado", "identidad", "coincidencias");
+		var post = arbol.path("paths").path(RUTA + "/{id}/resolucion").path("post");
+		assertThat(post.path("requestBody").toString()).contains("SolicitudAdminResolucionCorreccionAdulto");
+		assertThat(post.path("responses").path("200").toString()).contains("SolicitudAdminResultadoCorreccionAdulto");
+		assertThat(post.path("responses").path("409").toString()).contains("ADULTO_NO_ELEGIBLE", "TUTOR_DUPLICADO");
+		assertThat(arbol.path("paths").path(RUTA + "/{id}").path("get").path("responses").path("200").toString())
+				.contains("SolicitudAdminDetalleCorreccionAdulto");
+		assertThat(arbol.path("paths").path(RUTA).path("get").path("parameters").toString())
+				.contains("CORRECCION_IDENTIDAD_ADULTO");
+	}
+
+	@Test
 	void despachaPorTipoPersistidoYLasPropiedadesDeCorreccionNoAlcanzanAOtrosTipos() throws Exception {
 		var id = UUID.randomUUID();
 		var otro = UUID.randomUUID();
@@ -66,12 +86,17 @@ class OpenApiResolucionCorreccionTest extends BaseOpenApiWebMvc {
 			for (String cuerpo : List.of(aprobar,
 					"{\"accion\":\"RECHAZAR\",\"versionEsperada\":\"0\",\"motivoCodigo\":\"CONTACTE_AL_CLUB\",\"confirmado\":true}",
 					"{\"accion\":\"RECHAZAR\",\"versionEsperada\":\"0\",\"motivoCodigo\":\"CONTACTE_AL_CLUB\",\"confirmado\":null}",
-					"{\"accion\":\"RECHAZAR\",\"versionEsperada\":\"0\",\"motivoCodigo\":\"CONTACTE_AL_CLUB\",\"versionDeportistaEsperada\":null}")) {
+					"{\"accion\":\"RECHAZAR\",\"versionEsperada\":\"0\",\"motivoCodigo\":\"CONTACTE_AL_CLUB\",\"versionDeportistaEsperada\":null}",
+						"{\"accion\":\"RECHAZAR\",\"versionEsperada\":\"0\",\"motivoCodigo\":\"CONTACTE_AL_CLUB\",\"versionTutorEsperada\":null}")) {
 				mvc.perform(post(RUTA + "/{id}/resolucion", otro).cookie(sesion, csrf).header("X-XSRF-TOKEN", csrf.getValue())
 						.contentType("application/json").content(cuerpo)).andExpect(status().isBadRequest())
 						.andExpect(jsonPath("$.codigo").value("SOLICITUD_INVALIDA"));
 			}
 		}
+		// The athlete corrections reject the adult revision.
+		mvc.perform(post(RUTA + "/{id}/resolucion", id).cookie(sesion, csrf).header("X-XSRF-TOKEN", csrf.getValue())
+				.contentType("application/json").content(aprobar.replace("}", ",\"versionTutorEsperada\":\"0\"}")))
+				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.codigo").value("SOLICITUD_INVALIDA"));
 		verifyNoInteractions(solicitudesAdminService);
 		verify(resolucionCorreccion, times(1)).resolver(any(), eq(id), any());
 	}

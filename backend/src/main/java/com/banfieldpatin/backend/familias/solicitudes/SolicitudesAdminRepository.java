@@ -133,6 +133,12 @@ class SolicitudesAdminRepository {
 		return conexionAutorizada(resolver, resolver);
 	}
 
+	/** Aparte de la anterior: sin la concesión de V29, las correcciones de deportistas se siguen resolviendo. */
+	boolean conexionDeCorreccionesDeAdultosAutorizada() {
+		String resolver = "gestion_patin.c5_resolver_solicitud_adulto_admin(uuid,uuid,uuid,bigint,bigint,text,text,text)";
+		return conexionAutorizada(resolver, resolver);
+	}
+
 	private boolean conexionAutorizada(String lectura, String resolucion) {
 		return jdbc.sql("""
 				SELECT EXISTS (
@@ -155,7 +161,8 @@ class SolicitudesAdminRepository {
 	Optional<Tipo> tipo(UUID escuela, UUID id) {
 		return jdbc.sql("""
 				SELECT tipo FROM gestion_patin.solicitud_familiar WHERE escuela_id=:e AND id=:id
-				  AND tipo IN ('ALTA_DEPORTISTA','RESPONSABILIDAD','CORRECCION_IDENTIDAD','CORRECCION_CONTACTO')
+				  AND tipo IN ('ALTA_DEPORTISTA','RESPONSABILIDAD','CORRECCION_IDENTIDAD','CORRECCION_CONTACTO',
+				      'CORRECCION_IDENTIDAD_ADULTO')
 				""").param("e", escuela).param("id", id).query(String.class).optional().map(Tipo::valueOf);
 	}
 
@@ -269,6 +276,60 @@ class SolicitudesAdminRepository {
 				}).single();
 	}
 
+	Optional<ResolucionCorreccionDtos.DetalleAdulto> consultarCorreccionAdulto(UUID escuela, UUID id) {
+		return jdbc.sql("SELECT " + CAMPOS_RESUMEN + """
+				, s.solicitante_id, s.motivo_codigo, s.motivo_detalle, c.tutor_id, t.version AS version_tutor, t.activo,
+				  t.verificacion, f.activa AS familia_activa,
+				  (t.usuario_id IS NULL OR t.usuario_id = s.solicitante_id) AS solicitante_habilitado,
+				  c.nombre AS p_nombre, c.apellido AS p_apellido, c.dni AS p_dni,
+				  t.nombre AS a_nombre, t.apellido AS a_apellido, t.dni AS a_dni
+				FROM gestion_patin.solicitud_familiar s
+				JOIN gestion_patin.familia f ON f.id = s.familia_id AND f.escuela_id = s.escuela_id
+				JOIN gestion_patin.solicitud_correccion_adulto c ON c.solicitud_id = s.id AND c.escuela_id = s.escuela_id
+				JOIN gestion_patin.tutor t ON t.id = c.tutor_id AND t.escuela_id = c.escuela_id AND t.familia_id = c.familia_id
+				WHERE s.escuela_id = :escuela AND s.id = :id
+				""").param("escuela", escuela).param("id", id).query((rs, n) -> new ResolucionCorreccionDtos.DetalleAdulto(
+						resumen(rs), rs.getObject("solicitante_id", UUID.class), rs.getObject("tutor_id", UUID.class),
+						rs.getString("a_nombre"), rs.getString("a_apellido"), Long.toString(rs.getLong("version_tutor")),
+						rs.getBoolean("activo"), rs.getString("verificacion"), rs.getBoolean("familia_activa"),
+						rs.getBoolean("solicitante_habilitado"), rs.getString("motivo_codigo"), rs.getString("motivo_detalle"),
+						new ResolucionCorreccionDtos.ComparacionAdulto(identidadAdulto(rs, "p_"), identidadAdulto(rs, "a_")),
+						List.of())).optional();
+	}
+
+	/** Adultos activos de OTRAS familias de la escuela con el DNI propuesto; sin DNI propuesto no coincide ninguno. */
+	List<ResolucionCorreccionDtos.CoincidenciaAdulto> coincidenciasEnOtrasFamilias(UUID escuela, UUID familia, String dni) {
+		return jdbc.sql("""
+				SELECT t.id, t.familia_id, f.nombre_referencia, t.nombre, t.apellido
+				FROM gestion_patin.tutor t
+				JOIN gestion_patin.familia f ON f.id = t.familia_id AND f.escuela_id = t.escuela_id
+				WHERE t.escuela_id = :escuela AND t.familia_id <> :familia AND t.activo AND t.dni = :dni
+				ORDER BY t.familia_id, t.id
+				""").param("escuela", escuela).param("familia", familia).param("dni", dni, Types.VARCHAR)
+				.query((rs, n) -> new ResolucionCorreccionDtos.CoincidenciaAdulto(ResolucionCorreccionDtos.Alcance.OTRA_FAMILIA,
+						rs.getObject("id", UUID.class), rs.getObject("familia_id", UUID.class), rs.getString("nombre_referencia"),
+						rs.getString("nombre"), rs.getString("apellido"))).list();
+	}
+
+	record ResolucionAdulto(String codigo, Estado estado, long version, UUID tutorId, Long versionTutor,
+			List<String> campos, int documentos) { }
+
+	ResolucionAdulto resolverCorreccionAdulto(UUID escuela, UUID actor, UUID id, ResolucionResponsabilidadDtos.Entrada orden) {
+		return jdbc.sql("SELECT * FROM gestion_patin.c5_resolver_solicitud_adulto_admin(:e,:u,:id,:v,:vt,:accion,:codigo,:detalle)")
+				.param("e", escuela).param("u", actor).param("id", id).param("v", orden.versionEsperada())
+				.param("vt", orden.versionTutorEsperada() == null ? null : orden.versionTutorEsperada().valor(), Types.BIGINT)
+				.param("accion", orden.accion().name())
+				.param("codigo", orden.motivoCodigo() == null ? null : orden.motivoCodigo().name(), Types.VARCHAR)
+				.param("detalle", orden.motivoDetalle() == null ? null : orden.motivoDetalle().strip(), Types.VARCHAR)
+				.query((r, n) -> {
+					var estado = r.getString("estado");
+					var campos = r.getArray("campos");
+					return new ResolucionAdulto(r.getString("codigo"), estado == null ? null : Estado.valueOf(estado),
+							r.getLong("version"), r.getObject("tutor_id", UUID.class), r.getObject("version_tutor", Long.class),
+							campos == null ? null : List.of((String[]) campos.getArray()), r.getInt("documentos"));
+				}).single();
+	}
+
 	boolean bloquearParaResolver(UUID escuela, UUID actor, UUID id) {
 		return jdbc.sql("SELECT gestion_patin.bloquear_solicitud_deportista_admin(:e,:u,:id)")
 				.param("e", escuela).param("u", actor).param("id", id).query(Boolean.class).single();
@@ -306,6 +367,11 @@ class SolicitudesAdminRepository {
 		return new ResolucionCorreccionDtos.IdentidadComparada(rs.getString(prefijo + "nombre"), rs.getString(prefijo + "apellido"),
 				rs.getString(prefijo + "dni"), rs.getString(prefijo + "cuil"),
 				rs.getObject(prefijo + "fecha_nacimiento", LocalDate.class));
+	}
+
+	private static ResolucionCorreccionDtos.IdentidadAdulto identidadAdulto(ResultSet rs, String prefijo) throws SQLException {
+		return new ResolucionCorreccionDtos.IdentidadAdulto(rs.getString(prefijo + "nombre"), rs.getString(prefijo + "apellido"),
+				rs.getString(prefijo + "dni"));
 	}
 
 	private static SolicitudCorreccionDtos.Contacto contacto(ResultSet rs, String prefijo) throws SQLException {

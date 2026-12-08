@@ -385,27 +385,16 @@ class SolicitudesCorreccionAdultoHttpDbTest extends BaseDbTest {
 		assertThat(salida.getAll()).doesNotContain("Reservado", DNI, huella);
 	}
 
-	// ---------- the ADMIN inbox does not reach the new type yet (T13) ----------
+	// ---------- the other ADMIN inboxes never include an adult correction ----------
 
 	@Test
-	void laBandejaAdministrativaNoListaNiAlcanzaLaCorreccionDeAdulto() throws Exception {
-		var id = id(crear(propia, cuerpoAlta(adulto, "\"nombre\":\"X\""), UUID.randomUUID())
-				.andExpect(status().isCreated()).andReturn());
+	void lasOtrasBandejasAdministrativasNoListanLaCorreccionDeAdulto() throws Exception {
+		crear(propia, cuerpoAlta(adulto, "\"nombre\":\"X\""), UUID.randomUUID()).andExpect(status().isCreated());
 		var cuentaAdmin = new Cookie("BP_SESION", tokens.emitir(admin, Rol.ADMIN, propia.escuela(), null, 0));
-		for (String tipo : List.of("ALTA_DEPORTISTA", "RESPONSABILIDAD")) {
+		for (String tipo : List.of("ALTA_DEPORTISTA", "RESPONSABILIDAD", "CORRECCION_IDENTIDAD", "CORRECCION_CONTACTO")) {
 			mvc.perform(get(RUTA_ADMIN).param("tipo", tipo).cookie(cuentaAdmin)).andExpect(status().isOk())
 					.andExpect(jsonPath("$.totalElementos").value(0)).andExpect(jsonPath("$.pendientes").value(0));
 		}
-		mvc.perform(get(RUTA_ADMIN + "/{id}", id).cookie(cuentaAdmin)).andExpect(status().isNotFound());
-		for (String orden : List.of("{\"accion\":\"OBSERVAR\",\"versionEsperada\":\"0\",\"motivoCodigo\":\"DATOS_INCOMPLETOS\",\"motivoDetalle\":\"x\"}",
-				"{\"accion\":\"APROBAR\",\"versionEsperada\":\"0\",\"versionDeportistaEsperada\":\"0\",\"confirmado\":true}",
-				"{\"accion\":\"CONFIRMAR\",\"versionEsperada\":\"0\"}")) {
-			var r = mvc.perform(csrfDe(post(RUTA_ADMIN + "/{id}/resolucion", id), cuentaAdmin).contentType("application/json")
-					.content(orden)).andReturn();
-			assertThat(r.getResponse().getStatus()).as(orden).isEqualTo(404);
-		}
-		assertThat(texto("SELECT estado || ':' || version FROM gestion_patin.solicitud_familiar WHERE id=:id", id))
-				.isEqualTo("PENDIENTE:0");
 	}
 
 	private void sinDatosDelAdulto(MvcResult detalle) throws Exception {

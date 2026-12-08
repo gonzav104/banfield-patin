@@ -506,7 +506,18 @@ podía vencer antes de `confirmar` (`401 NO_AUTENTICADO`, que ni llega a registr
 - **Lecturas:** DNI enmascarado. Si el adulto deja de ser elegible para la cuenta que lee, no se entrega nada suyo.
 - **Escrituras:** solo por las funciones `SECURITY DEFINER` de V28; aplicar `backend/ops/postgresql/autorizar-runtime-c5-adultos.sql`.
   El rol de runtime no escribe las tablas.
-- Auditoría y bandera como en C5-2. La resolución administrativa todavía no existe: la bandeja ADMIN no alcanza este tipo.
+- Auditoría y bandera como en C5-2.
+
+### U21-BIS C5-4: resolución administrativa de correcciones de adultos
+
+- **Alcance:** ADMIN con MFA, de la escuela de la sesión. Las coincidencias con otros adultos existen solo en su detalle.
+- **Privilegio:** la única escritura es `c5_resolver_solicitud_adulto_admin` (V29, `SECURITY DEFINER`, `search_path` fijo), ejecutable
+  solo por `banfield_resolucion_admin`; aplicar `backend/ops/postgresql/autorizar-runtime-c5-adultos-resolucion.sql`.
+- **Condiciones al aprobar:** familia activa, adulto activo y `VERIFICADO`, la misma condición de cuenta del pedido y sin otro
+  adulto igual en la familia. Bloqueos en el orden de las escrituras de adultos (familia, consultivo, tutor, documentos).
+- **Efectos:** nombre, apellido y DNI propuestos; el adulto sigue `VERIFICADO` por quien aprobó; el DNI aprobado vuelve a
+  revisión. No concede ni cambia cuentas, vínculos ni vigencias.
+- **Auditoría:** las acciones de C5-3, con `tutorId` y nombres de campos; nunca valores.
 
 ## 10. Auditoría
 

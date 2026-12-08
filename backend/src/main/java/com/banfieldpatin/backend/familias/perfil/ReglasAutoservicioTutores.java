@@ -125,19 +125,36 @@ public class ReglasAutoservicioTutores {
 	 * Requiere {@link #serializarAltasDeLaFamilia}.
 	 */
 	public void exigirSinDuplicado(UUID escuelaId, UUID familiaId, UUID excluir, String nombre, String apellido, String dni) {
-		boolean existe = jdbc.sql("""
-				SELECT EXISTS (
-				  SELECT 1 FROM gestion_patin.tutor
-				  WHERE escuela_id = :e AND familia_id = :f AND activo
-				    AND (CAST(:excluir AS uuid) IS NULL OR id <> CAST(:excluir AS uuid))
-				    AND ((CAST(:dni AS text) IS NOT NULL AND dni = CAST(:dni AS text))
-				      OR ((CAST(:dni AS text) IS NULL OR dni IS NULL)
-				        AND lower(btrim(nombre)) = lower(btrim(CAST(:nombre AS text)))
-				        AND lower(btrim(apellido)) = lower(btrim(CAST(:apellido AS text))))))
-				""").param("e", escuelaId).param("f", familiaId).param("excluir", excluir).param("dni", dni)
-				.param("nombre", nombre).param("apellido", apellido).query(Boolean.class).single();
-		if (existe) {
+		if (!parecidosEnLaFamilia(escuelaId, familiaId, excluir, nombre, apellido, dni).isEmpty()) {
 			throw duplicado();
+		}
+	}
+
+	/**
+	 * Los adultos que {@link #exigirSinDuplicado} considera la misma persona. La resolución de correcciones de adultos (V29)
+	 * repite esta regla en la base: deben cambiar juntas.
+	 */
+	public List<Parecido> parecidosEnLaFamilia(UUID escuelaId, UUID familiaId, UUID excluir, String nombre, String apellido,
+			String dni) {
+		return jdbc.sql("""
+				SELECT id, nombre, apellido FROM gestion_patin.tutor
+				WHERE escuela_id = :e AND familia_id = :f AND activo
+				  AND (CAST(:excluir AS uuid) IS NULL OR id <> CAST(:excluir AS uuid))
+				  AND ((CAST(:dni AS text) IS NOT NULL AND dni = CAST(:dni AS text))
+				    OR ((CAST(:dni AS text) IS NULL OR dni IS NULL)
+				      AND lower(btrim(nombre)) = lower(btrim(CAST(:nombre AS text)))
+				      AND lower(btrim(apellido)) = lower(btrim(CAST(:apellido AS text)))))
+				ORDER BY id
+				""").param("e", escuelaId).param("f", familiaId).param("excluir", excluir).param("dni", dni)
+				.param("nombre", nombre).param("apellido", apellido)
+				.query((rs, n) -> new Parecido(rs.getObject("id", UUID.class), rs.getString("nombre"), rs.getString("apellido")))
+				.list();
+	}
+
+	public record Parecido(UUID tutorId, String nombre, String apellido) {
+		@Override
+		public String toString() {
+			return "Parecido[***]";
 		}
 	}
 

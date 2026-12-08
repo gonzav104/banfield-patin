@@ -74,11 +74,12 @@ public class SolicitudesAdminController {
 	@GetMapping("/{id}")
 	@ApiResponse(responseCode = "200", content = @Content(mediaType = "application/json",
 			schema = @Schema(anyOf = {Detalle.class, ResolucionResponsabilidadDtos.Detalle.class,
-					ResolucionCorreccionDtos.Detalle.class})))
+					ResolucionCorreccionDtos.Detalle.class, ResolucionCorreccionDtos.DetalleAdulto.class})))
 	public ResponseEntity<?> consultar(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
 		var admin = UsuarioAutenticado.desde(jwt);
 		Tipo tipo = c4.tipo(admin, id).orElse(null);
-		Object detalle = tipo != null && tipo.esCorreccion() ? c5.consultar(admin, id)
+		Object detalle = tipo == Tipo.CORRECCION_IDENTIDAD_ADULTO ? c5.consultarAdulto(admin, id)
+				: tipo != null && tipo.esCorreccion() ? c5.consultar(admin, id)
 				: tipo == Tipo.RESPONSABILIDAD ? c4.consultar(admin, id) : servicio.consultar(admin, id);
 		return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(detalle);
 	}
@@ -86,11 +87,11 @@ public class SolicitudesAdminController {
 	@PostMapping("/{id}/resolucion")
 	@ApiResponse(responseCode = "200", content = @Content(mediaType = "application/json",
 			schema = @Schema(anyOf = {Resultado.class, ResolucionResponsabilidadDtos.Resultado.class,
-					ResolucionCorreccionDtos.Resultado.class})))
+					ResolucionCorreccionDtos.Resultado.class, ResolucionCorreccionDtos.ResultadoAdulto.class})))
 	public ResponseEntity<?> resolver(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
 			@io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(mediaType = "application/json",
 					schema = @Schema(anyOf = {Resolucion.class, ResolucionResponsabilidadDtos.ResolucionC4.class,
-							ResolucionCorreccionDtos.ResolucionC5.class})))
+							ResolucionCorreccionDtos.ResolucionC5.class, ResolucionCorreccionDtos.ResolucionAdulto.class})))
 			@Valid @RequestBody ResolucionResponsabilidadDtos.Entrada orden, BindingResult validacion,
 			HttpServletRequest peticion) {
 		var recortada = orden.conMotivoDetalleRecortado();
@@ -119,11 +120,16 @@ public class SolicitudesAdminController {
 		if ((exclusivaC4 || orden.isPropiaDeCorreccion()) && tipoPersistido.isEmpty()) {
 			throw ResolucionResponsabilidadService.error("SOLICITUD_NO_ENCONTRADA");
 		}
+		boolean adulto = tipoPersistido.orElse(null) == Tipo.CORRECCION_IDENTIDAD_ADULTO;
+		// Cada corrección admite solo la revisión del registro que corrige.
+		var versionAjena = adulto ? orden.versionDeportistaEsperada() : orden.versionTutorEsperada();
 		if (((responsabilidad || correccion) && (exclusivaC3 || orden.referenciaDeportista() != null))
+				|| (correccion && versionAjena != null)
 				|| (!responsabilidad && exclusivaC4) || (!correccion && orden.isPropiaDeCorreccion())) {
 			throw new HttpMessageNotReadableException("Acción no admitida", new ServletServerHttpRequest(peticion));
 		}
-		Object resultado = correccion ? c5.resolver(admin, id, recortada)
+		Object resultado = adulto ? c5.resolverAdulto(admin, id, recortada)
+				: correccion ? c5.resolver(admin, id, recortada)
 				: responsabilidad ? c4.resolver(admin, id, recortada)
 				: servicio.resolver(admin, id, orden.comoC3(), DatosSolicitud.de(peticion));
 		return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(resultado);
