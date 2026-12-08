@@ -75,7 +75,7 @@ La familia pide corregir un deportista; la solicitud no lo modifica. Solo la apr
 - Aprobar aplica en una transacción: en identidad solo los campos propuestos; en contacto los seis (vacío = sin dato). La respuesta trae `camposAplicados` (nombres) y `documentosEnRevision`. Sin cambio efectivo aprueba sin tocar la ficha ni los documentos.
 - Un cambio efectivo de identidad devuelve a `CARGADO` el frente y dorso vigentes del DNI del deportista que estaban `APROBADO`, sin revisor ni fecha, para volver a revisarlos. El archivo, los reemplazos y los demás documentos no cambian.
 - Conflictos sin ninguna escritura: `409 DNI_DUPLICADO`, `DNI_RESERVADO_POR_INACTIVO`, `CUIL_DUPLICADO`, `VINCULO_NO_ACTIVO`, `FAMILIA_INACTIVA` (en ambos, observar y rechazar siguen disponibles), `EDICION_DESACTUALIZADA` (solicitud o ficha), `ESTADO_INCOMPATIBLE` y `CONFLICTO_CONCURRENCIA`.
-- Aprobar exige el vínculo `ACTIVO`, no que la familia esté activa.
+- Aprobar exige el vínculo `ACTIVO` y la familia activa.
 
 ### Persistencia y operación de V27
 
