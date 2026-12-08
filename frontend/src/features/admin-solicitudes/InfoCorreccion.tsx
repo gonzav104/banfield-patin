@@ -43,6 +43,9 @@ export function InfoCorreccion({ detalle }: { detalle: DetalleAdminCorreccion })
           Ver ficha del deportista
         </Link>
       </p>
+      {!identidad && (
+        <p><strong>Deportista:</strong> {detalle.nombreDeportista + ' ' + detalle.apellidoDeportista}</p>
+      )}
       {!detalle.deportistaActivo && <p>El deportista está inactivo.</p>}
       {pendiente && !detalle.vinculoActivo && (
         <p role="alert">La familia ya no tiene un vínculo activo con este deportista: no se puede aprobar. Podés observar o rechazar.</p>

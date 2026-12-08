@@ -16,6 +16,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import tools.jackson.core.JsonParser;
@@ -42,7 +43,8 @@ public final class ResolucionResponsabilidadDtos {
 			@Schema(type = "string", pattern = "^[0-9]{1,19}$")
 			@NotNull @PositiveOrZero @JsonDeserialize(using = VersionFamiliaDecimal.class) Long versionEsperada,
 			@JsonProperty("deportistaId") @JsonDeserialize(using = ReferenciaDeportista.Decodificador.class)
-			ReferenciaDeportista referenciaDeportista, Motivo motivoCodigo, @Size(max = 500) String motivoDetalle,
+			ReferenciaDeportista referenciaDeportista, Motivo motivoCodigo,
+			@Size(max = 500) @Pattern(regexp = "[^\\x00]*") String motivoDetalle,
 			@JsonDeserialize(using = ResolucionCorreccionDtos.VersionDeportista.Decodificador.class)
 			ResolucionCorreccionDtos.VersionDeportista versionDeportistaEsperada,
 			@JsonDeserialize(using = ResolucionCorreccionDtos.Confirmacion.Decodificador.class)

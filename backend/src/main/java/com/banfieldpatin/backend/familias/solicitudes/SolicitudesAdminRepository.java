@@ -223,7 +223,8 @@ class SolicitudesAdminRepository {
 					var resumen = resumen(rs);
 					boolean identidad = resumen.tipo() == Tipo.CORRECCION_IDENTIDAD;
 					return new ResolucionCorreccionDtos.Detalle(resumen, rs.getObject("solicitante_id", UUID.class),
-							rs.getObject("deportista_id", UUID.class), rs.getBoolean("activo"),
+							rs.getObject("deportista_id", UUID.class), rs.getString("a_nombre"), rs.getString("a_apellido"),
+							rs.getBoolean("activo"),
 							Long.toString(rs.getLong("version_deportista")), rs.getBoolean("vinculo_activo"),
 							rs.getString("motivo_codigo"), rs.getString("motivo_detalle"),
 							identidad ? new ResolucionCorreccionDtos.ComparacionIdentidad(identidad(rs, "p_"), identidad(rs, "a_")) : null,

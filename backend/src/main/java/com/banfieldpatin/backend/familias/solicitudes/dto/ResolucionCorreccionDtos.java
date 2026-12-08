@@ -104,12 +104,13 @@ public final class ResolucionCorreccionDtos {
 	}
 
 	@Schema(name = "SolicitudAdminDetalleCorreccion")
-	public record Detalle(Resumen solicitud, UUID solicitanteId, UUID deportistaId, boolean deportistaActivo,
+	public record Detalle(Resumen solicitud, UUID solicitanteId, UUID deportistaId, String nombreDeportista,
+			String apellidoDeportista, boolean deportistaActivo,
 			String versionDeportista, boolean vinculoActivo, String motivoCodigo, String motivoDetalle,
 			@JsonInclude(JsonInclude.Include.NON_NULL) ComparacionIdentidad identidad,
 			@JsonInclude(JsonInclude.Include.NON_NULL) ComparacionContacto contacto, List<Coincidencia> coincidencias) {
 		public Detalle conCoincidencias(List<Coincidencia> nuevas) {
-			return new Detalle(solicitud, solicitanteId, deportistaId, deportistaActivo, versionDeportista, vinculoActivo,
+			return new Detalle(solicitud, solicitanteId, deportistaId, nombreDeportista, apellidoDeportista, deportistaActivo, versionDeportista, vinculoActivo,
 					motivoCodigo, motivoDetalle, identidad, contacto, List.copyOf(nuevas));
 		}
 

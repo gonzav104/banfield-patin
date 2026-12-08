@@ -65,6 +65,8 @@ const detalleCorreccion = z.object({
   solicitud: resumen,
   solicitanteId: uuidSolicitud,
   deportistaId: uuidSolicitud,
+  nombreDeportista: z.string(),
+  apellidoDeportista: z.string(),
   deportistaActivo: z.boolean(),
   versionDeportista: version,
   vinculoActivo: z.boolean(),
