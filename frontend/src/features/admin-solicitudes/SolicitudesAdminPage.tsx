@@ -14,8 +14,10 @@ import { nombreCompletoDe } from '@/features/responsables/referencias';
 import { tipoLabel } from '@/features/responsables/tipo';
 import { etiquetasEstado, estadoSolicitud } from '@/features/solicitudes-familia/lectura';
 import { ApiError } from '@/lib/api-error';
-import { claveAdminSolicitudes, consultarBandeja, consultarDetalleAdmin, rutaAdminSolicitudes, uuidSolicitud,
-  type DatosDeclarados, type DetalleAdminSolicitud, type FiltrosBandeja } from './api';
+import { claveAdminSolicitudes, consultarBandeja, consultarDetalleAdmin, esCorreccion, esTipoCorreccion, rutaAdminSolicitudes,
+  tiposSolicitud, uuidSolicitud, type DatosDeclarados, type DetalleAdminSolicitud, type FiltrosBandeja,
+  type TipoSolicitud } from './api';
+import { InfoCorreccion } from './InfoCorreccion';
 import { FiltroFamilia } from './FiltroFamilia';
 import { claveResolucion, ResolverAdminSolicitud } from './ResolverAdminSolicitud';
 import { motivosResolucion, nombresMotivo } from './resolucion-api';
@@ -25,7 +27,16 @@ const fecha = new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium', timeStyle:
 const banderasApagadas = new Map([
   ['AUTOSERVICIO_SOLICITUDES_DESHABILITADO', 'Las solicitudes familiares no están disponibles por ahora.'],
   ['AUTOSERVICIO_RESPONSABILIDADES_DESHABILITADO', 'Las solicitudes de responsabilidad no están disponibles por ahora.'],
+  ['AUTOSERVICIO_CORRECCIONES_DESHABILITADO', 'Las solicitudes de corrección no están disponibles por ahora.'],
 ]);
+
+const etiquetasTipoBandeja: Record<TipoSolicitud, string> = {
+  ALTA_DEPORTISTA: 'Incorporación de deportista',
+  RESPONSABILIDAD: 'Responsabilidad',
+  CORRECCION_IDENTIDAD: 'Corrección de identidad',
+  CORRECCION_CONTACTO: 'Corrección de contacto',
+};
+const tipoDe = (valor: string | null): TipoSolicitud => tiposSolicitud.safeParse(valor).data ?? 'ALTA_DEPORTISTA';
 
 function banderaApagada(error: unknown) {
   const codigo = ApiError.from(error).code;
@@ -49,7 +60,7 @@ function filtrosDe(params: URLSearchParams): FiltrosBandeja {
     pagina: page && /^[1-9][0-9]{0,5}$/.test(page) ? Number(page) - 1 : 0,
     estado: estadoSolicitud.safeParse(params.get('estado')).data ?? '',
     familiaId: uuidSolicitud.safeParse(params.get('familiaId')).data ?? null,
-    tipo: params.get('tipo') === 'RESPONSABILIDAD' ? 'RESPONSABILIDAD' : 'ALTA_DEPORTISTA',
+    tipo: tipoDe(params.get('tipo')),
   };
 }
 
@@ -67,7 +78,7 @@ function Bandeja({ cuenta }: { cuenta: string }) {
     const query = new URLSearchParams();
     if (siguiente.pagina > 0) query.set('pagina', String(siguiente.pagina + 1));
     if (siguiente.estado) query.set('estado', siguiente.estado);
-    if (siguiente.tipo === 'RESPONSABILIDAD') query.set('tipo', siguiente.tipo);
+    if (siguiente.tipo && siguiente.tipo !== 'ALTA_DEPORTISTA') query.set('tipo', siguiente.tipo);
     if (siguiente.familiaId) query.set('familiaId', siguiente.familiaId);
     cambiarParams(query);
   }
@@ -95,9 +106,8 @@ function Bandeja({ cuenta }: { cuenta: string }) {
         <div>
           <label htmlFor="tipo-bandeja" className="block text-sm font-semibold">Tipo de solicitud</label>
           <select id="tipo-bandeja" value={filtros.tipo} className="min-h-11 rounded-lg border border-line bg-white px-2"
-            onChange={(e) => filtrar({ pagina: 0, tipo: e.target.value === 'RESPONSABILIDAD' ? 'RESPONSABILIDAD' : 'ALTA_DEPORTISTA' })}>
-            <option value="ALTA_DEPORTISTA">Incorporación de deportista</option>
-            <option value="RESPONSABILIDAD">Responsabilidad</option>
+            onChange={(e) => filtrar({ pagina: 0, tipo: tipoDe(e.target.value) })}>
+            {tiposSolicitud.options.map((tipo) => <option key={tipo} value={tipo}>{etiquetasTipoBandeja[tipo]}</option>)}
           </select>
         </div>
       </section>
@@ -179,6 +189,7 @@ function InfoSolicitud({ detalle, releer }: { detalle: DetalleAdminSolicitud; re
   if ('tutorId' in detalle) {
     return <InfoResponsabilidad detalle={detalle} releer={releer} />;
   }
+  if (esCorreccion(detalle)) return <InfoCorreccion detalle={detalle} />;
   return (
     <div className="space-y-4">
       <h2 className="break-words text-xl font-bold">{solicitud.familiaNombre}</h2>
@@ -208,16 +219,16 @@ function InfoSolicitud({ detalle, releer }: { detalle: DetalleAdminSolicitud; re
   );
 }
 
-function Detalle({ id, cuenta, vistaResponsabilidad }: { id: string; cuenta: string; vistaResponsabilidad: boolean }) {
+function Detalle({ id, cuenta, vistaCuidadosa }: { id: string; cuenta: string; vistaCuidadosa: boolean }) {
   const consulta = useQuery({ queryKey: [...claveAdminSolicitudes(cuenta), 'detalle', id],
     queryFn: () => consultarDetalleAdmin(id), retry: false, gcTime: 0 });
-  const responsabilidad = Boolean(consulta.data && 'tutorId' in consulta.data);
+  const cuidadosa = Boolean(consulta.data && ('tutorId' in consulta.data || esCorreccion(consulta.data)));
   const negada = consulta.isError ? ApiError.from(consulta.error) : null;
   // Access definitely gone before the request could be read again: what was preserved for it is dropped.
   const retiradaSinDatos = useRevokedRetention(claveResolucion(cuenta, id), !consulta.data && Boolean(negada &&
     ([403, 404].includes(negada.status ?? 0) && negada.kind !== 'csrf' || banderaApagada(negada))));
-  // Focus is only managed for responsibility requests; incorporation requests keep their behaviour.
-  const enfocar = responsabilidad || vistaResponsabilidad;
+  // Focus is only managed for responsibility and correction requests; incorporation requests keep their behaviour.
+  const enfocar = cuidadosa || vistaCuidadosa;
   if (consulta.isPending) {
     return <FocusIfLost as="div" key="carga" active={enfocar}><LoadingBlock label="Cargando solicitud…" /></FocusIfLost>;
   }
@@ -228,7 +239,7 @@ function Detalle({ id, cuenta, vistaResponsabilidad }: { id: string; cuenta: str
     </FocusIfLost>
   );
   const sinAcceso = Boolean(error && ([401, 403, 404].includes(error.status ?? 0) || banderaApagada(error)));
-  if (!consulta.data || (!responsabilidad && sinAcceso)) {
+  if (!consulta.data || (!cuidadosa && sinAcceso)) {
     return <>{fallo}{retiradaSinDatos && <Alert tone="warning">Descartamos la decisión que estabas preparando.</Alert>}</>;
   }
   // A 401 without a code or a rejected token proves nothing: only a definitive answer drops what was being prepared.
@@ -246,7 +257,8 @@ export function SolicitudesAdminPage() {
   const sesion = useSession();
   const { solicitudId } = useParams();
   const [params] = useSearchParams();
-  const vistaResponsabilidad = params.get('tipo') === 'RESPONSABILIDAD';
+  const tipo = params.get('tipo');
+  const vistaCuidadosa = tipo === 'RESPONSABILIDAD' || esTipoCorreccion(tipo);
   const cambioDeCuenta = useAccountChanged(
     sesion.status === 'authenticated' ? JSON.stringify([sesion.user.id, sesion.user.escuelaId ?? null]) : null);
   if (sesion.status !== 'authenticated' || sesion.user.rol !== 'ADMIN') return null;
@@ -254,11 +266,11 @@ export function SolicitudesAdminPage() {
   return <div className="max-w-5xl space-y-4">
     {solicitudId && <Link className="inline-flex min-h-11 items-center font-semibold text-brand-700 hover:underline"
       to={{ pathname: rutaAdminSolicitudes, search: params.toString() }}>Volver a solicitudes</Link>}
-    <FocusIfLost key={solicitudId ?? 'bandeja'} as="h1" active={vistaResponsabilidad} className="text-2xl font-extrabold">
+    <FocusIfLost key={solicitudId ?? 'bandeja'} as="h1" active={vistaCuidadosa} className="text-2xl font-extrabold">
       Solicitudes familiares
     </FocusIfLost>
-    {cambioDeCuenta && vistaResponsabilidad && <Alert tone="warning">{accountChangedNotice}</Alert>}
+    {cambioDeCuenta && vistaCuidadosa && <Alert tone="warning">{accountChangedNotice}</Alert>}
     {solicitudId ? <Detalle key={cuenta + ':' + solicitudId} id={solicitudId} cuenta={cuenta}
-      vistaResponsabilidad={vistaResponsabilidad} /> : <Bandeja key={cuenta} cuenta={cuenta} />}
+      vistaCuidadosa={vistaCuidadosa} /> : <Bandeja key={cuenta} cuenta={cuenta} />}
   </div>;
 }

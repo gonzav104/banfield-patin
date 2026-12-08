@@ -1,11 +1,15 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
-import { AdminSeed, loginAdminUi, type SeededFamily } from './support/seed';
+import { syntheticPdf } from './support/documents';
+import { AdminSeed, csrfHeaders, loginAdminUi, syntheticDni, type SeededFamily } from './support/seed';
 
 /**
  * REAL flows of U21-BIS C5-2 (family requests to correct an athlete): browser -> Vite proxy -> Spring backend -> PostgreSQL with
  * the separated runtime login (shard 2). Requires the administrator enrolled before. Everything is synthetic and seeded through the
  * real admin API. The disposable E2E backend turns the flag on (the product default stays disabled).
+ *
+ * The review by the administrator (C5-3) also needs the dedicated resolution connection, which only exists where
+ * E2E_SOLICITUDES is on (shard 2, or a local run without shard).
  */
 test.describe.configure({ mode: 'serial' });
 
@@ -144,4 +148,156 @@ test('another family, even one that shares the athlete, sees nothing', async () 
     await expect(page.locator('main')).not.toContainText(/Temperley|Lomas|Olivia/);
   }
   await context.close();
+});
+
+test.describe('the administrator reviews the requests (C5-3)', () => {
+  test.skip(!process.env.E2E_SHARD && process.env.E2E_SOLICITUDES === 'false', 'needs the resolution connection');
+
+  const inbox = '/admin/solicitudes-familiares';
+  let family: { context: BrowserContext; page: Page };
+  let admin: Page;
+  let athlete = '';
+  let other = { id: '', dni: '' };
+
+  test.beforeAll(async () => {
+    family = await asFamily(familyA);
+    admin = await adminContext.newPage();
+    athlete = (await seed.createAthlete({ nombre: `Irene${suffix}`, apellido: `Revision${suffix}`, fechaNacimiento: '2015-03-09' })).id;
+    other = await seed.createAthlete({ nombre: `Otra${suffix}`, apellido: `Ficha${suffix}` });
+    await seed.link(familyA.familyId, [athlete]);
+  });
+
+  test.afterAll(async () => {
+    await family?.context.close();
+    await admin?.close();
+  });
+
+  async function ask(deportistaId: string, tipo: 'CORRECCION_IDENTIDAD' | 'CORRECCION_CONTACTO', data: Record<string, string>) {
+    const response = await family.context.request.post(api, {
+      data: { deportistaId, tipo, [tipo === 'CORRECCION_IDENTIDAD' ? 'identidad' : 'contacto']: data },
+      headers: { ...(await csrfHeaders(family.context.request)), 'Idempotency-Key': randomUUID() },
+    });
+    expect(response.status()).toBe(201);
+    return ((await response.json()) as { id: string }).id;
+  }
+
+  const documents = async () => {
+    const response = await adminContext.request.get(`/api/admin/deportistas/${athlete}/documentos?page=0&size=100`);
+    return ((await response.json()) as { contenido: { id: string; tipo: string; estado: string; version: string }[] }).contenido
+      .map(({ id, tipo, estado, version }) => ({ id, tipo, estado, version }))
+      .sort((a, b) => a.tipo.localeCompare(b.tipo));
+  };
+
+  async function open(id: string, type: string) {
+    await admin.goto(`${inbox}/${id}?tipo=${type}`);
+    await expect(admin.getByRole('region', { name: 'Resolución de la solicitud' })).toBeVisible();
+  }
+
+  async function motive(code: string) {
+    await admin.getByRole('combobox', { name: 'Motivo' }).selectOption(code);
+  }
+
+  test('approving an identity correction applies it and sends the approved DNI back to review', async () => {
+    for (const tipo of ['DNI_DEPORTISTA_FRENTE', 'DNI_DEPORTISTA_DORSO']) {
+      const uploaded = await family.context.request.post(`/api/familia/deportistas/${athlete}/documentos`, {
+        multipart: { tipo, archivo: { name: 'documento.pdf', mimeType: 'application/pdf', buffer: syntheticPdf(Buffer.from(randomUUID())) } },
+        headers: { ...(await csrfHeaders(family.context.request)), 'Idempotency-Key': randomUUID() },
+      });
+      expect(uploaded.status()).toBe(201);
+    }
+    for (const doc of await documents()) {
+      const reviewed = await adminContext.request.post(`/api/admin/deportistas/${athlete}/documentos/${doc.id}/revision`, {
+        data: { estado: 'APROBADO', versionEsperada: doc.version }, headers: await csrfHeaders(adminContext.request),
+      });
+      expect(reviewed.status()).toBe(200);
+    }
+    const newDni = syntheticDni();
+    const id = await ask(athlete, 'CORRECCION_IDENTIDAD', { nombre: `Ines${suffix}`, dni: newDni });
+
+    await admin.goto(inbox);
+    await admin.getByRole('combobox', { name: 'Tipo de solicitud' }).selectOption('CORRECCION_IDENTIDAD');
+    await expect(admin).toHaveURL(/tipo=CORRECCION_IDENTIDAD/);
+    await admin.getByRole('combobox', { name: 'Estado' }).selectOption('PENDIENTE');
+    await expect(admin).toHaveURL(/estado=PENDIENTE/);
+    await expect(admin).toHaveURL(/tipo=CORRECCION_IDENTIDAD/);
+    await admin.getByRole('link', { name: new RegExp(`Revisar solicitud de ${familyA.name}`) }).click();
+    await expect(admin.getByRole('group', { name: 'DNI' })).toContainText(newDni);
+    await expect(admin.getByRole('group', { name: 'Nombre' })).toContainText(`Irene${suffix}`);
+    await expect(admin.getByText('Si el frente o el dorso del DNI estaban aprobados, volverán a revisión.')).toBeVisible();
+    expect(admin.url()).not.toContain(newDni);
+
+    // Keyboard only: choose, then confirm.
+    await admin.getByRole('button', { name: 'Aprobar corrección' }).press('Enter');
+    await expect(admin.getByRole('heading', { name: 'Aprobar la corrección' })).toBeFocused();
+    expect(await athleteStored(athlete)).toMatchObject({ nombre: `Irene${suffix}` });
+    await admin.getByRole('button', { name: 'Confirmar aprobación' }).press('Enter');
+    await expect(admin.getByText(/2 documentos del DNI volvieron a revisión\./)).toBeVisible();
+
+    expect(await athleteStored(athlete)).toMatchObject({ nombre: `Ines${suffix}`, dni: newDni, apellido: `Revision${suffix}` });
+    expect((await documents()).map((doc) => doc.estado)).toEqual(['CARGADO', 'CARGADO']);
+    await expect(admin.getByRole('button', { name: 'Aprobar corrección' })).toHaveCount(0);
+
+    await family.page.goto(`${portal}/${id}`);
+    await expect(family.page.getByText('Aprobada')).toBeVisible();
+    await expect(family.page.getByRole('button', { name: /Corregir pedido|Retirar pedido/ })).toHaveCount(0);
+  });
+
+  test('approving a contact correction of a shared athlete, on a small screen', async () => {
+    await admin.setViewportSize({ width: 320, height: 568 });
+    await open(contactRequest, 'CORRECCION_CONTACTO');
+    await expect(admin.getByRole('group', { name: 'Localidad' })).toContainText('Temperley');
+    expect(await fits(admin)).toBe(true);
+    await admin.getByRole('button', { name: 'Aprobar corrección' }).click();
+    expect(await fits(admin)).toBe(true);
+    await admin.getByRole('button', { name: 'Confirmar aprobación' }).click();
+    await expect(admin.getByText(/Se aprobó la corrección\. Datos actualizados: Localidad, Partido\./)).toBeVisible();
+    expect(await athleteStored(sharedAthlete)).toMatchObject({ localidad: 'Temperley', partido: 'Lomas de Zamora' });
+    await admin.setViewportSize({ width: 1280, height: 720 });
+  });
+
+  test('observing and rejecting leave the athlete as it was and reach the family', async () => {
+    const id = await ask(athlete, 'CORRECCION_CONTACTO', { localidad: 'Adrogue' });
+    await open(id, 'CORRECCION_CONTACTO');
+    await admin.getByRole('button', { name: 'Pedir correcciones' }).click();
+    await motive('DATOS_INCOMPLETOS');
+    await admin.getByRole('textbox', { name: 'Qué debe corregir la familia' }).fill('Falta el domicilio.');
+    await admin.getByRole('button', { name: 'Enviar observación' }).click();
+    await expect(admin.getByText('Se envió la observación.')).toBeVisible();
+    await family.page.goto(`${portal}/${id}`);
+    await expect(family.page.getByText('Para corregir')).toBeVisible();
+    await expect(family.page.getByText('Falta el domicilio.')).toBeVisible();
+
+    const rejected = await ask(sharedAthlete, 'CORRECCION_CONTACTO', { localidad: 'Adrogue' });
+    await open(rejected, 'CORRECCION_CONTACTO');
+    await admin.getByRole('button', { name: 'Rechazar solicitud' }).click();
+    await motive('NO_PUDIMOS_VERIFICAR');
+    await admin.getByRole('button', { name: 'Confirmar rechazo' }).click();
+    await expect(admin.getByText('Se rechazó la solicitud.')).toBeVisible();
+    await family.page.goto(`${portal}/${rejected}`);
+    await expect(family.page.getByText('No aprobada')).toBeVisible();
+    expect((await athleteStored(athlete)).localidad).toBeNull();
+    expect((await athleteStored(sharedAthlete)).localidad).toBe('Temperley');
+  });
+
+  test('a DNI that belongs to another athlete blocks the approval, also when it appears at the last moment', async () => {
+    const lateDni = syntheticDni();
+    const id = await ask(athlete, 'CORRECCION_IDENTIDAD', { dni: lateDni });
+    await open(id, 'CORRECCION_IDENTIDAD');
+    await admin.getByRole('button', { name: 'Aprobar corrección' }).click();
+    await seed.createAthleteWith({ dni: lateDni, nombre: `Tarde${suffix}`, apellido: `Ficha${suffix}` });
+    const answer = admin.waitForResponse((r) => r.url().endsWith(`${id}/resolucion`));
+    await admin.getByRole('button', { name: 'Confirmar aprobación' }).click();
+    expect((await answer).status()).toBe(409);
+    await expect(admin.getByText('El DNI propuesto pertenece a otro deportista. No se aplicó ningún cambio.')).toBeVisible();
+    await expect(admin.getByRole('link', { name: `Tarde${suffix} Ficha${suffix}` })).toBeVisible();
+    await expect(admin.getByRole('button', { name: 'Aprobar corrección' })).toHaveCount(0);
+    await expect(admin.getByRole('button', { name: 'Rechazar solicitud' })).toBeEnabled();
+    expect((await athleteStored(athlete)).dni).not.toBe(lateDni);
+
+    const taken = await ask(ownAthlete, 'CORRECCION_IDENTIDAD', { dni: other.dni });
+    await open(taken, 'CORRECCION_IDENTIDAD');
+    await expect(admin.getByRole('link', { name: `Otra${suffix} Ficha${suffix}` })).toHaveAttribute('href', `/admin/deportistas/${other.id}`);
+    await expect(admin.getByRole('button', { name: 'Aprobar corrección' })).toHaveCount(0);
+    expect(await admin.evaluate(() => window.localStorage.length + window.sessionStorage.length)).toBe(0);
+  });
 });

@@ -327,3 +327,19 @@ describe('follow-up', () => {
     expect(document.body.textContent).not.toMatch(/Ajeno/);
   });
 });
+
+describe('request approved by the club (C5-3)', () => {
+  it.each([
+    ['CORRECCION_IDENTIDAD' as const, { nombre: 'Anita', dni: '46123456' }, 'Anita'],
+    ['CORRECCION_CONTACTO' as const, { localidad: 'Temperley' }, 'Temperley'],
+  ])('shows it as approved, with what was asked and nothing left to do: %s', async (tipo, datos, shown) => {
+    const athlete = own();
+    const id = seed(athlete.id, tipo, datos);
+    backend.corrections[0]!.estado = 'APROBADA';
+    renderApp(`${portal}/${id}`);
+    expect(await screen.findByText('Aprobada')).toBeVisible();
+    expect(screen.getByText(shown)).toBeVisible();
+    expect(screen.queryByText('46123456')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Corregir pedido|Retirar pedido/ })).toBeNull();
+  });
+});
