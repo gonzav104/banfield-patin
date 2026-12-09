@@ -347,7 +347,12 @@ test.describe('the real contract and what never travels', () => {
   test('the family list carries the age and not the birth date, and the sheet screen shows no sensitive data', async () => {
     const { context, page } = await newContext();
     await loginFamilyUi(page, familyA);
-    const isList = (response: { url(): string; request(): { method(): string } }) => new URL(response.url()).pathname === '/api/familia/deportistas' && response.request().method() === 'GET';
+    // The list screen's own request, by its page size: the dashboard that login lands on asks the same path for a preview and
+    // may still be in flight, and the navigation below discards the body of that answer (Network.getResponseBody failure).
+    const isList = (response: { url(): string; request(): { method(): string } }) => {
+      const url = new URL(response.url());
+      return url.pathname === '/api/familia/deportistas' && url.searchParams.get('size') === '10' && response.request().method() === 'GET'; // ATHLETES_PAGE_SIZE
+    };
     const listResponse = page.waitForResponse(isList); // registered BEFORE the navigation that triggers it, and awaited
     await page.goto('/familia/deportistas');
     const raw = await (await listResponse).text();
