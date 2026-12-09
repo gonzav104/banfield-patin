@@ -84,6 +84,10 @@ class DeportistaLogsSinDocumentosWebMvcTest {
 	EntityManager em;
 	@MockitoBean
 	CierreVigenciasTutor cierres;
+	@MockitoBean
+	com.banfieldpatin.backend.documentos.revision.DniDevueltoARevision dniEnRevision;
+	@MockitoBean
+	com.banfieldpatin.backend.familias.vinculos.LockTimeoutVinculos lockTimeout;
 
 	private final UUID escuelaId = UUID.randomUUID();
 	private final UUID id = UUID.randomUUID();

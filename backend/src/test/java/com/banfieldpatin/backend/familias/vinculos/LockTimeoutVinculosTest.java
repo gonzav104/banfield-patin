@@ -93,9 +93,11 @@ class LockTimeoutVinculosTest {
 			}
 		}
 		// U21-BIS C2: las reglas compartidas del autoservicio de adultos (bloqueo consultivo de la familia) y la verificación.
+		// C5-5: la edición ADMIN del deportista, que ahora puede esperar por una revisión documental.
 		assertThat(usuarios).containsExactlyInAnyOrder("VinculoAdminService", "CierreVigenciasTutor", "TutorAdminService",
 				"ResponsablesAdminService", "ReglasAutoservicioTutores", "VerificacionTutoresService", "SolicitudesFamiliaService",
 				"SolicitudesAdminService", "SolicitudesResponsabilidadesService", "ResolucionResponsabilidadService",
-				"ContactoDeportistaService", "SolicitudesCorreccionesService", "ResolucionCorreccionService");
+				"ContactoDeportistaService", "SolicitudesCorreccionesService", "ResolucionCorreccionService",
+				"DeportistaAdminService");
 	}
 }

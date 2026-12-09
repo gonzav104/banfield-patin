@@ -335,8 +335,10 @@ class PerfilPropioHttpDbTest extends BaseDbTest {
 				""").param("e", escuela).param("t", tutor).param("k", UUID.randomUUID().toString()).param("u", madre).query(UUID.class).single();
 		String identidadNueva = CUERPO.replace("Laura", "Laurita").replace("30.111.222", "30.999.888");
 
-		// En revisión (CARGADO): la identidad todavía se corrige y el documento queda igual.
-		Map<String, Object> enRevision = documento(documento);
+		// En revisión (CARGADO): la identidad todavía se corrige y el documento sigue en revisión, con una versión nueva
+		// para que una pantalla anterior no pueda aprobarlo (C5-5).
+		Map<String, Object> enRevision = new java.util.HashMap<>(documento(documento));
+		enRevision.put("version", (Long) enRevision.get("version") + 1);
 		mvc.perform(escribir(put(RUTA), conVersion(identidadNueva, versionDelPerfilDe(madre)), madre, fam1, escuela))
 				.andExpect(status().isOk()).andExpect(jsonPath("$.perfil.nombre").value("Laurita"))
 				.andExpect(jsonPath("$.perfil.identidadEditable").value(true));

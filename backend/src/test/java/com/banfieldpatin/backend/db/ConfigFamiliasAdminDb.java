@@ -26,7 +26,7 @@ import tools.jackson.databind.json.JsonMapper;
  * por varias clases para que el contexto se cachee una sola vez (el contenedor tiene max_connections acotado).
  */
 @TestConfiguration
-@Import({ FamiliaAdminService.class, TutorAdminService.class, DeportistaAdminService.class, VinculoAdminService.class, LockTimeoutVinculos.class, CierreVigenciasTutor.class,
+@Import({ com.banfieldpatin.backend.documentos.revision.DniDevueltoARevision.class, FamiliaAdminService.class,TutorAdminService.class, DeportistaAdminService.class, VinculoAdminService.class, LockTimeoutVinculos.class, CierreVigenciasTutor.class,
 		ResponsablesAdminService.class, EscrituraVigenciasTutor.class,
 		FamiliaPortalService.class, FamiliaPortalResponsablesService.class, FamiliaPortalTemporadasService.class, FamiliaPortalFichaService.class, AuditoriaService.class, RelojConfig.class })
 class ConfigFamiliasAdminDb {

@@ -14,6 +14,7 @@ import com.banfieldpatin.backend.compartido.auditoria.EventoAuditoria;
 import com.banfieldpatin.backend.compartido.error.ExcepcionNegocio;
 import com.banfieldpatin.backend.compartido.web.DatosSolicitud;
 import com.banfieldpatin.backend.deportistas.DocumentoIdentidad;
+import com.banfieldpatin.backend.documentos.revision.DniDevueltoARevision;
 import com.banfieldpatin.backend.familias.Familia;
 import com.banfieldpatin.backend.familias.FamiliaAdminService;
 import com.banfieldpatin.backend.familias.FamiliaRepository;
@@ -57,8 +58,12 @@ public class TutorAdminService {
 	private final CierreVigenciasTutor cierres;
 	private final LockTimeoutVinculos lockTimeout;
 
+	private final DniDevueltoARevision dniEnRevision;
+
 	public TutorAdminService(TutorRepository tutores, FamiliaRepository familias, AuditoriaService auditoria,
-			EntityManager em, CierreVigenciasTutor cierres, LockTimeoutVinculos lockTimeout) {
+			EntityManager em, CierreVigenciasTutor cierres, LockTimeoutVinculos lockTimeout,
+			DniDevueltoARevision dniEnRevision) {
+		this.dniEnRevision = dniEnRevision;
 		this.tutores = tutores;
 		this.familias = familias;
 		this.auditoria = auditoria;
@@ -91,10 +96,14 @@ public class TutorAdminService {
 		return TutorRespuesta.de(cargar(admin, id));
 	}
 
-	/** Reemplazo completo; auditoria solo si algun campo cambio realmente. */
+	/**
+	 * Reemplazo completo; auditoria solo si algun campo cambio realmente. Un cambio efectivo de identidad devuelve el DNI
+	 * aprobado a revision en la misma transaccion, sin tocar la verificacion del adulto.
+	 */
 	@Transactional
 	public TutorRespuesta actualizar(UsuarioAutenticado admin, UUID id, TutorActualizacion solicitud,
 			DatosSolicitud datos) {
+		lockTimeout.aplicar();
 		Tutor tutor = cargar(admin, id);
 		Familia familia = familias.findByIdAndEscuelaId(tutor.getFamiliaId(), admin.escuelaId())
 				.orElseThrow(FamiliaAdminService::familiaNoEncontrada);
@@ -108,6 +117,7 @@ public class TutorAdminService {
 				solicitud.parentesco());
 		if (!cambios.isEmpty()) {
 			tutores.saveAndFlush(tutor);
+			dniEnRevision.deTutor(admin, id, cambios);
 			registrar(admin, AccionAuditoria.TUTOR_ACTUALIZADO, tutor,
 					Map.of("familiaId", tutor.getFamiliaId().toString(), "camposModificados", cambios), datos);
 		}

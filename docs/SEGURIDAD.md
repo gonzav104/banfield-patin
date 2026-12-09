@@ -401,8 +401,8 @@ podía vencer antes de `confirmar` (`401 NO_AUTENTICADO`, que ni llega a registr
   vínculo `DECLARADO` y no gana permisos ni confirmación; la invitación se registra igual **sin asociación** y el listado de invitaciones de ADMIN
   lo muestra (`asociacionDePersona`: `PENDIENTE`, `ASOCIADA` o `NO_ASOCIADA`, además de `tutorId` y de la auditoría `tutorVinculado:false`).
 - **Identidad cargada por el club:** un tutor con datos `VERIFICADO` no cambia su nombre, apellido ni DNI desde el portal, tampoco después de
-  reclamarlo. Cambiar la identidad de un perfil todavía no verificado no toca los documentos del tutor (la aprobación de un documento es sobre
-  la imagen, no sobre el número) y queda auditado con los **nombres** de los campos de identidad cambiados, de modo que ADMIN puede revisarlo.
+  reclamarlo. Cambiar la identidad de un perfil todavía no verificado no cambia el estado de sus documentos (desde C5-5 avanza la versión
+  de sus copias vigentes del DNI) y queda auditado con los **nombres** de los campos de identidad cambiados, de modo que ADMIN puede revisarlo.
   Desde C2 la identidad con un DNI vigente `APROBADO` también queda respaldada (ver la sección siguiente): la limitación de C1 («si una identidad
   cambia después de aprobar un DNI, el documento sigue aprobado») ya no puede producirse desde el portal.
 - Bandera `AUTOSERVICIO_PERFIL_HABILITADO` (`false` por defecto): apagada, se puede consultar y las escrituras responden `503
@@ -518,6 +518,20 @@ podía vencer antes de `confirmar` (`401 NO_AUTENTICADO`, que ni llega a registr
 - **Efectos:** nombre, apellido y DNI propuestos; el adulto sigue `VERIFICADO` por quien aprobó; el DNI aprobado vuelve a
   revisión. No concede ni cambia cuentas, vínculos ni vigencias.
 - **Auditoría:** las acciones de C5-3, con `tutorId` y nombres de campos; nunca valores.
+
+### U21-BIS C5-5: integridad documental ante cambios de identidad
+
+- **Identidad:** del deportista, nombre, apellido, DNI, CUIL y fecha de nacimiento; del adulto, nombre, apellido y DNI. Contacto,
+  parentesco y verificación no cuentan.
+- **Versiones (V30):** ante un cambio efectivo, por cualquier camino (solicitud aprobada, edición ADMIN o edición familiar), avanza la
+  versión de toda copia vigente del DNI de esa persona, también las pendientes: una revisión con la versión anterior responde
+  `409 EDICION_DESACTUALIZADA`.
+- **DNI aprobado:** la edición ADMIN directa aplica la misma política que las solicitudes (vuelve a `CARGADO`, auditoría
+  `DOCUMENTO_DNI_DEVUELTO_A_REVISION` con quién y cuándo había aprobado, sin valores). La verificación del adulto no cambia.
+- **Sin cambios:** apto físico, otros documentos, versiones no vigentes, archivos e historial; no se crean documentos.
+- **Concurrencia:** el cambio bloquea la persona y después sus documentos (el orden de cargas y resoluciones). Una revisión
+  simultánea pierde con `409` o su aprobación vuelve a revisión; una espera vencida responde `409 CONFLICTO_CONCURRENCIA` sin escribir.
+- **Sin concesiones nuevas:** el runtime ya actualiza `documento`.
 
 ## 10. Auditoría
 
