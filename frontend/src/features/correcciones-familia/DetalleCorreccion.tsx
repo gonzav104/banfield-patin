@@ -18,9 +18,9 @@ import { apiWrite } from '@/lib/http';
 import { CamposPropuesta } from './CamposPropuesta';
 import {
   apagada, detalleCorreccion, etiquetasTipo, leerCorreccion, mensajeCorreccion, motivos, NO_ENCONTRADO, PEDIDO_CAMBIO,
-  sinAcceso, TODAVIA_NO, type DetalleCorreccion as Detalle,
+  sinAcceso, sujetoDe, TODAVIA_NO, type DetalleCorreccion as Detalle,
 } from './lectura';
-import { bloqueDe, identidadVacia, SIN_DATOS, sinPropuesta, usePropuesta, type Propuesta } from './propuesta';
+import { bloqueDe, identidadAdultoVacia, identidadVacia, SIN_DATOS, sinPropuesta, usePropuesta, type Propuesta } from './propuesta';
 import { apiCorrecciones } from './rutas';
 
 type Accion = 'corregir' | 'retirar';
@@ -28,11 +28,17 @@ type Accion = 'corregir' | 'retirar';
 const propuestaDe = (detalle: Detalle): Propuesta => detalle.tipo === 'CORRECCION_CONTACTO'
   ? contactValuesOf(detalle.contacto ?? {})
   : {
-    ...identidadVacia,
+    ...(detalle.tipo === 'CORRECCION_IDENTIDAD_ADULTO' ? identidadAdultoVacia : identidadVacia),
     nombre: detalle.identidad?.nombre ?? '',
     apellido: detalle.identidad?.apellido ?? '',
-    fechaNacimiento: detalle.identidad?.fechaNacimiento ?? '',
+    ...(detalle.tipo === 'CORRECCION_IDENTIDAD' ? { fechaNacimiento: detalle.identidad?.fechaNacimiento ?? '' } : {}),
   };
+
+const ayudaCorreccion = {
+  CORRECCION_IDENTIDAD: 'Lo que envíes reemplaza todo el pedido. Volvé a escribir el DNI y el CUIL que querés proponer: por privacidad no los volvemos a mostrar.',
+  CORRECCION_IDENTIDAD_ADULTO: 'Lo que envíes reemplaza todo el pedido. Volvé a escribir el DNI que querés proponer: por privacidad no lo volvemos a mostrar.',
+  CORRECCION_CONTACTO: 'Lo que envíes reemplaza todo el pedido. Un campo vacío significa que no hay dato.',
+};
 
 function Corregir({ inicial, ocupado, enviar, cerrar }: {
   inicial: Detalle; ocupado: boolean; enviar: (valores: Propuesta) => void; cerrar: () => void;
@@ -42,15 +48,13 @@ function Corregir({ inicial, ocupado, enviar, cerrar }: {
   return (
     <form noValidate aria-labelledby="corregir-pedido" className="space-y-4"
       onSubmit={(evento) => void form.handleSubmit((valores) => {
-        if (inicial.tipo === 'CORRECCION_IDENTIDAD' && sinPropuesta(valores)) return avisar(SIN_DATOS);
+        if (inicial.tipo !== 'CORRECCION_CONTACTO' && sinPropuesta(valores)) return avisar(SIN_DATOS);
         avisar(null);
         enviar(valores);
       })(evento)}>
       <FocusIfLost as="h3" id="corregir-pedido" className="font-semibold">Corregir el pedido</FocusIfLost>
       <p className="text-sm text-muted">
-        {inicial.tipo === 'CORRECCION_IDENTIDAD'
-          ? 'Lo que envíes reemplaza todo el pedido. Volvé a escribir el DNI y el CUIL que querés proponer: por privacidad no los volvemos a mostrar.'
-          : 'Lo que envíes reemplaza todo el pedido. Un campo vacío significa que no hay dato.'}
+        {ayudaCorreccion[inicial.tipo]}
       </p>
       {aviso && <ErrorNotice>{aviso}</ErrorNotice>}
       <CamposPropuesta tipo={inicial.tipo} form={form} bloqueado={ocupado} propuesto={inicial.identidad ?? undefined} />
@@ -101,7 +105,7 @@ function DetallePropio({ cuenta, id }: { cuenta: string; id: string }) {
   const dudoso = query.isError && ApiError.from(query.error).status === 401;
   const detalle = perdido || dudoso ? undefined : query.data;
   const abierta = detalle?.estado === 'PENDIENTE' || detalle?.estado === 'OBSERVADA';
-  const corregible = Boolean(detalle?.deportistaId && (detalle.identidad || detalle.contacto));
+  const corregible = Boolean((detalle?.deportistaId || detalle?.tutorId) && (detalle.identidad || detalle.contacto));
   const vigente = decision && abierta && decision.inicial.version === detalle?.version && (decision.accion === 'retirar' || corregible)
     ? decision : null;
   if (decision && perdido) decidir(null);
@@ -146,7 +150,7 @@ function DetallePropio({ cuenta, id }: { cuenta: string; id: string }) {
         return;
       }
       const problema = ApiError.from(error);
-      avisar({ texto: mensajeCorreccion(error, 'cambio'), error: true });
+      avisar({ texto: mensajeCorreccion(error, 'cambio', inicial.tipo === 'CORRECCION_IDENTIDAD_ADULTO'), error: true });
       if (error instanceof CambioSesionSolicitud) {
         cerrar();
         void cliente.invalidateQueries({ queryKey: sessionKey });
@@ -181,7 +185,7 @@ function DetallePropio({ cuenta, id }: { cuenta: string; id: string }) {
           <p><strong>{etiquetasEstado[detalle.estado]}</strong></p>
           <p className="break-words">
             {etiquetasTipo[detalle.tipo]}
-            {detalle.deportista ? ` · ${detalle.deportista.nombre} ${detalle.deportista.apellido}` : ''}
+            {sujetoDe(detalle) ? ` · ${sujetoDe(detalle)}` : ''}
           </p>
           {(detalle.estado === 'OBSERVADA' || detalle.estado === 'RECHAZADA') && (
             <>

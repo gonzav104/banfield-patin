@@ -353,12 +353,15 @@ type FakeSolicitudFamiliaLectura = {
   telefonoContacto?: string;
 };
 
-/** U21-BIS C5-2: one family request to correct an athlete, as the mock stores it (the proposal in clear, like the database). */
+/** U21-BIS C5-2/C5-4: one family request to correct an athlete or an adult, as the mock stores it (the proposal in clear). */
 export interface FakeCorreccion {
   id: string;
   familiaId: string;
-  deportistaId: string;
-  tipo: 'CORRECCION_IDENTIDAD' | 'CORRECCION_CONTACTO';
+  /** Athlete requests only. */
+  deportistaId?: string | undefined;
+  /** Adult requests only (C5-4). */
+  tutorId?: string | undefined;
+  tipo: 'CORRECCION_IDENTIDAD' | 'CORRECCION_CONTACTO' | 'CORRECCION_IDENTIDAD_ADULTO';
   estado: 'PENDIENTE' | 'OBSERVADA' | 'APROBADA' | 'RECHAZADA' | 'CANCELADA';
   version: number;
   creadaEn: string;
@@ -371,6 +374,7 @@ export interface FakeCorreccion {
 const CORRECTION_FIELDS = {
   CORRECCION_IDENTIDAD: ['nombre', 'apellido', 'dni', 'cuil', 'fechaNacimiento'],
   CORRECCION_CONTACTO: ['domicilio', 'otrosDatosDomicilio', 'localidad', 'partido', 'codigoPostal', 'telefonoContacto'],
+  CORRECCION_IDENTIDAD_ADULTO: ['nombre', 'apellido', 'dni'],
 };
 
 export class FakeBackend {
@@ -740,6 +744,16 @@ export class FakeBackend {
   }
 
   /** The club verified the account's profile identity (name and DNI become read-only for the family). */
+  userId(email: string): string {
+    return this.users.get(email)!.id;
+  }
+
+  /** Seeds the own profile of an account of the first family, as «Mis datos» reads it. */
+  setProfile(email: string, profile: Pick<FakeProfile, 'tutorId' | 'nombre' | 'apellido' | 'estado'>): this {
+    this.profiles.set(this.userId(email), { familyId: 'familia-1', dni: null, telefono: null, email: null, parentesco: null, version: 0, ...profile });
+    return this;
+  }
+
   verifyProfileIdentity(userId: string): void {
     const profile = this.profiles.get(userId);
     if (profile) profile.estado = 'VERIFICADO';
@@ -1962,7 +1976,7 @@ export class FakeBackend {
     if (entries.some(([k, v]) => !CORRECTION_FIELDS[tipo].includes(k) || typeof v !== 'string')) return null;
     const data = Object.fromEntries((entries as [string, string][]).map(([k, v]): [string, string] => [k, v.trim()]).filter(([, v]) => v !== ''));
     if (data.dni) data.dni = normalizeDni(data.dni);
-    return tipo === 'CORRECCION_IDENTIDAD' && Object.keys(data).length === 0 ? null : data;
+    return tipo !== 'CORRECCION_CONTACTO' && Object.keys(data).length === 0 ? null : data;
   }
 
   /** Mirrors /api/familia/solicitudes/correcciones: own family only, closed bodies, revision as a decimal string. */
@@ -1980,12 +1994,17 @@ export class FakeBackend {
     if (!family?.activa) return notFound();
     const input = (body ?? {}) as Record<string, unknown>;
     const open = (c: FakeCorreccion) => c.estado === 'PENDIENTE' || c.estado === 'OBSERVADA';
-    const linked = (c: FakeCorreccion) => family.links.get(c.deportistaId) === true;
+    // C5-4: only an active VERIFICADO adult of the family; one with an account only from that account.
+    const eligibleAdult = (tutorId: string) => this.adults.find((a) => a.id === tutorId && a.familyId === family.id && a.activo
+      && a.estado === 'VERIFICADO' && !a.hasAccount && (a.ownerUserId === null || a.ownerUserId === current.id));
+    const linked = (c: FakeCorreccion) => c.tutorId !== undefined ? !!eligibleAdult(c.tutorId) : family.links.get(c.deportistaId!) === true;
     const summary = (c: FakeCorreccion) => {
-      const athlete = linked(c) ? this.athletes.get(c.deportistaId) : undefined;
+      const athlete = c.deportistaId !== undefined && linked(c) ? this.athletes.get(c.deportistaId) : undefined;
+      const adult = c.tutorId !== undefined ? eligibleAdult(c.tutorId) : undefined;
       return {
         id: c.id, tipo: c.tipo, estado: c.estado, version: String(c.version), creadaEn: c.creadaEn, actualizadaEn: c.actualizadaEn,
         ...(athlete ? { deportista: { nombre: athlete.nombre, apellido: athlete.apellido } } : {}),
+        ...(adult ? { adulto: { nombre: adult.nombre, apellido: adult.apellido } } : {}),
       };
     };
     const detail = (c: FakeCorreccion) => {
@@ -1996,9 +2015,9 @@ export class FakeBackend {
       return {
         ...base,
         ...(c.motivoDetalle ? { motivoDetalle: c.motivoDetalle } : {}),
-        deportistaId: c.deportistaId,
-        ...(c.tipo === 'CORRECCION_IDENTIDAD'
-          ? { identidad: { ...identity, ...(dni ? { dniEnmascarado: maskDni(dni) } : {}), cuilPropuesto: !!cuil } }
+        ...(c.tutorId !== undefined ? { tutorId: c.tutorId } : { deportistaId: c.deportistaId }),
+        ...(c.tipo !== 'CORRECCION_CONTACTO'
+          ? { identidad: { ...identity, ...(dni ? { dniEnmascarado: maskDni(dni) } : {}), ...(c.tutorId === undefined ? { cuilPropuesto: !!cuil } : {}) } }
           : { contacto: { ...empty, ...c.datos } }),
       };
     };
@@ -2012,20 +2031,21 @@ export class FakeBackend {
     }
     if (!id && method === 'post') {
       const tipo = input.tipo as FakeCorreccion['tipo'];
-      const block = tipo === 'CORRECCION_IDENTIDAD' ? input.identidad : input.contacto;
+      const block = tipo === 'CORRECCION_CONTACTO' ? input.contacto : input.identidad;
       const datos = tipo in CORRECTION_FIELDS ? this.correctionData(tipo, block) : null;
       if (!idempotencyKey || !UUID_FORMAT.test(idempotencyKey) || !datos || Object.keys(input).length !== 3) return this.error(400, 'SOLICITUD_INVALIDA');
-      const deportistaId = String(input.deportistaId);
-      const huella = JSON.stringify([deportistaId, tipo, datos]);
+      const adulto = tipo === 'CORRECCION_IDENTIDAD_ADULTO';
+      const subject = String(adulto ? input.tutorId : input.deportistaId);
+      const huella = JSON.stringify([subject, tipo, datos]);
       const scope = `${current.id}|${idempotencyKey}`;
       const previous = this.correctionKeys.get(scope);
       if (previous) return previous.huella === huella ? { status: previous.status, body: previous.body } : this.error(409, 'OPERACION_NO_REPETIBLE');
-      if (family.links.get(deportistaId) !== true) return notFound();
-      const same = own.find((c) => open(c) && c.deportistaId === deportistaId && c.tipo === tipo);
-      if (same && JSON.stringify([deportistaId, tipo, same.datos]) !== huella) return this.error(409, 'SOLICITUD_ABIERTA_DUPLICADA');
+      if (adulto ? !eligibleAdult(subject) : family.links.get(subject) !== true) return notFound();
+      const same = own.find((c) => open(c) && (c.tutorId ?? c.deportistaId) === subject && c.tipo === tipo);
+      if (same && JSON.stringify([subject, tipo, same.datos]) !== huella) return this.error(409, 'SOLICITUD_ABIERTA_DUPLICADA');
       if (!same && own.filter(open).length >= 5) return this.error(409, 'TOPE_SOLICITUDES_ALCANZADO');
       const now = new Date().toISOString();
-      const record = same ?? { id: crypto.randomUUID(), familiaId: family.id, deportistaId, tipo, estado: 'PENDIENTE' as const, version: 0, creadaEn: now, actualizadaEn: now, datos };
+      const record = same ?? { id: crypto.randomUUID(), familiaId: family.id, ...(adulto ? { tutorId: subject } : { deportistaId: subject }), tipo, estado: 'PENDIENTE' as const, version: 0, creadaEn: now, actualizadaEn: now, datos };
       if (!same) this.corrections.push(record);
       const result = { status: same ? 200 : 201, body: { id: record.id, estado: record.estado } };
       this.correctionKeys.set(scope, { huella, ...result });
@@ -2037,7 +2057,8 @@ export class FakeBackend {
     const version = method === 'delete' ? params.get('versionEsperada') : input.versionEsperada;
     let datos: Record<string, string> | null = null;
     if (method === 'put') {
-      const tipo: FakeCorreccion['tipo'] = 'identidad' in input ? 'CORRECCION_IDENTIDAD' : 'CORRECCION_CONTACTO';
+      const tipo: FakeCorreccion['tipo'] = !('identidad' in input) ? 'CORRECCION_CONTACTO'
+        : found?.tutorId !== undefined ? 'CORRECCION_IDENTIDAD_ADULTO' : 'CORRECCION_IDENTIDAD';
       datos = this.correctionData(tipo, input.identidad ?? input.contacto);
       if (!datos || Object.keys(input).length !== 2 || (found && found.tipo !== tipo)) return this.error(400, 'SOLICITUD_INVALIDA');
     }

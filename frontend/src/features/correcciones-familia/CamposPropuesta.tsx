@@ -8,7 +8,7 @@ import type { Propuesta } from './propuesta';
 /** What an open identity request had proposed and is never shown back in clear. */
 export interface YaPropuesto {
   dniEnmascarado?: string | null | undefined;
-  cuilPropuesto: boolean;
+  cuilPropuesto?: boolean | null | undefined;
 }
 
 export function CamposPropuesta({ tipo, form, bloqueado, propuesto }: {
@@ -34,11 +34,12 @@ export function CamposPropuesta({ tipo, form, bloqueado, propuesto }: {
               inputMode: 'numeric',
               hint: propuesto?.dniEnmascarado ? `Habías propuesto ${propuesto.dniEnmascarado}. Si lo dejás vacío, se quita del pedido.` : 'Entre 7 y 9 dígitos.',
             })}
-            {campo('cuil', 'CUIL', MAX_LENGTH.cuil, {
+            {tipo === 'CORRECCION_IDENTIDAD' && campo('cuil', 'CUIL', MAX_LENGTH.cuil, {
               inputMode: 'numeric',
               hint: propuesto?.cuilPropuesto ? 'Habías propuesto un CUIL. Si lo dejás vacío, se quita del pedido.' : 'Once dígitos.',
             })}
-            {campo('fechaNacimiento', 'Fecha de nacimiento', MAX_LENGTH.fechaNacimiento, { type: 'date', max: schoolToday() })}
+            {tipo === 'CORRECCION_IDENTIDAD'
+              && campo('fechaNacimiento', 'Fecha de nacimiento', MAX_LENGTH.fechaNacimiento, { type: 'date', max: schoolToday() })}
           </>
         )}
     </fieldset>

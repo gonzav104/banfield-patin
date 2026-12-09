@@ -300,4 +300,99 @@ test.describe('the administrator reviews the requests (C5-3)', () => {
     await expect(admin.getByRole('button', { name: 'Aprobar corrección' })).toHaveCount(0);
     expect(await admin.evaluate(() => window.localStorage.length + window.sessionStorage.length)).toBe(0);
   });
+
+  // C5-4: the same inbox and resolution connection, for the identity of a verified adult without an account.
+  type Adult = { id: string; nombre: string; apellido: string; estado: string; version: string };
+  const adultsOfFamily = async () => ((await (await family.context.request.get('/api/familia/tutores')).json()) as { adultos: Adult[] }).adultos;
+  const adultStored = async (id: string) => (await adultsOfFamily()).find((a) => a.id === id)!;
+
+  async function verifiedAdult(nombre: string) {
+    const created = await seed.createTutor(familyA.familyId, { nombre, apellido: `Adulta${suffix}` });
+    const current = await adultStored(created.id);
+    if (current.estado !== 'VERIFICADO') {
+      const response = await adminContext.request.post(`/api/admin/tutores/${created.id}/verificacion`, {
+        data: { decision: 'VERIFICAR', versionEsperada: current.version }, headers: await csrfHeaders(adminContext.request),
+      });
+      expect(response.status()).toBe(200);
+    }
+    return { id: created.id, dni: created.dni! };
+  }
+
+  const adultDocuments = async (id: string) => {
+    const response = await adminContext.request.get(`/api/admin/tutores/${id}/documentos?page=0&size=100`);
+    return ((await response.json()) as { contenido: { id: string; tipo: string; estado: string; version: string }[] }).contenido;
+  };
+
+  /** From «Otros adultos», by the interface; returns the request id. */
+  async function askForAdult(nombre: string, fill: Record<string, string>) {
+    await family.page.goto('/familia/adultos');
+    await family.page.getByRole('button', { name: `Pedir una corrección de ${nombre} Adulta${suffix}` }).click();
+    await expect(family.page.getByRole('heading', { name: 'Pedir una corrección de identidad' })).toBeVisible();
+    await expect(family.page.getByLabel('CUIL (opcional)')).toHaveCount(0);
+    for (const [label, value] of Object.entries(fill)) await family.page.getByLabel(`${label} (opcional)`).fill(value);
+    return sendAndRead(family.page);
+  }
+
+  test('a family asks to correct a verified adult and the approval sends the approved DNI back to review', async () => {
+    const adult = await verifiedAdult(`Vera${suffix}`);
+    for (const tipo of ['DNI_TUTOR_FRENTE', 'DNI_TUTOR_DORSO']) {
+      const uploaded = await family.context.request.post(`/api/familia/tutores/${adult.id}/documentos`, {
+        multipart: { tipo, archivo: { name: 'documento.pdf', mimeType: 'application/pdf', buffer: syntheticPdf(Buffer.from(randomUUID())) } },
+        headers: { ...(await csrfHeaders(family.context.request)), 'Idempotency-Key': randomUUID() },
+      });
+      expect(uploaded.status()).toBe(201);
+    }
+    for (const doc of await adultDocuments(adult.id)) {
+      const reviewed = await adminContext.request.post(`/api/admin/tutores/${adult.id}/documentos/${doc.id}/revision`, {
+        data: { estado: 'APROBADO', versionEsperada: doc.version }, headers: await csrfHeaders(adminContext.request),
+      });
+      expect(reviewed.status()).toBe(200);
+    }
+
+    const newDni = syntheticDni();
+    await family.page.setViewportSize({ width: 320, height: 568 });
+    const id = await askForAdult(`Vera${suffix}`, { Nombre: `Veronica${suffix}`, DNI: newDni });
+    await expect(family.page.getByText(`Identidad de un adulto · Vera${suffix} Adulta${suffix}`)).toBeVisible();
+    await expect(family.page.locator('main')).not.toContainText(newDni);
+    expect(await fits(family.page)).toBe(true);
+    expect(family.page.url()).not.toContain(newDni);
+    await family.page.setViewportSize({ width: 1280, height: 720 });
+
+    await admin.goto(inbox);
+    await admin.getByRole('combobox', { name: 'Tipo de solicitud' }).selectOption('CORRECCION_IDENTIDAD_ADULTO');
+    await expect(admin).toHaveURL(/tipo=CORRECCION_IDENTIDAD_ADULTO/);
+    await admin.getByRole('link', { name: new RegExp(`Revisar solicitud de ${familyA.name}`) }).click();
+    await expect(admin.getByRole('group', { name: 'DNI' })).toContainText(newDni);
+    await expect(admin.getByRole('group', { name: 'Nombre' })).toContainText(`Vera${suffix}`);
+    await expect(admin.getByText('Si el frente o el dorso del DNI estaban aprobados, volverán a revisión.')).toBeVisible();
+    await admin.getByRole('button', { name: 'Aprobar corrección' }).press('Enter');
+    await expect(admin.getByRole('heading', { name: 'Aprobar la corrección' })).toBeFocused();
+    await admin.getByRole('button', { name: 'Confirmar aprobación' }).press('Enter');
+    await expect(admin.getByText(/Datos actualizados: DNI, Nombre\. 2 documentos del DNI volvieron a revisión\./)).toBeVisible();
+
+    expect(await adultStored(adult.id)).toMatchObject({ nombre: `Veronica${suffix}`, estado: 'VERIFICADO' });
+    expect((await adultDocuments(adult.id)).map((doc) => doc.estado)).toEqual(['CARGADO', 'CARGADO']);
+    await family.page.goto(`${portal}/${id}`);
+    await expect(family.page.getByText('Aprobada')).toBeVisible();
+  });
+
+  test('a DNI of another adult of the same family blocks the approval', async () => {
+    const adult = await verifiedAdult(`Hugo${suffix}`);
+    const other = await verifiedAdult(`Dalia${suffix}`);
+    const id = await askForAdult(`Hugo${suffix}`, { DNI: other.dni });
+    await open(id, 'CORRECCION_IDENTIDAD_ADULTO');
+    await expect(admin.getByRole('link', { name: `Dalia${suffix} Adulta${suffix}` })).toBeVisible();
+    await expect(admin.getByText(/No se puede aprobar: ya hay otro adulto en esta familia/)).toBeVisible();
+    await expect(admin.getByRole('button', { name: 'Aprobar corrección' })).toHaveCount(0);
+    await expect(admin.getByRole('button', { name: 'Rechazar solicitud' })).toBeEnabled();
+    // The server refuses it too, without writing.
+    const detail = (await (await adminContext.request.get(`/api${inbox}/${id}`)).json()) as { solicitud: { version: string }; versionTutor: string };
+    const refused = await adminContext.request.post(`/api${inbox}/${id}/resolucion`, {
+      data: { accion: 'APROBAR', versionEsperada: detail.solicitud.version, versionTutorEsperada: detail.versionTutor, confirmado: true },
+      headers: await csrfHeaders(adminContext.request),
+    });
+    expect(refused.status()).toBe(409);
+    expect(((await refused.json()) as { codigo: string }).codigo).toBe('TUTOR_DUPLICADO');
+    expect((await adultStored(adult.id)).version).toBe(detail.versionTutor);
+  });
 });

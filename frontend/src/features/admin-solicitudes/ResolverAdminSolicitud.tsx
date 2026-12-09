@@ -8,22 +8,23 @@ import { Button } from '@/components/ui/button';
 import { FocusIfLost } from '@/components/ui/focus-if-lost';
 import { FIELD_LABELS } from '@/features/admin-deportistas/athlete-form';
 import { athleteChecklistKey, athleteDetailKey, athleteDocumentsKey, athleteListKey } from '@/features/admin-deportistas/hooks';
-import { familyDetailKey } from '@/features/admin-familias/hooks';
+import { familyDetailKey, tutorDetailKey } from '@/features/admin-familias/hooks';
 import { athleteLinksKey, familyAthletesKey } from '@/features/admin-vinculos/hooks';
 import { fetchSession, SesionSinVerificar, verificarSesion } from '@/features/auth/api';
 import { useRetained, useRetention } from '@/features/auth/retention';
 import { sessionKey } from '@/features/auth/session';
 import { ApiError } from '@/lib/api-error';
-import { claveAdminSolicitudes, esCorreccion, type DetalleAdminSolicitud } from './api';
-import { cambiaAlgo, REVISION_DNI } from './comparacion';
-import { camposCorreccion, motivosResolucion, nombresMotivo, resolverCorreccionAdmin, resolverSolicitudAdmin,
-  type AccionResolucion, type OrdenCorreccion, type OrdenResolucion } from './resolucion-api';
+import { claveAdminSolicitudes, esCorreccion, esCorreccionAdulto, esResponsabilidad, type DetalleAdminSolicitud } from './api';
+import { adultoAprobable, cambiaAlAdulto, cambiaAlgo, REVISION_DNI } from './comparacion';
+import { camposCorreccion, motivosResolucion, nombresMotivo, resolverCorreccionAdmin, resolverCorreccionAdulto, resolverSolicitudAdmin,
+  type AccionResolucion, type OrdenAdulto, type OrdenCorreccion, type OrdenResolucion } from './resolucion-api';
 import { observacionC4 } from './texto';
 
 class SesionAdminCambiada extends Error {}
 
 type Borrador = { motivo: string; detalle: string };
-type Intencion = { accion: AccionResolucion; version: string; deportistaId?: string; versionDeportista?: string; borrador?: Borrador };
+/** `versionFicha`: revision of the athlete or adult that the approval was prepared on. */
+type Intencion = { accion: AccionResolucion; version: string; deportistaId?: string; versionFicha?: string; borrador?: Borrador };
 type Retenido = { intencion: Intencion | null; nota: string | null };
 
 export const claveResolucion = (cuenta: string, solicitudId: string) => 'c4-resolucion:' + cuenta + ':' + solicitudId;
@@ -87,8 +88,10 @@ const exito: Record<AccionResolucion, string> = {
   RECHAZAR: 'Se rechazó la solicitud.',
 };
 
-function exitoAprobacion(campos: readonly string[], documentos: number) {
-  if (!campos.length) return 'Se aprobó la corrección sin cambios en la ficha.';
+function exitoAprobacion(campos: readonly string[], documentos: number, adulto: boolean) {
+  if (!campos.length) {
+    return adulto ? 'Se aprobó la corrección sin cambios en los datos del adulto.' : 'Se aprobó la corrección sin cambios en la ficha.';
+  }
   const nombres = camposCorreccion.options.filter((campo) => campos.includes(campo)).map((campo) => FIELD_LABELS[campo]);
   const revision = !documentos ? '' : documentos === 1 ? ' 1 documento del DNI volvió a revisión.'
     : ` ${documentos} documentos del DNI volvieron a revisión.`;
@@ -96,6 +99,11 @@ function exitoAprobacion(campos: readonly string[], documentos: number) {
 }
 
 function explicacionAprobacion(detalle: DetalleAdminSolicitud) {
+  if (esCorreccionAdulto(detalle)) {
+    return cambiaAlAdulto(detalle)
+      ? 'Se aplicarán al adulto solo los campos propuestos. Sigue verificado, y la verificación registra tu nombre y la fecha. ' + REVISION_DNI
+      : 'El adulto ya tiene esos datos: aprobar no lo modifica.';
+  }
   if (!esCorreccion(detalle)) return '';
   if (!cambiaAlgo(detalle)) return 'La ficha ya tiene esos datos: aprobar no la modifica.';
   return detalle.identidad
@@ -141,16 +149,26 @@ const avisosCorreccion = new Map([
   ['AUTOSERVICIO_CORRECCIONES_DESHABILITADO', 'Las solicitudes de corrección no están disponibles por ahora.'],
 ]);
 
+const avisosAdulto = new Map([
+  ['ADULTO_NO_ELEGIBLE', 'El adulto ya no cumple las condiciones para aprobar. No se aplicó ningún cambio.'],
+  ['TUTOR_DUPLICADO', 'No se pudo aprobar: ya hay otro adulto en esta familia con esos datos. No se aplicó ningún cambio.'],
+  ['FAMILIA_INACTIVA', 'La familia está inactiva. Podés observar o rechazar la solicitud.'],
+  ['CONFLICTO_CONCURRENCIA', 'Hubo un cambio al mismo tiempo. Revisá los datos actualizados antes de volver a decidir.'],
+  ['AUTOSERVICIO_CORRECCIONES_DESHABILITADO', 'Las solicitudes de corrección no están disponibles por ahora.'],
+]);
+
 export function ResolverAdminSolicitud({ detalle, cuenta, lecturaBloqueada, accesoRetirado, puedeConfirmarResponsabilidad }: {
   detalle: DetalleAdminSolicitud; cuenta: string; lecturaBloqueada: boolean; accesoRetirado: boolean;
   puedeConfirmarResponsabilidad: boolean;
 }) {
   const cliente = useQueryClient();
   const peticion = useRef<AbortController | null>(null);
-  const esResponsabilidad = 'tutorId' in detalle;
   const correccion = esCorreccion(detalle) ? detalle : null;
+  const adulto = esCorreccionAdulto(detalle) ? detalle : null;
+  const deCorreccion = Boolean(correccion || adulto);
+  const versionFicha = correccion?.versionDeportista ?? adulto?.versionTutor;
   // Responsibility and correction requests keep drafts, focus and session checks; incorporation keeps its behaviour.
-  const cuidadosa = esResponsabilidad || Boolean(correccion);
+  const cuidadosa = esResponsabilidad(detalle) || deCorreccion;
   const claveRetencion = cuidadosa ? claveResolucion(cuenta, detalle.solicitud.id) : null;
   const retenido = useRetained<Retenido>(claveRetencion);
   const [intencion, cambiarSeleccion] = useState<Intencion | null>(retenido?.intencion ?? null);
@@ -185,12 +203,13 @@ export function ResolverAdminSolicitud({ detalle, cuenta, lecturaBloqueada, acce
   const detalleKey = [...key, 'detalle', solicitud.id];
   // A correction keeps its panel mounted during a reread, so nothing typed is lost; sending waits for the reading.
   const disponible = solicitud.estado === 'PENDIENTE' && (cuidadosa || Boolean(detalle.datosDeclarados))
-    && (!lecturaBloqueada || Boolean(correccion && intencion)) && !sesionCambiada && !tipoApagado;
-  const confirmable = 'tutorId' in detalle && detalle.elegible && puedeConfirmarResponsabilidad && !altaApagada;
-  const aprobable = Boolean(correccion?.vinculoActivo && !correccion.coincidencias.length) && !altaApagada;
+    && (!lecturaBloqueada || Boolean(deCorreccion && intencion)) && !sesionCambiada && !tipoApagado;
+  const confirmable = esResponsabilidad(detalle) && detalle.elegible && puedeConfirmarResponsabilidad && !altaApagada;
+  const aprobable = (adulto ? adultoAprobable(adulto) : Boolean(correccion?.vinculoActivo && !correccion.coincidencias.length))
+    && !altaApagada;
   // A prepared approval or confirmation only holds while what it was prepared on does.
   const vigente = (preparada: Intencion) => preparada.accion === 'CONFIRMAR' ? confirmable
-    : preparada.accion !== 'APROBAR' || (aprobable && preparada.versionDeportista === correccion?.versionDeportista);
+    : preparada.accion !== 'APROBAR' || (aprobable && preparada.versionFicha === versionFicha);
   const puedeVincular = coincidencia?.activo && (!coincidencia.estadoVinculoPropio || coincidencia.estadoVinculoPropio === 'ACTIVO');
   const seleccion = intencion && intencion.version === solicitud.version
     && vigente(intencion)
@@ -224,10 +243,10 @@ export function ResolverAdminSolicitud({ detalle, cuenta, lecturaBloqueada, acce
     marcarDescartada(false);
     cambiarSeleccion({ accion, version: solicitud.version, ...(accion === 'VINCULAR_EXISTENTE' && coincidencia
       ? { deportistaId: coincidencia.deportistaId } : {}),
-    ...(accion === 'APROBAR' && correccion ? { versionDeportista: correccion.versionDeportista } : {}) });
+    ...(accion === 'APROBAR' && versionFicha ? { versionFicha } : {}) });
   }
 
-  async function enviar(orden: OrdenResolucion | OrdenCorreccion) {
+  async function enviar(orden: OrdenResolucion | OrdenCorreccion | OrdenAdulto) {
     if (peticion.current || !disponible || lecturaBloqueada) return;
     const control = new AbortController();
     peticion.current = control;
@@ -246,8 +265,10 @@ export function ResolverAdminSolicitud({ detalle, cuenta, lecturaBloqueada, acce
       };
       // The order always matches the kind of request on screen: each one only offers its own actions.
       const aplicada = correccion ? await resolverCorreccionAdmin(correccion, orden as OrdenCorreccion, opciones) : null;
-      const vinculada = aplicada ? null : await resolverSolicitudAdmin(solicitud.id, orden as OrdenResolucion, opciones);
-      const resuelta = (aplicada ?? vinculada)!;
+      const aplicadaAdulto = adulto ? await resolverCorreccionAdulto(adulto, orden as OrdenAdulto, opciones) : null;
+      const corregida = aplicada ?? aplicadaAdulto;
+      const vinculada = corregida ? null : await resolverSolicitudAdmin(solicitud.id, orden as OrdenResolucion, opciones);
+      const resuelta = (corregida ?? vinculada)!;
       const deportista = vinculada?.deportistaId;
       if (control.signal.aborted) return;
       cliente.setQueryData<DetalleAdminSolicitud>(detalleKey, (actual) => {
@@ -262,14 +283,19 @@ export function ResolverAdminSolicitud({ detalle, cuenta, lecturaBloqueada, acce
       });
       nota.current = null;
       cambiarSeleccion(null);
-      cambiarMensaje({ texto: orden.accion === 'APROBAR' && aplicada
-        ? exitoAprobacion(aplicada.camposAplicados ?? [], aplicada.documentosEnRevision) : exito[orden.accion], error: false });
+      cambiarMensaje({ texto: orden.accion === 'APROBAR' && corregida
+        ? exitoAprobacion(corregida.camposAplicados ?? [], corregida.documentosEnRevision, Boolean(adulto)) : exito[orden.accion], error: false });
       const corregido = aplicada?.deportistaId;
+      const adultoCorregido = aplicadaAdulto?.tutorId;
       await Promise.all([
         cliente.invalidateQueries({ queryKey: key }),
         ...(corregido ? [
           athleteListKey, athleteDetailKey(corregido), athleteDocumentsKey(corregido), athleteChecklistKey(corregido),
           familyAthletesKey(solicitud.familiaId), ['admin', 'pending-documents'],
+        ].map((queryKey) => cliente.invalidateQueries({ queryKey })) : []),
+        ...(adultoCorregido ? [
+          tutorDetailKey(adultoCorregido), athleteDocumentsKey(adultoCorregido, 'tutor'), familyDetailKey(solicitud.familiaId),
+          ['admin', 'tutores-por-verificar'], ['admin', 'pending-documents'],
         ].map((queryKey) => cliente.invalidateQueries({ queryKey })) : []),
         ...(deportista ? [
           cliente.invalidateQueries({ queryKey: athleteListKey }),
@@ -306,7 +332,7 @@ export function ResolverAdminSolicitud({ detalle, cuenta, lecturaBloqueada, acce
         || api.code === 'AUTOSERVICIO_CORRECCIONES_DESHABILITADO') apagarTipo(true);
       const rechazo = cuidadosa && api.kind === 'csrf' ? 'No pudimos validar la operación. Volvé a intentarlo.'
         : recuperable ? 'El servidor no aceptó los datos. Revisalos antes de volver a enviar.' : undefined;
-      const avisos = correccion ? avisosCorreccion : avisosPorCodigo;
+      const avisos = adulto ? avisosAdulto : correccion ? avisosCorreccion : avisosPorCodigo;
       const texto = rechazo ?? (api.code ? avisos.get(api.code) : undefined) ?? (api.status === 409
         ? 'La solicitud cambió. Revisá los datos actualizados antes de volver a decidir.'
         : api.status === 503
@@ -363,9 +389,10 @@ export function ResolverAdminSolicitud({ detalle, cuenta, lecturaBloqueada, acce
               </p>
               <div className="flex flex-wrap gap-3">
                 <Button disabled={bloqueado} onClick={() => {
-                  if (seleccion.accion === 'APROBAR' && seleccion.versionDeportista) {
-                    void enviar({ accion: 'APROBAR', versionEsperada: seleccion.version,
-                      versionDeportistaEsperada: seleccion.versionDeportista, confirmado: true });
+                  if (seleccion.accion === 'APROBAR' && seleccion.versionFicha) {
+                    void enviar(adulto
+                      ? { accion: 'APROBAR', versionEsperada: seleccion.version, versionTutorEsperada: seleccion.versionFicha, confirmado: true }
+                      : { accion: 'APROBAR', versionEsperada: seleccion.version, versionDeportistaEsperada: seleccion.versionFicha, confirmado: true });
                   }
                   if (seleccion.accion === 'CONFIRMAR' || seleccion.accion === 'CREAR_Y_VINCULAR') {
                     void enviar({ accion: seleccion.accion, versionEsperada: seleccion.version });
@@ -379,7 +406,7 @@ export function ResolverAdminSolicitud({ detalle, cuenta, lecturaBloqueada, acce
             </>
           ) : (
             <MotivoFormulario observar={seleccion.accion === 'OBSERVAR'} estricto={cuidadosa}
-              ocupado={correccion ? ocupado : bloqueado} sinEnvio={lecturaBloqueada}
+              ocupado={deCorreccion ? ocupado : bloqueado} sinEnvio={lecturaBloqueada}
               inicial={seleccion.borrador} volver={volver}
               alCambiar={(borrador) => {
                 if (cuidadosa) cambiarSeleccion((actual) => actual && { ...actual, borrador });
@@ -391,7 +418,7 @@ export function ResolverAdminSolicitud({ detalle, cuenta, lecturaBloqueada, acce
               }
               if (seleccion.accion === 'RECHAZAR') {
                 await enviar({ accion: 'RECHAZAR', versionEsperada: seleccion.version, motivoCodigo,
-                  ...(correccion ? { confirmado: true as const } : {}) });
+                  ...(deCorreccion ? { confirmado: true as const } : {}) });
               }
             }} />
           )}

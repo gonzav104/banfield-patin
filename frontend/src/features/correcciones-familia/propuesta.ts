@@ -23,10 +23,14 @@ const identitySchema = z.object({
   fechaNacimiento: optional(MAX_LENGTH.fechaNacimiento, isPastDate, INVALID_BIRTH_DATE),
 });
 
+/** An adult's identity is name, surname and DNI. */
+const adultSchema = identitySchema.pick({ nombre: true, apellido: true, dni: true });
+
+export const identidadAdultoVacia: Propuesta = { nombre: '', apellido: '', dni: '' };
 export const identidadVacia: Propuesta = Object.fromEntries(IDENTITY_FIELDS.map((name) => [name, '']));
 
 export function usePropuesta(tipo: TipoCorreccion, inicial: Propuesta) {
-  const schema = tipo === 'CORRECCION_IDENTIDAD' ? identitySchema : contactFormSchema;
+  const schema = { CORRECCION_IDENTIDAD: identitySchema, CORRECCION_IDENTIDAD_ADULTO: adultSchema, CORRECCION_CONTACTO: contactFormSchema }[tipo];
   return useForm<Propuesta>({ resolver: zodResolver(schema as unknown as z.ZodType<Propuesta, Propuesta>), defaultValues: inicial });
 }
 

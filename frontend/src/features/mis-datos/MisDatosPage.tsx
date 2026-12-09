@@ -4,6 +4,7 @@ import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { validate, EMPTY, sameValues, type Errors, type FieldName, type Values } from '@/features/admin-familias/tutor-form';
+import { PedirCorreccionAdulto } from '@/features/correcciones-familia/PedirCorreccion';
 import { useFamilyAccount } from '@/features/familia/account';
 import { ErrorBlock, LoadingBlock } from '@/features/familia/FamilyStates';
 import type { FamilyIdentity } from '@/features/familia/identity';
@@ -204,6 +205,9 @@ function Content({ identity }: { identity: FamilyIdentity }) {
       {showClaims ? <ClaimList identity={identity} people={personasSinCuenta} onNone={() => setDeclined(true)} onNotice={setNotice} onStale={() => void state.refetch()} /> : null}
       {!showClaims && !(profile === null && !habilitado) ? (
         <ProfileEditor key={profile ? `${profile.tutorId}:${profile.version}` : 'nuevo'} identity={identity} profile={profile} editable={habilitado} onNotice={setNotice} onStale={() => void state.refetch()} />
+      ) : null}
+      {profile?.estado === 'VERIFICADO' ? (
+        <PedirCorreccionAdulto tutorId={profile.tutorId} desde="mis-datos" label="Pedir una corrección de mis datos" />
       ) : null}
       {profile === null && !habilitado ? <p className="text-sm text-muted">Todavía no hay datos tuyos cargados.</p> : null}
     </div>

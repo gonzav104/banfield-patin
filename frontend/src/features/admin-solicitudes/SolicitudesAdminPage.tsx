@@ -14,10 +14,10 @@ import { nombreCompletoDe } from '@/features/responsables/referencias';
 import { tipoLabel } from '@/features/responsables/tipo';
 import { etiquetasEstado, estadoSolicitud } from '@/features/solicitudes-familia/lectura';
 import { ApiError } from '@/lib/api-error';
-import { claveAdminSolicitudes, consultarBandeja, consultarDetalleAdmin, esCorreccion, esTipoCorreccion, rutaAdminSolicitudes,
-  tiposSolicitud, uuidSolicitud, type DatosDeclarados, type DetalleAdminSolicitud, type FiltrosBandeja,
-  type TipoSolicitud } from './api';
-import { InfoCorreccion } from './InfoCorreccion';
+import { claveAdminSolicitudes, consultarBandeja, consultarDetalleAdmin, esCorreccion, esCorreccionAdulto, esResponsabilidad,
+  esTipoCorreccion, rutaAdminSolicitudes, tiposSolicitud, uuidSolicitud, type DatosDeclarados, type DetalleAdminResponsabilidad,
+  type DetalleAdminSolicitud, type FiltrosBandeja, type TipoSolicitud } from './api';
+import { InfoCorreccion, InfoCorreccionAdulto } from './InfoCorreccion';
 import { FiltroFamilia } from './FiltroFamilia';
 import { claveResolucion, ResolverAdminSolicitud } from './ResolverAdminSolicitud';
 import { motivosResolucion, nombresMotivo } from './resolucion-api';
@@ -35,6 +35,7 @@ const etiquetasTipoBandeja: Record<TipoSolicitud, string> = {
   RESPONSABILIDAD: 'Responsabilidad',
   CORRECCION_IDENTIDAD: 'Corrección de identidad',
   CORRECCION_CONTACTO: 'Corrección de contacto',
+  CORRECCION_IDENTIDAD_ADULTO: 'Corrección de identidad de adulto',
 };
 const tipoDe = (valor: string | null): TipoSolicitud => tiposSolicitud.safeParse(valor).data ?? 'ALTA_DEPORTISTA';
 
@@ -158,9 +159,7 @@ function Datos({ datos }: { datos: DatosDeclarados }) {
   </dl>;
 }
 
-function InfoResponsabilidad({ detalle, releer }: {
-  detalle: Extract<DetalleAdminSolicitud, { tutorId: string }>; releer: () => void;
-}) {
+function InfoResponsabilidad({ detalle, releer }: { detalle: DetalleAdminResponsabilidad; releer: () => void }) {
   const { solicitud, referencias } = detalle;
   const motivo = motivosResolucion.safeParse(detalle.motivoCodigo);
   const raiz = useRef<HTMLDivElement>(null);
@@ -186,10 +185,11 @@ function InfoResponsabilidad({ detalle, releer }: {
 
 function InfoSolicitud({ detalle, releer }: { detalle: DetalleAdminSolicitud; releer: () => void }) {
   const { solicitud, datosDeclarados, relacionDeclarada, coincidencia, otrasSolicitudesAbiertas } = detalle;
-  if ('tutorId' in detalle) {
+  if (esResponsabilidad(detalle)) {
     return <InfoResponsabilidad detalle={detalle} releer={releer} />;
   }
   if (esCorreccion(detalle)) return <InfoCorreccion detalle={detalle} />;
+  if (esCorreccionAdulto(detalle)) return <InfoCorreccionAdulto detalle={detalle} />;
   return (
     <div className="space-y-4">
       <h2 className="break-words text-xl font-bold">{solicitud.familiaNombre}</h2>
@@ -222,7 +222,8 @@ function InfoSolicitud({ detalle, releer }: { detalle: DetalleAdminSolicitud; re
 function Detalle({ id, cuenta, vistaCuidadosa }: { id: string; cuenta: string; vistaCuidadosa: boolean }) {
   const consulta = useQuery({ queryKey: [...claveAdminSolicitudes(cuenta), 'detalle', id],
     queryFn: () => consultarDetalleAdmin(id), retry: false, gcTime: 0 });
-  const cuidadosa = Boolean(consulta.data && ('tutorId' in consulta.data || esCorreccion(consulta.data)));
+  const cuidadosa = Boolean(consulta.data
+    && (esResponsabilidad(consulta.data) || esCorreccion(consulta.data) || esCorreccionAdulto(consulta.data)));
   const negada = consulta.isError ? ApiError.from(consulta.error) : null;
   // Access definitely gone before the request could be read again: what was preserved for it is dropped.
   const retiradaSinDatos = useRevokedRetention(claveResolucion(cuenta, id), !consulta.data && Boolean(negada &&
