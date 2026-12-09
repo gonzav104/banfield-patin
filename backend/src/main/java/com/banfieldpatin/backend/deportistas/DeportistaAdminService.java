@@ -25,8 +25,10 @@ import com.banfieldpatin.backend.deportistas.dto.DeportistaActualizacion;
 import com.banfieldpatin.backend.deportistas.dto.DeportistaDetalle;
 import com.banfieldpatin.backend.deportistas.dto.DeportistaResumen;
 import com.banfieldpatin.backend.deportistas.dto.DeportistaSolicitud;
+import com.banfieldpatin.backend.documentos.revision.DniDevueltoARevision;
 import com.banfieldpatin.backend.familias.FamiliaAdminService;
 import com.banfieldpatin.backend.familias.responsables.CierreVigenciasTutor;
+import com.banfieldpatin.backend.familias.vinculos.LockTimeoutVinculos;
 import com.banfieldpatin.backend.seguridad.UsuarioAutenticado;
 
 import jakarta.persistence.EntityManager;
@@ -53,12 +55,17 @@ public class DeportistaAdminService {
 	private final EntityManager em;
 	private final CierreVigenciasTutor cierres;
 
+	private final DniDevueltoARevision dniEnRevision;
+	private final LockTimeoutVinculos lockTimeout;
+
 	public DeportistaAdminService(DeportistaRepository deportistas, AuditoriaService auditoria, EntityManager em,
-			CierreVigenciasTutor cierres) {
+			CierreVigenciasTutor cierres, DniDevueltoARevision dniEnRevision, LockTimeoutVinculos lockTimeout) {
 		this.deportistas = deportistas;
 		this.auditoria = auditoria;
 		this.em = em;
 		this.cierres = cierres;
+		this.dniEnRevision = dniEnRevision;
+		this.lockTimeout = lockTimeout;
 	}
 
 	public static ExcepcionNegocio deportistaNoEncontrado() {
@@ -109,11 +116,14 @@ public class DeportistaAdminService {
 
 	/**
 	 * Reemplazo completo; auditoria solo si algun campo cambio realmente. Conservar el propio DNI o CUIL no es un
-	 * conflicto: la unicidad solo se comprueba cuando el valor cambia (y siempre ignorando al propio deportista).
+	 * conflicto: la unicidad solo se comprueba cuando el valor cambia (y siempre ignorando al propio deportista). Un
+	 * cambio efectivo de identidad devuelve el DNI aprobado a revision en la misma transaccion; la espera por una revision
+	 * documental en curso es acotada (409 CONFLICTO_CONCURRENCIA).
 	 */
 	@Transactional
 	public DeportistaDetalle actualizar(UsuarioAutenticado admin, UUID id, DeportistaActualizacion s,
 			DatosSolicitud datos) {
+		lockTimeout.aplicar();
 		Deportista deportista = cargarParaModificar(admin, id, s.versionEsperada());
 		String dni = DocumentoIdentidad.normalizarDni(s.dni());
 		String cuil = DocumentoIdentidad.normalizarCuil(s.cuil());
@@ -129,6 +139,7 @@ public class DeportistaAdminService {
 				s.telefonoContacto(), s.emailFederativo());
 		if (!cambios.isEmpty()) {
 			guardar("actualizar", deportista);
+			dniEnRevision.deDeportista(admin, id, cambios);
 			registrar(admin, AccionAuditoria.DEPORTISTA_ACTUALIZADO, deportista, Map.of("camposModificados", cambios),
 					datos);
 		}

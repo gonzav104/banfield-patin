@@ -68,7 +68,8 @@ class TutorAdminServiceTest {
 		em = mock(EntityManager.class);
 		cierres = mock(CierreVigenciasTutor.class);
 		lockTimeout = mock(LockTimeoutVinculos.class);
-		servicio = new TutorAdminService(tutores, familias, auditoria, em, cierres, lockTimeout);
+		servicio = new TutorAdminService(tutores, familias, auditoria, em, cierres, lockTimeout,
+				mock(com.banfieldpatin.backend.documentos.revision.DniDevueltoARevision.class));
 		when(tutores.saveAndFlush(any(Tutor.class))).thenAnswer(inv -> {
 			Tutor t = inv.getArgument(0);
 			if (t.getId() == null) {

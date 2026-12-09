@@ -217,14 +217,14 @@ class ResolucionCorreccionAdultoHttpDbTest extends BaseDbTest {
 		var cargado = documento("DNI_TUTOR_DORSO", "CARGADO", true);
 		var otro = adulto(familia, "Segunda", "Persona", null);
 		var ajeno = documento(otro, "DNI_TUTOR_FRENTE", "APROBADO", true);
-		var antes = foto("documento");
+		var antes = fila("documento", ajeno);
 		var id = pedir(adulto, "\"nombre\":\"Corregida\"");
 
 		resolver(id, aprobar(0, 0)).andExpect(status().isOk()).andExpect(jsonPath("$.documentosEnRevision").value(0));
-		assertThat(foto("documento")).isEqualTo(antes);
-		assertThat(estadoDocumento(observado)).startsWith("OBSERVADO:");
-		assertThat(estadoDocumento(cargado)).startsWith("CARGADO:");
-		assertThat(estadoDocumento(ajeno)).startsWith("APROBADO:");
+		// C5-5: the other copies keep their state and review data, with a new version so an older screen cannot review them.
+		assertThat(estadoDocumento(observado)).isEqualTo("OBSERVADO:false:1");
+		assertThat(estadoDocumento(cargado)).isEqualTo("CARGADO:true:1");
+		assertThat(fila("documento", ajeno)).isEqualTo(antes);
 	}
 
 	@Test

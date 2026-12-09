@@ -75,7 +75,9 @@ class DeportistaAdminServiceTest {
 		auditoria = mock(AuditoriaService.class);
 		em = mock(EntityManager.class);
 		cierres = mock(CierreVigenciasTutor.class);
-		servicio = new DeportistaAdminService(deportistas, auditoria, em, cierres);
+		servicio = new DeportistaAdminService(deportistas, auditoria, em, cierres,
+				mock(com.banfieldpatin.backend.documentos.revision.DniDevueltoARevision.class),
+				mock(com.banfieldpatin.backend.familias.vinculos.LockTimeoutVinculos.class));
 		when(deportistas.saveAndFlush(any(Deportista.class))).thenAnswer(inv -> {
 			Deportista d = inv.getArgument(0);
 			if (d.getId() == null) {
@@ -581,9 +583,12 @@ class DeportistaAdminServiceTest {
 
 	@Test
 	void elServicioNoDependeDeRepositoriosDeFamiliaNiDeVinculos() {
-		// C2-A añade únicamente el puerto de cierre de vigencias; no habilita mutar familias ni vínculos familiares.
+		// C2-A añade únicamente el puerto de cierre de vigencias; C5-5, la política documental y el plazo de bloqueo.
+		// Ninguno habilita mutar familias ni vínculos familiares.
 		assertThat(DeportistaAdminService.class.getDeclaredConstructors()).hasSize(1);
 		assertThat(DeportistaAdminService.class.getDeclaredConstructors()[0].getParameterTypes())
-				.containsExactly(DeportistaRepository.class, AuditoriaService.class, EntityManager.class, CierreVigenciasTutor.class);
+				.containsExactly(DeportistaRepository.class, AuditoriaService.class, EntityManager.class, CierreVigenciasTutor.class,
+						com.banfieldpatin.backend.documentos.revision.DniDevueltoARevision.class,
+						com.banfieldpatin.backend.familias.vinculos.LockTimeoutVinculos.class);
 	}
 }
