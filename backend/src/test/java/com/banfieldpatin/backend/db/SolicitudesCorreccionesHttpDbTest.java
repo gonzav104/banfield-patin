@@ -148,7 +148,8 @@ class SolicitudesCorreccionesHttpDbTest extends BaseDbTest {
 				.andExpect(jsonPath("$.contenido[0].id").value(id))
 				.andExpect(jsonPath("$.contenido[0].tipo").value("CORRECCION_IDENTIDAD"))
 				.andExpect(jsonPath("$.contenido[0].deportista.nombre").value("Patinadora")).andReturn();
-		assertThat(cuerpo(lista)).doesNotContain("Propuesta", "001", "2012", "identidad\"", "contacto\"");
+		assertThat(sinValoresAleatorios(cuerpo(lista), id))
+				.doesNotContain("Propuesta", "001", "2012", "identidad\"", "contacto\"");
 		assertThat(ficha()).isEqualTo(antes);
 		assertThat(texto("SELECT dni || ' ' || cuil || ' ' || nombre FROM gestion_patin.solicitud_correccion WHERE solicitud_id=:id", id))
 				.isEqualTo(DNI + " " + CUIL + " Propuesta");
@@ -699,6 +700,20 @@ class SolicitudesCorreccionesHttpDbTest extends BaseDbTest {
 
 	private static String cuerpo(MvcResult r) throws Exception {
 		return r.getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+	}
+
+	/**
+	 * The single-row list without its server-generated values, whose digits can contain any short forbidden value by
+	 * chance. Only the exact id and the two instants are masked, and only after checking they are instants of this run.
+	 */
+	private static String sinValoresAleatorios(String lista, String id) {
+		String limpia = lista.replace("\"" + id + "\"", "\"<id>\"");
+		for (String campo : List.of("creadaEn", "actualizadaEn")) {
+			String instante = JsonPath.read(lista, "$.contenido[0]." + campo);
+			assertThat(java.time.OffsetDateTime.parse(instante)).isAfter(java.time.OffsetDateTime.now().minusDays(1));
+			limpia = limpia.replace("\"" + campo + "\":\"" + instante + "\"", "\"" + campo + "\":\"<instante>\"");
+		}
+		return limpia;
 	}
 
 	private static String id(MvcResult r) throws Exception {
