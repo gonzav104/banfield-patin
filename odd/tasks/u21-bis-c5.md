@@ -1,6 +1,6 @@
 # U21-bis/C5 — Contacto del deportista y correcciones de identidad
 
-Objetivo: C5 por unidades. Integradas C5-1 (PR #74), C5-2 (PR #75) y C5-3 (PR #76–#78, `6567a58`). Correcciones previas en PR #79. En curso C5-4: rama `feat/u21-bis-c5-adultos` sobre las correcciones. Entrega C5-4: tres PR encadenados contra `main` (V28 y API familiar, V29 y API administrativa, pantallas), merge commit; estrategia `auto-chain` `stacked-to-main`.
+Objetivo: C5 por unidades. Integradas C5-1 (PR #74), C5-2 (PR #75), C5-3 (PR #76–#78) y C5-4 (PR #79–#82, `d62832b`, CI de `main` en verde). En curso C5-5: consolidación y cierre de U21-bis, en PR coherentes contra `main` (integridad documental, validación, cierre documental), merge commit.
 Pruebas: backend `./mvnw test` y suite `db` (PostgreSQL 17); frontend `npm test`; E2E `.github/scripts/frontend-e2e.sh`.
 
 ## Specs
@@ -80,6 +80,21 @@ C5-4 — corrección de identidad de adultos verificados (autorizada 2026-12-08,
 
 Supuestos declarados: la identidad de un adulto es nombre, apellido y DNI (no tiene CUIL ni fecha de nacimiento); un adulto no verificado con DNI aprobado queda fuera de C5-4; la edición ADMIN directa del adulto no cambia.
 
+### C5-5: consolidación y cierre de U21-bis
+
+- S48 «Impedir la aprobación de documentos desde estados o versiones desactualizadas.» Ante un cambio efectivo de identidad, toda copia vigente del DNI de esa persona cambia de versión (incluidas las que ya estaban pendientes), de modo que una revisión con la versión anterior responde `409 EDICION_DESACTUALIZADA`.
+- S49 «Aplicar a la edición directa de identidad por ADMIN la misma política de revisión documental que a las solicitudes aprobadas.» DNI vigente `APROBADO` vuelve a `CARGADO`, con la misma auditoría sin valores. Identidad del deportista: nombre, apellido, DNI, CUIL, fecha de nacimiento; del adulto: nombre, apellido, DNI. El estado de verificación del adulto no cambia.
+- S50 «Conservar documentos e historial, sin invalidar verificaciones cuando no existe un cambio efectivo de identidad.»
+- S51 «Mantener fuera de alcance a los adultos no verificados con DNI aprobado y documentar esa limitación.» Supuesto: se refiere a que no tienen solicitud de corrección; la política de S49 aplica a toda edición ADMIN.
+- S52 «Verificar la aplicación ordenada de V26–V29 y sus scripts de permisos en PostgreSQL de prueba» (y las migraciones que agregue C5-5) y «Comprobar el funcionamiento con los roles reales de ejecución y resolución.»
+- S53 «Incorporar las cinco variables pendientes en backend/.env.example si el entorno lo permite. Si no, documentar el procedimiento manual sin eludir restricciones.» «Verificar que todas las banderas permanezcan apagadas por defecto.»
+- S54 «Ejecutar las verificaciones integrales de U21-bis, incluyendo los circuitos familiares y administrativos. Cubrir concurrencia, aislamiento, permisos, auditoría y revisión documental.»
+- S55 «Diagnosticar las dos pruebas intermitentes y corregirlas de forma focalizada cuando corresponda, sin debilitar las aserciones.»
+- S56 «Verificar la consistencia de las reglas de duplicados de Java y V29, sin refactorizaciones innecesarias.»
+- S57 «Actualizar docs/U21-BIS-AUTOSERVICIO-FAMILIAR.md conforme a lo efectivamente implementado», con «instrucciones de migración, permisos, activación y condiciones operativas pendientes del club» y «Separar claramente los bloqueantes de activación de las mejoras opcionales del backlog.» Cierres ODD y Engram.
+
+Fuera de alcance: «No amplíes el alcance de U21-bis, no despliegues, no actives banderas y no inicies U22.»
+
 ## Tasks
 
 - [x] T1 · S6–S12 · inline · backend C5-1 con pruebas unitarias/WebMvc/PostgreSQL y documentación de contrato · commit d030350
@@ -97,6 +112,10 @@ Supuestos declarados: la identidad de un adulto es nombre, apellido y DNI (no ti
 - [x] T13 · S39 S42–S46 · delegado (escritor: respaldo de contexto, depende de T12) · `V29`, concesiones, API ADMIN, pruebas y documentación · `e294efd`
 - [x] T14 · S47 · delegado (escritor: respaldo de contexto, depende de T13) · pantallas, Vitest y E2E real · `4b792b3`
 - [x] T15 · S39–S47 · verificador independiente (Risk 1, 2, 3, 4), RDD por tramo, PR, merges y CI de `main` · evidencia en L32–L35
+- [ ] T16 · S48–S50 · delegado (escritor: unidades paralelas) · integridad documental: migración, edición ADMIN, pruebas y documentación de seguridad
+- [ ] T17 · S52 S53 (banderas) S55 S56 · delegado (escritor: unidades paralelas, worktree aislado) · pruebas de migración y roles, banderas, intermitentes y paridad de duplicados
+- [ ] T18 · S51 S53 S57 · en línea (depende de T16 y T17) · documentación de cierre
+- [ ] T19 · S48–S57 · verificador independiente, RDD por tramo, PR, merges y CI de `main`
 
 ## Log
 
@@ -135,3 +154,4 @@ Supuestos declarados: la identidad de un adulto es nombre, apellido y DNI (no ti
 - L33 (T15, verificador independiente): sin bloqueantes; E2E shard 1 148/148 y shard 2 140/140. Observación O1: tras «Soy yo» de otra cuenta, el pedido abierto quedaba editable pero nunca aprobable. Se corrigió en `cfec8b2` (editando `V28`, todavía sin integrar): ese pedido se ve sin datos, solo se retira. Recheck acotado: sin bloqueantes, `db` 1277/0. El aviso de pantalla del `409` se ajustó después.
 - L34 (T15, RDD con consentimiento): aprobados y reconocidos los tramos V28/API familiar, V29/API ADMIN, pantallas y el arreglo de O1. El rango acumulado propuesto por el hook se declinó o excedió el presupuesto; no creó autoridad.
 - L35 (pendientes para C5-5): líneas de `.env.example` (denegado por permisos); ejecutar `V26`–`V29` y sus scripts de permisos antes de encender la bandera (sin `autorizar-runtime-c5-adultos.sql` también fallan las lecturas de correcciones de deportistas); un lado del DNI aún en revisión puede aprobarse desde una pantalla vieja (O2, igual que C5-3); la regla de duplicados vive en Java y en `V29`; la edición directa ADMIN no devuelve el DNI a revisión; adultos no verificados con DNI aprobado fuera de alcance; E2E intermitente en `portal-ficha`; prueba `db` intermitente en `SolicitudesCorreccionesHttpDbTest` (prohíbe `001` en toda la respuesta); `docs/U21-BIS-AUTOSERVICIO-FAMILIAR.md` §4.3 desactualizado.
+- L36 (2026-12-08, pedido del usuario, resumido en S48–S57): «C5-4 aprobada. Autorizo iniciar y completar C5-5, consolidación y cierre de U21-bis. [...] Cumplí las verificaciones independientes y los gates obligatorios de ODD/RDD. Organizá los cambios en PR coherentes. Si todos los controles pasan, autorizo commits, publicación, merge y verificación posterior de main. Avanzá sin confirmaciones intermedias, salvo bloqueantes reales, decisiones funcionales imprescindibles o consentimiento obligatorio. [...] Al finalizar, presentá un informe breve de cierre, indicando qué está integrado, qué queda pendiente antes de producción y si estamos en condiciones de comenzar U22.»
