@@ -45,20 +45,23 @@ public final class ResolucionResponsabilidadDtos {
 			@JsonProperty("deportistaId") @JsonDeserialize(using = ReferenciaDeportista.Decodificador.class)
 			ReferenciaDeportista referenciaDeportista, Motivo motivoCodigo,
 			@Size(max = 500) @Pattern(regexp = "[^\\x00]*") String motivoDetalle,
-			@JsonDeserialize(using = ResolucionCorreccionDtos.VersionDeportista.Decodificador.class)
-			ResolucionCorreccionDtos.VersionDeportista versionDeportistaEsperada,
+			@JsonDeserialize(using = ResolucionCorreccionDtos.VersionPresente.Decodificador.class)
+			ResolucionCorreccionDtos.VersionPresente versionDeportistaEsperada,
 			@JsonDeserialize(using = ResolucionCorreccionDtos.Confirmacion.Decodificador.class)
-			ResolucionCorreccionDtos.Confirmacion confirmado) {
+			ResolucionCorreccionDtos.Confirmacion confirmado,
+			@JsonDeserialize(using = ResolucionCorreccionDtos.VersionPresente.Decodificador.class)
+			ResolucionCorreccionDtos.VersionPresente versionTutorEsperada) {
 		public Entrada(Accion accion, Long versionEsperada, ReferenciaDeportista referenciaDeportista, Motivo motivoCodigo,
 				String motivoDetalle) {
-			this(accion, versionEsperada, referenciaDeportista, motivoCodigo, motivoDetalle, null, null);
+			this(accion, versionEsperada, referenciaDeportista, motivoCodigo, motivoDetalle, null, null, null);
 		}
 
-		/** Propiedades y acción que solo admiten las correcciones (C5-3). */
+		/** Propiedades y acción que solo admiten las correcciones (C5-3 y C5-4). */
 		@JsonIgnore
 		@Schema(hidden = true)
 		public boolean isPropiaDeCorreccion() {
-			return accion == Accion.APROBAR || versionDeportistaEsperada != null || confirmado != null;
+			return accion == Accion.APROBAR || versionDeportistaEsperada != null || versionTutorEsperada != null
+					|| confirmado != null;
 		}
 
 		@AssertTrue(message = "Los datos no corresponden a la acción de resolución.")
@@ -73,7 +76,7 @@ public final class ResolucionResponsabilidadDtos {
 		public Entrada conMotivoDetalleRecortado() {
 			return motivoDetalle == null ? this
 					: new Entrada(accion, versionEsperada, referenciaDeportista, motivoCodigo, motivoDetalle.strip(),
-							versionDeportistaEsperada, confirmado);
+							versionDeportistaEsperada, confirmado, versionTutorEsperada);
 		}
 
 		public Resolucion comoC3() {

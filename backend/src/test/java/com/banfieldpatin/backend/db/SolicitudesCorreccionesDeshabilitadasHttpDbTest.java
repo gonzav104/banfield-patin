@@ -78,10 +78,19 @@ class SolicitudesCorreccionesDeshabilitadasHttpDbTest extends BaseDbTest {
 					    :k,repeat('a',64),5,100,30)
 					""").param("e", escuela).param("f", familia).param("u", cuenta).param("d", deportista)
 					.param("k", UUID.randomUUID()).query(UUID.class).single();
+			var adulto = datos.tutor(escuela, familia, "Adulta", "Sintética");
+			var deAdulto = jdbc.sql("""
+					SELECT id FROM gestion_patin.c5_crear_solicitud_adulto(:e,:f,:u,:t,'{"nombre":"Otra"}'::jsonb,
+					    :k,repeat('a',64),5,100,30)
+					""").param("e", escuela).param("f", familia).param("u", cuenta).param("t", adulto)
+					.param("k", UUID.randomUUID()).query(UUID.class).single();
 			var sesion = new Cookie("BP_SESION", tokens.emitir(admin, Rol.ADMIN, escuela, null, 0));
 			var ruta = "/api/admin/solicitudes-familiares";
 			for (var pedido : List.of(get(ruta).param("tipo", "CORRECCION_IDENTIDAD"),
 					get(ruta).param("tipo", "CORRECCION_CONTACTO"), get(ruta + "/" + id),
+					get(ruta).param("tipo", "CORRECCION_IDENTIDAD_ADULTO"), get(ruta + "/" + deAdulto),
+					csrf(post(ruta + "/" + deAdulto + "/resolucion"), sesion).contentType("application/json").content(
+							"{\"accion\":\"APROBAR\",\"versionEsperada\":\"0\",\"versionTutorEsperada\":\"0\",\"confirmado\":true}"),
 					csrf(post(ruta + "/" + id + "/resolucion"), sesion).contentType("application/json").content(
 							"{\"accion\":\"APROBAR\",\"versionEsperada\":\"0\",\"versionDeportistaEsperada\":\"0\",\"confirmado\":true}"))) {
 				mvc.perform(pedido.cookie(sesion)).andExpect(status().isServiceUnavailable())
@@ -89,8 +98,10 @@ class SolicitudesCorreccionesDeshabilitadasHttpDbTest extends BaseDbTest {
 			}
 			assertThat(jdbc.sql("SELECT estado || ':' || version FROM gestion_patin.solicitud_familiar WHERE id=:id")
 					.param("id", id).query(String.class).single()).isEqualTo("PENDIENTE:0");
+			assertThat(jdbc.sql("SELECT estado || ':' || version FROM gestion_patin.solicitud_familiar WHERE id=:id")
+					.param("id", deAdulto).query(String.class).single()).isEqualTo("PENDIENTE:0");
 		} finally {
-			for (String tabla : List.of("solicitud_correccion_clave", "solicitud_correccion", "solicitud_familiar")) {
+			for (String tabla : List.of("solicitud_correccion_adulto_clave", "solicitud_correccion_adulto", "solicitud_correccion_clave", "solicitud_correccion", "solicitud_familiar")) {
 				jdbc.sql("DELETE FROM gestion_patin." + tabla + " WHERE escuela_id=:e").param("e", escuela).update();
 			}
 			datos.limpiarEscuela(escuela);

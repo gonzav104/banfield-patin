@@ -30,7 +30,9 @@ class ContratoDniTest {
 			// U21-BIS C5-2: solo ENTRA (el DNI que la familia propone corregir); a la familia nunca sale completo.
 			"IdentidadSolicitada",
 			// U21-BIS C5-3: solo ADMIN compara el DNI propuesto con el de la ficha antes de aprobar.
-			"IdentidadComparada");
+			"IdentidadComparada",
+			// U21-BIS C5-4: lo mismo para un adulto, solo ADMIN.
+			"IdentidadAdulto");
 	/** Records que llevan el DNI enmascarado (listados y tutores anidados). */
 	private static final Set<String> CON_DNI_ENMASCARADO = Set.of("DeportistaResumen", "TutorResumen", "PerfilDatos", "AdultoDeFamilia", "SolicitudDetalle",
 			"IdentidadPropuesta");

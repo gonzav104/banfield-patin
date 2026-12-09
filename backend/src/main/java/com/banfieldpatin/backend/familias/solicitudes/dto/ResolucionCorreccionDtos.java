@@ -17,7 +17,7 @@ import tools.jackson.core.JsonToken;
 import tools.jackson.databind.DeserializationContext;
 import tools.jackson.databind.ValueDeserializer;
 
-/** ADMIN review of family corrections (U21-BIS C5-3). Personal data is never printed. */
+/** ADMIN review of family corrections (U21-BIS C5-3 and C5-4). Personal data is never printed. */
 public final class ResolucionCorreccionDtos {
 
 	private ResolucionCorreccionDtos() { }
@@ -33,27 +33,36 @@ public final class ResolucionCorreccionDtos {
 			@Schema(description = "Debe ser true al aprobar o rechazar; no se admite al observar.") Boolean confirmado,
 			Motivo motivoCodigo, String motivoDetalle) { }
 
-	/** Presence matters: other request types reject the property, even as null. */
-	public record VersionDeportista(Long valor) {
-		public static class Decodificador extends ValueDeserializer<VersionDeportista> {
+	/** Published contract only, for the correction of an adult. */
+	@Schema(name = "SolicitudAdminResolucionCorreccionAdulto", additionalProperties = Schema.AdditionalPropertiesValue.FALSE)
+	public record ResolucionAdulto(@NotNull AccionC5 accion,
+			@Schema(type = "string", pattern = "^[0-9]{1,19}$") @NotNull Long versionEsperada,
+			@Schema(type = "string", pattern = "^[0-9]{1,19}$", description = "Solo y siempre al aprobar.")
+			Long versionTutorEsperada,
+			@Schema(description = "Debe ser true al aprobar o rechazar; no se admite al observar.") Boolean confirmado,
+			Motivo motivoCodigo, String motivoDetalle) { }
+
+	/** Revision of the corrected record. Presence matters: other request types reject the property, even as null. */
+	public record VersionPresente(Long valor) {
+		public static class Decodificador extends ValueDeserializer<VersionPresente> {
 			@Override
-			public VersionDeportista deserialize(JsonParser parser, DeserializationContext contexto) {
-				return new VersionDeportista(new VersionFamiliaDecimal().deserialize(parser, contexto));
+			public VersionPresente deserialize(JsonParser parser, DeserializationContext contexto) {
+				return new VersionPresente(new VersionFamiliaDecimal().deserialize(parser, contexto));
 			}
 
 			@Override
-			public VersionDeportista getNullValue(DeserializationContext contexto) {
-				return new VersionDeportista(null);
+			public VersionPresente getNullValue(DeserializationContext contexto) {
+				return new VersionPresente(null);
 			}
 
 			@Override
-			public VersionDeportista getAbsentValue(DeserializationContext contexto) {
+			public VersionPresente getAbsentValue(DeserializationContext contexto) {
 				return null;
 			}
 		}
 	}
 
-	/** Only a JSON boolean confirms; presence matters as in {@link VersionDeportista}. */
+	/** Only a JSON boolean confirms; presence matters as in {@link VersionPresente}. */
 	public record Confirmacion(Boolean valor) {
 		public static class Decodificador extends ValueDeserializer<Confirmacion> {
 			@Override
@@ -125,5 +134,56 @@ public final class ResolucionCorreccionDtos {
 	public record Resultado(UUID id, Estado estado, String version,
 			@JsonInclude(JsonInclude.Include.NON_NULL) UUID deportistaId,
 			@JsonInclude(JsonInclude.Include.NON_NULL) String versionDeportista,
+			@JsonInclude(JsonInclude.Include.NON_NULL) List<String> camposAplicados, int documentosEnRevision) { }
+
+	@Schema(name = "SolicitudAdminIdentidadAdulto")
+	@JsonInclude(JsonInclude.Include.NON_NULL)
+	public record IdentidadAdulto(String nombre, String apellido, String dni) {
+		@Override
+		public String toString() {
+			return "IdentidadAdulto[***]";
+		}
+	}
+
+	/** Only the proposed fields appear in {@code propuesta}. */
+	@Schema(name = "SolicitudAdminComparacionIdentidadAdulto")
+	public record ComparacionAdulto(IdentidadAdulto propuesta, IdentidadAdulto actual) { }
+
+	public enum Alcance { FAMILIA, OTRA_FAMILIA }
+
+	/** Another active adult that may be the same person. Only a {@code FAMILIA} match blocks the approval. ADMIN only. */
+	@Schema(name = "SolicitudAdminCoincidenciaAdulto")
+	public record CoincidenciaAdulto(Alcance alcance, UUID tutorId, UUID familiaId, String familiaNombre, String nombre,
+			String apellido) {
+		@Override
+		public String toString() {
+			return "CoincidenciaAdulto[***]";
+		}
+	}
+
+	/** {@code solicitanteHabilitado}: the adult has no account or it is the requester's. */
+	@Schema(name = "SolicitudAdminDetalleCorreccionAdulto")
+	public record DetalleAdulto(Resumen solicitud, UUID solicitanteId, UUID tutorId, String nombreAdulto,
+			String apellidoAdulto, String versionTutor, boolean adultoActivo,
+			@Schema(allowableValues = {"DECLARADO", "VERIFICADO", "OBSERVADO"}) String verificacion, boolean familiaActiva,
+			boolean solicitanteHabilitado, String motivoCodigo, String motivoDetalle, ComparacionAdulto identidad,
+			List<CoincidenciaAdulto> coincidencias) {
+		public DetalleAdulto conCoincidencias(List<CoincidenciaAdulto> nuevas) {
+			return new DetalleAdulto(solicitud, solicitanteId, tutorId, nombreAdulto, apellidoAdulto, versionTutor, adultoActivo,
+					verificacion, familiaActiva, solicitanteHabilitado, motivoCodigo, motivoDetalle, identidad,
+					List.copyOf(nuevas));
+		}
+
+		@Override
+		public String toString() {
+			return "DetalleAdulto[***]";
+		}
+	}
+
+	/** Adult data appears only after approving; {@code camposAplicados} holds names, never values. */
+	@Schema(name = "SolicitudAdminResultadoCorreccionAdulto")
+	public record ResultadoAdulto(UUID id, Estado estado, String version,
+			@JsonInclude(JsonInclude.Include.NON_NULL) UUID tutorId,
+			@JsonInclude(JsonInclude.Include.NON_NULL) String versionTutor,
 			@JsonInclude(JsonInclude.Include.NON_NULL) List<String> camposAplicados, int documentosEnRevision) { }
 }

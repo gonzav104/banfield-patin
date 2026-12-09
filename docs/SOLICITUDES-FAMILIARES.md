@@ -46,9 +46,9 @@ Con la bandera activa, un ADMIN con sesión completa consulta su escuela, sin ca
 3. El backend autentica al actor (ADMIN con MFA, CSRF y alcance). Solo la operación de resolución elige el conjunto de conexiones dedicado, antes de abrir una única transacción de JPA y JDBC. La identidad de la conexión y las concesiones se validan antes de escribir. Una conexión ausente, inaccesible o sin identidad o concesiones de resolución válidas devuelve `503 CONEXION_RESOLUCION_NO_DISPONIBLE`; nunca se intenta con la conexión común. Otros errores de persistencia revierten la operación y no exponen datos ni credenciales. La aprobación, observación o rechazo exige un evento de auditoría en la misma transacción, sin datos declarados ni texto libre.
 4. Habilitar solo tras retirar todas las instancias anteriores, verificar los permisos efectivos y acreditar la resolución con el login dedicado usando la URL y el gestor de conexiones del despliegue. Debe preservar `session_user` y no forzar el rol común. En una reversión, apagar primero la bandera y conservar V23.4 y la revocación; el binario anterior no sabe usar la conexión dedicada. Nunca restaurar el permiso del rol común para habilitarlo. Rotar la clave por el gestor de secretos y renovar el conjunto de conexiones.
 
-## Solicitudes de corrección (U21-bis/C5-2 y C5-3)
+## Solicitudes de corrección (U21-bis/C5-2 a C5-4)
 
-La familia pide corregir un deportista; la solicitud no lo modifica. Solo la aprobación de ADMIN (C5-3) aplica el cambio.
+La familia pide corregir un deportista (C5-2) o un adulto verificado (C5-4); la solicitud no los modifica. Solo la aprobación de ADMIN aplica el cambio.
 
 ### Persistencia y operación de V26
 
@@ -77,7 +77,6 @@ La familia pide corregir un deportista; la solicitud no lo modifica. Solo la apr
 - Si el adulto pasa a tener cuenta («Soy yo») con una solicitud abierta que pidió otra cuenta, esa solicitud ya no se corrige: se ve sin datos para todas, `PUT` responde `404` y un alta de esa persona responde `409 SOLICITUD_ABIERTA_DUPLICADA` (el reenvío con una clave vigente reproduce su resultado). La retiran la cuenta del adulto o quien la pidió; después se puede pedir de nuevo.
 - V28 agrega `solicitud_correccion_adulto` y `solicitud_correccion_adulto_clave`, las funciones `c5_crear_solicitud_adulto` y `c5_transicionar_solicitud_adulto`, y reemplaza `c5_crear_solicitud` para compartir el presupuesto. También permite aprobar este tipo sin deportista resultante.
 - Despliegue: con la bandera apagada, aplicar V28 por Flyway y ejecutar `backend/ops/postgresql/autorizar-runtime-c5-adultos.sql` como propietario del esquema. En una reversión, apagar la bandera y conservar V28.
-- La resolución administrativa todavía no existe: la bandeja ADMIN no lista ni alcanza este tipo.
 
 ### Revisión administrativa (C5-3)
 
@@ -94,3 +93,13 @@ La familia pide corregir un deportista; la solicitud no lo modifica. Solo la apr
 - V27 agrega `solicitud_correccion.campos_aplicados` (nombres) y la función `c5_resolver_solicitud_admin` (`SECURITY DEFINER`, `search_path` fijo), ejecutable solo por `banfield_resolucion_admin`.
 - Despliegue: con la bandera apagada, aplicar V27 por Flyway, ejecutar como propietario del esquema `autorizar-runtime-c3b.sql` (si no estaba) y `backend/ops/postgresql/autorizar-runtime-c5-resolucion.sql`, y configurar la conexión de resolución descrita arriba. Sin ella, resolver responde `503 CONEXION_RESOLUCION_NO_DISPONIBLE`.
 - Los valores propuestos se conservan después de resolver.
+
+### Revisión administrativa de adultos (C5-4)
+
+- Misma bandeja, rutas y bandera, con `tipo=CORRECCION_IDENTIDAD_ADULTO`.
+- El detalle trae `tutorId`, `nombreAdulto`, `apellidoAdulto`, `versionTutor`, `adultoActivo`, `verificacion`, `familiaActiva`, `solicitanteHabilitado`, `identidad` (`propuesta` y `actual`) y `coincidencias` (`alcance`, `tutorId`, `familiaId`, `familiaNombre`, `nombre`, `apellido`), solo para ADMIN y solo con adultos activos de la escuela. `FAMILIA`: la regla de duplicados vigente (mismo DNI, o mismo nombre y apellido si falta un DNI) sobre la identidad resultante. `OTRA_FAMILIA`: el DNI propuesto; solo informa.
+- Cuerpos como en C5-3, con `versionTutorEsperada` al aprobar en lugar de `versionDeportistaEsperada`.
+- Aprobar exige familia activa, adulto activo y `VERIFICADO`, y sin cuenta propia o con la de quien pidió. Aplica solo los campos propuestos. Ante un cambio efectivo avanza `tutor.version`, el adulto sigue `VERIFICADO` con quién y cuándo aprobó la corrección, y el DNI vigente `APROBADO` (frente y dorso) vuelve a `CARGADO`. Sin cambio efectivo aprueba sin tocar al adulto ni sus documentos. La respuesta trae `tutorId`, `versionTutor`, `camposAplicados` y `documentosEnRevision`.
+- No cambian la cuenta, el vínculo de cuenta, el parentesco, el contacto, las vigencias ni los vínculos con deportistas.
+- Conflictos sin ninguna escritura: `409 ADULTO_NO_ELEGIBLE`, `TUTOR_DUPLICADO` (solo ante un cambio efectivo), `FAMILIA_INACTIVA`, `EDICION_DESACTUALIZADA` (solicitud o adulto), `ESTADO_INCOMPATIBLE` y `CONFLICTO_CONCURRENCIA`. Observar y rechazar siguen disponibles.
+- V29 agrega `solicitud_correccion_adulto.campos_aplicados`, la función `c5_resolver_solicitud_adulto_admin` (ejecutable solo por `banfield_resolucion_admin`) y la rama de auditoría del tipo. Despliegue: con la bandera apagada, aplicar V29 por Flyway y ejecutar como propietario del esquema `backend/ops/postgresql/autorizar-runtime-c5-adultos-resolucion.sql`. Sin la concesión, resolver este tipo responde `503 CONEXION_RESOLUCION_NO_DISPONIBLE`. En una reversión, apagar la bandera y conservar V29.
