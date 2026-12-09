@@ -351,7 +351,7 @@ AUTOSERVICIO_CORRECCIONES_PROTECCION_IDEMPOTENTE_DIAS=30
 | Definir retención, respaldos y tratamiento de solicitudes rechazadas y canceladas, y la duración de la protección idempotente | Club |
 | Confirmar los topes: 10 adultos por familia; 5 solicitudes abiertas, 100 claves y 30 días | Club |
 | Ejecutar 13.1 en el entorno destino y verificar permisos efectivos y la conexión de resolución | Operación |
-| Medir los bloqueos de V24 y V25 con datos representativos | Operación |
+| Medir los bloqueos de V24, V25 y V30 con datos representativos y aplicarlas en un horario de poco tráfico: crear los triggers de V30 toma un bloqueo breve sobre `deportista` y `tutor` | Operación |
 | Cumplir las condiciones generales de producción (`docs/REQUERIMIENTOS.md`: MFA de ADMIN, rendimiento, accesibilidad) | Operación |
 
 La política de conservación de aptos físicos (`docs/DOCUMENTOS.md`) bloquea la carga documental, no U21-bis.
@@ -362,5 +362,8 @@ La política de conservación de aptos físicos (`docs/DOCUMENTOS.md`) bloquea l
 - La regla de duplicados (Java y V29 coinciden) no detecta datos guardados con tabulaciones en los extremos o DNI con puntos.
 - La regla de duplicados vive en Java y en SQL: cambiarlas juntas (`ParidadDuplicadoAdultoHttpDbTest`).
 - Otras aserciones buscan valores cortos en texto con identificadores aleatorios y pueden fallar al azar (`SolicitudesCorreccionAdultoHttpDbTest`, `AdultosFamiliaHttpDbTest`, `ContactoDeportistaHttpDbTest`, `PerfilPropioHttpDbTest`, `TutorResumenTest`, `DeportistaResumenTest`).
+- Si el backend nuevo corre sin V30, no falla al arrancar: las revisiones desactualizadas de un DNI pendiente no se rechazan. Conviene una comprobación al arrancar.
+- La edición directa de identidad por ADMIN no avisa que devuelve el DNI a revisión (las aprobaciones de solicitudes sí).
+- `V5OperacionDbTest` falla a veces en Docker local por conexiones rechazadas, también sobre `main`; la CI no lo reproduce (ver la deuda de Docker/WSL2/Ryuk, sección 11).
 - Asistente de incorporación por pasos (4.1).
 - Ciertos datos del deportista siguen sin edición familiar hasta confirmar su finalidad con el club (`docs/SEGURIDAD.md`).
