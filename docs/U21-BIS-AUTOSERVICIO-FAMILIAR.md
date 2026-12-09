@@ -1,6 +1,36 @@
-# U21-BIS — Autoservicio y empadronamiento familiar (diseño, sin implementar)
+# U21-BIS — Autoservicio y empadronamiento familiar
 
-Estado: **decisión funcional aprobada; diseño completo pendiente de aprobación**. Relevamiento de solo lectura sobre `main` @ `71e8c58`. No se implementó nada. Esta unidad va **antes de U22**.
+Estado: **C0 a C5 implementados e integrados en `main`, con todas las banderas apagadas. No está desplegado ni activado.** Las secciones 1 a 9 conservan el diseño aprobado; donde la implementación difiere, vale la sección «Estado implementado». Para activar, ver las secciones 13 y 14. El detalle de cada corte está en `docs/SOLICITUDES-FAMILIARES.md`, `docs/U21-BIS-C4-RESPONSABILIDADES.md`, `docs/U21-BIS-C4-T2-RESOLUCION.md` y `docs/SEGURIDAD.md`.
+
+## Estado implementado
+
+| Corte | Qué quedó | Migraciones |
+|---|---|---|
+| C0 | ADMIN lista, desactiva y reactiva cuentas familiares; las sesiones se revocan | V18–V20 |
+| C1 | Perfil propio («Soy yo») y vínculo cuenta↔tutor sin efecto en permisos | V21 |
+| C2 | Otros adultos declarados por la familia; verificación ADMIN | V22 |
+| C3 | Solicitud de alta de deportista y resolución ADMIN | V23–V23.4 |
+| C4 | Solicitud y confirmación de responsabilidades | V24, V25 |
+| C5-1 | La familia edita contacto y domicilio de deportistas solo suyos | — |
+| C5-2, C5-3 | Solicitudes de corrección del deportista (identidad y contacto) y su resolución | V26, V27 |
+| C5-4 | Corrección de identidad de adultos verificados y su resolución | V28, V29 |
+| C5-5 | Revisión del DNI ante cualquier cambio de identidad; cierre | V30 |
+
+Diferencias respecto del diseño:
+
+- No hay asistente de cuatro pasos (4.1 y 7): «Mi familia» es el inicio del portal con accesos a cada sección.
+- La retención y depuración de solicitudes terminales (4.6) no está implementada.
+- Los nombres de las banderas no siguen un único patrón (ver 13).
+
+### Revisión documental del DNI
+
+- Un cambio **efectivo** de identidad (deportista: nombre, apellido, DNI, CUIL, fecha de nacimiento; adulto: nombre, apellido, DNI), por solicitud aprobada o por edición ADMIN, devuelve a revisión el DNI vigente aprobado y conserva archivo, historial y auditoría sin valores personales.
+- Las copias vigentes que todavía no estaban aprobadas cambian de versión: una revisión desde una pantalla anterior responde `409 EDICION_DESACTUALIZADA`.
+- Contacto, domicilio, parentesco y ediciones sin cambios no afectan documentos. El apto físico no cambia. La verificación del adulto no cambia.
+
+### Limitación aceptada
+
+Un adulto **no verificado con DNI aprobado** no puede cambiar su identidad desde el portal ni pedir una corrección: queda fuera de alcance. Lo corrige ADMIN desde la edición directa, que devuelve el DNI a revisión.
 
 ## 0. Decisión aprobada (2026-11-27)
 
@@ -21,7 +51,7 @@ Estado: **decisión funcional aprobada; diseño completo pendiente de aprobació
 
 Garantías estructurales ya existentes que el diseño reutiliza: `ck_fd_activo_autorizado` (V4) impide un vínculo `ACTIVO` sin `autorizado_por/en`; `tutor_deportista` solo se escribe por funciones `SECURITY DEFINER`; el portal calcula el alcance en el `WHERE`.
 
-## 2. Evidencia del estado actual (relevamiento)
+## 2. Evidencia previa a la implementación (relevamiento histórico, `main` @ `71e8c58`)
 
 - **Varios usuarios por familia:** `usuario.familia_id` no es único; solo `lower(email)` por escuela (`uq_usuario_email_escuela`). Registro solo por invitación de ADMIN (`POST /api/admin/invitaciones`; `RegistroPorInvitacionService`); una invitación = un usuario. La invitación ya tiene `deportista_id` y un gancho `vinculacion.alRegistrar` cuya implementación por defecto es **no-op**: no se usa para dar acceso y no se debe usar.
 - **Cuenta ↔ tutor:** `tutor.usuario_id` existe, es opcional y único (`uq_tutor_usuario`), **pero no se mapea ni se gestiona**. La identidad autenticada no se relaciona hoy con ningún tutor.
@@ -120,7 +150,7 @@ Capas, de la más barata a la más fuerte:
 8. **Deportista con DNI reservado por un inactivo** (`DNI_RESERVADO_POR_INACTIVO`): lo ve únicamente ADMIN en la coincidencia; la familia recibe la respuesta uniforme.
 9. **Tutores:** el DNI no es único. Se avisa a la familia solo sobre duplicados **de su propia familia** (mismo DNI o correo); las coincidencias entre familias las ve solo ADMIN.
 
-### 4.6 Modelo de datos y migraciones propuestas (punto 5)
+### 4.6 Modelo de datos y migraciones (punto 5)
 
 Todas **aditivas**; V1–V17 no se tocan. Cada migración trae su script de concesiones del rol de runtime en `backend/ops/postgresql/` (las concesiones no están en Flyway). Las escrituras que cambian estado crítico pasan por funciones `SECURITY DEFINER` con `search_path` fijo, como `crear_vigencia_tutor`.
 
@@ -131,9 +161,11 @@ Todas **aditivas**; V1–V17 no se tocan. Cada migración trae su script de conc
 | **V20** (implementada, fuera de C0) | — | Triggers que revocan las sesiones al dar de baja una familia o una escuela (`version_sesion`). |
 | **V21** (C1, implementada) | C1 | `tutor`: `origen` (`ADMIN`/`FAMILIA`), `verificacion` (`DECLARADO`/`VERIFICADO`/`OBSERVADO`), `vinculo_cuenta` (`NULL`/`DECLARADO`/`VERIFICADO`), `declarado_por` (`verificado_por/en` y `motivo_observacion` pasaron a V22). `DEFAULT` que conserva los tutores existentes como `ADMIN/VERIFICADO`. CHECK: `vinculo_cuenta` ⇔ `usuario_id`; la cuenta es de la misma familia (las CHECK de verificación son de V22). |
 | **V22** (C2, implementada) | C2 | `tutor`: `verificado_por`/`verificado_en`, `motivo_observacion`, `idempotencia`/`huella_alta`; CHECK que atan cada estado a sus columnas; índice único de la clave por cuenta e índice parcial para la bandeja. Ver `docs/SEGURIDAD.md` (C2). |
-| **V23** | C3 | `solicitud_familiar` (sobre: `id`, `escuela_id`, `familia_id`, `solicitante_id`, `tipo`, `estado`, `idempotencia`, `huella`, `version`, `motivo_codigo`, `motivo_detalle`, `resuelta_por/en`, `resultado_deportista_id`, timestamps) + `solicitud_deportista` (datos **tipados** del deportista y relación declarada) con FK por escuela, CHECK de estados y de longitudes, `uq_solicitud_idempotencia`, `uq_solicitud_abierta_familia_dni`. |
-| **V24** | C4 | `solicitud_responsabilidad` (tutor, deportista, tipo declarado) sobre el mismo sobre. |
-| **V25** | C5 | `solicitud_correccion` (campos de identidad propuestos) sobre el mismo sobre. |
+| **V23–V23.4** | C3 | `solicitud_familiar` (sobre común), `solicitud_deportista` (datos tipados), claves idempotentes y funciones de transición y resolución; las de ADMIN solo para `banfield_resolucion_admin`. |
+| **V24, V25** | C4 | `solicitud_responsabilidad` sobre el mismo sobre y sus funciones de resolución. |
+| **V26, V27** | C5 | Solicitudes de corrección del deportista y su resolución. |
+| **V28, V29** | C5 | Solicitudes de corrección de adultos verificados y su resolución. |
+| **V30** | C5 | Triggers que versionan las copias no aprobadas del DNI ante un cambio de identidad. Sin concesiones nuevas. |
 
 Por qué tablas **tipadas** por tipo y no un `payload jsonb`: la base puede imponer longitudes, formato y FK por escuela, las auditorías y pruebas de privacidad pueden asegurar columnas concretas, y no hay un campo libre donde se cuele un dato sensible.
 
@@ -187,7 +219,7 @@ ADMIN necesita **ver los usuarios de cada familia y desactivar/reactivar** uno (
 
 ## 5. Contratos (punto 12)
 
-Todos detrás de banderas `banfield.autoservicio.<corte>.habilitado` (**apagadas por defecto**, `503` si están apagadas; las lecturas del propio perfil no se bloquean). Cuerpos cerrados, `Idempotency-Key` donde crea, `versionEsperada` donde modifica.
+Todos detrás de banderas **apagadas por defecto** (`503` si están apagadas; las lecturas del propio perfil no se bloquean); los nombres están en la sección 13. Cuerpos cerrados, `Idempotency-Key` donde crea, `versionEsperada` donde modifica.
 
 | Corte | FAMILIA | ADMIN |
 |---|---|---|
@@ -244,7 +276,7 @@ Cada corte: backend, luego frontend, banderas apagadas, sin habilitar escrituras
 | **C2** | C2-BE-a (tutores familiares), C2-BE-b (verificación y bandeja), C2-FE | Tutores declarados por la familia con estados, verificación ADMIN (uno o en lote), tope provisorio de 10 por familia y salvaguarda de identidad con DNI aprobado (**implementado**) | V22 | alto (item 2: nueva superficie de escritura familiar) | grande |
 | **C3** | C3-BE-a (solicitud y duplicados sin oráculo), C3-BE-b (resolución ADMIN y vínculo), C3-FE | Solicitud de alta/vínculo, resolución | V23 + concesiones | **alto** (privacidad, concurrencia) | grande |
 | **C4** | C4-BE, C4-FE | Solicitud y confirmación de responsabilidades (reutiliza `tutor_deportista`) | V24 | medio | mediano |
-| **C5** | C5-BE, C5-FE | Edición directa de contacto, corrección de identidad, cierre y documentación | V25 | medio | mediano |
+| **C5** | C5-1 a C5-5 | Edición directa de contacto, corrección de identidad, cierre y documentación | V26–V30 | alto (identidad, documentos, concurrencia) | grande |
 
 Orden recomendado: **C0 → C1 → C2 → C3 → C4 → C5**. C3 es el que entrega el valor principal (ADMIN deja de tipear deportistas); C0 y C1 son habilitantes de seguridad e identidad.
 
@@ -254,7 +286,7 @@ Orden recomendado: **C0 → C1 → C2 → C3 → C4 → C5**. C3 es el que entre
 - Relleno de la bandeja de ADMIN (topes por familia; la bandeja prioriza por antigüedad).
 - Asociación errónea cuenta↔tutor (declarativa, verificable, sin permisos).
 - Latencia de aprobación: la familia no puede cargar documentación hasta que ADMIN apruebe (decisión consciente, 4.11).
-- Retención de datos personales de solicitudes terminales y de documentación médica (condición pendiente antes del despliegue).
+- Retención de datos personales de solicitudes terminales y de documentación médica (bloqueante, sección 14).
 - Endurecer `usuario.familia_id` y la procedencia documental: resuelto en C0 (V18).
 - Deuda ajena abierta: conectividad **Docker/WSL2/Ryuk** en pruebas locales (ver `odd/tasks/u21-cierre.md`); no se corrige dentro de U21-BIS.
 
@@ -265,3 +297,70 @@ Orden recomendado: **C0 → C1 → C2 → C3 → C4 → C5**. C3 es el que entre
 3. Hardening de `usuario.familia_id` como migración propia antes de C2: **autorizado e implementado en C0 (V18)**.
 4. Sin adjuntar documentos a solicitudes pendientes.
 5. La confirmación conjunta del bosquejo original queda fuera de C4 por D10.
+
+## 13. Migración, permisos y activación
+
+Nada de esto se ejecutó fuera de bases de prueba descartables.
+
+### 13.1 Orden de despliegue
+
+1. Mantener **todas** las banderas apagadas. Respaldar la base y probar la restauración.
+2. Preparar roles (`banfield_schema_owner`, `banfield_migrator`, `banfield_runtime`, `banfield_resolucion_admin`) y ejecutar `backend/ops/postgresql/preparar-migracion.sql`. El login de resolución no tiene membresías ni propiedad de objetos.
+3. Aplicar las migraciones pendientes hasta V30 con Flyway, como propietario del esquema (en el perfil de producción Flyway no corre con la aplicación).
+4. Ejecutar como propietario del esquema, en este orden, los `autorizar-runtime-*.sql` que falten: `c1`, `c2a`, `c2b`, `c3a`, `c3a1`, `c3b`, `c4`, `c4-t2`, `c5`, `c5-resolucion`, `c5-adultos`, `c5-adultos-resolucion`.
+5. Configurar `DB_RESOLUCION_ADMIN_PASSWORD` por el gestor de secretos y comprobar que la conexión conserva `session_user = banfield_resolucion_admin` (revisar el pooler del proveedor).
+6. Desplegar el backend y el frontend **después** de V30 (la revisión del DNI cuenta con sus triggers) y retirar las instancias anteriores.
+7. Encender de a una bandera, verificando el circuito familiar y el de ADMIN antes de la siguiente.
+
+El orden de V26–V29 y sus permisos, con los roles reales, está cubierto por `ActivacionC5DbTest`.
+
+### 13.2 Banderas
+
+| Variable | Habilita | Requiere |
+|---|---|---|
+| `CUENTAS_GESTION_HABILITADA` | C0 | — |
+| `AUTOSERVICIO_PERFIL_HABILITADO` | C1 | — |
+| `AUTOSERVICIO_TUTORES_HABILITADO` | C2 | — |
+| `AUTOSERVICIO_SOLICITUDES_HABILITADO` | C3 | conexión de resolución |
+| `AUTOSERVICIO_RESPONSABILIDADES_HABILITADO` | C4 | conexión de resolución; confirmar exige además `BANFIELD_RESPONSABLES_ALTA_HABILITADA` |
+| `AUTOSERVICIO_CONTACTO_HABILITADO` | C5-1 | — |
+| `AUTOSERVICIO_CORRECCIONES_HABILITADO` | C5-2 a C5-4 | `c5*` aplicados y conexión de resolución |
+
+**Importante:** no encender las correcciones sin `autorizar-runtime-c5-adultos.sql`: también fallarían las lecturas de correcciones de deportistas.
+
+Reversión: apagar la bandera y conservar migraciones y concesiones. Con vigencias abiertas, no volver a un escritor incompatible (`docs/VINCULOS-TUTORES.md`).
+
+### 13.3 `backend/.env.example` (paso manual pendiente)
+
+La configuración de permisos del entorno de desarrollo impide editarlo con el asistente. Agregar a mano, con estos valores:
+
+```
+AUTOSERVICIO_CONTACTO_HABILITADO=false
+AUTOSERVICIO_CORRECCIONES_HABILITADO=false
+AUTOSERVICIO_TOPE_CORRECCIONES_ABIERTAS=5
+AUTOSERVICIO_CORRECCIONES_TOPE_CLAVES=100
+AUTOSERVICIO_CORRECCIONES_PROTECCION_IDEMPOTENTE_DIAS=30
+```
+
+## 14. Pendientes
+
+### 14.1 Bloqueantes de activación
+
+| Pendiente | Responsable |
+|---|---|
+| Definir retención, respaldos y tratamiento de solicitudes rechazadas y canceladas, y la duración de la protección idempotente | Club |
+| Confirmar los topes: 10 adultos por familia; 5 solicitudes abiertas, 100 claves y 30 días | Club |
+| Ejecutar 13.1 en el entorno destino y verificar permisos efectivos y la conexión de resolución | Operación |
+| Medir los bloqueos de V24 y V25 con datos representativos | Operación |
+| Cumplir las condiciones generales de producción (`docs/REQUERIMIENTOS.md`: MFA de ADMIN, rendimiento, accesibilidad) | Operación |
+
+La política de conservación de aptos físicos (`docs/DOCUMENTOS.md`) bloquea la carga documental, no U21-bis.
+
+### 14.2 Backlog opcional
+
+- El alta de un adulto acepta una tabulación dentro del nombre; la solicitud de corrección la rechaza.
+- La regla de duplicados (Java y V29 coinciden) no detecta datos guardados con tabulaciones en los extremos o DNI con puntos.
+- La regla de duplicados vive en Java y en SQL: cambiarlas juntas (`ParidadDuplicadoAdultoHttpDbTest`).
+- Otras aserciones buscan valores cortos en texto con identificadores aleatorios y pueden fallar al azar (`SolicitudesCorreccionAdultoHttpDbTest`, `AdultosFamiliaHttpDbTest`, `ContactoDeportistaHttpDbTest`, `PerfilPropioHttpDbTest`, `TutorResumenTest`, `DeportistaResumenTest`).
+- Asistente de incorporación por pasos (4.1).
+- Ciertos datos del deportista siguen sin edición familiar hasta confirmar su finalidad con el club (`docs/SEGURIDAD.md`).
