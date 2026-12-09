@@ -105,7 +105,7 @@ class ActivacionC5DbTest {
 		assertThat(nuevos(resolucionAntes, permisos(RolResolucionPrueba.ROL))).containsExactlyInAnyOrder(
 				"funcion " + RESOLVER + " EXECUTE", "funcion " + RESOLVER_ADULTO + " EXECUTE");
 
-		usarConLosRolesReales();
+		usarConLosRolesReales("", "30300001");
 		comprobarDenegaciones();
 
 		// Repeating the C5 scripts neither fails nor changes the effective grants.
@@ -114,15 +114,138 @@ class ActivacionC5DbTest {
 		conceder("c5", "c5-resolucion", "c5-adultos", "c5-adultos-resolucion");
 		assertThat(permisos(RUNTIME)).isEqualTo(runtimeFinal);
 		assertThat(permisos(RolResolucionPrueba.ROL)).isEqualTo(resolucionFinal);
+
+		aplicarV30SobreDatosExistentes(flyway, runtimeFinal, resolucionFinal);
 	}
 
-	private void usarConLosRolesReales() {
+	/** C5-5: V30 on a database that already holds identity data and DNI copies in every state, needing no new grant. */
+	private void aplicarV30SobreDatosExistentes(FluentConfiguration flyway, Set<String> runtimeFinal, Set<String> resolucionFinal)
+			throws Exception {
 		var f = new DatosDb(datos);
-		var escuela = f.escuela("c5-activacion");
+		var escuela = f.escuela("c5-v30");
 		var familia = f.familia(escuela, "Sintética", true);
-		var cuenta = f.usuarioFamilia(escuela, familia, "c5act@familia.invalid");
-		var admin = f.admin(escuela, "c5act@admin.invalid", true);
-		var deportista = f.deportista(escuela, "30300001", "Persona", "Sintética");
+		var cuenta = f.usuarioFamilia(escuela, familia, "c5v30@familia.invalid");
+		var admin = f.admin(escuela, "c5v30@admin.invalid", true);
+		var temporada = f.temporada(escuela, 2026, false);
+		var a = f.deportista(escuela, "30400001", "Persona", "Sintética");
+		var b = f.deportista(escuela, "30400002", "Control", "Aprobada");
+		var t = f.tutor(escuela, familia, "Adulta", "Sintética");
+		var u = f.tutor(escuela, familia, "Control", "Aprobada");
+		var documentos = new java.util.LinkedHashMap<String, UUID>();
+		documentos.put("a-frente-cargado", documento(escuela, a, null, "DNI_DEPORTISTA_FRENTE", "CARGADO", true, cuenta, admin, null));
+		documentos.put("a-dorso-observado", documento(escuela, a, null, "DNI_DEPORTISTA_DORSO", "OBSERVADO", true, cuenta, admin, null));
+		documentos.put("a-frente-historico", documento(escuela, a, null, "DNI_DEPORTISTA_FRENTE", "APROBADO", false, cuenta, admin, null));
+		documentos.put("a-apto", documento(escuela, a, null, "APTO_FISICO", "CARGADO", true, cuenta, admin, temporada));
+		documentos.put("b-frente-aprobado", documento(escuela, b, null, "DNI_DEPORTISTA_FRENTE", "APROBADO", true, cuenta, admin, null));
+		documentos.put("b-dorso-cargado", documento(escuela, b, null, "DNI_DEPORTISTA_DORSO", "CARGADO", true, cuenta, admin, null));
+		documentos.put("t-frente-cargado", documento(escuela, null, t, "DNI_TUTOR_FRENTE", "CARGADO", true, cuenta, admin, null));
+		documentos.put("t-dorso-observado", documento(escuela, null, t, "DNI_TUTOR_DORSO", "OBSERVADO", true, cuenta, admin, null));
+		documentos.put("t-frente-historico", documento(escuela, null, t, "DNI_TUTOR_FRENTE", "APROBADO", false, cuenta, admin, null));
+		documentos.put("u-frente-aprobado", documento(escuela, null, u, "DNI_TUTOR_FRENTE", "APROBADO", true, cuenta, admin, null));
+		documentos.put("u-dorso-cargado", documento(escuela, null, u, "DNI_TUTOR_DORSO", "CARGADO", true, cuenta, admin, null));
+		datos.sql("""
+				INSERT INTO gestion_patin.auditoria (escuela_id, usuario_id, accion, recurso_tipo, recurso_id, detalle)
+				VALUES (:e, :u, 'DOCUMENTO_DNI_DEVUELTO_A_REVISION', 'DOCUMENTO', :d, '{}'::jsonb)
+				""").param("e", escuela).param("u", admin).param("d", documentos.get("a-frente-historico")).update();
+		var tablas = new String[] { "deportista", "tutor", "documento", "auditoria", "solicitud_familiar",
+				"solicitud_correccion", "solicitud_correccion_adulto" };
+		var antes = foto(tablas);
+		assertThat(antes).contains("OBSERVADO", "APROBADO", "CARGADO", "APTO_FISICO");
+
+		migrar(flyway, "30");
+		flyway.load().validate();
+
+		// The migration itself changes no row, and the existing logins keep exactly the grants they had.
+		assertThat(foto(tablas)).isEqualTo(antes);
+		assertThat(permisos(RUNTIME)).isEqualTo(runtimeFinal);
+		assertThat(permisos(RolResolucionPrueba.ROL)).isEqualTo(resolucionFinal);
+		noPuedeEjecutar(RUNTIME, "versionar_dni_por_cambio_de_identidad()");
+		noPuedeEjecutar(RolResolucionPrueba.ROL, "versionar_dni_por_cambio_de_identidad()");
+		usarConLosRolesReales("-v30", "30400003");
+
+		// An effective identity change through the runtime login versions only the current copies that are not APROBADO.
+		var base = versiones(documentos);
+		runtime.sql("UPDATE gestion_patin.deportista SET nombre='Cambiada' WHERE id=:id").param("id", a).update();
+		var tras = versiones(documentos);
+		assertThat(tras.get("a-frente-cargado")).isEqualTo(base.get("a-frente-cargado") + 1);
+		assertThat(tras.get("a-dorso-observado")).isEqualTo(base.get("a-dorso-observado") + 1);
+		for (String intacto : List.of("a-frente-historico", "a-apto", "b-frente-aprobado", "b-dorso-cargado", "t-frente-cargado",
+				"t-dorso-observado", "t-frente-historico", "u-frente-aprobado", "u-dorso-cargado")) {
+			assertThat(tras.get(intacto)).as(intacto).isEqualTo(base.get(intacto));
+		}
+		assertThat(estados(documentos)).containsEntry("a-frente-cargado", "CARGADO").containsEntry("a-dorso-observado", "OBSERVADO");
+
+		// A no-op update, or one of a column that is not identity, changes nothing.
+		var antesNoOp = foto("documento");
+		runtime.sql("UPDATE gestion_patin.deportista SET nombre=nombre, dni=dni WHERE id=:id").param("id", a).update();
+		runtime.sql("UPDATE gestion_patin.deportista SET localidad='Banfield' WHERE id=:id").param("id", a).update();
+		assertThat(foto("documento")).isEqualTo(antesNoOp);
+
+		// The same for an adult, whose identity is name, surname and DNI.
+		var antesAdulto = versiones(documentos);
+		runtime.sql("UPDATE gestion_patin.tutor SET apellido='Cambiado' WHERE id=:id").param("id", t).update();
+		var trasAdulto = versiones(documentos);
+		assertThat(trasAdulto.get("t-frente-cargado")).isEqualTo(antesAdulto.get("t-frente-cargado") + 1);
+		assertThat(trasAdulto.get("t-dorso-observado")).isEqualTo(antesAdulto.get("t-dorso-observado") + 1);
+		for (String intacto : List.of("t-frente-historico", "u-frente-aprobado", "u-dorso-cargado", "a-frente-cargado",
+				"a-dorso-observado", "b-frente-aprobado", "a-apto")) {
+			assertThat(trasAdulto.get(intacto)).as(intacto).isEqualTo(antesAdulto.get(intacto));
+		}
+		var antesNoOpAdulto = foto("documento");
+		runtime.sql("UPDATE gestion_patin.tutor SET nombre=nombre, apellido=apellido, dni=dni WHERE id=:id").param("id", t).update();
+		assertThat(foto("documento")).isEqualTo(antesNoOpAdulto);
+	}
+
+	private UUID documento(UUID escuela, UUID deportista, UUID tutor, String tipo, String estado, boolean vigente, UUID cuenta,
+			UUID admin, UUID temporada) {
+		var id = UUID.randomUUID();
+		boolean apto = temporada != null;
+		datos.sql("""
+				INSERT INTO gestion_patin.documento (id,escuela_id,deportista_id,tutor_id,temporada_id,tipo,nombre_original,
+				    storage_key,mime_type,tamanio_bytes,estado,motivo_observacion,vigente,cargado_por,revisado_por,revisado_en,
+				    fecha_emision,medico_nombre,medico_matricula)
+				VALUES (:id,:e,CAST(:d AS uuid),CAST(:t AS uuid),CAST(:tp AS uuid),:tipo,'sintetico.pdf',:k,'application/pdf',1,
+				    :s,CASE WHEN :s='OBSERVADO' THEN 'Revisar' END,:v,:u,
+				    CASE WHEN :s <> 'CARGADO' THEN CAST(:a AS uuid) END,CASE WHEN :s <> 'CARGADO' THEN now() END,
+				    CASE WHEN :apto THEN DATE '2026-01-15' END,CASE WHEN :apto THEN 'Medica Sintetica' END,
+				    CASE WHEN :apto THEN 'MP 1' END)
+				""").param("id", id).param("e", escuela).param("d", deportista == null ? null : deportista.toString())
+				.param("t", tutor == null ? null : tutor.toString()).param("tp", apto ? temporada.toString() : null)
+				.param("tipo", tipo).param("k", id.toString()).param("s", estado).param("v", vigente).param("u", cuenta)
+				.param("a", admin).param("apto", apto).update();
+		return id;
+	}
+
+	private java.util.Map<String, Long> versiones(java.util.Map<String, UUID> documentos) {
+		var r = new java.util.LinkedHashMap<String, Long>();
+		documentos.forEach((n, id) -> r.put(n, datos.sql("SELECT version FROM gestion_patin.documento WHERE id=:id")
+				.param("id", id).query(Long.class).single()));
+		return r;
+	}
+
+	private java.util.Map<String, String> estados(java.util.Map<String, UUID> documentos) {
+		var r = new java.util.LinkedHashMap<String, String>();
+		documentos.forEach((n, id) -> r.put(n, datos.sql("SELECT estado FROM gestion_patin.documento WHERE id=:id")
+				.param("id", id).query(String.class).single()));
+		return r;
+	}
+
+	private String foto(String... tablas) {
+		var texto = new StringBuilder();
+		for (String tabla : tablas) {
+			texto.append(datos.sql("SELECT coalesce(string_agg(row_to_json(t)::text, E'\\n' ORDER BY row_to_json(t)::text), '') "
+					+ "FROM gestion_patin." + tabla + " t").query(String.class).single()).append('\n');
+		}
+		return texto.toString();
+	}
+
+	private void usarConLosRolesReales(String sufijo, String dni) {
+		var f = new DatosDb(datos);
+		var escuela = f.escuela("c5-activacion" + sufijo);
+		var familia = f.familia(escuela, "Sintética", true);
+		var cuenta = f.usuarioFamilia(escuela, familia, "c5act" + sufijo + "@familia.invalid");
+		var admin = f.admin(escuela, "c5act" + sufijo + "@admin.invalid", true);
+		var deportista = f.deportista(escuela, dni, "Persona", "Sintética");
 		f.vinculo(escuela, familia, deportista, "ACTIVO", true, admin);
 		var adulto = f.tutor(escuela, familia, "Adulta", "Sintética");
 
@@ -144,9 +267,11 @@ class ActivacionC5DbTest {
 				    '{"apellido":"Nueva"}'::jsonb)
 				""").param("e", escuela).param("f", familia).param("u", cuenta).param("id", deAdulto).query(String.class)
 				.single()).isEqualTo("OK");
-		assertThat(runtime.sql("SELECT count(*) FROM gestion_patin.solicitud_correccion").query(Long.class).single())
+		assertThat(runtime.sql("SELECT count(*) FROM gestion_patin.solicitud_correccion WHERE escuela_id=:e")
+				.param("e", escuela).query(Long.class).single())
 				.isEqualTo(2);
-		assertThat(runtime.sql("SELECT apellido FROM gestion_patin.solicitud_correccion_adulto").query(String.class).single())
+		assertThat(runtime.sql("SELECT apellido FROM gestion_patin.solicitud_correccion_adulto WHERE escuela_id=:e")
+				.param("e", escuela).query(String.class).single())
 				.isEqualTo("Nueva");
 
 		assertThat(resolucion.sql("""
