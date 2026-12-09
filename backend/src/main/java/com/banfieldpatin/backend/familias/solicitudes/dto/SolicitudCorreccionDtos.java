@@ -1,5 +1,10 @@
 package com.banfieldpatin.backend.familias.solicitudes.dto;
 
+import java.lang.annotation.Documented;
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.UUID;
@@ -15,6 +20,10 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Constraint;
+import jakarta.validation.ConstraintValidator;
+import jakarta.validation.ConstraintValidatorContext;
+import jakarta.validation.Payload;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotNull;
@@ -25,17 +34,19 @@ import jakarta.validation.constraints.Size;
 import tools.jackson.databind.annotation.JsonDeserialize;
 
 /**
- * Family requests to correct an athlete (U21-BIS C5-2). Closed bodies; proposed values are validated and normalized like the
- * athlete's own data and never compared with anything stored. Personal data is never printed.
+ * Family requests to correct an athlete (U21-BIS C5-2) or the identity of a verified adult (C5-4). Closed bodies; proposed
+ * values are validated and normalized like the person's own data and never compared with anything stored. Personal data is
+ * never printed.
  */
 public final class SolicitudCorreccionDtos {
 
 	private SolicitudCorreccionDtos() { }
 
-	public enum Tipo { CORRECCION_IDENTIDAD, CORRECCION_CONTACTO }
+	public enum Tipo { CORRECCION_IDENTIDAD, CORRECCION_CONTACTO, CORRECCION_IDENTIDAD_ADULTO }
 
-	/** Only the fields to correct: a blank or omitted one is not proposed. */
-	@Schema(name = "SolicitudCorreccionIdentidad", additionalProperties = Schema.AdditionalPropertiesValue.FALSE)
+	/** Only the fields to correct: a blank or omitted one is not proposed. An adult only has name, surname and DNI. */
+	@Schema(name = "SolicitudCorreccionIdentidad", additionalProperties = Schema.AdditionalPropertiesValue.FALSE,
+			description = "cuil y fechaNacimiento solo corresponden a deportistas")
 	public record IdentidadSolicitada(
 			@Size(max = 100) @Pattern(regexp = ContactoActualizacion.SIN_CONTROL) String nombre,
 			@Size(max = 100) @Pattern(regexp = ContactoActualizacion.SIN_CONTROL) String apellido,
@@ -47,6 +58,13 @@ public final class SolicitudCorreccionDtos {
 			apellido = DatosDeportista.opcional(apellido);
 			dni = DatosDeportista.opcional(dni);
 			cuil = DatosDeportista.opcional(cuil);
+		}
+
+		/** Whether it only proposes data that an adult has. */
+		@JsonIgnore
+		@Schema(hidden = true)
+		public boolean isDeAdulto() {
+			return cuil == null && fechaNacimiento == null;
 		}
 
 		@JsonIgnore
@@ -97,13 +115,22 @@ public final class SolicitudCorreccionDtos {
 	}
 
 	@Schema(name = "SolicitudCorreccionAlta", additionalProperties = Schema.AdditionalPropertiesValue.FALSE)
-	public record Alta(@NotNull UUID deportistaId, @NotNull Tipo tipo, @Valid IdentidadSolicitada identidad, @Valid Contacto contacto) {
+	@ConDestino
+	public record Alta(UUID deportistaId, UUID tutorId, @NotNull Tipo tipo, @Valid IdentidadSolicitada identidad,
+			@Valid Contacto contacto) {
 		@JsonIgnore
 		@Schema(hidden = true)
 		@AssertTrue(message = "Enviá solo los datos que corresponden al tipo de corrección")
 		public boolean isDatosDelTipo() {
-			return tipo == null || (tipo == Tipo.CORRECCION_IDENTIDAD
-					? identidad != null && contacto == null : contacto != null && identidad == null);
+			if (tipo == null) {
+				return true;
+			}
+			return switch (tipo) {
+				case CORRECCION_IDENTIDAD -> tutorId == null && identidad != null && contacto == null;
+				case CORRECCION_CONTACTO -> tutorId == null && contacto != null && identidad == null;
+				case CORRECCION_IDENTIDAD_ADULTO -> deportistaId == null && contacto == null && identidad != null
+						&& identidad.isDeAdulto();
+			};
 		}
 
 		@JsonAnySetter
@@ -117,7 +144,34 @@ public final class SolicitudCorreccionDtos {
 		}
 	}
 
-	/** Replaces what an open request proposes; the athlete and the type never change. */
+	/** The target the type needs, reported on its own field: the adult's id or the athlete's. */
+	@Documented
+	@Constraint(validatedBy = DestinoValidador.class)
+	@Target(ElementType.TYPE)
+	@Retention(RetentionPolicy.RUNTIME)
+	@interface ConDestino {
+		String message() default "{jakarta.validation.constraints.NotNull.message}";
+
+		Class<?>[] groups() default {};
+
+		Class<? extends Payload>[] payload() default {};
+	}
+
+	public static final class DestinoValidador implements ConstraintValidator<ConDestino, Alta> {
+		@Override
+		public boolean isValid(Alta alta, ConstraintValidatorContext contexto) {
+			boolean adulto = alta.tipo() == Tipo.CORRECCION_IDENTIDAD_ADULTO;
+			if ((adulto ? alta.tutorId() : alta.deportistaId()) != null) {
+				return true;
+			}
+			contexto.disableDefaultConstraintViolation();
+			contexto.buildConstraintViolationWithTemplate(contexto.getDefaultConstraintMessageTemplate())
+					.addPropertyNode(adulto ? "tutorId" : "deportistaId").addConstraintViolation();
+			return false;
+		}
+	}
+
+	/** Replaces what an open request proposes; the person and the type never change. */
 	@Schema(name = "SolicitudCorreccionCambio", additionalProperties = Schema.AdditionalPropertiesValue.FALSE)
 	public record Cambio(@Valid IdentidadSolicitada identidad, @Valid Contacto contacto,
 			@Schema(type = "string", pattern = "^[0-9]{1,19}$")
@@ -156,14 +210,24 @@ public final class SolicitudCorreccionDtos {
 		}
 	}
 
+	/** Name on the adult's record, only while this account may still ask to correct that adult. */
+	@Schema(name = "SolicitudCorreccionAdulto")
+	public record Adulto(String nombre, String apellido) {
+		@Override
+		public String toString() {
+			return "Adulto[***]";
+		}
+	}
+
 	@Schema(name = "SolicitudCorreccionResumen")
 	public record Resumen(UUID id, Tipo tipo, Estado estado, String version, OffsetDateTime creadaEn,
-			OffsetDateTime actualizadaEn, @JsonInclude(JsonInclude.Include.NON_NULL) Deportista deportista) { }
+			OffsetDateTime actualizadaEn, @JsonInclude(JsonInclude.Include.NON_NULL) Deportista deportista,
+			@JsonInclude(JsonInclude.Include.NON_NULL) Adulto adulto) { }
 
-	/** The own proposal: the DNI masked and the CUIL never returned, only whether it was proposed. */
+	/** The own proposal: the DNI masked and the CUIL never returned, only whether it was proposed (athletes only). */
 	@JsonInclude(JsonInclude.Include.NON_NULL)
 	@Schema(name = "SolicitudCorreccionIdentidadPropuesta")
-	public record IdentidadPropuesta(String nombre, String apellido, String dniEnmascarado, boolean cuilPropuesto,
+	public record IdentidadPropuesta(String nombre, String apellido, String dniEnmascarado, Boolean cuilPropuesto,
 			LocalDate fechaNacimiento) {
 		@Override
 		public String toString() {
@@ -175,7 +239,7 @@ public final class SolicitudCorreccionDtos {
 	@Schema(name = "SolicitudCorreccionDetalle")
 	public record Detalle(UUID id, Tipo tipo, Estado estado, String version, OffsetDateTime creadaEn,
 			OffsetDateTime actualizadaEn, String motivoCodigo, String motivoDetalle, UUID deportistaId, Deportista deportista,
-			IdentidadPropuesta identidad, Contacto contacto) {
+			UUID tutorId, Adulto adulto, IdentidadPropuesta identidad, Contacto contacto) {
 		@Override
 		public String toString() {
 			return "Detalle[***]";

@@ -498,6 +498,16 @@ podía vencer antes de `confirmar` (`401 NO_AUTENTICADO`, que ni llega a registr
 - **Auditoría:** `SOLICITUD_CORRECCION_APROBADA`, `_OBSERVADA`, `_RECHAZADA` y `DOCUMENTO_DNI_DEVUELTO_A_REVISION` (conserva quién
   y cuándo había aprobado). Nombres de campos, nunca valores; tampoco se repiten en errores ni en registros.
 
+### U21-BIS C5-4: corrección de identidad de adultos verificados (pedido de la familia)
+
+- **Alcance:** pedir la corrección de nombre, apellido o DNI de un adulto activo y `VERIFICADO` de la propia familia. Un adulto con
+  cuenta propia solo desde esa cuenta. Cualquier otro caso es el mismo `404`. No modifica al adulto ni concede accesos.
+- **Sin oráculo:** crear o corregir solo comprueba que el adulto sea elegible; no compara sus datos ni busca duplicados.
+- **Lecturas:** DNI enmascarado. Si el adulto deja de ser elegible para la cuenta que lee, no se entrega nada suyo.
+- **Escrituras:** solo por las funciones `SECURITY DEFINER` de V28; aplicar `backend/ops/postgresql/autorizar-runtime-c5-adultos.sql`.
+  El rol de runtime no escribe las tablas.
+- Auditoría y bandera como en C5-2. La resolución administrativa todavía no existe: la bandeja ADMIN no alcanza este tipo.
+
 ## 10. Auditoría
 
 Tabla `auditoria` (escritura por `JdbcClient`). Eventos: `LOGIN_EXITOSO`, `LOGIN_FALLIDO`, `LOGOUT`, `ADMIN_BOOTSTRAP`,

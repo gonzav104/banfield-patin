@@ -32,10 +32,10 @@ import com.banfieldpatin.backend.usuarios.Rol;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Family requests to correct an athlete's identity or contact (U21-BIS C5-2). A request only records what the family
- * declares: nothing is compared with the athlete, with other documents or with other families, so the answer and the path are
- * the same whatever is proposed. Every mutation is serialized on the family row by the database functions. Audit and errors
- * carry no values.
+ * Family requests to correct an athlete's identity or contact (U21-BIS C5-2) or a verified adult's identity (C5-4). A
+ * request only records what the family declares: nothing is compared with the person, with other documents or with other
+ * families, so the answer and the path are the same whatever is proposed. Every mutation is serialized on the family row by
+ * the database functions. Audit and errors carry no values.
  */
 @Service
 @EnableConfigurationProperties(SolicitudesCorreccionesPropiedades.class)
@@ -75,16 +75,19 @@ public class SolicitudesCorreccionesService {
 	@Transactional
 	public AltaHttp crear(UsuarioAutenticado u, UUID clave, Alta alta, DatosSolicitud origen) {
 		return mutar(u, () -> {
-			String datos = json.writeValueAsString(normalizados(alta.identidad(), alta.contacto()));
-			String huella = huella(alta.deportistaId() + "\n" + alta.tipo().name() + "\n" + datos);
-			var r = repositorio.crear(u, clave, alta.deportistaId(), alta.tipo(), datos, huella, propiedades);
+			boolean adulto = alta.tipo() == Tipo.CORRECCION_IDENTIDAD_ADULTO;
+			UUID destino = adulto ? alta.tutorId() : alta.deportistaId();
+			String datos = json.writeValueAsString(normalizados(alta.identidad(), alta.contacto(), adulto));
+			String huella = huella(destino + "\n" + alta.tipo().name() + "\n" + datos);
+			var r = adulto ? repositorio.crearDeAdulto(u, clave, destino, datos, huella, propiedades)
+					: repositorio.crear(u, clave, destino, alta.tipo(), datos, huella, propiedades);
 			return switch (r.codigo()) {
 				case "CREADA" -> {
 					auditar(u, r.id(), AccionAuditoria.SOLICITUD_CORRECCION_CREADA, origen);
 					yield new AltaHttp(r.http(), new ResultadoAlta(r.id(), r.estado()));
 				}
 				case "REPLAY", "EXISTENTE" -> new AltaHttp(r.http(), new ResultadoAlta(r.id(), r.estado()));
-				default -> throw error(r.codigo());
+				default -> throw error(r.codigo(), adulto);
 			};
 		});
 	}
@@ -92,8 +95,13 @@ public class SolicitudesCorreccionesService {
 	@Transactional
 	public Detalle corregir(UsuarioAutenticado u, UUID id, Cambio cambio, DatosSolicitud origen) {
 		return mutar(u, () -> {
-			String datos = json.writeValueAsString(normalizados(cambio.identidad(), cambio.contacto()));
-			exigirExito(repositorio.transicionar(u, id, cambio.versionEsperada(), cambio.tipo(), datos));
+			boolean adulto = repositorio.esDeAdulto(u, id);
+			// An adult request only takes the adult's data; anything else keeps its own type and the function refuses it.
+			Tipo tipo = adulto && cambio.identidad() != null && cambio.identidad().isDeAdulto()
+					? Tipo.CORRECCION_IDENTIDAD_ADULTO : cambio.tipo();
+			String datos = json.writeValueAsString(
+					normalizados(cambio.identidad(), cambio.contacto(), tipo == Tipo.CORRECCION_IDENTIDAD_ADULTO));
+			exigirExito(repositorio.transicionar(u, id, cambio.versionEsperada(), tipo, datos, adulto));
 			auditar(u, id, AccionAuditoria.SOLICITUD_CORRECCION_CORREGIDA, origen);
 			return propia(u, id);
 		});
@@ -102,7 +110,7 @@ public class SolicitudesCorreccionesService {
 	@Transactional
 	public void cancelar(UsuarioAutenticado u, UUID id, long version, DatosSolicitud origen) {
 		mutar(u, () -> {
-			exigirExito(repositorio.transicionar(u, id, version, null, null));
+			exigirExito(repositorio.transicionar(u, id, version, null, null, repositorio.esDeAdulto(u, id)));
 			auditar(u, id, AccionAuditoria.SOLICITUD_CORRECCION_CANCELADA, origen);
 			return null;
 		});
@@ -117,7 +125,7 @@ public class SolicitudesCorreccionesService {
 	}
 
 	private Detalle propia(UsuarioAutenticado u, UUID id) {
-		return repositorio.detalle(u, id).orElseThrow(() -> error("SOLICITUD_NO_ENCONTRADA"));
+		return repositorio.detalle(u, id).orElseThrow(() -> error("SOLICITUD_NO_ENCONTRADA", false));
 	}
 
 	private void exigirDisponible(UsuarioAutenticado u) {
@@ -132,17 +140,18 @@ public class SolicitudesCorreccionesService {
 
 	private static void exigirExito(String codigo) {
 		if (!"OK".equals(codigo)) {
-			throw error(codigo);
+			throw error(codigo, false);
 		}
 	}
 
-	private static ExcepcionNegocio error(String codigo) {
+	private static ExcepcionNegocio error(String codigo, boolean adulto) {
 		return switch (codigo) {
 			case "SOLICITUD_NO_ENCONTRADA" -> new ExcepcionNegocio(HttpStatus.NOT_FOUND, codigo, "No se encontró la solicitud.");
 			case "SOLICITUD_INVALIDA" -> new ExcepcionNegocio(HttpStatus.BAD_REQUEST, codigo, "La solicitud no es válida.");
 			case "EDICION_DESACTUALIZADA" -> PerfilPropioService.edicionDesactualizada();
 			case "OPERACION_NO_REPETIBLE" -> conflicto(codigo, "Ese envío ya se usó con otros datos.");
-			case "SOLICITUD_ABIERTA_DUPLICADA" -> conflicto(codigo, "Ya hay una solicitud abierta de ese tipo para ese deportista.");
+			case "SOLICITUD_ABIERTA_DUPLICADA" -> conflicto(codigo,
+					"Ya hay una solicitud abierta de ese tipo para " + (adulto ? "esa persona." : "ese deportista."));
 			case "TOPE_SOLICITUDES_ALCANZADO" -> conflicto(codigo, "Tu familia alcanzó el máximo de solicitudes abiertas.");
 			case "ESTADO_INCOMPATIBLE" -> conflicto(codigo, "La solicitud ya no está abierta.");
 			case "TOPE_CLAVES_IDEMPOTENTES_ALCANZADO" -> new ExcepcionNegocio(HttpStatus.TOO_MANY_REQUESTS, codigo,
@@ -159,15 +168,17 @@ public class SolicitudesCorreccionesService {
 		auditoria.registrar(new EventoAuditoria(u.escuelaId(), u.id(), accion, RECURSO, id, Map.of(), origen));
 	}
 
-	/** Column names in a fixed order, normalized like the athlete's own data, so a fingerprint never depends on the format. */
-	private static Map<String, Object> normalizados(IdentidadSolicitada i, Contacto c) {
+	/** Column names in a fixed order, normalized like the person's own data, so a fingerprint never depends on the format. */
+	private static Map<String, Object> normalizados(IdentidadSolicitada i, Contacto c, boolean adulto) {
 		var r = new LinkedHashMap<String, Object>();
 		if (i != null) {
 			r.put("nombre", i.nombre());
 			r.put("apellido", i.apellido());
 			r.put("dni", DocumentoIdentidad.normalizarDni(i.dni()));
-			r.put("cuil", DocumentoIdentidad.normalizarCuil(i.cuil()));
-			r.put("fecha_nacimiento", i.fechaNacimiento() == null ? null : i.fechaNacimiento().toString());
+			if (!adulto) {
+				r.put("cuil", DocumentoIdentidad.normalizarCuil(i.cuil()));
+				r.put("fecha_nacimiento", i.fechaNacimiento() == null ? null : i.fechaNacimiento().toString());
+			}
 		} else {
 			r.put("domicilio", c.domicilio());
 			r.put("otros_datos_domicilio", c.otrosDatosDomicilio());

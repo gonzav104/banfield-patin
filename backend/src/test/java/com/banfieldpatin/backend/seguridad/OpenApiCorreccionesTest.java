@@ -27,7 +27,13 @@ class OpenApiCorreccionesTest extends BaseOpenApiWebMvc {
 		}
 		var esquemas = documento.path("components").path("schemas");
 		assertThat(esquemas.path("SolicitudCorreccionAlta").path("properties").propertyNames())
-				.containsExactlyInAnyOrder("deportistaId", "tipo", "identidad", "contacto");
+				.containsExactlyInAnyOrder("deportistaId", "tutorId", "tipo", "identidad", "contacto");
+		assertThat(esquemas.path("SolicitudCorreccionAlta").path("properties").path("tipo").path("enum").toString())
+				.contains("CORRECCION_IDENTIDAD_ADULTO");
+		assertThat(esquemas.path("SolicitudCorreccionResumen").path("properties").propertyNames())
+				.contains("deportista", "adulto");
+		assertThat(esquemas.path("SolicitudCorreccionDetalle").path("properties").propertyNames())
+				.contains("deportistaId", "deportista", "tutorId", "adulto", "identidad", "contacto");
 		assertThat(esquemas.path("SolicitudCorreccionCambio").path("properties").propertyNames())
 				.containsExactlyInAnyOrder("identidad", "contacto", "versionEsperada");
 		assertThat(esquemas.path("SolicitudCorreccionCambio").path("properties").path("versionEsperada").path("type").asString())
