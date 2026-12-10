@@ -409,6 +409,12 @@ public class LicenciaAdminService {
 		if (pagos.pagoCompleto(escuela, licenciaId)) {
 			throw pagoYaRegistrado();
 		}
+		// La fecha se compara con la de la base, la misma que usa V34: la zona de la JVM puede adelantarse un día.
+		boolean futura = jdbc.sql("SELECT CAST(:fecha AS date) > current_date").param("fecha", pedido.fechaPago())
+				.query(Boolean.class).single();
+		if (futura) {
+			throw new ExcepcionNegocio(HttpStatus.BAD_REQUEST, "VALIDACION", "La fecha de pago no puede ser futura.");
+		}
 		boolean comprobanteValido = jdbc.sql("""
 				SELECT EXISTS (
 				    SELECT 1 FROM gestion_patin.documento d
