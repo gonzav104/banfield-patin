@@ -197,7 +197,7 @@ Cada temporada se muestra con **exactamente** `{temporadaId, anio, temporadaActi
 
 ## 9. Vigencia del apto físico por temporada (U21)
 
-El apto físico es anual y su vigencia es la del **año calendario de la temporada** (01/01–31/12), sin importar la fecha de emisión. La regla está **confirmada solo para 2026** (Reglamento Nacional 2026); para 2027 y cualquier otra temporada se aplica la misma fecha como **regla provisional**, marcada `confirmada: false` en la API, hasta verificarla contra el reglamento de esa temporada. La temporada se identifica por su `anio`; el vencimiento se calcula al leer (zona `America/Argentina/Buenos_Aires`) y no se persiste, de modo que ajustar una regla no deja fechas viejas guardadas.
+El apto físico es anual y su vigencia es la del **año calendario de la temporada** (01/01–31/12), sin importar la fecha de emisión. La regla está **confirmada para 2026** (Reglamento Nacional 2026) **y 2027** (idéntica a 2026, decisión del responsable en U22); para cualquier otra temporada se aplica la misma fecha como **regla provisional**, marcada `confirmada: false` en la API, hasta verificarla contra el reglamento de esa temporada. La temporada se identifica por su `anio`; el vencimiento se calcula al leer (zona `America/Argentina/Buenos_Aires`) y no se persiste, de modo que ajustar una regla no deja fechas viejas guardadas.
 
 ## 10. Empadronamiento federativo por temporada (U22-1)
 
@@ -240,6 +240,7 @@ Un trámite por deportista y temporada, solo ADMIN; diseño completo en [`U22-EM
 
 | Código | Cumple con | Notas |
 |---|---|---|
+| `DEPORTISTA_ACTIVO` | Deportista activo | Un inactivo no se presenta aunque cumpla lo demás |
 | `DATOS_PERSONALES` | Todos los datos de RF-06 cargados | `detalle`: los campos que faltan |
 | `DNI_DEPORTISTA_FRENTE`, `DNI_DEPORTISTA_DORSO` | Documento vigente `APROBADO` | Se reutiliza entre temporadas |
 | `LICENCIA_COMPETITIVA` | Licencia Federativa o Nacional vigente de la temporada | `detalle`: el tipo |
@@ -247,7 +248,8 @@ Un trámite por deportista y temporada, solo ADMIN; diseño completo en [`U22-EM
 | `SOLICITUD_LICENCIA` | Documento vigente `APROBADO` | Revisión ADMIN (`DOCUMENTOS.md`); como el DNI, no es por temporada y se reutiliza mientras siga vigente |
 | `APTO_FISICO` | Estado `CUMPLIDO` de la temporada (§9) | Aviso `REGLA_VIGENCIA_APTO_PROVISIONAL` si la regla de vigencia del apto de esa temporada es provisional (§9); `MATRICULA_MEDICO_NO_NUMERICA` si corresponde |
 | `CERTIFICADO_WADA` | `APROBADO` y no vencido (hoy ≤ `fechaVencimiento`) | Solo con 17 años o más al 31/12 de la temporada; si no, `NO_APLICA` |
-| `RESPONSABLES` | Un responsable con vigencia abierta, de tipo MADRE, PADRE o TUTOR_LEGAL, `VERIFICADO` | Solo menores (17 años o menos a la fecha); `DECLARADO` queda `EN_REVISION`; solo `OTRO_RESPONSABLE` es `FALTA` con `OTRO_RESPONSABLE_PENDIENTE_DE_DEFINICION` |
+| `RESPONSABLES` | Un responsable con vigencia abierta, de tipo MADRE, PADRE o TUTOR_LEGAL, `VERIFICADO` | Solo menores (17 años o menos a la fecha); `DECLARADO` queda `EN_REVISION`; solo `OTRO_RESPONSABLE` es `FALTA` con `OTRO_RESPONSABLE_NO_ALCANZA` (no satisface por sí solo el requisito) |
+| `CORREO_FEDERATIVO` | Correo institucional configurado (`FEDERACION_CORREO_INSTITUCIONAL`) | Sin configurar: `FALTA` con `CORREO_INSTITUCIONAL_NO_CONFIGURADO`; configurado: aviso `CORREO_INSTITUCIONAL_COMPARTIDO` (el formulario pide uno por persona). El valor nunca aparece en la respuesta |
 
 - **Sin dependencias circulares:** la licencia abre el trámite, el pago y la solicitud se exigen para marcar listo y presentar, y la
   presentación del apto (U22-4) ocurre después del empadronamiento.

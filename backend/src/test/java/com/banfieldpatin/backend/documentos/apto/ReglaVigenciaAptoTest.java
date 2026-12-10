@@ -18,8 +18,17 @@ class ReglaVigenciaAptoTest {
     }
 
     @Test
+    void laRegla2027EsLaMismaYTambienEstaConfirmada() {
+        var v = ReglaVigenciaApto.paraTemporada(2027);
+        assertThat(v.desde()).isEqualTo(LocalDate.of(2027, 1, 1));
+        assertThat(v.hasta()).isEqualTo(LocalDate.of(2027, 12, 31));
+        assertThat(v.confirmada()).isTrue();
+        assertThat(v.fuente()).contains("2027");
+    }
+
+    @Test
     void cualquierOtraTemporadaUsaLaMismaFechaPeroSeMarcaProvisional() {
-        for (int anio : new int[] {2025, 2027, 2030}) {
+        for (int anio : new int[] {2025, 2028, 2030}) {
             var v = ReglaVigenciaApto.paraTemporada(anio);
             assertThat(v.hasta()).isEqualTo(LocalDate.of(anio, 12, 31));
             assertThat(v.confirmada()).as("temporada %d", anio).isFalse();
