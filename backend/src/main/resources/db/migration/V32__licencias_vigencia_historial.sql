@@ -86,10 +86,11 @@ BEGIN
            OR NEW.situacion NOT IN ('VIGENTE', 'PENDIENTE_REEMPLAZO') THEN
             RAISE EXCEPTION 'U22_ALTA_INVALIDA' USING ERRCODE = '23514';
         END IF;
-        IF NEW.situacion = 'VIGENTE' AND (NEW.reemplaza_a IS NOT NULL OR EXISTS (
-                SELECT 1 FROM gestion_patin.licencia l
-                WHERE l.deportista_id = NEW.deportista_id AND l.temporada_id = NEW.temporada_id)) THEN
-            RAISE EXCEPTION 'U22_LICENCIA_EXISTENTE' USING ERRCODE = '23514';
+        -- Una segunda vigente la rechaza el índice único uq_licencia_vigente (no este trigger, que en una carrera no ve la fila
+        -- sin confirmar de la otra transacción): así ON CONFLICT DO NOTHING resuelve la carrera sin error. Toda temporada con
+        -- alguna licencia tiene siempre exactamente una vigente (trigger diferido), así que el índice basta.
+        IF NEW.situacion = 'VIGENTE' AND NEW.reemplaza_a IS NOT NULL THEN
+            RAISE EXCEPTION 'U22_ALTA_INVALIDA' USING ERRCODE = '23514';
         END IF;
         IF NEW.situacion = 'PENDIENTE_REEMPLAZO' AND (NEW.tipo <> 'NACIONAL' OR NOT EXISTS (
                 SELECT 1 FROM gestion_patin.licencia l
@@ -171,8 +172,10 @@ BEGIN
     INSERT INTO gestion_patin.licencia_historial
         (escuela_id, licencia_id, estado_anterior, estado_nuevo, situacion_anterior, situacion_nueva, actor_id, observacion,
          ocurrido_en)
+    -- Un cambio de situación (reemplazo) no lleva observación: la que conserva la licencia es la de su último cambio de estado.
     VALUES (NEW.escuela_id, NEW.id, CASE WHEN TG_OP = 'UPDATE' THEN OLD.estado END, NEW.estado,
-            CASE WHEN TG_OP = 'UPDATE' THEN OLD.situacion END, NEW.situacion, NEW.actualizado_por, NEW.observaciones,
+            CASE WHEN TG_OP = 'UPDATE' THEN OLD.situacion END, NEW.situacion, NEW.actualizado_por,
+            CASE WHEN TG_OP = 'UPDATE' AND NEW.situacion <> OLD.situacion THEN NULL ELSE NEW.observaciones END,
             NEW.actualizado_en);
     RETURN NULL;
 END;

@@ -92,9 +92,31 @@ class V32LicenciaDbTest {
 				VALUES (:e, :d, :t, 'FEDERATIVA', 'VIGENTE', 'APROBADA', :a)
 				""").param("e", escuela).param("d", dep).param("t", temporada).param("a", admin).update())
 				.hasMessageContaining("U22_ALTA_INVALIDA");
+		// Carrera de altas: quien insertó segundo no ve la fila de quien confirmó primero; el índice único decide y
+		// ON CONFLICT DO NOTHING no inserta nada (el servicio responde 409), sin error del trigger.
+		var carrera = datos.deportista(escuela, "20592203", "Carrera", "Sintética");
+		try (Connection segunda = fuente(url, RUNTIME, CLAVE).getConnection()) {
+			segunda.setAutoCommit(false);
+			var tx = JdbcClient.create(new SingleConnectionDataSource(segunda, true));
+			assertThat(tx.sql("SELECT count(*) FROM gestion_patin.licencia WHERE deportista_id = :d").param("d", carrera)
+					.query(Long.class).single()).isZero();
+			registrar(runtime, escuela, carrera, temporada, "FEDERATIVA", admin);
+			assertThat(tx.sql("""
+					INSERT INTO gestion_patin.licencia (escuela_id, deportista_id, temporada_id, tipo, situacion, actualizado_por)
+					VALUES (:e, :d, :t, 'NACIONAL', 'VIGENTE', :a)
+					ON CONFLICT (deportista_id, temporada_id) WHERE situacion = 'VIGENTE' DO NOTHING RETURNING id
+					""").param("e", escuela).param("d", carrera).param("t", temporada).param("a", admin).query(UUID.class)
+					.list()).isEmpty();
+			segunda.commit();
+		}
+		// Una licencia de otra temporada no habilita el trámite de esta.
+		var otraTemporada = datos.temporada(escuela, 2028, false);
+		assertThatThrownBy(() -> abrirTramite(runtime, escuela, carrera, otraTemporada, admin))
+				.hasMessageContaining("U22_LICENCIA_REQUERIDA");
+
 		var federativa = registrar(runtime, escuela, dep, temporada, "FEDERATIVA", admin);
 		assertThatThrownBy(() -> registrar(runtime, escuela, dep, temporada, "NACIONAL", admin))
-				.hasMessageContaining("U22_LICENCIA_EXISTENTE");
+				.hasMessageContaining("uq_licencia_vigente");
 
 		// Con licencia vigente se abre el trámite (sin exigir pago ni aprobación de la licencia).
 		abrirTramite(runtime, escuela, dep, temporada, admin);
@@ -164,7 +186,7 @@ class V32LicenciaDbTest {
 						"OBSERVADA/VIGENTE>SOLICITADA/VIGENTE", "SOLICITADA/VIGENTE>APROBADA/VIGENTE",
 						"APROBADA/VIGENTE>APROBADA/REEMPLAZADA");
 
-		// Otra escuela: la licencia ajena no habilita el trámite.
+		// Un ADMIN de otra escuela no puede ser el actor.
 		var otraEscuela = datos.escuela("u22-v32-ajena");
 		var otroAdmin = datos.admin(otraEscuela, "u22-v32-ajeno@admin.invalid", true);
 		assertThatThrownBy(() -> registrar(runtime, escuela, datos.deportista(escuela, "20592202", "Otra", "Sintética"), temporada,

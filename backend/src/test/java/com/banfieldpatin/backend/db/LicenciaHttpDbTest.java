@@ -230,6 +230,10 @@ class LicenciaHttpDbTest extends BaseDbTest {
 				WHERE licencia_id = :id ORDER BY secuencia
 				""").param("id", federativa).query(String.class).list())
 				.containsExactly("->VIGENTE", "VIGENTE>VIGENTE", "VIGENTE>VIGENTE", "VIGENTE>REEMPLAZADA");
+		// El reemplazo no hereda en el historial la observación del último cambio de estado.
+		assertThat(jdbc.sql("""
+				SELECT coalesce(observacion, '-') FROM gestion_patin.licencia_historial WHERE licencia_id = :id ORDER BY secuencia
+				""").param("id", federativa).query(String.class).list()).containsExactly("-", "-", "Pendiente", "-");
 
 		conflicto(transicion(federativa, "REENVIAR_SOLICITUD", "3", null), "TRANSICION_NO_PERMITIDA");
 		conflicto(efectivizar(nacional, "3"), "TRANSICION_NO_PERMITIDA");
