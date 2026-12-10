@@ -664,7 +664,8 @@ contiene únicamente valores ficticios.
   (V35, `POST /api/admin/deportistas/{id}/comprobantes-pago`): misma preautorización antes del cuerpo, CSRF, antivirus,
   almacenamiento privado e idempotencia que la carga familiar; ADMIN activo de la escuela con la versión de sesión vigente y
   deportista de la escuela; ADMIN solo puede cargar ese tipo. La familia no ve los comprobantes en su listado y la bandeja de
-  revisión no los incluye.
+  revisión no los incluye. Un deportista inactivo no admite comprobantes nuevos. El registro del pago bloquea el comprobante
+  (`FOR SHARE`, V36) hasta confirmar.
 - **Auditoría:** `LICENCIA_REGISTRADA`, `LICENCIA_TRANSICIONADA`, `LICENCIA_CAMBIO_SOLICITADO`, `LICENCIA_CAMBIO_CANCELADO`, `LICENCIA_CAMBIO_EFECTIVIZADO`, `PAGO_LICENCIA_REGISTRADO` y `ARANCEL_LICENCIA_CONFIGURADO` con
   ids, tipo, acción y estados; nunca la observación. Misma bandera `EMPADRONAMIENTO_HABILITADO` (apagada).
 

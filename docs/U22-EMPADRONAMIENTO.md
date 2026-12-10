@@ -157,6 +157,20 @@ está en [`TEMPORADAS.md`](TEMPORADAS.md) §11 y §12 y en [`DOCUMENTOS.md`](DOC
 - Consultas de pendientes y totales; auditoría de cada operación.
 - **Fuera de alcance:** pasarelas de pago y contabilidad completa.
 
+**Cierre de U22-7a** (2026-12-10, V36):
+
+- **Deportista inactivo:** no admite comprobantes nuevos (`409 DEPORTISTA_INACTIVO`); los ya cargados, los pagos y su historial se
+  conservan. El pago de una licencia vigente puede registrarse con un comprobante cargado antes de la desactivación (la regla
+  restringe solo las cargas).
+- **Consistencia comprobante–pago:** el registro del pago bloquea la licencia y luego el comprobante (`FOR SHARE`, en el servicio y en el
+  trigger de V36) hasta confirmar: ningún cambio de estado o de vigencia del comprobante se intercala entre su validación y el pago.
+- **Comprobante rechazado o invalidado — política:** hoy no existe un mecanismo para rechazarlo. La revisión documental no admite el
+  tipo y un comprobante no se reemplaza, así que queda `CARGADO` y vigente. No se construye un circuito nuevo. Si en el futuro un
+  comprobante deja de estar vigente o pasa a un estado distinto de `CARGADO`/`APROBADO`, **no satisface el requisito económico** del
+  checklist (U22-2). El pago y su historial se conservan, sin eliminaciones ni devoluciones automáticas.
+- **Deportista ya empadronado:** si después de `EMPADRONADO` un requisito deja de cumplirse (por ejemplo, el comprobante), se
+  conserva la confirmación federativa y su historial, y el checklist señala la incidencia administrativa (U22-2).
+
 ## 9. Automatización del formulario externo (U22-8)
 
 Objetivo: completar automáticamente el formulario federativo con los datos y documentos del sistema, **sujeto a la validación de

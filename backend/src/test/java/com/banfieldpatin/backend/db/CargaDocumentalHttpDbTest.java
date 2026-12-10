@@ -3460,4 +3460,21 @@ class CargaDocumentalHttpDbTest {
             .param("l", licencia).query(String.class).single())
         .isEqualTo("1000.00");
   }
+
+  @Test
+  void conElDeportistaInactivoNoSeCarganComprobantesNuevosYSeConservanLosCargados() throws Exception {
+    var d = new DatosDb(jdbc);
+    String sesionAdmin = tokens.emitir(d.admin(escuela, "admin-inactivo@example.invalid", true), Rol.ADMIN, escuela, null);
+    var subida = cargarComprobante(UUID.randomUUID(), sesionAdmin, true, "");
+    assertThat(subida.statusCode()).as(subida.body()).isEqualTo(201);
+    UUID comprobante = UUID.fromString(JsonPath.read(subida.body(), "$.id"));
+
+    jdbc.sql("UPDATE gestion_patin.deportista SET activo = false WHERE id = :d").param("d", atleta).update();
+    var rechazada = cargarComprobante(UUID.randomUUID(), sesionAdmin, true, "");
+    assertThat(rechazada.statusCode()).as(rechazada.body()).isEqualTo(409);
+    assertThat(rechazada.body()).contains("DEPORTISTA_INACTIVO");
+    assertThat(documentos()).isEqualTo(1);
+    assertThat(obtener("/api/admin/deportistas/" + atleta + "/documentos", sesionAdmin).body())
+        .contains(comprobante.toString());
+  }
 }

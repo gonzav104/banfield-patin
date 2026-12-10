@@ -415,14 +415,17 @@ public class LicenciaAdminService {
 		if (futura) {
 			throw new ExcepcionNegocio(HttpStatus.BAD_REQUEST, "VALIDACION", "La fecha de pago no puede ser futura.");
 		}
+		// El comprobante queda bloqueado (FOR SHARE) hasta el fin de la transacción: ningún cambio de su estado o vigencia se
+		// intercala entre esta comprobación y el registro del pago (U22-7a, cierre). Orden: licencia y luego comprobante.
 		boolean comprobanteValido = jdbc.sql("""
-				SELECT EXISTS (
-				    SELECT 1 FROM gestion_patin.documento d
-				    WHERE d.id = :comprobante AND d.escuela_id = :escuela AND d.deportista_id = :deportista
-				      AND d.tipo = 'COMPROBANTE_PAGO_LICENCIA' AND d.vigente AND d.estado IN ('CARGADO', 'APROBADO')
-				      AND NOT EXISTS (SELECT 1 FROM gestion_patin.pago_licencia p WHERE p.comprobante_id = d.id))
+				SELECT d.id FROM gestion_patin.documento d
+				WHERE d.id = :comprobante AND d.escuela_id = :escuela AND d.deportista_id = :deportista
+				  AND d.tipo = 'COMPROBANTE_PAGO_LICENCIA' AND d.vigente AND d.estado IN ('CARGADO', 'APROBADO')
+				FOR SHARE
 				""").param("comprobante", pedido.comprobanteId()).param("escuela", escuela).param("deportista", deportistaId)
-				.query(Boolean.class).single();
+				.query(UUID.class).optional().isPresent()
+				&& !jdbc.sql("SELECT EXISTS (SELECT 1 FROM gestion_patin.pago_licencia WHERE comprobante_id = :comprobante)")
+						.param("comprobante", pedido.comprobanteId()).query(Boolean.class).single();
 		if (!comprobanteValido) {
 			throw comprobanteInvalido();
 		}

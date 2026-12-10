@@ -247,8 +247,11 @@ final class OperacionesCargaJdbc {
             .isEmpty())
       throw new ExcepcionNegocio(
           HttpStatus.UNAUTHORIZED, "SESION_NO_VIGENTE", "La sesión ya no está vigente.");
-    if (deportistas.bloquearParaVincular(u.escuelaId(), List.of(atleta)).isEmpty())
-      throw DeportistaAdminService.deportistaNoEncontrado();
+    var deportista = deportistas.bloquearParaVincular(u.escuelaId(), List.of(atleta));
+    if (deportista.isEmpty()) throw DeportistaAdminService.deportistaNoEncontrado();
+    // U22-7a (cierre): no se cargan comprobantes nuevos de un deportista inactivo; los ya cargados se conservan.
+    if (!deportista.getFirst().isActivo())
+      throw new ExcepcionNegocio(HttpStatus.CONFLICT, "DEPORTISTA_INACTIVO", "El deportista está inactivo.");
     if (!sesiones.vigente(u.id(), u.escuelaId(), u.rol().name(), null, c.versionSesion()))
       throw new ExcepcionNegocio(
           HttpStatus.UNAUTHORIZED, "SESION_NO_VIGENTE", "La sesión ya no está vigente.");
