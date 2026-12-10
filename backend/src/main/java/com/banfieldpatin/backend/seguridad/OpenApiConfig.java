@@ -123,6 +123,8 @@ public class OpenApiConfig {
 					"409 INTEGRIDAD_NO_VERIFICABLE", "429 DESCARGA_OCUPADA", "502 INTEGRIDAD_FALLIDA",
 					"503 DESCARGA_NO_DISPONIBLE")),
 			entry("GET /api/familia/deportistas/{id}/documentos", ruta(200, "404 DEPORTISTA_NO_ENCONTRADO")),
+            // U22-7a: comprobante de pago de licencia que carga ADMIN (mismo circuito que la carga familiar).
+            entry("POST /api/admin/deportistas/{id}/comprobantes-pago", ruta(201, "404 DEPORTISTA_NO_ENCONTRADO", "409 OPERACION_NO_REPETIBLE o OPERACION_EN_CURSO", "413 ARCHIVO_DEMASIADO_GRANDE", "422 ARCHIVO_INVALIDO", "429 CARGA_OCUPADA", "503 CARGA_NO_DISPONIBLE, RESULTADO_CARGA_INCIERTO o EMPADRONAMIENTO_DESHABILITADO")),
             entry("POST /api/familia/deportistas/{id}/documentos", ruta(201, "404 DEPORTISTA_NO_ENCONTRADO", "409 OPERACION_NO_REPETIBLE o OPERACION_EN_CURSO", "413 ARCHIVO_DEMASIADO_GRANDE", "422 ARCHIVO_INVALIDO", "429 CARGA_OCUPADA", "503 CARGA_NO_DISPONIBLE o RESULTADO_CARGA_INCIERTO")),
             entry("POST /api/familia/deportistas/{id}/documentos/{documentoId}/reemplazo", ruta(201, "404 DEPORTISTA_NO_ENCONTRADO o DOCUMENTO_NO_ENCONTRADO", "409 OPERACION_NO_REPETIBLE o OPERACION_EN_CURSO", "413 ARCHIVO_DEMASIADO_GRANDE", "422 ARCHIVO_INVALIDO", "429 CARGA_OCUPADA", "503 CARGA_NO_DISPONIBLE o RESULTADO_CARGA_INCIERTO")),
             entry("POST /api/familia/tutores/{id}/documentos", ruta(201, "404 TUTOR_NO_ENCONTRADO", "409 OPERACION_NO_REPETIBLE o OPERACION_EN_CURSO", "413 ARCHIVO_DEMASIADO_GRANDE", "422 ARCHIVO_INVALIDO", "429 CARGA_OCUPADA", "503 CARGA_NO_DISPONIBLE o RESULTADO_CARGA_INCIERTO")),
@@ -451,6 +453,7 @@ public class OpenApiConfig {
 		errores.forEach((estado, codigos) -> respuestas.addApiResponse(String.valueOf(estado),
 				respuestaDeError(estado, codigos)));
         if (clave.equals("POST /api/familia/deportistas/{id}/documentos")
+                || clave.equals("POST /api/admin/deportistas/{id}/comprobantes-pago")
                 || clave.equals("POST /api/familia/deportistas/{id}/documentos/{documentoId}/reemplazo")
                 || clave.equals("POST /api/familia/tutores/{id}/documentos")
                 || clave.equals("POST /api/familia/tutores/{id}/documentos/{documentoId}/reemplazo")) {

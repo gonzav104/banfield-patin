@@ -660,7 +660,11 @@ contiene únicamente valores ficticios.
   único pago por licencia por ese importe, con fecha no futura y un comprobante `COMPROBANTE_PAGO_LICENCIA` vigente del mismo
   deportista que no respalda otro pago, y bloquea la licencia al registrarlo: un pago y una cancelación simultáneos se serializan.
   Con pago no se cancela la solicitud de cambio y sin pago no se hace efectivo. Pagos y aranceles no se borran; los pagos no se
-  modifican. La carga familiar no admite el tipo comprobante (lista cerrada en la carga y en `ck_operacion_tipo`).
+  modifican. La carga familiar no admite el tipo comprobante (lista cerrada en la carga). El comprobante lo carga solo ADMIN
+  (V35, `POST /api/admin/deportistas/{id}/comprobantes-pago`): misma preautorización antes del cuerpo, CSRF, antivirus,
+  almacenamiento privado e idempotencia que la carga familiar; ADMIN activo de la escuela con la versión de sesión vigente y
+  deportista de la escuela; ADMIN solo puede cargar ese tipo. La familia no ve los comprobantes en su listado y la bandeja de
+  revisión no los incluye.
 - **Auditoría:** `LICENCIA_REGISTRADA`, `LICENCIA_TRANSICIONADA`, `LICENCIA_CAMBIO_SOLICITADO`, `LICENCIA_CAMBIO_CANCELADO`, `LICENCIA_CAMBIO_EFECTIVIZADO`, `PAGO_LICENCIA_REGISTRADO` y `ARANCEL_LICENCIA_CONFIGURADO` con
   ids, tipo, acción y estados; nunca la observación. Misma bandera `EMPADRONAMIENTO_HABILITADO` (apagada).
 

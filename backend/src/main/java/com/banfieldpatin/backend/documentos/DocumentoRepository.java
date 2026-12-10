@@ -37,7 +37,9 @@ public interface DocumentoRepository extends Repository<Documento, UUID> {
     String ORDEN = " order by doc.creadoEn desc, doc.id";
     String DEPORTISTA = " from Documento doc where doc.escuelaId = :escuelaId and doc.deportistaId = :propietarioId and doc.vigente = true";
     String TUTOR = " from Documento doc where doc.escuelaId = :escuelaId and doc.tutorId = :propietarioId and doc.vigente = true";
-    String DEPORTISTA_FAMILIA = DEPORTISTA + " and exists (select fd.id " + FamiliaDeportistaRepository.ALCANCE_FAMILIA + " and d.id = doc.deportistaId)";
+    /** La familia no ve los comprobantes de pago que carga ADMIN (U22-7a): consulta su situación de pago en el portal. */
+    String DEPORTISTA_FAMILIA = DEPORTISTA
+            + " and doc.tipo <> com.banfieldpatin.backend.documentos.TipoDocumento.COMPROBANTE_PAGO_LICENCIA and exists (select fd.id " + FamiliaDeportistaRepository.ALCANCE_FAMILIA + " and d.id = doc.deportistaId)";
     String TUTOR_FAMILIA = TUTOR + " and exists (select t.id " + TutorRepository.ALCANCE_FAMILIA + " and t.id = doc.tutorId)";
 
     @Query(value = PROYECCION_ADMIN + DEPORTISTA + ORDEN, countQuery = "select count(doc)" + DEPORTISTA)

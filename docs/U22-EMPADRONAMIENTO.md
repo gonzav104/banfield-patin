@@ -142,8 +142,9 @@ pagos.
 ## 8. Aranceles y pagos (U22-7)
 
 **U22-7a implementado** (V34): aranceles por temporada y tipo, importe congelado en la licencia y pago único con comprobante
-obligatorio (decisión del responsable, 2026-12-10). La carga del comprobante por ADMIN llega en un segundo PR de U22-7a; el detalle
-de rutas y reglas está en [`TEMPORADAS.md`](TEMPORADAS.md) §11 y §12.
+obligatorio (decisión del responsable, 2026-12-10). V35 suma la carga del comprobante por ADMIN por el circuito documental
+existente (`POST /api/admin/deportistas/{id}/comprobantes-pago`); la familia no ve los comprobantes. El detalle de rutas y reglas
+está en [`TEMPORADAS.md`](TEMPORADAS.md) §11 y §12 y en [`DOCUMENTOS.md`](DOCUMENTOS.md) («Comprobante de pago de licencia»).
 
 - **Aranceles** configurables por temporada y tipo de licencia (Federativa y Nacional). El importe de cada licencia se **congela** al
   asignarla: un cambio posterior de tarifa no modifica importes históricos.

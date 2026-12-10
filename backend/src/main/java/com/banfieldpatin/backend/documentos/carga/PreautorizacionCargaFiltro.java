@@ -21,6 +21,9 @@ public final class PreautorizacionCargaFiltro extends OncePerRequestFilter {
   static final String CONTEXTO = PreautorizacionCargaFiltro.class.getName();
   private static final Pattern RUTA =
       Pattern.compile("^/api/familia/(deportistas|tutores)/([^/]+)/documentos(?:/([^/]+)/reemplazo)?$");
+  /** Comprobante de pago de licencia que carga ADMIN (U22-7a): mismo circuito, dueño deportista, sin reemplazo. */
+  private static final Pattern RUTA_ADMIN =
+      Pattern.compile("^/api/admin/(deportistas)/([^/]+)/comprobantes-pago()$");
   private final ObjectProvider<CargaDocumentalService> proveedor;
   private final JsonMapper json;
 
@@ -38,15 +41,22 @@ public final class PreautorizacionCargaFiltro extends OncePerRequestFilter {
   }
 
   static boolean esCarga(HttpServletRequest request) {
-    return "POST".equals(request.getMethod()) && RUTA.matcher(ruta(request)).matches();
+    return "POST".equals(request.getMethod()) && coincidencia(ruta(request)) != null;
+  }
+
+  private static java.util.regex.Matcher coincidencia(String ruta) {
+    var familia = RUTA.matcher(ruta);
+    if (familia.matches()) return familia;
+    var admin = RUTA_ADMIN.matcher(ruta);
+    return admin.matches() ? admin : null;
   }
 
   @Override
   protected void doFilterInternal(
       HttpServletRequest request, HttpServletResponse response, FilterChain chain)
       throws ServletException, IOException {
-    var match = RUTA.matcher(ruta(request));
-    if (!"POST".equals(request.getMethod()) || !match.matches()) {
+    var match = coincidencia(ruta(request));
+    if (!"POST".equals(request.getMethod()) || match == null) {
       if (esMultipart(request)) {
         responder(
             response,
@@ -75,7 +85,7 @@ public final class PreautorizacionCargaFiltro extends OncePerRequestFilter {
         throw new ExcepcionNegocio(
             HttpStatus.BAD_REQUEST, "SOLICITUD_INVALIDA", "Solicitud inválida.");
       }
-      if (match.group(3) != null) {
+      if (match.group(3) != null && !match.group(3).isEmpty()) {
         // Reemplazo (U18): el predecesor viaja en la ruta y se valida antes de leer el cuerpo.
         try {
           UUID.fromString(match.group(3));
