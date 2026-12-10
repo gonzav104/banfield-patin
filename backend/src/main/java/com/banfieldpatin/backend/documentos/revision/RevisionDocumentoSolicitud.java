@@ -20,7 +20,29 @@ public record RevisionDocumentoSolicitud(
         @NotNull @Schema(type = "string", pattern = "^[0-9]{1,19}$")
         @JsonDeserialize(using = VersionFamiliaDecimal.class) Long versionEsperada,
         @Schema(maxLength = 500, description = "Obligatorio al observar; nulo o ausente al aprobar.")
-        @JsonDeserialize(using = Cadena.class) String motivoObservacion) {
+        @JsonDeserialize(using = Cadena.class) String motivoObservacion,
+        @Schema(type = "string", format = "date",
+                description = "Solo al aprobar un CERTIFICADO_WADA (obligatoria): fecha de emisión, no futura.")
+        java.time.LocalDate fechaEmision,
+        @Schema(type = "string", format = "date",
+                description = "Solo al aprobar un CERTIFICADO_WADA (obligatoria): fecha de vencimiento, posterior a la emisión.")
+        java.time.LocalDate fechaVencimiento) {
+
+    /** Fechas del WADA (U22-2): ambas o ninguna en el cuerpo; el servicio exige ambas al aprobar un WADA y ninguna en otro caso. */
+    FechasWada fechasWada() {
+        if (fechaEmision == null && fechaVencimiento == null) {
+            return null;
+        }
+        if (fechaEmision == null || fechaVencimiento == null) {
+            throw invalida("Ingresá la fecha de emisión y la de vencimiento del certificado.");
+        }
+        if (fechaEmision.isBefore(java.time.LocalDate.of(2000, 1, 1)) || !fechaVencimiento.isAfter(fechaEmision)) {
+            throw invalida("El vencimiento debe ser posterior a la emisión.");
+        }
+        return new FechasWada(fechaEmision, fechaVencimiento);
+    }
+
+    public record FechasWada(java.time.LocalDate emision, java.time.LocalDate vencimiento) {}
 
     EstadoDocumento destino() {
         return switch (estado) {

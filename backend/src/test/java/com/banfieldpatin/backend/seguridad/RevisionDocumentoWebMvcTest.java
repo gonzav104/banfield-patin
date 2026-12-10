@@ -79,13 +79,13 @@ class RevisionDocumentoWebMvcTest extends BaseOpenApiWebMvc {
         verifyNoInteractions(revisionDocumentoService);
 
         when(revisionDocumentoService.revisar(any(), eq(deportista), eq(documento), eq(EstadoDocumento.APROBADO),
-                eq(0L), org.mockito.ArgumentMatchers.isNull()))
+                eq(0L), org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.isNull()))
                 .thenReturn(new DocumentoAdminMetadatos(documento, TipoDocumento.DNI_DEPORTISTA_FRENTE,
                         EstadoDocumento.APROBADO, null, Instant.EPOCH, true, null, null, 1L));
         mvc.perform(conCsrf(pedido(APROBAR)).cookie(sesion(Rol.ADMIN))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.version").value("1")).andExpect(jsonPath("$.estado").value("APROBADO"));
         verify(revisionDocumentoService).revisar(any(), eq(deportista), eq(documento), eq(EstadoDocumento.APROBADO),
-                eq(0L), org.mockito.ArgumentMatchers.isNull());
+                eq(0L), org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.isNull());
     }
 
     // ---- U19: la misma ruta y las mismas reglas para los DNI de un tutor ----
@@ -107,13 +107,13 @@ class RevisionDocumentoWebMvcTest extends BaseOpenApiWebMvc {
         verifyNoInteractions(revisionDocumentoService);
 
         when(revisionDocumentoService.revisarTutor(any(), eq(deportista), eq(documento), eq(EstadoDocumento.APROBADO),
-                eq(0L), org.mockito.ArgumentMatchers.isNull()))
+                eq(0L), org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.isNull()))
                 .thenReturn(new DocumentoAdminMetadatos(documento, TipoDocumento.DNI_TUTOR_FRENTE,
                         EstadoDocumento.APROBADO, null, Instant.EPOCH, true, null, null, 1L));
         mvc.perform(conCsrf(pedidoTutor(APROBAR)).cookie(sesion(Rol.ADMIN))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.version").value("1")).andExpect(jsonPath("$.tipo").value("DNI_TUTOR_FRENTE"));
         verify(revisionDocumentoService).revisarTutor(any(), eq(deportista), eq(documento), eq(EstadoDocumento.APROBADO),
-                eq(0L), org.mockito.ArgumentMatchers.isNull());
+                eq(0L), org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.isNull());
         // La ruta del deportista no llega al servicio del tutor.
         verify(revisionDocumentoService, org.mockito.Mockito.never()).revisar(any(), any(), any(), any(), eq(0L), any());
     }
@@ -165,12 +165,12 @@ class RevisionDocumentoWebMvcTest extends BaseOpenApiWebMvc {
                 {"estado":"OBSERVADO","versionEsperada":"9007199254740993","motivoObservacion":"  %s  "}
                 """.formatted(motivo))).cookie(sesion(Rol.ADMIN))).andExpect(status().isOk());
         verify(revisionDocumentoService).revisar(any(), eq(deportista), eq(documento), eq(EstadoDocumento.OBSERVADO),
-                eq(9007199254740993L), eq(motivo));
+                eq(9007199254740993L), eq(motivo), org.mockito.ArgumentMatchers.isNull());
     }
 
     @Test
     void erroresDeAlcanceConflictoYFalloDePersistenciaNoExponenDatos(CapturedOutput salida) throws Exception {
-        when(revisionDocumentoService.revisar(any(), any(), any(), any(), eq(0L), any()))
+        when(revisionDocumentoService.revisar(any(), any(), any(), any(), eq(0L), any(), any()))
                 .thenThrow(new ExcepcionNegocio(HttpStatus.NOT_FOUND, "DOCUMENTO_NO_ENCONTRADO", "Documento no encontrado."))
                 .thenThrow(new ExcepcionNegocio(HttpStatus.CONFLICT, "EDICION_DESACTUALIZADA", "Volvé a cargar el documento."))
                 .thenThrow(new CannotAcquireLockException("SQL marca-sensible"))

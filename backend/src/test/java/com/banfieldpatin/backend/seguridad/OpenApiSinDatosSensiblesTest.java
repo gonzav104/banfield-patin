@@ -121,7 +121,7 @@ class OpenApiSinDatosSensiblesTest extends BaseOpenApiWebMvc {
 				"estadoDeportivo");
 		// U17 es un comando explícito; no habilita edición libre del estado de una entidad.
 		JsonNode revision = esquemas.path("RevisionDocumentoSolicitud").path("properties");
-		assertThat(revision.propertyNames()).containsExactlyInAnyOrder("estado", "versionEsperada", "motivoObservacion");
+		assertThat(revision.propertyNames()).containsExactlyInAnyOrder("estado", "versionEsperada", "motivoObservacion", "fechaEmision", "fechaVencimiento");
 		var destinos = new java.util.ArrayList<String>();
 		revision.path("estado").path("enum").forEach(destino -> destinos.add(destino.asString()));
 		assertThat(destinos).containsExactlyInAnyOrder("APROBADO", "OBSERVADO");
