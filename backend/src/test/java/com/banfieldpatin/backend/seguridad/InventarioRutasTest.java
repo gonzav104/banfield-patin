@@ -37,7 +37,7 @@ class InventarioRutasTest {
 			// U22-3: licencias competitivas (solo ADMIN).
 			"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/cambio",
 			"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/transicion",
-			"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/efectivizar",
+			"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/efectivizar", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/cancelar",
 			"POST /api/auth/login",
 			"POST /api/auth/admin/login",
 			"POST /api/auth/logout",
@@ -181,7 +181,7 @@ class InventarioRutasTest {
 				// U22-3: registrar, cambiar, transicionar y hacer efectivo el cambio de licencia (solo ADMIN, sin borrado).
 				"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/cambio",
 				"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/transicion",
-				"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/efectivizar");
+				"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/efectivizar", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/cancelar");
 	}
 
 	@Test
@@ -295,7 +295,7 @@ class InventarioRutasTest {
 	@Test
 	void lasLicenciasSoloSeRegistranYSeTransicionanSinBorradoNiPatch() throws Exception {
 		assertThat(rutas(false).stream().filter(r -> r.contains("/licencias"))).containsExactlyInAnyOrder("GET /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias",
-				"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/cambio", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/transicion", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/efectivizar");
+				"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/cambio", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/transicion", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/efectivizar", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/cancelar");
 	}
 
 	@Test

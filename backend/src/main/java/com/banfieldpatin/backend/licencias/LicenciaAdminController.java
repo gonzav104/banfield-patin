@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.banfieldpatin.backend.compartido.web.DatosSolicitud;
 import com.banfieldpatin.backend.licencias.dto.AltaLicencia;
+import com.banfieldpatin.backend.licencias.dto.CancelacionCambio;
 import com.banfieldpatin.backend.licencias.dto.EfectivizacionCambio;
 import com.banfieldpatin.backend.licencias.dto.LicenciaDetalle;
 import com.banfieldpatin.backend.licencias.dto.LicenciasTemporada;
@@ -73,6 +74,14 @@ public class LicenciaAdminController {
 			@PathVariable UUID temporadaId, @PathVariable UUID licenciaId, @Valid @RequestBody EfectivizacionCambio pedido,
 			HttpServletRequest request) {
 		return servicio.efectivizarCambio(UsuarioAutenticado.desde(jwt), deportistaId, temporadaId, licenciaId, pedido,
+				DatosSolicitud.de(request));
+	}
+
+	@PostMapping("/{licenciaId}/cancelar")
+	public LicenciasTemporada cancelarCambio(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID deportistaId,
+			@PathVariable UUID temporadaId, @PathVariable UUID licenciaId, @Valid @RequestBody CancelacionCambio pedido,
+			HttpServletRequest request) {
+		return servicio.cancelarCambio(UsuarioAutenticado.desde(jwt), deportistaId, temporadaId, licenciaId, pedido,
 				DatosSolicitud.de(request));
 	}
 

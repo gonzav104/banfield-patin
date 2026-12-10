@@ -238,6 +238,7 @@ bajo `/api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias`.
 | `POST …/licencias/cambio` `{tipo}` | `201`; la nueva nace `PENDIENTE_REEMPLAZO` y la vigente no cambia | `400 VALIDACION`, `404 DEPORTISTA_NO_ENCONTRADO`, `404 TEMPORADA_NO_ENCONTRADA`, `404 LICENCIA_NO_ENCONTRADA` (sin vigente), `409 DEPORTISTA_INACTIVO`, `409 CAMBIO_LICENCIA_NO_PERMITIDO`, `409 CAMBIO_LICENCIA_EN_CURSO`, `409 CONFLICTO_CONCURRENCIA`, `503 EMPADRONAMIENTO_DESHABILITADO` |
 | `POST …/licencias/{licenciaId}/transicion` `{accion, versionEsperada, observacion?}` | `200` con la licencia y su historial | `400 VALIDACION`, `404 DEPORTISTA_NO_ENCONTRADO`, `404 TEMPORADA_NO_ENCONTRADA`, `404 LICENCIA_NO_ENCONTRADA`, `409 EDICION_DESACTUALIZADA`, `409 TRANSICION_NO_PERMITIDA`, `409 CONFLICTO_CONCURRENCIA`, `503 EMPADRONAMIENTO_DESHABILITADO` |
 | `POST …/licencias/{licenciaId}/efectivizar` `{versionEsperada}` | `200` con las licencias de la temporada | `400 VALIDACION`, `404 DEPORTISTA_NO_ENCONTRADO`, `404 TEMPORADA_NO_ENCONTRADA`, `404 LICENCIA_NO_ENCONTRADA`, `409 EDICION_DESACTUALIZADA`, `409 TRANSICION_NO_PERMITIDA`, `409 LICENCIA_NO_APROBADA`, `409 PAGO_LICENCIA_INCOMPLETO`, `409 CONFLICTO_CONCURRENCIA`, `503 EMPADRONAMIENTO_DESHABILITADO` |
+| `POST …/licencias/{licenciaId}/cancelar` `{versionEsperada, motivo, confirmacion: true}` (U22-3b) | `200` con las licencias de la temporada | `400 VALIDACION` (sin motivo o sin confirmación), `404 DEPORTISTA_NO_ENCONTRADO`, `404 TEMPORADA_NO_ENCONTRADA`, `404 LICENCIA_NO_ENCONTRADA`, `409 EDICION_DESACTUALIZADA`, `409 TRANSICION_NO_PERMITIDA`, `409 CAMBIO_LICENCIA_NO_CANCELABLE`, `409 CONFLICTO_CONCURRENCIA`, `503 EMPADRONAMIENTO_DESHABILITADO` |
 
 - **Tipos:** `FEDERATIVA` y `NACIONAL`. `REGIONAL` y `PROMOCIONAL` siguen en la base solo por compatibilidad: no se ofrecen y V32
   rechaza altas de esos tipos.
@@ -250,6 +251,11 @@ bajo `/api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias`.
   vigente. `efectivizar` exige la Nacional `APROBADA` y con su pago completo confirmado; hasta U22-7a no hay pagos y responde
   `409 PAGO_LICENCIA_INCOMPLETO` (falla cerrado). En una transacción, la Federativa pasa a `REEMPLAZADA` (se conserva con su
   historial y sus pagos) y la Nacional a `VIGENTE`; un trigger diferido de V32 impide confirmar un reemplazo sin vigente.
+- **Cancelación del cambio (U22-3b, V33):** ADMIN cancela una solicitud de cambio solo si sigue `PENDIENTE_REEMPLAZO` en estado
+  `PENDIENTE` (todavía no presentada a la federación) y sin pago confirmado; si no, `409 CAMBIO_LICENCIA_NO_CANCELABLE`. Exige
+  motivo y `confirmacion: true`. Queda `CANCELADA` (terminal) y se conserva con su motivo en el historial; la Federativa sigue
+  vigente y el cambio se puede volver a pedir. No hay devoluciones de dinero ni cancelación de licencias aprobadas. Auditoría
+  `LICENCIA_CAMBIO_CANCELADO`, sin el motivo.
 - **Trámite federativo:** abrirlo exige una licencia competitiva vigente, no su pago ni su aprobación (eso lo pide el checklist para
   presentar, U22-2), así no hay dependencia circular entre licencia, pago y empadronamiento.
 - **Historial y auditoría:** V32 escribe `licencia_historial` (estado y situación anteriores y nuevos, actor, fecha y observación) con

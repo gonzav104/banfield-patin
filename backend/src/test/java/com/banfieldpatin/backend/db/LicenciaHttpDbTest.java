@@ -132,6 +132,12 @@ class LicenciaHttpDbTest extends BaseDbTest {
 				admin, escuela);
 	}
 
+	private ResultActions cancelar(UUID licencia, String version, String motivo, Boolean confirmacion) throws Exception {
+		return enviar(ruta(deportista, temporada) + "/" + licencia + "/cancelar", "{\"versionEsperada\":\"" + version + "\""
+				+ (motivo == null ? "" : ",\"motivo\":\"" + motivo + "\"")
+				+ (confirmacion == null ? "" : ",\"confirmacion\":" + confirmacion) + "}", admin, escuela);
+	}
+
 	private static ResultActions conflicto(ResultActions r, String codigo) throws Exception {
 		return r.andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value(codigo));
 	}
@@ -249,6 +255,75 @@ class LicenciaHttpDbTest extends BaseDbTest {
 				FROM gestion_patin.auditoria WHERE escuela_id = :e AND accion = 'LICENCIA_CAMBIO_EFECTIVIZADO'
 				""").param("e", escuela).param("d", deportista.toString()).param("t", temporada.toString())
 				.param("f", federativa.toString()).query(Boolean.class).single()).isTrue();
+	}
+
+	@Test
+	void unaSolicitudDeCambioPendienteSeCancelaConMotivoYConfirmacionYPuedeVolverAPedirse() throws Exception {
+		UUID federativa = id(registrar("FEDERATIVA"));
+		UUID nacional = id(cambio("NACIONAL"));
+		// Motivo y confirmación explícita son obligatorios.
+		cancelar(nacional, "0", "Desistió", null).andExpect(status().isBadRequest());
+		cancelar(nacional, "0", "Desistió", false).andExpect(status().isBadRequest());
+		cancelar(nacional, "0", null, true).andExpect(status().isBadRequest());
+		cancelar(nacional, "0", "   ", true).andExpect(status().isBadRequest());
+		// Con pago confirmado no se cancela (no hay devoluciones).
+		Pagos.PAGADA.set(true);
+		conflicto(cancelar(nacional, "0", "Desistió", true), "CAMBIO_LICENCIA_NO_CANCELABLE");
+		Pagos.PAGADA.set(false);
+		conflicto(cancelar(federativa, "0", "Desistió", true), "TRANSICION_NO_PERMITIDA");
+		conflicto(cancelar(nacional, "1", "Desistió", true), "EDICION_DESACTUALIZADA");
+		assertThat(licencias()).containsExactly("FEDERATIVA:PENDIENTE:VIGENTE:0", "NACIONAL:PENDIENTE:PENDIENTE_REEMPLAZO:0");
+
+		cancelar(nacional, "0", "  El entrenador desistió  ", true).andExpect(status().isOk())
+				.andExpect(jsonPath("$.licencias.length()").value(2))
+				.andExpect(jsonPath("$.licencias[0].situacion").value("VIGENTE"))
+				.andExpect(jsonPath("$.licencias[1].situacion").value("CANCELADA"))
+				.andExpect(jsonPath("$.licencias[1].observacion").value("El entrenador desistió"));
+		assertThat(licencias()).containsExactly("FEDERATIVA:PENDIENTE:VIGENTE:0", "NACIONAL:PENDIENTE:CANCELADA:1");
+		assertThat(jdbc.sql("SELECT observacion FROM gestion_patin.licencia_historial WHERE licencia_id = :id ORDER BY secuencia DESC LIMIT 1")
+				.param("id", nacional).query(String.class).single()).isEqualTo("El entrenador desistió");
+		conflicto(cancelar(nacional, "1", "Otra vez", true), "TRANSICION_NO_PERMITIDA");
+		conflicto(transicion(nacional, "SOLICITAR", "1", null), "TRANSICION_NO_PERMITIDA");
+		conflicto(efectivizar(nacional, "1"), "TRANSICION_NO_PERMITIDA");
+
+		// Se vuelve a pedir; una solicitud ya presentada a la federación no se cancela.
+		UUID otra = id(cambio("NACIONAL").andExpect(status().isCreated()));
+		transicion(otra, "SOLICITAR", "0", null).andExpect(status().isOk());
+		conflicto(cancelar(otra, "1", "Tarde", true), "CAMBIO_LICENCIA_NO_CANCELABLE");
+		assertThat(eventos("LICENCIA_CAMBIO_CANCELADO")).isEqualTo(1);
+		assertThat(jdbc.sql("""
+				SELECT detalle = jsonb_build_object('deportistaId', CAST(:d AS text), 'temporadaId', CAST(:t AS text),
+				    'tipo', 'NACIONAL', 'licenciaAnteriorId', CAST(:f AS text))
+				FROM gestion_patin.auditoria WHERE escuela_id = :e AND accion = 'LICENCIA_CAMBIO_CANCELADO'
+				""").param("e", escuela).param("d", deportista.toString()).param("t", temporada.toString())
+				.param("f", federativa.toString()).query(Boolean.class).single()).isTrue();
+	}
+
+	@Test
+	void dosCancelacionesSimultaneasCancelanUnaSolaVez() throws Exception {
+		id(registrar("FEDERATIVA"));
+		UUID nacional = id(cambio("NACIONAL"));
+		var listos = new CountDownLatch(1);
+		var pool = Executors.newFixedThreadPool(2);
+		try {
+			List<Future<Integer>> resultados = new ArrayList<>();
+			for (int i = 0; i < 2; i++) {
+				resultados.add(pool.submit(() -> {
+					listos.await();
+					return cancelar(nacional, "0", "Desistió", true).andReturn().getResponse().getStatus();
+				}));
+			}
+			listos.countDown();
+			List<Integer> estados = new ArrayList<>();
+			for (Future<Integer> r : resultados) {
+				estados.add(r.get());
+			}
+			assertThat(estados).containsExactlyInAnyOrder(200, 409);
+		} finally {
+			pool.shutdownNow();
+		}
+		assertThat(eventos("LICENCIA_CAMBIO_CANCELADO")).isEqualTo(1);
+		assertThat(licencias()).containsExactly("FEDERATIVA:PENDIENTE:VIGENTE:0", "NACIONAL:PENDIENTE:CANCELADA:1");
 	}
 
 	@Test

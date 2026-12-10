@@ -33,6 +33,7 @@ import com.banfieldpatin.backend.compartido.RelojConfig;
 import com.banfieldpatin.backend.compartido.error.ManejadorGlobalErrores;
 import com.banfieldpatin.backend.empadronamiento.EmpadronamientoAdminService;
 import com.banfieldpatin.backend.licencias.dto.AltaLicencia;
+import com.banfieldpatin.backend.licencias.dto.CancelacionCambio;
 import com.banfieldpatin.backend.licencias.dto.EfectivizacionCambio;
 import com.banfieldpatin.backend.licencias.dto.LicenciaDetalle;
 import com.banfieldpatin.backend.licencias.dto.LicenciasTemporada;
@@ -128,6 +129,29 @@ class LicenciaAdminControllerWebMvcTest {
 				.andExpect(status().isOk()).andExpect(jsonPath("$.licencias").isArray());
 		verify(servicio).efectivizarCambio(any(), eq(deportistaId), eq(temporadaId), eq(licenciaId),
 				eq(new EfectivizacionCambio("2")), any());
+	}
+
+	@Test
+	void cancelarPasaVersionMotivoYConfirmacionYExigeConfirmacionExplicita() throws Exception {
+		when(servicio.cancelarCambio(any(), eq(deportistaId), eq(temporadaId), eq(licenciaId), any(), any()))
+				.thenReturn(new LicenciasTemporada(deportistaId, temporadaId, List.of()));
+		String ruta = base + "/" + licenciaId + "/cancelar";
+		mvc.perform(json(ruta, "{\"versionEsperada\":\"0\",\"motivo\":\"Desistió\",\"confirmacion\":true}").cookie(admin()))
+				.andExpect(status().isOk());
+		verify(servicio).cancelarCambio(any(), eq(deportistaId), eq(temporadaId), eq(licenciaId),
+				eq(new CancelacionCambio("0", "Desistió", true)), any());
+		for (String cuerpo : List.of("{\"versionEsperada\":\"0\",\"motivo\":\"Desistió\"}",
+				"{\"versionEsperada\":\"0\",\"motivo\":\"Desistió\",\"confirmacion\":false}",
+				"{\"versionEsperada\":\"0\",\"confirmacion\":true}", "{\"versionEsperada\":\"0\",\"motivo\":\" \",\"confirmacion\":true}",
+				"{\"motivo\":\"Desistió\",\"confirmacion\":true}",
+				"{\"versionEsperada\":\"0\",\"motivo\":\"" + "x".repeat(501) + "\",\"confirmacion\":true}")) {
+			mvc.perform(json(ruta, cuerpo).cookie(admin())).andExpect(status().isBadRequest());
+		}
+		mvc.perform(json(ruta, "{\"versionEsperada\":\"0\",\"motivo\":\"x\",\"confirmacion\":true}").cookie(familia()))
+				.andExpect(status().isForbidden());
+		mvc.perform(post(ruta).contentType(MediaType.APPLICATION_JSON).content("{}").cookie(admin()))
+				.andExpect(status().isForbidden()).andExpect(jsonPath("$.codigo").value("CSRF_INVALIDO"));
+		verify(servicio, org.mockito.Mockito.times(1)).cancelarCambio(any(), any(), any(), any(), any(), any());
 	}
 
 	@Test

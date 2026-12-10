@@ -654,6 +654,8 @@ contiene únicamente valores ficticios.
   Federativa vigente a Nacional, sin sustitución antes de que la nueva esté aprobada y sin reemplazo a medias (trigger diferido),
   identidad inmutable, CAS y actor ADMIN activo de la escuela. Licencias e historial no se borran, tampoco como propietario. El pago
   completo lo controla el servicio hasta que U22-7a lo lleve a la base.
-- **Auditoría:** `LICENCIA_REGISTRADA`, `LICENCIA_TRANSICIONADA`, `LICENCIA_CAMBIO_SOLICITADO` y `LICENCIA_CAMBIO_EFECTIVIZADO` con
+- **Cancelación (U22-3b, V33):** una solicitud de cambio pendiente y sin pago se cancela con motivo y confirmación explícita; V33
+  solo admite `PENDIENTE_REEMPLAZO` en estado `PENDIENTE` → `CANCELADA` (terminal, con motivo por CHECK). Sin concesiones nuevas.
+- **Auditoría:** `LICENCIA_REGISTRADA`, `LICENCIA_TRANSICIONADA`, `LICENCIA_CAMBIO_SOLICITADO`, `LICENCIA_CAMBIO_CANCELADO` y `LICENCIA_CAMBIO_EFECTIVIZADO` con
   ids, tipo, acción y estados; nunca la observación. Misma bandera `EMPADRONAMIENTO_HABILITADO` (apagada).
 

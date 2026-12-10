@@ -73,6 +73,10 @@ OBSERVADO --retomar--> PENDIENTE
   completo** confirmado (puerto de pagos, que falla cerrado hasta U22-7a); entonces, en una transacción, la Federativa pasa a
   `REEMPLAZADA` y se conserva con sus pagos y su historial, y la Nacional pasa a `VIGENTE`. Un trigger diferido impide confirmar un
   reemplazo sin vigente. La nueva exige su **importe completo**, no la diferencia (U22-7a).
+- **Cancelación del cambio (U22-3b):** solo ADMIN, solo una solicitud pendiente (estado `PENDIENTE`, no presentada a la federación)
+  y sin pago confirmado, con motivo obligatorio y confirmación explícita. La solicitud queda `CANCELADA` y se conserva con su
+  historial; la Federativa sigue vigente y el cambio puede volver a pedirse. Sin devoluciones ni cancelación de licencias aprobadas.
+  U22-7a valida además en la base que no exista el pago.
 
 ### 3.3 Apto físico (presentación, U22-4)
 

@@ -67,6 +67,9 @@ class EmpadronamientoDeshabilitadoHttpDbTest extends BaseDbTest {
 					.contentType(MediaType.APPLICATION_JSON).content("{\"tipo\":\"FEDERATIVA\"}"))
 					.andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.codigo").value("EMPADRONAMIENTO_DESHABILITADO"));
 		}
+		mvc.perform(post(licencias + "/" + UUID.randomUUID() + "/cancelar").cookie(xsrf, sesion).header("X-XSRF-TOKEN", xsrf.getValue())
+				.contentType(MediaType.APPLICATION_JSON).content("{\"versionEsperada\":\"0\",\"motivo\":\"x\",\"confirmacion\":true}"))
+				.andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.codigo").value("EMPADRONAMIENTO_DESHABILITADO"));
 		mvc.perform(get(licencias).cookie(sesion)).andExpect(status().isOk()).andExpect(jsonPath("$.licencias.length()").value(0));
 		mvc.perform(get(ruta).cookie(sesion)).andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.codigo").value("EMPADRONAMIENTO_NO_ENCONTRADO"));
