@@ -315,6 +315,10 @@ public class OpenApiConfig {
 							"409 EDICION_DESACTUALIZADA", "409 TRANSICION_NO_PERMITIDA", "409 LICENCIA_NO_APROBADA",
 							"409 PAGO_LICENCIA_INCOMPLETO", "409 CONFLICTO_CONCURRENCIA",
 							"503 EMPADRONAMIENTO_DESHABILITADO")),
+			entry("POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/cancelar",
+					ruta(200, "404 DEPORTISTA_NO_ENCONTRADO", "404 TEMPORADA_NO_ENCONTRADA", "404 LICENCIA_NO_ENCONTRADA",
+							"409 EDICION_DESACTUALIZADA", "409 TRANSICION_NO_PERMITIDA", "409 CAMBIO_LICENCIA_NO_CANCELABLE",
+							"409 CONFLICTO_CONCURRENCIA", "503 EMPADRONAMIENTO_DESHABILITADO")),
 			// --- Portal de FAMILIA (solo lectura)
 			entry("GET /api/familia/mi-familia", ruta(200, "404 FAMILIA_NO_ENCONTRADA")),
 			entry("GET /api/familia/deportistas", ruta(200)),

@@ -25,6 +25,7 @@ import com.banfieldpatin.backend.empadronamiento.EmpadronamientoAdminService;
 import com.banfieldpatin.backend.empadronamiento.EmpadronamientoPropiedades;
 import com.banfieldpatin.backend.familias.FamiliaAdminService;
 import com.banfieldpatin.backend.licencias.dto.AltaLicencia;
+import com.banfieldpatin.backend.licencias.dto.CancelacionCambio;
 import com.banfieldpatin.backend.licencias.dto.EfectivizacionCambio;
 import com.banfieldpatin.backend.licencias.dto.EntradaHistorialLicencia;
 import com.banfieldpatin.backend.licencias.dto.LicenciaDetalle;
@@ -47,6 +48,8 @@ import com.banfieldpatin.backend.usuarios.Rol;
  * <li><b>Cambio:</b> solo de una Federativa vigente a Nacional. La Nacional nace {@code PENDIENTE_REEMPLAZO} y la
  * Federativa sigue vigente hasta {@link #efectivizarCambio}, que exige la Nacional {@code APROBADA} y con pago completo
  * ({@link PagosLicencia}); entonces la Federativa pasa a {@code REEMPLAZADA} y se conserva.</li>
+ * <li><b>Cancelación (U22-3b):</b> {@link #cancelarCambio} cancela una solicitud de cambio pendiente, no presentada y sin
+ * pago confirmado, con motivo y confirmación explícita; queda {@code CANCELADA} y se conserva.</li>
  * <li><b>Garantías:</b> V32 tiene índices únicos parciales (una vigente y un cambio en curso por deportista y temporada)
  * y un trigger diferido que impide confirmar un reemplazo sin vigente. El servicio bloquea las filas
  * {@code FOR NO KEY UPDATE} con {@code lock_timeout} (siempre por id ascendente cuando son varias) y usa CAS por versión.</li>
@@ -101,6 +104,11 @@ public class LicenciaAdminService {
 	static ExcepcionNegocio pagoIncompleto() {
 		return new ExcepcionNegocio(HttpStatus.CONFLICT, "PAGO_LICENCIA_INCOMPLETO",
 				"La licencia nueva no tiene su pago completo confirmado.");
+	}
+
+	static ExcepcionNegocio noCancelable() {
+		return new ExcepcionNegocio(HttpStatus.CONFLICT, "CAMBIO_LICENCIA_NO_CANCELABLE",
+				"Solo se cancela una solicitud de cambio pendiente, no presentada y sin pago confirmado.");
 	}
 
 	static ExcepcionNegocio transicionNoPermitida() {
@@ -228,7 +236,8 @@ public class LicenciaAdminService {
 		if (actual.version() != versionEsperada) {
 			throw FamiliaAdminService.edicionDesactualizada();
 		}
-		if (actual.situacion() == SituacionLicencia.REEMPLAZADA || !accion.aplicaA(actual.estado())) {
+		if (actual.situacion() == SituacionLicencia.REEMPLAZADA || actual.situacion() == SituacionLicencia.CANCELADA
+				|| !accion.aplicaA(actual.estado())) {
 			throw transicionNoPermitida();
 		}
 		jdbc.sql("""
@@ -301,6 +310,54 @@ public class LicenciaAdminService {
 		detalle.put("tipo", nueva.tipo());
 		detalle.put("licenciaAnteriorId", nueva.reemplazaA().toString());
 		auditar(admin, AccionAuditoria.LICENCIA_CAMBIO_EFECTIVIZADO, licenciaId, detalle, datos);
+		return temporada(escuela, deportistaId, temporadaId);
+	}
+
+	/**
+	 * Cancela una solicitud de cambio Federativa -> Nacional (U22-3b): solo si sigue {@code PENDIENTE_REEMPLAZO} en estado
+	 * {@code PENDIENTE} (no presentada a la federación) y sin pago confirmado. La solicitud queda {@code CANCELADA} con su
+	 * motivo e historial; la vigente no cambia y el cambio puede volver a pedirse. No hay devoluciones de dinero.
+	 */
+	@Transactional
+	public LicenciasTemporada cancelarCambio(UsuarioAutenticado admin, UUID deportistaId, UUID temporadaId, UUID licenciaId,
+			CancelacionCambio pedido, DatosSolicitud datos) {
+		exigirAdmin(admin);
+		if (!propiedades.habilitado()) {
+			throw EmpadronamientoAdminService.deshabilitado();
+		}
+		String motivo = EmpadronamientoAdminService.normalizarObservacion(pedido.motivo());
+		if (motivo == null || !Boolean.TRUE.equals(pedido.confirmacion())) {
+			throw new ExcepcionNegocio(HttpStatus.BAD_REQUEST, "VALIDACION",
+					"La cancelación exige un motivo y la confirmación explícita.");
+		}
+		long versionEsperada = Long.parseLong(pedido.versionEsperada());
+		lockTimeout.aplicar(propiedades.lockTimeout());
+		UUID escuela = admin.escuelaId();
+		exigirDeportistaYTemporada(escuela, deportistaId, temporadaId, false);
+		Fila actual = jdbc.sql(SELECCION + """
+				WHERE id = :id AND escuela_id = :escuela AND deportista_id = :deportista AND temporada_id = :temporada
+				FOR NO KEY UPDATE
+				""").param("id", licenciaId).param("escuela", escuela).param("deportista", deportistaId)
+				.param("temporada", temporadaId).query(LicenciaAdminService::fila).optional()
+				.orElseThrow(LicenciaAdminService::noEncontrada);
+		if (actual.version() != versionEsperada) {
+			throw FamiliaAdminService.edicionDesactualizada();
+		}
+		if (actual.situacion() != SituacionLicencia.PENDIENTE_REEMPLAZO) {
+			throw transicionNoPermitida();
+		}
+		if (actual.estado() != EstadoLicencia.PENDIENTE || pagos.pagoCompleto(escuela, licenciaId)) {
+			throw noCancelable();
+		}
+		jdbc.sql("""
+				UPDATE gestion_patin.licencia
+				SET situacion = 'CANCELADA', observaciones = :motivo, version = version + 1, actualizado_por = :actor
+				WHERE id = :id
+				""").param("motivo", motivo).param("actor", admin.id()).param("id", licenciaId).update();
+		Map<String, Object> detalle = base(deportistaId, temporadaId);
+		detalle.put("tipo", actual.tipo());
+		detalle.put("licenciaAnteriorId", actual.reemplazaA().toString());
+		auditar(admin, AccionAuditoria.LICENCIA_CAMBIO_CANCELADO, licenciaId, detalle, datos);
 		return temporada(escuela, deportistaId, temporadaId);
 	}
 
