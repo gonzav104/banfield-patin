@@ -34,8 +34,8 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
 | T7a-2 | S15, S6 | inline | integrado (PR #91, `c14a29a`) | carga del comprobante por ADMIN (circuito documental) |
 | T3b | S14 | inline | integrado (#89) | rama `feat/u22-3b-cancelacion` desde `feat/u22-3-licencias` |
 | T7a-3 | S16 | inline | integrado (PR #92, `35472f0`) | cierre de U22-7a: deportista inactivo, bloqueo del comprobante al pagar, política de comprobante inválido |
-| T2-1 | S17 | inline | en curso; rama `feat/u22-2-revision-wada` | revisión ADMIN de SOLICITUD_LICENCIA y CERTIFICADO_WADA con fechas del WADA |
-| T2-2 | S18, S3, S4, S6, S16 | inline | en curso; rama `feat/u22-2-checklist` | checklist federativo y puerto de requisitos de U22-1 |
+| T2-1 | S17 | inline | integrado (PR #93, `1215e1c`) | revisión ADMIN de SOLICITUD_LICENCIA y CERTIFICADO_WADA con fechas del WADA |
+| T2-2 | S18, S3, S4, S6, S16 | inline | verificado; PR publicado; rama `feat/u22-2-checklist` | checklist federativo y puerto de requisitos de U22-1 |
 | T0b | S12 | inline | hecho en la rama de U22-1 | diseño actualizado con las reglas definitivas |
 
 ## Log
@@ -70,3 +70,4 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
 - L29 (T2-2, evidencia): `ChecklistFederativoService` reemplaza `RequisitosNoEvaluables` como puerto de U22-1 (`incumplidos` devuelve los códigos; la transición responde `409 REQUISITOS_INCOMPLETOS` con un detalle por requisito) y expone `GET …/checklist-federativo` (solo ADMIN). Nueve requisitos con estado individual; desactualizado e incidencia sin escribir estados; `OTRO_RESPONSABLE`, correo federativo y `estado_deportivo` quedan en §11. RED por mutación (vencimiento del WADA y tipos de responsable) con 2/2 fallas; GREEN `ChecklistFederativoHttpDbTest` 2/0; suite normal 1607/0; suite db completa 1333/0.
 - L30 (T2-2, verificación independiente): NO CUMPLE por un bloqueante: sin fecha de nacimiento el checklist respondía 500 (`faltan.add(3, …)`). Corregido (lista en orden RF-06) con prueba de regresión. Avisos atendidos: fechas de la prueba relativas al año actual (vencían en 2028), FAMILIA → 403 y otra escuela → 404 probados, reutilización de la solicitud documentada, aviso renombrado a `REGLA_VIGENCIA_APTO_PROVISIONAL` (la regla del apto de 2027 sigue provisional en U21 aunque S1 iguale los requisitos: decisión pendiente), §11 marcado como supuesto. `ChecklistFederativoHttpDbTest` 4/0.
 - L31 (T2-2): recheck del verificador limitado al bloqueante: CORREGIDO (GET 200 con `fechaNacimiento` faltante; `MARCAR_LISTO` 409 con detalles). Tras el rebase sobre T2-1: suite normal 1607/0; suite db completa 1335/0.
+- L32 (T2-2): RDD `review-c89ce7ffe2adc36f` (riesgo, resiliencia, confiabilidad) aprobada y acusada; solo avisos informativos (límites de edad sin prueba exacta, ramas no cubiertas).
