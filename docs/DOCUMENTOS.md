@@ -446,6 +446,13 @@ El apto físico es **un documento por deportista y temporada** con tres datos de
 - **ADMIN.** «Apto físico» en `/admin/deportistas/:id` (después de «Documentos», que ya no repite el apto): temporada, estado, datos declarados, apertura del archivo por la ruta auditada, aprobar/observar (misma revisión que el DNI) y **Corregir datos** con revisión optimista, que avisa antes de confirmar que corregir un apto aprobado **retira su aprobación**. Un apto observado no se corrige (la familia lo reemplaza). La bandeja de pendientes lo lista como «Apto físico» y lleva a esa ficha.
 - **Pruebas.** Vitest con FakeBackend (formularios, idempotencia y conflictos, privacidad entre dos familias, banderas, accesibilidad) y E2E reales `documentos-apto-fisico.real.spec.ts` (dos familias, revisión, corrección, reemplazo, bandeja y revocación) y `documentos-apto-fisico-carga-deshabilitada.real.spec.ts` (shard 3, con `DOCUMENTOS_CARGA_HABILITADA=false`).
 
+## Comprobante de pago de licencia (U22-7a)
+
+`POST /api/admin/deportistas/{id}/comprobantes-pago`: ADMIN carga el comprobante (`COMPROBANTE_PAGO_LICENCIA`) que luego respalda el pago único de una licencia (`TEMPORADAS.md` §11). Reutiliza el circuito de la carga familiar: preautorización antes de leer el cuerpo (ADMIN activo de la escuela, versión de sesión vigente, escuela activa y deportista de la escuela, con los mismos bloqueos), CSRF, `Idempotency-Key`, antivirus, almacenamiento privado, cuotas y la misma habilitación; además exige la bandera del empadronamiento (`banfield.empadronamiento.habilitado`, apagada por defecto): apagada responde `503 EMPADRONAMIENTO_DESHABILITADO` antes de leer el cuerpo o bloquear nada. Multipart con una única parte `archivo`: el tipo es fijo y no hay temporada ni reemplazo. Respuestas `201` y `200` (repetición confirmada) con `DocumentoMetadatos`.
+
+- ADMIN solo carga este tipo; la familia no puede cargarlo (`422`) ni lo ve en su listado; la bandeja de pendientes no lo incluye. ADMIN lo ve en el listado del deportista y lo descarga con la descarga auditada.
+- V35 agrega el tipo a `ck_operacion_tipo` (con dueño deportista), sin predecesor: un comprobante no se reemplaza.
+
 ## Descarga auditada para ADMIN (U16)
 
 `GET /api/admin/deportistas/{deportistaId}/documentos/{documentoId}/archivo` entrega el archivo de un documento **vigente** del deportista. Es la única lectura del puerto `AlmacenDocumentos` y es aditiva: `ContenidoLeido leer(DestinoPreparado destino, long maxBytes)` no cambia creación, inspección ni compensación.

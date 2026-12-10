@@ -260,7 +260,8 @@ bajo `/api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias`.
 - **Importe y pago (U22-7a, V34):** al registrar una licencia (o pedir el cambio) la base congela el importe del arancel de su
   temporada y tipo; sin arancel, `409 ARANCEL_NO_CONFIGURADO`. Cada licencia tiene **un único pago**, siempre por ese importe
   completo (no hay pagos parciales ni cuotas): ADMIN lo registra con la fecha (no futura) y el comprobante, un documento
-  `COMPROBANTE_PAGO_LICENCIA` vigente del mismo deportista que no respalda otro pago. Solo se paga una licencia vigente o un cambio
+  `COMPROBANTE_PAGO_LICENCIA` vigente del mismo deportista que no respalda otro pago; ADMIN lo carga antes con
+  `POST /api/admin/deportistas/{id}/comprobantes-pago` (U22-7a, V35; ver `DOCUMENTOS.md`). Solo se paga una licencia vigente o un cambio
   en curso. Con el pago registrado la solicitud de cambio ya no se cancela. El pago no se modifica ni se borra. Auditoría
   `PAGO_LICENCIA_REGISTRADO` (importe, fecha y comprobante).
 - **Trámite federativo:** abrirlo exige una licencia competitiva vigente, no su pago ni su aprobación (eso lo pide el checklist para

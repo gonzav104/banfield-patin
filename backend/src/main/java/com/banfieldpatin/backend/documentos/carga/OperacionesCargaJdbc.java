@@ -109,6 +109,8 @@ final class OperacionesCargaJdbc {
   private final AuditoriaService auditoria;
   private final CargaPropiedades p;
 
+  private final boolean comprobantesHabilitados;
+
   OperacionesCargaJdbc(
       JdbcClient jdbc,
       PlatformTransactionManager manager,
@@ -118,6 +120,24 @@ final class OperacionesCargaJdbc {
       FamiliaDeportistaRepository vinculos,
       AuditoriaService auditoria,
       CargaPropiedades p) {
+    this(jdbc, manager, reloj, sesiones, deportistas, vinculos, auditoria, p, false);
+  }
+
+  /**
+   * {@code comprobantesHabilitados}: la bandera del empadronamiento ({@code banfield.empadronamiento.habilitado}); apagada, la
+   * carga de comprobantes por ADMIN responde 503 {@code EMPADRONAMIENTO_DESHABILITADO} antes de leer o bloquear nada (U22-7a).
+   */
+  OperacionesCargaJdbc(
+      JdbcClient jdbc,
+      PlatformTransactionManager manager,
+      Clock reloj,
+      VerificadorSesionVigente sesiones,
+      DeportistaRepository deportistas,
+      FamiliaDeportistaRepository vinculos,
+      AuditoriaService auditoria,
+      CargaPropiedades p,
+      boolean comprobantesHabilitados) {
+    this.comprobantesHabilitados = comprobantesHabilitados;
     this.jdbc = jdbc;
     this.reloj = reloj;
     this.sesiones = sesiones;
@@ -174,6 +194,10 @@ final class OperacionesCargaJdbc {
   }
 
   private void autorizar(ContextoCarga c, UUID atleta) {
+    if (c.usuario().rol() == Rol.ADMIN) {
+      autorizarAdmin(c, atleta);
+      return;
+    }
     autorizarFamilia(c);
     var u = c.usuario();
     if (deportistas.bloquearParaVincular(u.escuelaId(), List.of(atleta)).isEmpty())
@@ -190,6 +214,42 @@ final class OperacionesCargaJdbc {
         || vinculos.deportistaEnAlcance(u.familiaId(), u.escuelaId(), atleta).isEmpty())
       throw DeportistaAdminService.deportistaNoEncontrado();
     if (!sesiones.vigente(u.id(), u.escuelaId(), u.rol().name(), u.familiaId(), c.versionSesion()))
+      throw new ExcepcionNegocio(
+          HttpStatus.UNAUTHORIZED, "SESION_NO_VIGENTE", "La sesión ya no está vigente.");
+    vigente(c);
+  }
+
+  /**
+   * ADMIN carga los comprobantes de pago de licencia de cualquier deportista de su escuela (U22-7a). Mismo orden de bloqueos
+   * que la familia: escuela y usuario FOR SHARE (la versión de sesión bajo el mismo bloqueo) y el deportista FOR UPDATE.
+   */
+  private void autorizarAdmin(ContextoCarga c, UUID atleta) {
+    if (!comprobantesHabilitados)
+      throw com.banfieldpatin.backend.empadronamiento.EmpadronamientoAdminService.deshabilitado();
+    new LockTimeoutTransaccion(jdbc).aplicar(Duration.ofSeconds(2));
+    vigente(c);
+    var u = c.usuario();
+    if (u.familiaId() != null)
+      throw new ExcepcionNegocio(HttpStatus.FORBIDDEN, "ACCESO_DENEGADO", "Acceso denegado.");
+    if (jdbc.sql("SELECT id FROM gestion_patin.escuela WHERE id=:e AND activa FOR SHARE")
+            .param("e", u.escuelaId())
+            .query(UUID.class)
+            .optional()
+            .isEmpty()
+        || jdbc.sql(
+                "SELECT id FROM gestion_patin.usuario WHERE id=:u AND escuela_id=:e AND familia_id IS NULL"
+                    + " AND rol='ADMIN' AND activo AND version_sesion=:sv FOR SHARE")
+            .param("u", u.id())
+            .param("e", u.escuelaId())
+            .param("sv", c.versionSesion())
+            .query(UUID.class)
+            .optional()
+            .isEmpty())
+      throw new ExcepcionNegocio(
+          HttpStatus.UNAUTHORIZED, "SESION_NO_VIGENTE", "La sesión ya no está vigente.");
+    if (deportistas.bloquearParaVincular(u.escuelaId(), List.of(atleta)).isEmpty())
+      throw DeportistaAdminService.deportistaNoEncontrado();
+    if (!sesiones.vigente(u.id(), u.escuelaId(), u.rol().name(), null, c.versionSesion()))
       throw new ExcepcionNegocio(
           HttpStatus.UNAUTHORIZED, "SESION_NO_VIGENTE", "La sesión ya no está vigente.");
     vigente(c);
@@ -312,7 +372,7 @@ final class OperacionesCargaJdbc {
           // Un reemplazo hereda la temporada de su predecesor (el trigger de contexto la hace inmutable en la serie).
           final UUID temporada = anterior == null ? temporadaSolicitada : anterior.temporada();
           final boolean esApto = tipo == TipoDocumento.APTO_FISICO;
-          if (!permitidos(prop).contains(tipo)
+          if (!permitidos(c, prop).contains(tipo)
               || temporada != null && tipo.name().startsWith("DNI_")
               || esApto && temporada == null) throw ErrorCarga.invalido();
           final MetadatosApto apto = esApto ? MetadatosApto.validar(solicitado, reloj) : sinMetadatos(solicitado);
@@ -430,8 +490,13 @@ final class OperacionesCargaJdbc {
             .isPresent();
   }
 
-  /** Tipos que un dueño puede cargar. U19 limita al tutor a los DNI (frente y dorso). */
-  private static Set<TipoDocumento> permitidos(Propietario prop) {
+  /**
+   * Tipos que un usuario puede cargar para un dueño. U19 limita al tutor a los DNI (frente y dorso); ADMIN solo carga el
+   * comprobante de pago de licencia de un deportista (U22-7a), que la familia nunca carga.
+   */
+  private static Set<TipoDocumento> permitidos(ContextoCarga c, Propietario prop) {
+    if (c.usuario().rol() == Rol.ADMIN)
+      return prop.esTutor() ? EnumSet.noneOf(TipoDocumento.class) : EnumSet.of(TipoDocumento.COMPROBANTE_PAGO_LICENCIA);
     return prop.esTutor()
         ? EnumSet.of(TipoDocumento.DNI_TUTOR_FRENTE, TipoDocumento.DNI_TUTOR_DORSO)
         : EnumSet.of(

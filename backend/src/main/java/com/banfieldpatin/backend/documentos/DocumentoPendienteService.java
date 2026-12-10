@@ -27,7 +27,8 @@ public class DocumentoPendienteService {
             FROM gestion_patin.documento d
             LEFT JOIN gestion_patin.deportista dep ON dep.id = d.deportista_id AND dep.escuela_id = d.escuela_id
             LEFT JOIN gestion_patin.tutor tut ON tut.id = d.tutor_id AND tut.escuela_id = d.escuela_id
-            WHERE d.escuela_id = :escuela AND d.vigente AND d.estado = 'CARGADO'""";
+            WHERE d.escuela_id = :escuela AND d.vigente AND d.estado = 'CARGADO'
+              AND d.tipo <> 'COMPROBANTE_PAGO_LICENCIA'""";
     /** Solo constantes: el filtro nunca se arma con entrada del cliente. */
     private static final String SOLO_DEPORTISTAS = " AND d.deportista_id IS NOT NULL";
     private static final String SOLO_TUTORES = " AND d.tutor_id IS NOT NULL";

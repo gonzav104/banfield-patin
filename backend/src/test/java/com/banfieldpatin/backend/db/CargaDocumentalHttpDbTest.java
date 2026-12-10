@@ -188,6 +188,7 @@ class CargaDocumentalHttpDbTest {
     r.add("spring.datasource.password", PostgresDescartable::clave);
     r.add("spring.flyway.enabled", () -> true);
     r.add("banfield.documentos.carga.habilitada", () -> true);
+    r.add("banfield.empadronamiento.habilitado", () -> true);
     r.add("banfield.cuentas.gestion-habilitada", () -> true);
     r.add("banfield.documentos.carga.temporales", () -> TEMPORAL.toString());
     r.add("banfield.documentos.carga.scanner-puerto", SCANNER::getLocalPort);
@@ -3362,5 +3363,101 @@ class CargaDocumentalHttpDbTest {
       assertThat(r.body()).doesNotContain("MOTIVO_SENSIBLE", MEDICO, MATRICULA);
     }
     assertThat(obtener(lista, segunda).body()).contains("OBSERVADO");
+  }
+
+  /** U22-7a: multipart a la ruta ADMIN del comprobante, con las partes ya serializadas (la de archivo incluida). */
+  HttpResponse<String> cargarComprobante(UUID key, String sesion, boolean csrf, String partesExtra) throws Exception {
+    var client = HttpClient.newHttpClient();
+    var c =
+        client.send(
+            HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + puerto + "/api/auth/csrf")).GET().build(),
+            HttpResponse.BodyHandlers.ofString());
+    String header = JsonPath.read(c.body(), "$.headerName");
+    String cookie =
+        c.headers().allValues("set-cookie").stream()
+            .map(x -> x.split(";", 2)[0])
+            .filter(x -> x.startsWith("XSRF-TOKEN="))
+            .findFirst()
+            .orElseThrow();
+    String boundary = "sintetico-boundary";
+    var body = new ByteArrayOutputStream();
+    body.write(
+        (partesExtra
+                + "--"
+                + boundary
+                + "\r\nContent-Disposition: form-data; name=\"archivo\"; filename=\"comprobante.png\"\r\nContent-Type:"
+                + " image/png\r\n\r\n")
+            .getBytes());
+    body.write(png());
+    body.write(("\r\n--" + boundary + "--\r\n").getBytes());
+    var request =
+        HttpRequest.newBuilder(
+                URI.create("http://127.0.0.1:" + puerto + "/api/admin/deportistas/" + atleta + "/comprobantes-pago"))
+            .timeout(java.time.Duration.ofSeconds(20))
+            .header("Content-Type", "multipart/form-data; boundary=" + boundary)
+            .header("Idempotency-Key", key.toString())
+            .header("Cookie", cookie + "; BP_SESION=" + sesion);
+    if (csrf) request.header(header, cookie.substring(cookie.indexOf('=') + 1));
+    return client.send(
+        request.POST(HttpRequest.BodyPublishers.ofByteArray(body.toByteArray())).build(),
+        HttpResponse.BodyHandlers.ofString());
+  }
+
+  @Test
+  void adminCargaElComprobanteDePagoQueRespaldaElPagoYLaFamiliaNiLoCargaNiLoVe() throws Exception {
+    var d = new DatosDb(jdbc);
+    UUID admin = d.admin(escuela, "admin-comprobante@example.invalid", true);
+    String sesionAdmin = tokens.emitir(admin, Rol.ADMIN, escuela, null);
+    UUID key = UUID.randomUUID();
+
+    // Solo la parte archivo; sin CSRF ni con sesión FAMILIA no se recibe nada.
+    String tipo = "--sintetico-boundary\r\nContent-Disposition: form-data; name=\"tipo\"\r\n\r\nOTRO\r\n";
+    assertThat(cargarComprobante(UUID.randomUUID(), sesionAdmin, true, tipo).statusCode()).isEqualTo(422);
+    assertThat(cargarComprobante(UUID.randomUUID(), sesionAdmin, false, "").statusCode()).isEqualTo(403);
+    assertThat(cargarComprobante(UUID.randomUUID(), token, true, "").statusCode()).isEqualTo(403);
+    // Un ADMIN de otra escuela no alcanza al deportista.
+    UUID otraEscuela = d.escuela("otra-" + UUID.randomUUID());
+    String ajeno = tokens.emitir(d.admin(otraEscuela, "admin-ajeno@example.invalid", true), Rol.ADMIN, otraEscuela, null);
+    var ajena = cargarComprobante(UUID.randomUUID(), ajeno, true, "");
+    assertThat(ajena.statusCode()).as(ajena.body()).isEqualTo(404);
+    assertThat(ajena.body()).contains("DEPORTISTA_NO_ENCONTRADO");
+    assertThat(documentos()).isZero();
+
+    var subida = cargarComprobante(key, sesionAdmin, true, "");
+    assertThat(subida.statusCode()).as(subida.body()).isEqualTo(201);
+    UUID comprobante = UUID.fromString(JsonPath.read(subida.body(), "$.id"));
+    assertThat(subida.body()).contains("COMPROBANTE_PAGO_LICENCIA");
+    var repetida = cargarComprobante(key, sesionAdmin, true, "");
+    assertThat(repetida.statusCode()).as(repetida.body()).isEqualTo(200);
+    assertThat(documentos()).isEqualTo(1);
+    assertThat(jdbc.sql(
+                "SELECT tipo || ':' || estado || ':' || (cargado_por = :a) || ':' || (deportista_id = :d)"
+                    + " FROM gestion_patin.documento WHERE id = :id")
+            .param("a", admin).param("d", atleta).param("id", comprobante).query(String.class).single())
+        .isEqualTo("COMPROBANTE_PAGO_LICENCIA:CARGADO:true:true");
+
+    // La familia no carga comprobantes ni los ve; la bandeja de revisión tampoco los lista; ADMIN sí lo ve.
+    var familiar =
+        cargarArchivo(UUID.randomUUID(), png(), token, true, "x.png", "image/png", "COMPROBANTE_PAGO_LICENCIA");
+    assertThat(familiar.statusCode()).as(familiar.body()).isEqualTo(422);
+    var listaFamilia = obtener("/api/familia/deportistas/" + atleta + "/documentos", token);
+    assertThat(listaFamilia.statusCode()).isEqualTo(200);
+    assertThat(listaFamilia.body()).doesNotContain(comprobante.toString());
+    var bandeja = obtener("/api/admin/documentos/pendientes", sesionAdmin);
+    assertThat(bandeja.statusCode()).as(bandeja.body()).isEqualTo(200);
+    assertThat(bandeja.body()).doesNotContain(comprobante.toString());
+    assertThat(obtener("/api/admin/deportistas/" + atleta + "/documentos", sesionAdmin).body())
+        .contains(comprobante.toString());
+
+    // El comprobante cargado respalda el pago único de la licencia (V34).
+    UUID temporada = d.temporada(escuela, 2027, false);
+    UUID licencia = d.licenciaVigente(escuela, atleta, temporada, "FEDERATIVA", admin);
+    jdbc.sql(
+            "INSERT INTO gestion_patin.pago_licencia (escuela_id, licencia_id, fecha_pago, comprobante_id, registrado_por)"
+                + " VALUES (:e, :l, DATE '2026-03-01', :c, :a)")
+        .param("e", escuela).param("l", licencia).param("c", comprobante).param("a", admin).update();
+    assertThat(jdbc.sql("SELECT importe::text FROM gestion_patin.pago_licencia WHERE licencia_id = :l")
+            .param("l", licencia).query(String.class).single())
+        .isEqualTo("1000.00");
   }
 }

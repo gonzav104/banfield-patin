@@ -37,7 +37,7 @@ class InventarioRutasTest {
 			// U22-3: licencias competitivas (solo ADMIN).
 			"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/cambio",
 			"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/transicion",
-			"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/efectivizar", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/cancelar", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/pago", "PUT /api/admin/temporadas/{temporadaId}/aranceles/{tipo}",
+			"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/efectivizar", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/cancelar", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/pago", "POST /api/admin/deportistas/{id}/comprobantes-pago", "PUT /api/admin/temporadas/{temporadaId}/aranceles/{tipo}",
 			"POST /api/auth/login",
 			"POST /api/auth/admin/login",
 			"POST /api/auth/logout",
@@ -181,7 +181,7 @@ class InventarioRutasTest {
 				// U22-3: registrar, cambiar, transicionar y hacer efectivo el cambio de licencia (solo ADMIN, sin borrado).
 				"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/cambio",
 				"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/transicion",
-				"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/efectivizar", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/cancelar", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/pago",
+				"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/efectivizar", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/cancelar", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/pago", "POST /api/admin/deportistas/{id}/comprobantes-pago",
 				// U22-7a: aranceles por temporada (alta y cambio de importe, sin borrado).
 				"PUT /api/admin/temporadas/{temporadaId}/aranceles/{tipo}");
 	}
@@ -238,7 +238,9 @@ class InventarioRutasTest {
 						// Responsables (C2-B): alta idempotente, tipo declarado y revocación individual; sin borrado.
 						"POST /api/admin/deportistas/{deportistaId}/vinculos-tutores",
 						"PUT /api/admin/deportistas/{deportistaId}/vinculos-tutores/{vigenciaId}",
-						"POST /api/admin/deportistas/{deportistaId}/vinculos-tutores/{vigenciaId}/revocar");
+						"POST /api/admin/deportistas/{deportistaId}/vinculos-tutores/{vigenciaId}/revocar",
+						// U22-7a: carga del comprobante de pago de licencia (solo ADMIN, sin reemplazo ni borrado).
+						"POST /api/admin/deportistas/{id}/comprobantes-pago");
 		assertThat(rutas(false).stream().filter(r -> r.contains("/api/admin/deportistas") && !r.contains("/temporadas")))
 				.containsExactlyInAnyOrder("GET /api/admin/deportistas", "POST /api/admin/deportistas",
 				"GET /api/admin/deportistas/{id}",
@@ -254,7 +256,8 @@ class InventarioRutasTest {
 				// Descarga auditada de un documento (U16): lectura, sin escritura del documento.
 				"GET /api/admin/deportistas/{deportistaId}/documentos/{documentoId}/archivo",
 				"POST /api/admin/deportistas/{deportistaId}/documentos/{documentoId}/revision",
-				"PUT /api/admin/deportistas/{deportistaId}/documentos/{documentoId}/datos-apto");
+				"PUT /api/admin/deportistas/{deportistaId}/documentos/{documentoId}/datos-apto",
+				"POST /api/admin/deportistas/{id}/comprobantes-pago");
 		assertThat(mutantes).noneMatch(r -> (r.startsWith("DELETE ") && !CANCELACIONES_LOGICAS.contains(r)) || r.startsWith("PATCH "));
 	}
 

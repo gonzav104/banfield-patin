@@ -34,11 +34,17 @@ public class CargaConfiguracion {
       AlmacenDocumentos almacen,
       org.springframework.beans.factory.ObjectProvider<
               com.banfieldpatin.backend.documentos.almacen.StoragePropiedades>
-          storage) {
+          storage,
+      org.springframework.beans.factory.ObjectProvider<
+              com.banfieldpatin.backend.empadronamiento.EmpadronamientoPropiedades>
+          empadronamiento) {
+    // Sin la configuración del empadronamiento, la carga de comprobantes queda apagada (U22-7a).
+    var emp = empadronamiento.getIfAvailable();
     var s = storage.getIfAvailable();
     validarReserva(p, s == null ? null : s.plazoMaximoPorOperacion());
     return new CargaDocumentalService(
-        new OperacionesCargaJdbc(jdbc, tx, reloj, sesiones, deportistas, vinculos, auditoria, p),
+        new OperacionesCargaJdbc(
+            jdbc, tx, reloj, sesiones, deportistas, vinculos, auditoria, p, emp != null && emp.habilitado()),
         p,
         almacen);
   }
