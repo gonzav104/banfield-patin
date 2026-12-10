@@ -20,8 +20,7 @@ class AccionLicenciaTest {
 	}
 
 	@Test
-	void soloFederativaYNacionalSeOfrecenYSinPagosNadaFiguraPagado() {
+	void soloFederativaYNacionalSeOfrecen() {
 		assertThat(TipoLicencia.values()).containsExactly(TipoLicencia.FEDERATIVA, TipoLicencia.NACIONAL);
-		assertThat(new PagosNoRegistrados().pagoCompleto(UUID.randomUUID(), UUID.randomUUID())).isFalse();
 	}
 }

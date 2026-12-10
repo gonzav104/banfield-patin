@@ -234,11 +234,12 @@ bajo `/api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias`.
 | Ruta | Éxito | Errores propios |
 |---|---|---|
 | `GET …/licencias` | `200` con todas las licencias de la temporada (vigente, pendiente de reemplazo y reemplazadas) y su historial | `404 DEPORTISTA_NO_ENCONTRADO`, `404 TEMPORADA_NO_ENCONTRADA` |
-| `POST …/licencias` `{tipo}` | `201` con `Location` de la colección; nace `VIGENTE` y `PENDIENTE`, versión `"0"` | `400 VALIDACION`, `404 DEPORTISTA_NO_ENCONTRADO`, `404 TEMPORADA_NO_ENCONTRADA`, `404 DEPORTISTA_TEMPORADA_NO_ENCONTRADA`, `409 DEPORTISTA_INACTIVO`, `409 LICENCIA_YA_REGISTRADA`, `409 CONFLICTO_CONCURRENCIA`, `503 EMPADRONAMIENTO_DESHABILITADO` |
-| `POST …/licencias/cambio` `{tipo}` | `201`; la nueva nace `PENDIENTE_REEMPLAZO` y la vigente no cambia | `400 VALIDACION`, `404 DEPORTISTA_NO_ENCONTRADO`, `404 TEMPORADA_NO_ENCONTRADA`, `404 LICENCIA_NO_ENCONTRADA` (sin vigente), `409 DEPORTISTA_INACTIVO`, `409 CAMBIO_LICENCIA_NO_PERMITIDO`, `409 CAMBIO_LICENCIA_EN_CURSO`, `409 CONFLICTO_CONCURRENCIA`, `503 EMPADRONAMIENTO_DESHABILITADO` |
+| `POST …/licencias` `{tipo}` | `201` con `Location` de la colección; nace `VIGENTE` y `PENDIENTE`, versión `"0"` | `400 VALIDACION`, `404 DEPORTISTA_NO_ENCONTRADO`, `404 TEMPORADA_NO_ENCONTRADA`, `404 DEPORTISTA_TEMPORADA_NO_ENCONTRADA`, `409 DEPORTISTA_INACTIVO`, `409 LICENCIA_YA_REGISTRADA`, `409 ARANCEL_NO_CONFIGURADO`, `409 CONFLICTO_CONCURRENCIA`, `503 EMPADRONAMIENTO_DESHABILITADO` |
+| `POST …/licencias/cambio` `{tipo}` | `201`; la nueva nace `PENDIENTE_REEMPLAZO` y la vigente no cambia | `400 VALIDACION`, `404 DEPORTISTA_NO_ENCONTRADO`, `404 TEMPORADA_NO_ENCONTRADA`, `404 LICENCIA_NO_ENCONTRADA` (sin vigente), `409 DEPORTISTA_INACTIVO`, `409 CAMBIO_LICENCIA_NO_PERMITIDO`, `409 CAMBIO_LICENCIA_EN_CURSO`, `409 ARANCEL_NO_CONFIGURADO`, `409 CONFLICTO_CONCURRENCIA`, `503 EMPADRONAMIENTO_DESHABILITADO` |
 | `POST …/licencias/{licenciaId}/transicion` `{accion, versionEsperada, observacion?}` | `200` con la licencia y su historial | `400 VALIDACION`, `404 DEPORTISTA_NO_ENCONTRADO`, `404 TEMPORADA_NO_ENCONTRADA`, `404 LICENCIA_NO_ENCONTRADA`, `409 EDICION_DESACTUALIZADA`, `409 TRANSICION_NO_PERMITIDA`, `409 CONFLICTO_CONCURRENCIA`, `503 EMPADRONAMIENTO_DESHABILITADO` |
 | `POST …/licencias/{licenciaId}/efectivizar` `{versionEsperada}` | `200` con las licencias de la temporada | `400 VALIDACION`, `404 DEPORTISTA_NO_ENCONTRADO`, `404 TEMPORADA_NO_ENCONTRADA`, `404 LICENCIA_NO_ENCONTRADA`, `409 EDICION_DESACTUALIZADA`, `409 TRANSICION_NO_PERMITIDA`, `409 LICENCIA_NO_APROBADA`, `409 PAGO_LICENCIA_INCOMPLETO`, `409 CONFLICTO_CONCURRENCIA`, `503 EMPADRONAMIENTO_DESHABILITADO` |
 | `POST …/licencias/{licenciaId}/cancelar` `{versionEsperada, motivo, confirmacion: true}` (U22-3b) | `200` con las licencias de la temporada | `400 VALIDACION` (sin motivo o sin confirmación), `404 DEPORTISTA_NO_ENCONTRADO`, `404 TEMPORADA_NO_ENCONTRADA`, `404 LICENCIA_NO_ENCONTRADA`, `409 EDICION_DESACTUALIZADA`, `409 TRANSICION_NO_PERMITIDA`, `409 CAMBIO_LICENCIA_NO_CANCELABLE`, `409 CONFLICTO_CONCURRENCIA`, `503 EMPADRONAMIENTO_DESHABILITADO` |
+| `POST …/licencias/{licenciaId}/pago` `{fechaPago, comprobanteId}` (U22-7a) | `201` con `Location` de la colección y la licencia con su pago | `400 VALIDACION` (fecha futura o faltante), `404 DEPORTISTA_NO_ENCONTRADO`, `404 TEMPORADA_NO_ENCONTRADA`, `404 LICENCIA_NO_ENCONTRADA`, `409 PAGO_LICENCIA_NO_PERMITIDO`, `409 PAGO_LICENCIA_YA_REGISTRADO`, `409 COMPROBANTE_PAGO_INVALIDO`, `409 CONFLICTO_CONCURRENCIA`, `503 EMPADRONAMIENTO_DESHABILITADO` |
 
 - **Tipos:** `FEDERATIVA` y `NACIONAL`. `REGIONAL` y `PROMOCIONAL` siguen en la base solo por compatibilidad: no se ofrecen y V32
   rechaza altas de esos tipos.
@@ -248,14 +249,20 @@ bajo `/api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias`.
   `REENVIAR_SOLICITUD` (OBSERVADA → SOLICITADA). `VENCIDA` existe en la base y ninguna acción la alcanza. Una licencia reemplazada no
   admite acciones.
 - **Cambio Federativa → Nacional:** es el único cambio permitido. La Nacional nace `PENDIENTE_REEMPLAZO` y la Federativa sigue
-  vigente. `efectivizar` exige la Nacional `APROBADA` y con su pago completo confirmado; hasta U22-7a no hay pagos y responde
-  `409 PAGO_LICENCIA_INCOMPLETO` (falla cerrado). En una transacción, la Federativa pasa a `REEMPLAZADA` (se conserva con su
+  vigente. `efectivizar` exige la Nacional `APROBADA` y con su pago registrado (U22-7a); si no, `409 PAGO_LICENCIA_INCOMPLETO`, y
+  V34 lo exige también en la base. En una transacción, la Federativa pasa a `REEMPLAZADA` (se conserva con su
   historial y sus pagos) y la Nacional a `VIGENTE`; un trigger diferido de V32 impide confirmar un reemplazo sin vigente.
 - **Cancelación del cambio (U22-3b, V33):** ADMIN cancela una solicitud de cambio solo si sigue `PENDIENTE_REEMPLAZO` en estado
   `PENDIENTE` (todavía no presentada a la federación) y sin pago confirmado; si no, `409 CAMBIO_LICENCIA_NO_CANCELABLE`. Exige
   motivo y `confirmacion: true`. Queda `CANCELADA` (terminal) y se conserva con su motivo en el historial; la Federativa sigue
   vigente y el cambio se puede volver a pedir. No hay devoluciones de dinero ni cancelación de licencias aprobadas. Auditoría
   `LICENCIA_CAMBIO_CANCELADO`, sin el motivo.
+- **Importe y pago (U22-7a, V34):** al registrar una licencia (o pedir el cambio) la base congela el importe del arancel de su
+  temporada y tipo; sin arancel, `409 ARANCEL_NO_CONFIGURADO`. Cada licencia tiene **un único pago**, siempre por ese importe
+  completo (no hay pagos parciales ni cuotas): ADMIN lo registra con la fecha (no futura) y el comprobante, un documento
+  `COMPROBANTE_PAGO_LICENCIA` vigente del mismo deportista que no respalda otro pago. Solo se paga una licencia vigente o un cambio
+  en curso. Con el pago registrado la solicitud de cambio ya no se cancela. El pago no se modifica ni se borra. Auditoría
+  `PAGO_LICENCIA_REGISTRADO` (importe, fecha y comprobante).
 - **Trámite federativo:** abrirlo exige una licencia competitiva vigente, no su pago ni su aprobación (eso lo pide el checklist para
   presentar, U22-2), así no hay dependencia circular entre licencia, pago y empadronamiento.
 - **Historial y auditoría:** V32 escribe `licencia_historial` (estado y situación anteriores y nuevos, actor, fecha y observación) con
@@ -264,4 +271,19 @@ bajo `/api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias`.
 - **Bandera y despliegue:** usa `EMPADRONAMIENTO_HABILITADO` (apagada). **Al desplegar V32** ejecutar
   `backend/ops/postgresql/autorizar-runtime-u22-3.sql` como propietario del esquema: sin él fallan la lectura de licencias y la
   apertura del trámite.
+
+## 12. Aranceles de licencia por temporada (U22-7a)
+
+Solo ADMIN, con la bandera `EMPADRONAMIENTO_HABILITADO`; diseño en [`U22-EMPADRONAMIENTO.md`](U22-EMPADRONAMIENTO.md) §8.
+
+| Ruta | Éxito | Errores propios |
+|---|---|---|
+| `GET /api/admin/temporadas/{temporadaId}/aranceles` | `200` con los aranceles configurados, por tipo | `404 TEMPORADA_NO_ENCONTRADA` |
+| `PUT /api/admin/temporadas/{temporadaId}/aranceles/{tipo}` `{importe, versionEsperada}` | `200` con los aranceles de la temporada | `400 VALIDACION` (importe no positivo, con más de dos decimales o tipo inválido), `404 TEMPORADA_NO_ENCONTRADA`, `409 EDICION_DESACTUALIZADA`, `409 CONFLICTO_CONCURRENCIA`, `503 EMPADRONAMIENTO_DESHABILITADO` |
+
+- **Tipos:** `FEDERATIVA` y `NACIONAL`; uno por temporada y tipo.
+- **Importe:** texto decimal en pesos, mayor que cero y con hasta dos decimales (`"15000"`, `"15000.50"`); se responde siempre con dos.
+- **Alta y cambio:** `versionEsperada` es `null` para configurarlo por primera vez y la versión vista para cambiarlo; si no coincide,
+  `409 EDICION_DESACTUALIZADA`. Cambiar un importe no modifica las licencias ya registradas, que conservan el suyo.
+- **Auditoría:** `ARANCEL_LICENCIA_CONFIGURADO` con temporada, tipo e importes anterior y nuevo. Los aranceles no se borran.
 

@@ -70,13 +70,13 @@ OBSERVADO --retomar--> PENDIENTE
   la base) y el pago completo se exige para **presentarlo** (checklist, U22-2).
 - **Cambio de Federativa a Nacional durante la temporada:** es la única transición de tipo aprobada. La Nacional nace
   `PENDIENTE_REEMPLAZO` y la Federativa **sigue vigente**. El cambio se hace efectivo solo con la Nacional `APROBADA` y su **pago
-  completo** confirmado (puerto de pagos, que falla cerrado hasta U22-7a); entonces, en una transacción, la Federativa pasa a
+  completo** registrado (U22-7a; V34 lo exige también en la base); entonces, en una transacción, la Federativa pasa a
   `REEMPLAZADA` y se conserva con sus pagos y su historial, y la Nacional pasa a `VIGENTE`. Un trigger diferido impide confirmar un
   reemplazo sin vigente. La nueva exige su **importe completo**, no la diferencia (U22-7a).
 - **Cancelación del cambio (U22-3b):** solo ADMIN, solo una solicitud pendiente (estado `PENDIENTE`, no presentada a la federación)
   y sin pago confirmado, con motivo obligatorio y confirmación explícita. La solicitud queda `CANCELADA` y se conserva con su
   historial; la Federativa sigue vigente y el cambio puede volver a pedirse. Sin devoluciones ni cancelación de licencias aprobadas.
-  U22-7a valida además en la base que no exista el pago.
+  V34 (U22-7a) impide además en la base cancelar una solicitud con pago registrado.
 
 ### 3.3 Apto físico (presentación, U22-4)
 
@@ -140,6 +140,10 @@ observaciones internas de ADMIN que no le correspondan y **no** ejecuta transici
 pagos.
 
 ## 8. Aranceles y pagos (U22-7)
+
+**U22-7a implementado** (V34): aranceles por temporada y tipo, importe congelado en la licencia y pago único con comprobante
+obligatorio (decisión del responsable, 2026-12-10). La carga del comprobante por ADMIN llega en un segundo PR de U22-7a; el detalle
+de rutas y reglas está en [`TEMPORADAS.md`](TEMPORADAS.md) §11 y §12.
 
 - **Aranceles** configurables por temporada y tipo de licencia (Federativa y Nacional). El importe de cada licencia se **congela** al
   asignarla: un cambio posterior de tarifa no modifica importes históricos.

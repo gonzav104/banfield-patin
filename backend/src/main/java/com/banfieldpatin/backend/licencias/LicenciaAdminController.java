@@ -19,6 +19,7 @@ import com.banfieldpatin.backend.licencias.dto.CancelacionCambio;
 import com.banfieldpatin.backend.licencias.dto.EfectivizacionCambio;
 import com.banfieldpatin.backend.licencias.dto.LicenciaDetalle;
 import com.banfieldpatin.backend.licencias.dto.LicenciasTemporada;
+import com.banfieldpatin.backend.licencias.dto.RegistroPago;
 import com.banfieldpatin.backend.licencias.dto.TransicionLicencia;
 import com.banfieldpatin.backend.seguridad.UsuarioAutenticado;
 
@@ -83,6 +84,14 @@ public class LicenciaAdminController {
 			HttpServletRequest request) {
 		return servicio.cancelarCambio(UsuarioAutenticado.desde(jwt), deportistaId, temporadaId, licenciaId, pedido,
 				DatosSolicitud.de(request));
+	}
+
+	@PostMapping("/{licenciaId}/pago")
+	public ResponseEntity<LicenciaDetalle> registrarPago(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID deportistaId,
+			@PathVariable UUID temporadaId, @PathVariable UUID licenciaId, @Valid @RequestBody RegistroPago pedido,
+			HttpServletRequest request) {
+		return ResponseEntity.created(coleccion(deportistaId, temporadaId)).body(servicio.registrarPago(
+				UsuarioAutenticado.desde(jwt), deportistaId, temporadaId, licenciaId, pedido, DatosSolicitud.de(request)));
 	}
 
 	private static URI coleccion(UUID deportistaId, UUID temporadaId) {

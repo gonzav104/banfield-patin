@@ -88,7 +88,8 @@ import tools.jackson.databind.json.JsonMapper;
 		com.banfieldpatin.backend.familias.solicitudes.SolicitudesAdminController.class,
 		com.banfieldpatin.backend.familias.tutores.verificacion.VerificacionTutoresController.class,
 		com.banfieldpatin.backend.empadronamiento.EmpadronamientoAdminController.class,
-		com.banfieldpatin.backend.licencias.LicenciaAdminController.class })
+		com.banfieldpatin.backend.licencias.LicenciaAdminController.class,
+		com.banfieldpatin.backend.licencias.ArancelAdminController.class })
 @Import({ SeguridadConfig.class, JwtConfig.class, CookieSesion.class, CookieBearerTokenResolver.class,
 		PuntoEntradaJson.class, ManejadorAccesoDenegadoJson.class, ManejadorGlobalErrores.class, ServicioTokens.class,
 		RelojConfig.class, SesionVigenteDePrueba.class, OpenApiConfig.class, BaseOpenApiWebMvc.AutoconfiguracionSpringdoc.class })
@@ -200,6 +201,8 @@ abstract class BaseOpenApiWebMvc {
 	protected com.banfieldpatin.backend.empadronamiento.EmpadronamientoAdminService empadronamientoAdminService;
 	@MockitoBean
 	protected com.banfieldpatin.backend.licencias.LicenciaAdminService licenciaAdminService;
+	@MockitoBean
+	protected com.banfieldpatin.backend.licencias.ArancelAdminService arancelAdminService;
 
 	protected Cookie sesion(Rol rol) {
 		UUID familia = rol == Rol.FAMILIA ? UUID.randomUUID() : null;

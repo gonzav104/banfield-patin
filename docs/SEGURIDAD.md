@@ -652,10 +652,15 @@ contiene únicamente valores ficticios.
   `TRUNCATE`; el historial lo escribe un trigger `SECURITY DEFINER` (`search_path` fijo) del propietario.
 - **Integridad:** V32 garantiza una sola licencia vigente (índice único parcial), altas solo Federativa o Nacional, cambio solo de
   Federativa vigente a Nacional, sin sustitución antes de que la nueva esté aprobada y sin reemplazo a medias (trigger diferido),
-  identidad inmutable, CAS y actor ADMIN activo de la escuela. Licencias e historial no se borran, tampoco como propietario. El pago
-  completo lo controla el servicio hasta que U22-7a lo lleve a la base.
+  identidad inmutable, CAS y actor ADMIN activo de la escuela. Licencias e historial no se borran, tampoco como propietario.
 - **Cancelación (U22-3b, V33):** una solicitud de cambio pendiente y sin pago se cancela con motivo y confirmación explícita; V33
   solo admite `PENDIENTE_REEMPLAZO` en estado `PENDIENTE` → `CANCELADA` (terminal, con motivo por CHECK). Sin concesiones nuevas.
-- **Auditoría:** `LICENCIA_REGISTRADA`, `LICENCIA_TRANSICIONADA`, `LICENCIA_CAMBIO_SOLICITADO`, `LICENCIA_CAMBIO_CANCELADO` y `LICENCIA_CAMBIO_EFECTIVIZADO` con
+- **Aranceles y pagos (U22-7a, V34):** solo ADMIN configura aranceles y registra pagos (`ops/postgresql/autorizar-runtime-u22-7a.sql`,
+  aplicar al desplegar V34). La base congela el importe de cada licencia desde su arancel (el runtime no lo escribe), admite un
+  único pago por licencia por ese importe, con fecha no futura y un comprobante `COMPROBANTE_PAGO_LICENCIA` vigente del mismo
+  deportista que no respalda otro pago, y bloquea la licencia al registrarlo: un pago y una cancelación simultáneos se serializan.
+  Con pago no se cancela la solicitud de cambio y sin pago no se hace efectivo. Pagos y aranceles no se borran; los pagos no se
+  modifican. La carga familiar no admite el tipo comprobante (lista cerrada en la carga y en `ck_operacion_tipo`).
+- **Auditoría:** `LICENCIA_REGISTRADA`, `LICENCIA_TRANSICIONADA`, `LICENCIA_CAMBIO_SOLICITADO`, `LICENCIA_CAMBIO_CANCELADO`, `LICENCIA_CAMBIO_EFECTIVIZADO`, `PAGO_LICENCIA_REGISTRADO` y `ARANCEL_LICENCIA_CONFIGURADO` con
   ids, tipo, acción y estados; nunca la observación. Misma bandera `EMPADRONAMIENTO_HABILITADO` (apagada).
 
