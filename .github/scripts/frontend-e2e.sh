@@ -183,7 +183,7 @@ JAVA
   E2E_MIGRADOR_PASSWORD="$MIGRADOR_PASSWORD" \
     java -cp "$WORK/boot/BOOT-INF/classes:$WORK/boot/BOOT-INF/lib/*" "$WORK/MigrarE2e.java" \
       "jdbc:postgresql://127.0.0.1:${PG_PORT}/${PG_DB}"
-  for etapa in c1 c2a c2b c3a c3a1 c3b c4 c4-t2 c5 c5-resolucion c5-adultos c5-adultos-resolucion; do
+  for etapa in c1 c2a c2b c3a c3a1 c3b c4 c4-t2 c5 c5-resolucion c5-adultos c5-adultos-resolucion u22-1 u22-3; do
     { printf 'SET ROLE banfield_schema_owner;\n'; cat "$OPS/autorizar-runtime-$etapa.sql"; } | psql_e2e
   done
   RUNTIME_USER=banfield_runtime

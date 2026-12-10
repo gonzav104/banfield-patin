@@ -29,7 +29,8 @@ class OpenApiRutasTest extends BaseOpenApiWebMvc {
 			"POST /api/admin/familias", "POST /api/admin/familias/{familiaId}/tutores", "POST /api/admin/deportistas",
 			"POST /api/admin/temporadas", "POST /api/admin/deportistas/{deportistaId}/temporadas",
 			"POST /api/admin/deportistas/{deportistaId}/vinculos-tutores", "POST /api/familia/tutores", "POST /api/familia/solicitudes/deportistas", "POST /api/familia/solicitudes/responsabilidades", "POST /api/familia/solicitudes/correcciones",
-			"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento");
+			"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento",
+			"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/cambio");
 	/** Rutas que responden 204 sin cuerpo. */
 	static final Set<String> SIN_CONTENIDO = Set.of("POST /api/auth/logout", "POST /api/admin/usuarios/{id}/mfa/reiniciar", "DELETE /api/familia/solicitudes/deportistas/{id}", "DELETE /api/familia/solicitudes/responsabilidades/{id}", "DELETE /api/familia/solicitudes/correcciones/{id}");
 

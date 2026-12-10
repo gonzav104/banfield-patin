@@ -56,16 +56,23 @@ OBSERVADO --retomar--> PENDIENTE
 - Toda transición guarda en el historial: estado anterior, estado nuevo, usuario, fecha y hora, y observación (opcional salvo en
   `OBSERVADO`). La auditoría general registra la operación pero no reemplaza el historial (D4).
 
-### 3.2 Licencia (U22-3)
+### 3.2 Licencia (implementado en U22-3)
 
-- **Tipos operativos:** solo **Federativa** y **Nacional**. `REGIONAL` (V1) se conserva en el dominio por compatibilidad y no se
-  ofrece. «Solo Seguro» y «Promocional» quedan **fuera del alcance operativo**: `PROMOCIONAL` (V1) se conserva en el dominio y no se ofrece; «Solo Seguro» no se agrega.
-- El entrenador determina la licencia y **ADMIN la registra**. Estados de V1 (`PENDIENTE`, `SOLICITADA`, `APROBADA`, `OBSERVADA`,
-  `VENCIDA`), solo por ADMIN, con historial propio (`licencia_historial`).
-- **Cambio de Federativa a Nacional durante la temporada:** es la única transición de tipo aprobada. Crea una licencia nueva; la
-  anterior se conserva con sus pagos y su historial (deja de ser la vigente). La nueva exige su **importe completo**, no la diferencia.
-  V1 tiene `UNIQUE (deportista_id, temporada_id)` en `licencia`: U22-3 lo reemplaza por «una sola licencia vigente por deportista y
-  temporada» en una migración nueva. Ninguna otra transición de tipo se asume.
+- **Tipos operativos:** solo **Federativa** y **Nacional**. `REGIONAL` y `PROMOCIONAL` (V1) se conservan en la base únicamente por
+  compatibilidad: no se ofrecen y V32 rechaza altas de esos tipos. «Solo Seguro» no se agrega.
+- El entrenador determina la licencia y **ADMIN la registra**. Estados (solo ADMIN, con historial propio `licencia_historial`):
+  `PENDIENTE` → `SOLICITADA` → `APROBADA`, y `SOLICITADA` ↔ `OBSERVADA` (motivo obligatorio). `VENCIDA` existe en V1 y ninguna
+  transición la alcanza: no hay regla aprobada sobre el vencimiento de una licencia.
+- **Una sola licencia vigente** por deportista y temporada (`situacion = VIGENTE`), garantizada por un índice único parcial y por el
+  servicio, que bloquea las filas y usa CAS por versión.
+- **Licencia competitiva vigente:** la Federativa o Nacional vigente registrada por ADMIN. No exige aprobación federativa ni pago, así
+  no hay dependencia circular: la licencia habilita **abrir** el trámite (409 `LICENCIA_COMPETITIVA_REQUERIDA` sin ella, también en
+  la base) y el pago completo se exige para **presentarlo** (checklist, U22-2).
+- **Cambio de Federativa a Nacional durante la temporada:** es la única transición de tipo aprobada. La Nacional nace
+  `PENDIENTE_REEMPLAZO` y la Federativa **sigue vigente**. El cambio se hace efectivo solo con la Nacional `APROBADA` y su **pago
+  completo** confirmado (puerto de pagos, que falla cerrado hasta U22-7a); entonces, en una transacción, la Federativa pasa a
+  `REEMPLAZADA` y se conserva con sus pagos y su historial, y la Nacional pasa a `VIGENTE`. Un trigger diferido impide confirmar un
+  reemplazo sin vigente. La nueva exige su **importe completo**, no la diferencia (U22-7a).
 
 ### 3.3 Apto físico (presentación, U22-4)
 
@@ -89,7 +96,7 @@ su contrato.
 | Responsables (menores) | Sección 5 |
 | Correo federativo | Sección 6 |
 
-- **WADA:** obligatorio para mayores de 16 años **durante la temporada**: se exige a quien tenga 17 años o más en algún momento de la
+- **WADA:** aplica a deportistas competitivos (Federativa o Nacional, sin distinción) mayores de 16 años **durante la temporada**: se exige a quien tenga 17 años o más en algún momento de la
   temporada, es decir, también a quien los cumple durante ella. No se agrega ninguna regla sobre el momento exacto en que pasa a ser
   exigible. Se guarda la **fecha de emisión** y se respeta la **vigencia real** del certificado (su fecha de vencimiento): vencido, no
   cumple y debe renovarse. No se asume una duración fija ni una renovación anual.

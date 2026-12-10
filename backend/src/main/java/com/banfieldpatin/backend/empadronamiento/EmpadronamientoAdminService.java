@@ -37,8 +37,9 @@ import com.banfieldpatin.backend.usuarios.Rol;
  * es el mismo 404 que uno inexistente.</li>
  * <li><b>Bandera:</b> con {@code banfield.empadronamiento.habilitado=false} las escrituras responden 503 antes de tocar la
  * base; las lecturas no dependen de ella.</li>
- * <li><b>Apertura:</b> deportista activo con fila en el padrón interno ({@code deportista_temporada}) de esa temporada; un
- * solo trámite por deportista y temporada (409 {@code EMPADRONAMIENTO_YA_ABIERTO}).</li>
+ * <li><b>Apertura:</b> deportista activo con fila en el padrón interno ({@code deportista_temporada}) de esa temporada y
+ * licencia Federativa o Nacional vigente (409 {@code LICENCIA_COMPETITIVA_REQUERIDA}, U22-3); un solo trámite por deportista y
+ * temporada (409 {@code EMPADRONAMIENTO_YA_ABIERTO}).</li>
  * <li><b>Transiciones:</b> CAS por {@code versionEsperada} (409 {@code EDICION_DESACTUALIZADA}) sobre la fila bloqueada
  * {@code FOR NO KEY UPDATE} con {@code lock_timeout}; una acción que no corresponde al estado actual es 409
  * {@code TRANSICION_NO_PERMITIDA}; marcar listo y presentar consultan {@link RequisitosEmpadronamiento} en la misma
@@ -92,6 +93,11 @@ public class EmpadronamientoAdminService {
 				"El deportista ya tiene un trámite de empadronamiento en esta temporada.");
 	}
 
+	static ExcepcionNegocio licenciaCompetitivaRequerida() {
+		return new ExcepcionNegocio(HttpStatus.CONFLICT, "LICENCIA_COMPETITIVA_REQUERIDA",
+				"El deportista no tiene una licencia Federativa o Nacional vigente en esta temporada.");
+	}
+
 	static ExcepcionNegocio deportistaInactivo() {
 		return new ExcepcionNegocio(HttpStatus.CONFLICT, "DEPORTISTA_INACTIVO", "El deportista está inactivo.");
 	}
@@ -135,6 +141,17 @@ public class EmpadronamientoAdminService {
 				.query(Boolean.class).single();
 		if (!enPadron) {
 			throw DeportistaTemporadaAdminService.filaNoEncontrada();
+		}
+		// Solo compite (y entra al circuito) quien tiene licencia Federativa o Nacional vigente; no se exige pago ni aprobación
+		// de la licencia, que pide el checklist para presentar (U22-2). V32 repite la condición en la base.
+		boolean conLicencia = jdbc.sql("""
+				SELECT EXISTS (SELECT 1 FROM gestion_patin.licencia
+				               WHERE escuela_id = :escuela AND deportista_id = :deportista AND temporada_id = :temporada
+				                 AND situacion = 'VIGENTE' AND tipo IN ('FEDERATIVA', 'NACIONAL'))
+				""").param("escuela", escuela).param("deportista", deportistaId).param("temporada", temporadaId)
+				.query(Boolean.class).single();
+		if (!conLicencia) {
+			throw licenciaCompetitivaRequerida();
 		}
 		List<UUID> creado = jdbc.sql("""
 				INSERT INTO gestion_patin.empadronamiento (escuela_id, deportista_id, temporada_id, actualizado_por)
@@ -241,7 +258,7 @@ public class EmpadronamientoAdminService {
 	}
 
 	/** Recorta; en blanco es «sin observación»; rechaza caracteres de control (salvo saltos de línea y tabulaciones). */
-	static String normalizarObservacion(String observacion) {
+	public static String normalizarObservacion(String observacion) {
 		if (observacion == null || observacion.isBlank()) {
 			return null;
 		}

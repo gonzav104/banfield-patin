@@ -79,6 +79,7 @@ class EmpadronamientoHttpDbTest extends BaseDbTest {
 		deportista = datos.deportista(escuela, "20591001", "Persona", "Sintética");
 		temporada = datos.temporada(escuela, 2027, true);
 		datos.datosDeportivos(escuela, deportista, temporada, "Sub 12", "101", "ACTIVO");
+		datos.licenciaVigente(escuela, deportista, temporada, "FEDERATIVA", admin);
 	}
 
 	/**
@@ -227,6 +228,7 @@ class EmpadronamientoHttpDbTest extends BaseDbTest {
 	void cadaTemporadaTieneSuTramiteYSuHistorial() throws Exception {
 		UUID otra = datos.temporada(escuela, 2026, false);
 		datos.datosDeportivos(escuela, deportista, otra, "Sub 12", "102", "ACTIVO");
+		datos.licenciaVigente(escuela, deportista, otra, "NACIONAL", admin);
 		abrir().andExpect(status().isCreated());
 		abrir(deportista, otra, admin, escuela).andExpect(status().isCreated());
 		Requisitos.COMPLETOS.set(true);
@@ -243,6 +245,11 @@ class EmpadronamientoHttpDbTest extends BaseDbTest {
 
 		UUID sinPadron = datos.deportista(escuela, "20591002", "Otra", "Sintética");
 		conflictoNoEncontrado(abrir(sinPadron, temporada, admin, escuela), "DEPORTISTA_TEMPORADA_NO_ENCONTRADA");
+		// Quien no tiene licencia competitiva vigente no entra al circuito (recreativo), aunque esté en el padrón interno.
+		UUID recreativo = datos.deportista(escuela, "20591004", "Otra", "Sintética");
+		datos.datosDeportivos(escuela, recreativo, temporada, "Sub 12", "104", "ACTIVO");
+		conflicto(abrir(recreativo, temporada, admin, escuela), "LICENCIA_COMPETITIVA_REQUERIDA");
+		assertThat(eventos("EMPADRONAMIENTO_ABIERTO")).isZero();
 		UUID inactivo = datos.deportista(escuela, "20591003", "Otra", "Sintética", false);
 		conflicto(abrir(inactivo, temporada, admin, escuela), "DEPORTISTA_INACTIVO");
 
