@@ -286,6 +286,18 @@ public class OpenApiConfig {
 							"409 EDICION_DESACTUALIZADA", "409 CONFLICTO_CONCURRENCIA")),
 			entry("GET /api/admin/temporadas/{temporadaId}/deportistas", ruta(200, "404 TEMPORADA_NO_ENCONTRADA")),
 			// --- Empadronamiento federativo (U22-1): solo ADMIN; el historial lo escribe la base
+			// U22-4: presentación federativa del apto; solo ADMIN, historial escrito por la base
+			entry("GET /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/apto-presentacion",
+					ruta(200, "404 DEPORTISTA_NO_ENCONTRADO", "404 TEMPORADA_NO_ENCONTRADA", "404 PRESENTACION_APTO_NO_ENCONTRADA")),
+			entry("POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/apto-presentacion",
+					creada("404 DEPORTISTA_NO_ENCONTRADO", "404 TEMPORADA_NO_ENCONTRADA", "409 DEPORTISTA_INACTIVO",
+							"409 EMPADRONAMIENTO_NO_CONFIRMADO", "409 APTO_NO_VIGENTE_APROBADO", "409 PRESENTACION_APTO_YA_ABIERTA",
+							"409 CONFLICTO_CONCURRENCIA", "503 EMPADRONAMIENTO_DESHABILITADO")),
+			entry("POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/apto-presentacion/transicion",
+					ruta(200, "400 VALIDACION", "404 DEPORTISTA_NO_ENCONTRADO", "404 TEMPORADA_NO_ENCONTRADA",
+							"404 PRESENTACION_APTO_NO_ENCONTRADA", "409 EDICION_DESACTUALIZADA", "409 TRANSICION_NO_PERMITIDA",
+							"409 DEPORTISTA_INACTIVO", "409 EMPADRONAMIENTO_NO_CONFIRMADO", "409 APTO_NO_VIGENTE_APROBADO",
+							"409 APTO_DISTINTO_DEL_PREPARADO", "409 CONFLICTO_CONCURRENCIA", "503 EMPADRONAMIENTO_DESHABILITADO")),
 			// U22-2: checklist federativo calculado (lectura, disponible con el empadronamiento apagado).
 			entry("GET /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/checklist-federativo",
 					ruta(200, "404 DEPORTISTA_NO_ENCONTRADO", "404 TEMPORADA_NO_ENCONTRADA")),

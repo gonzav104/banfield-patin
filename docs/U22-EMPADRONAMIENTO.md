@@ -83,6 +83,20 @@ OBSERVADO --retomar--> PENDIENTE
 El apto se carga y se revisa como en U21. U22-4 usa la tabla `apto_fisico` de V1 solo para la **presentación** ante el formulario
 `AG_AptosFisicos2026`, que exige que el atleta ya esté empadronado (spike, 3.5).
 
+Implementado en U22-4 (V38, `TEMPORADAS.md` §10.2):
+
+```text
+(sin presentación) --abrir [activo, EMPADRONADO, apto CUMPLIDO]--> PENDIENTE
+PENDIENTE --marcar listo [revalida; fija documento y foto del apto]--> LISTO_PARA_PRESENTAR
+LISTO_PARA_PRESENTAR --volver a pendiente--> PENDIENTE
+LISTO_PARA_PRESENTAR --registrar presentación [revalida; mismo documento]--> PRESENTADO (terminal)
+```
+
+- **Aprobación médica ≠ presentación federativa:** la primera es el documento `APTO_FISICO` revisado por ADMIN (U21); la segunda,
+  esta entidad. Los estados médicos de V1 en `apto_fisico` dejan de admitirse.
+- Una presentación registrada se conserva con su documento y la foto de sus datos aunque el apto venza o se reemplace después.
+- Sin automatización del formulario (U22-8) ni pantallas (U22-5).
+
 ## 4. Checklist federativo (RF-12, U22-2)
 
 Se calcula en cada lectura, por deportista y temporada, con la regla de esa temporada. Amplía el checklist parcial de U20 sin romper
@@ -225,7 +239,7 @@ condiciona sin una regla aprobada) y la regla del WADA.
 | U22-3 | Licencias (backend): Federativa y Nacional, registro por ADMIN, estados e historial, cambio Federativa → Nacional conservando la anterior; apertura del trámite solo con licencia competitiva | U22-1 |
 | U22-7 | Aranceles y pagos (backend): 7a aranceles por temporada y tipo con importe congelado, pago único completo por licencia con comprobante (ADMIN); 7b pagos del club a la federación, pendientes y totales | U22-3 |
 | U22-2 | Checklist federativo (backend, implementado): reglas por temporada, revisión de solicitud y WADA con emisión y vigencia real, pago completo, responsables; conecta el puerto de U22-1; correo institucional configurable y `OTRO_RESPONSABLE` resueltos (§4, §6) | U22-1, U22-3, U22-7a |
-| U22-4 | Presentación del apto físico | U22-1, U22-2 |
+| U22-4 | Presentación del apto físico (backend, implementado) | U22-1, U22-2 |
 | U22-5 | Panel administrativo | U22-1 a U22-4, U22-7 |
 | U22-6 | Portal familiar (lectura, incluida la situación de pago) | U22-2, U22-7a |
 | U22-8 | Automatización del formulario externo (spike primero; implementación solo si es viable) | U22-2, U22-5 |

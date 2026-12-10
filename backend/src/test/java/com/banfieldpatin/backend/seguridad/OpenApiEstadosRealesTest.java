@@ -174,6 +174,16 @@ class OpenApiEstadosRealesTest extends BaseOpenApiWebMvc {
 	}
 
 	@Test
+	void abrirLaPresentacionDelAptoResponde201ConLocation() throws Exception {
+		when(presentacionAptoAdminService.abrir(any(), any(), any(), any())).thenReturn(
+				new com.banfieldpatin.backend.empadronamiento.apto.dto.PresentacionAptoDetalle(ID, ID, ID, "PENDIENTE", "0", null,
+						null, null, null, null, null, null, null, null, List.of()));
+		String ruta = "/api/admin/deportistas/" + ID + "/temporadas/" + ID + "/apto-presentacion";
+		mvc.perform(conCsrf(post(ruta), sesion(Rol.ADMIN))).andExpect(status().isCreated())
+				.andExpect(header().string("Location", ruta));
+	}
+
+	@Test
 	void registrarYPedirCambioDeLicenciaResponden201ConLocationDeLaColeccion() throws Exception {
 		var licencia = new com.banfieldpatin.backend.licencias.dto.LicenciaDetalle(ID, ID, ID, "FEDERATIVA", "PENDIENTE", "VIGENTE",
 				null, "1000.00", null, "0", null, null, null, null, null, List.of());
@@ -199,6 +209,7 @@ class OpenApiEstadosRealesTest extends BaseOpenApiWebMvc {
 				"POST /api/admin/deportistas/{deportistaId}/temporadas",
 				"POST /api/admin/deportistas/{deportistaId}/vinculos-tutores", "POST /api/familia/tutores", "POST /api/familia/solicitudes/deportistas", "POST /api/familia/solicitudes/responsabilidades", "POST /api/familia/solicitudes/correcciones",
 				"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento",
+				"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/apto-presentacion",
 				"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/cambio",
 				"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/pago");
 		assertThat(OpenApiRutasTest.SIN_CONTENIDO).containsExactlyInAnyOrder("POST /api/auth/logout",

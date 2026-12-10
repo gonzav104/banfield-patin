@@ -225,6 +225,37 @@ Un trámite por deportista y temporada, solo ADMIN; diseño completo en [`U22-EM
 - **Límite de autorización:** la base exige un ADMIN activo de la escuela como actor, pero el login compartido del runtime no identifica
   al usuario HTTP; el servicio toma actor y escuela de la sesión (mismo límite que `VINCULOS-TUTORES.md`).
 
+### 10.2 Presentación federativa del apto físico (U22-4)
+
+Una presentación por deportista y temporada en `apto_fisico` (V1, V38), solo ADMIN; diseño en [`U22-EMPADRONAMIENTO.md`](U22-EMPADRONAMIENTO.md) §3.3.
+La **aprobación médica** sigue siendo el estado del documento `APTO_FISICO` (§9, `DOCUMENTOS.md`); esta entidad registra solo la
+**presentación federativa** (formulario `AG_AptosFisicos2026`).
+
+| Ruta | Éxito | Errores propios |
+|---|---|---|
+| `GET /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/apto-presentacion` | `200` con la presentación y su historial | `404 DEPORTISTA_NO_ENCONTRADO`, `404 TEMPORADA_NO_ENCONTRADA`, `404 PRESENTACION_APTO_NO_ENCONTRADA` |
+| `POST …/apto-presentacion` (sin cuerpo) | `201` con `Location`, estado `PENDIENTE`, versión `"0"` | los `404` de la lectura salvo `PRESENTACION_APTO_NO_ENCONTRADA`, `409 DEPORTISTA_INACTIVO`, `409 EMPADRONAMIENTO_NO_CONFIRMADO` (el trámite no está `EMPADRONADO`), `409 APTO_NO_VIGENTE_APROBADO` (con el estado derivado del apto en `detalles`), `409 PRESENTACION_APTO_YA_ABIERTA`, `409 CONFLICTO_CONCURRENCIA`, `503 EMPADRONAMIENTO_DESHABILITADO` |
+| `POST …/apto-presentacion/transicion` `{accion, versionEsperada, observacion?}` | `200` con la presentación y su historial | `400 VALIDACION`, los `404` de la lectura, `409 EDICION_DESACTUALIZADA`, `409 TRANSICION_NO_PERMITIDA`, `409 DEPORTISTA_INACTIVO`, `409 EMPADRONAMIENTO_NO_CONFIRMADO`, `409 APTO_NO_VIGENTE_APROBADO`, `409 APTO_DISTINTO_DEL_PREPARADO`, `409 CONFLICTO_CONCURRENCIA`, `503 EMPADRONAMIENTO_DESHABILITADO` |
+
+- **Estados y acciones:** `PENDIENTE` → `MARCAR_LISTO` → `LISTO_PARA_PRESENTAR` → `REGISTRAR_PRESENTACION` → `PRESENTADO`
+  (terminal); `VOLVER_A_PENDIENTE` desde listo. Los estados médicos de V1 (`CARGADO`, `APROBADO`, `OBSERVADO`) ya no se admiten en
+  esta tabla: viven en el documento.
+- **Condiciones** al abrir, marcar listo y presentar, revalidadas en cada acción con datos actuales: deportista activo, trámite
+  `EMPADRONADO` en la temporada y apto vigente de la temporada con estado derivado `CUMPLIDO` (aprobado y no vencido).
+- **Lo preparado es lo presentado:** marcar listo fija el documento y una foto de sus datos (`fechaEmision`, `medicoNombre`,
+  `medicoMatricula`), copiados por la base. Presentar exige que el apto vigente siga siendo ese mismo documento; si se reemplazó o
+  corrigió, `409 APTO_DISTINTO_DEL_PREPARADO` y hay que volver a pendiente y prepararlo de nuevo. Volver a pendiente borra la
+  preparación (no el historial).
+- **Historial e inmutabilidad:** V38 escribe cada alta y transición (estados, documento, actor, fecha y observación) en la misma
+  transacción; nadie lo modifica ni lo borra, ni borra la presentación. Una presentación registrada **se conserva** con su documento y
+  su foto aunque el apto venza o se reemplace después.
+- **Concurrencia:** CAS por versión sobre la fila bloqueada `FOR NO KEY UPDATE`, luego el deportista y el documento del apto
+  `FOR SHARE`; la base repite transiciones, condiciones, actor ADMIN activo y versión.
+- **Auditoría:** `APTO_PRESENTACION_ABIERTA` y `APTO_PRESENTACION_TRANSICIONADA`, con ids, acción, estados y documento; nunca la
+  observación ni los datos del médico.
+- **Bandera y despliegue:** la misma de §10 (`EMPADRONAMIENTO_HABILITADO`, apagada). **Al desplegar V38** ejecutar
+  `backend/ops/postgresql/autorizar-runtime-u22-4.sql` como propietario del esquema.
+
 ### 10.1 Checklist federativo (U22-2)
 
 `GET /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/checklist-federativo`, solo ADMIN, responde `200` (o
