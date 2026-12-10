@@ -36,7 +36,7 @@ import jakarta.servlet.http.Cookie;
 /**
  * U22-1 por HTTP real con PostgreSQL descartable: ciclo completo del trámite, historial escrito por V31 en la misma
  * transacción, CAS, transiciones prohibidas, requisitos consultados al marcar listo y al presentar, alcance por escuela y
- * auditoría sin la observación. El checklist real llega en U22-2: acá un doble controla si los requisitos están completos.
+ * auditoría sin la observación. El checklist real (U22-2) se prueba aparte: acá un doble controla si los requisitos están completos.
  */
 @Tag("db")
 @SpringBootTest(properties = { "banfield.empadronamiento.habilitado=true", "spring.datasource.hikari.maximum-pool-size=3",
@@ -53,7 +53,7 @@ class EmpadronamientoHttpDbTest extends BaseDbTest {
 		@Bean
 		@Primary
 		RequisitosEmpadronamiento requisitosControlados() {
-			return (escuela, deportista, temporada) -> COMPLETOS.get();
+			return (escuela, deportista, temporada) -> COMPLETOS.get() ? java.util.List.of() : java.util.List.of("APTO_FISICO");
 		}
 	}
 
