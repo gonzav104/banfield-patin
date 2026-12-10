@@ -75,18 +75,17 @@ public class ChecklistFederativoService implements RequisitosEmpadronamiento {
 				FROM gestion_patin.deportista WHERE id = :d AND escuela_id = :e
 				""").param("d", deportista).param("e", escuela).query((rs, n) -> {
 					var faltan = new ArrayList<String>();
+					LocalDate nacimiento = rs.getObject("fecha_nacimiento", LocalDate.class);
+					// Orden de RF-06; la fecha de nacimiento va después del CUIL.
 					String[][] campos = {{"apellido", "apellido"}, {"nombre", "nombre"}, {"dni", "dni"}, {"cuil", "cuil"},
-							{"nacionalidad", "nacionalidad"}, {"domicilio", "domicilio"}, {"localidad", "localidad"},
-							{"partido", "partido"}, {"codigo_postal", "codigoPostal"}, {"telefono_contacto", "telefono"}};
+							{null, "fechaNacimiento"}, {"nacionalidad", "nacionalidad"}, {"domicilio", "domicilio"},
+							{"localidad", "localidad"}, {"partido", "partido"}, {"codigo_postal", "codigoPostal"},
+							{"telefono_contacto", "telefono"}};
 					for (String[] c : campos) {
-						String v = rs.getString(c[0]);
-						if (v == null || v.isBlank()) {
+						boolean falta = c[0] == null ? nacimiento == null : rs.getString(c[0]) == null || rs.getString(c[0]).isBlank();
+						if (falta) {
 							faltan.add(c[1]);
 						}
-					}
-					LocalDate nacimiento = rs.getObject("fecha_nacimiento", LocalDate.class);
-					if (nacimiento == null) {
-						faltan.add(3, "fechaNacimiento");
 					}
 					return new Personales(nacimiento, faltan);
 				}).optional().orElseThrow(DeportistaAdminService::deportistaNoEncontrado);
@@ -131,7 +130,7 @@ public class ChecklistFederativoService implements RequisitosEmpadronamiento {
 		// Apto físico de la temporada, con la regla de vigencia de esa temporada (provisional si no está confirmada).
 		var regla = ReglaVigenciaApto.paraTemporada(anio);
 		if (!regla.confirmada()) {
-			avisos.add(ChecklistFederativo.AVISO_REQUISITOS_SIN_CONFIRMAR);
+			avisos.add(ChecklistFederativo.AVISO_REGLA_APTO_PROVISIONAL);
 		}
 		var apto = jdbc.sql("""
 				SELECT estado, medico_matricula FROM gestion_patin.documento

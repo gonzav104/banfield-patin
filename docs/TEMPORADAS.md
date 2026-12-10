@@ -244,8 +244,8 @@ Un trámite por deportista y temporada, solo ADMIN; diseño completo en [`U22-EM
 | `DNI_DEPORTISTA_FRENTE`, `DNI_DEPORTISTA_DORSO` | Documento vigente `APROBADO` | Se reutiliza entre temporadas |
 | `LICENCIA_COMPETITIVA` | Licencia Federativa o Nacional vigente de la temporada | `detalle`: el tipo |
 | `PAGO_LICENCIA` | Pago de esa licencia con su comprobante vigente (`CARGADO` o `APROBADO`) | Con un comprobante que dejó de ser válido: `OBSERVADO` y `COMPROBANTE_INVALIDO`; el pago se conserva |
-| `SOLICITUD_LICENCIA` | Documento vigente `APROBADO` | Revisión ADMIN (`DOCUMENTOS.md`) |
-| `APTO_FISICO` | Estado `CUMPLIDO` de la temporada (§9) | Aviso `REQUISITOS_TEMPORADA_SIN_CONFIRMAR` si la regla es provisional; `MATRICULA_MEDICO_NO_NUMERICA` si corresponde |
+| `SOLICITUD_LICENCIA` | Documento vigente `APROBADO` | Revisión ADMIN (`DOCUMENTOS.md`); como el DNI, no es por temporada y se reutiliza mientras siga vigente |
+| `APTO_FISICO` | Estado `CUMPLIDO` de la temporada (§9) | Aviso `REGLA_VIGENCIA_APTO_PROVISIONAL` si la regla de vigencia del apto de esa temporada es provisional (§9); `MATRICULA_MEDICO_NO_NUMERICA` si corresponde |
 | `CERTIFICADO_WADA` | `APROBADO` y no vencido (hoy ≤ `fechaVencimiento`) | Solo con 17 años o más al 31/12 de la temporada; si no, `NO_APLICA` |
 | `RESPONSABLES` | Un responsable con vigencia abierta, de tipo MADRE, PADRE o TUTOR_LEGAL, `VERIFICADO` | Solo menores (17 años o menos a la fecha); `DECLARADO` queda `EN_REVISION`; solo `OTRO_RESPONSABLE` es `FALTA` con `OTRO_RESPONSABLE_PENDIENTE_DE_DEFINICION` |
 

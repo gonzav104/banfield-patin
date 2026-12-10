@@ -47,6 +47,8 @@ class ChecklistFederativoHttpDbTest extends BaseDbTest {
 	@Autowired
 	ServicioTokens tokens;
 
+	/** Fechas relativas al año actual (zona de la vigencia del apto), para que la prueba no venza con el tiempo. */
+	private final int anio = java.time.LocalDate.now(com.banfieldpatin.backend.documentos.apto.ReglaVigenciaApto.ZONA).getYear();
 	private DatosDb datos;
 	private UUID escuela;
 	private UUID admin;
@@ -59,7 +61,7 @@ class ChecklistFederativoHttpDbTest extends BaseDbTest {
 		escuela = datos.escuela("u22-2-" + UUID.randomUUID());
 		admin = datos.admin(escuela, "admin@u22-2.invalid", true);
 		deportista = datos.deportista(escuela, "20592001", "Persona", "Sintética");
-		temporada = datos.temporada(escuela, 2027, true);
+		temporada = datos.temporada(escuela, anio, true);
 		datos.datosDeportivos(escuela, deportista, temporada, "Mayores", "201", "ACTIVO");
 		datos.licenciaVigente(escuela, deportista, temporada, "FEDERATIVA", admin);
 	}
@@ -114,7 +116,7 @@ class ChecklistFederativoHttpDbTest extends BaseDbTest {
 				        CAST(:emision AS date), :medico, :matricula)
 				RETURNING id
 				""").param("e", escuela).param("d", deportista).param("tipo", tipo).param("key", UUID.randomUUID().toString())
-				.param("a", admin).param("t", apto ? temporada : null).param("emision", apto ? "2026-12-01" : null)
+				.param("a", admin).param("t", apto ? temporada : null).param("emision", apto ? anio + "-01-01" : null)
 				.param("medico", apto ? "Médica Sintética" : null).param("matricula", apto ? "MP-123" : null)
 				.query(UUID.class).single();
 		if (!estado.equals("CARGADO")) {
@@ -131,7 +133,7 @@ class ChecklistFederativoHttpDbTest extends BaseDbTest {
 
 	@Test
 	void cadaRequisitoSeIdentificaSeRevalidaAlTransicionarYSeSenalaLaIncidenciaSinTocarElEstado() throws Exception {
-		var inicial = checklist().andExpect(jsonPath("$.completo").value(false)).andExpect(jsonPath("$.anio").value(2027))
+		var inicial = checklist().andExpect(jsonPath("$.completo").value(false)).andExpect(jsonPath("$.anio").value(anio))
 				.andExpect(jsonPath("$.estadoTramite").doesNotExist());
 		assertThat(estadoDe(inicial, "DATOS_PERSONALES")).isEqualTo("FALTA");
 		inicial.andExpect(jsonPath("$.requisitos[0].detalle").value(org.hamcrest.Matchers.hasItems("cuil", "fechaNacimiento")));
@@ -146,14 +148,15 @@ class ChecklistFederativoHttpDbTest extends BaseDbTest {
 		documento("DNI_DEPORTISTA_DORSO", "APROBADO", null, null);
 		UUID solicitud = documento("SOLICITUD_LICENCIA", "CARGADO", null, null);
 		documento("APTO_FISICO", "APROBADO", null, null);
-		documento("CERTIFICADO_WADA", "APROBADO", "2025-01-01", "2026-01-01");
+		documento("CERTIFICADO_WADA", "APROBADO", (anio - 2) + "-01-01", (anio - 1) + "-01-01");
 		UUID comprobante = datos.comprobante(escuela, deportista, admin);
 		UUID licencia = jdbc.sql("SELECT id FROM gestion_patin.licencia WHERE deportista_id = :d AND situacion = 'VIGENTE'")
 				.param("d", deportista).query(UUID.class).single();
 		jdbc.sql("""
 				INSERT INTO gestion_patin.pago_licencia (escuela_id, licencia_id, fecha_pago, comprobante_id, registrado_por)
-				VALUES (:e, :l, DATE '2026-03-01', :c, :a)
-				""").param("e", escuela).param("l", licencia).param("c", comprobante).param("a", admin).update();
+				VALUES (:e, :l, CAST(:fecha AS date), :c, :a)
+				""").param("e", escuela).param("l", licencia).param("fecha", anio + "-01-01").param("c", comprobante)
+				.param("a", admin).update();
 
 		var parcial = checklist().andExpect(jsonPath("$.completo").value(false))
 				.andExpect(jsonPath("$.avisos").value(org.hamcrest.Matchers.hasItem("MATRICULA_MEDICO_NO_NUMERICA")));
@@ -173,7 +176,7 @@ class ChecklistFederativoHttpDbTest extends BaseDbTest {
 
 		jdbc.sql("UPDATE gestion_patin.documento SET estado = 'APROBADO', revisado_por = :a, revisado_en = now(), version = version + 1 WHERE id = :id")
 				.param("a", admin).param("id", solicitud).update();
-		documento("CERTIFICADO_WADA", "APROBADO", "2026-11-01", "2027-12-31");
+		documento("CERTIFICADO_WADA", "APROBADO", anio + "-01-01", (anio + 1) + "-12-31");
 		checklist().andExpect(jsonPath("$.completo").value(true)).andExpect(jsonPath("$.estadoTramite").value("PENDIENTE"));
 		transicion("MARCAR_LISTO", 0).andExpect(status().isOk()).andExpect(jsonPath("$.estado").value("LISTO_PARA_PRESENTAR"));
 
@@ -207,7 +210,7 @@ class ChecklistFederativoHttpDbTest extends BaseDbTest {
 
 	@Test
 	void unMenorNecesitaUnResponsableVerificadoYOtroResponsableNoCuentaYElWadaNoAplica() throws Exception {
-		datosPersonales("2012-03-01");
+		datosPersonales((anio - 10) + "-03-01");
 		var sinResponsables = checklist();
 		assertThat(estadoDe(sinResponsables, "CERTIFICADO_WADA")).isEqualTo("NO_APLICA");
 		assertThat(estadoDe(sinResponsables, "RESPONSABLES")).isEqualTo("FALTA");
@@ -227,6 +230,37 @@ class ChecklistFederativoHttpDbTest extends BaseDbTest {
 		assertThat(estadoDe(checklist(), "RESPONSABLES")).isEqualTo("EN_REVISION");
 		jdbc.sql("UPDATE gestion_patin.tutor SET verificacion = 'VERIFICADO' WHERE id = :t").param("t", madre).update();
 		assertThat(estadoDe(checklist(), "RESPONSABLES")).isEqualTo("CUMPLIDO");
+	}
+
+	@Test
+	void sinFechaDeNacimientoNoFallaYLaTransicionNombraLosRequisitos() throws Exception {
+		jdbc.sql("""
+				UPDATE gestion_patin.deportista SET cuil = '20-20592001-3', nacionalidad = 'Argentina', domicilio = 'Calle 1',
+				    localidad = 'Banfield', partido = 'Lomas de Zamora', codigo_postal = '1828', telefono_contacto = '1100000000',
+				    fecha_nacimiento = NULL
+				WHERE id = :d
+				""").param("d", deportista).update();
+		var sinNacimiento = checklist().andExpect(jsonPath("$.requisitos[0].detalle").value(
+				org.hamcrest.Matchers.contains("fechaNacimiento")));
+		assertThat(estadoDe(sinNacimiento, "CERTIFICADO_WADA")).isEqualTo("FALTA");
+		assertThat(estadoDe(sinNacimiento, "RESPONSABLES")).isEqualTo("FALTA");
+		escribir("", null).andExpect(status().isCreated());
+		transicion("MARCAR_LISTO", 0).andExpect(status().isConflict())
+				.andExpect(jsonPath("$.codigo").value("REQUISITOS_INCOMPLETOS"))
+				.andExpect(jsonPath("$.detalles[*].campo").value(org.hamcrest.Matchers.hasItem("DATOS_PERSONALES")));
+	}
+
+	@Test
+	void soloAdminLeeElChecklistYOtraEscuelaNoLoEncuentra() throws Exception {
+		UUID familia = datos.familia(escuela, "Familia sintética", true);
+		UUID cuenta = datos.usuarioFamilia(escuela, familia, "familia@u22-2.invalid");
+		String ruta = "/api/admin/deportistas/" + deportista + "/temporadas/" + temporada + "/checklist-federativo";
+		mvc.perform(get(ruta).cookie(new Cookie("BP_SESION", tokens.emitir(cuenta, Rol.FAMILIA, escuela, familia, 0))))
+				.andExpect(status().isForbidden());
+		UUID otra = datos.escuela("u22-2-otra-" + UUID.randomUUID());
+		UUID otroAdmin = datos.admin(otra, "admin-otra@u22-2.invalid", true);
+		mvc.perform(get(ruta).cookie(new Cookie("BP_SESION", tokens.emitir(otroAdmin, Rol.ADMIN, otra, null, 0))))
+				.andExpect(status().isNotFound()).andExpect(jsonPath("$.codigo").value("DEPORTISTA_NO_ENCONTRADO"));
 	}
 
 	private void responsable(UUID familia, UUID tutor, String tipo) {

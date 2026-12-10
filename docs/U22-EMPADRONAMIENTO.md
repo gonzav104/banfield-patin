@@ -116,7 +116,9 @@ su contrato.
   (`TEMPORADAS.md` §10.1). La solicitud de licencia y el WADA se revisan como el DNI (aprobar u observar); al aprobar un WADA, ADMIN
   registra su fecha de emisión y de vencimiento (`DOCUMENTOS.md`). La excepción de progenitor único no cambia el checklist (alcanza un
   responsable verificado): solo afecta cómo se completa el formulario externo (U22-8). El correo federativo y el `estado_deportivo` no
-  se evalúan hasta resolver §11.
+  se evalúan hasta resolver §11. La solicitud de licencia, como el DNI, no es por temporada: se reutiliza mientras siga vigente. La
+  vigencia del apto de 2027 sigue la regla provisional de U21 (confirmada solo 2026) y el checklist lo avisa
+  (`REGLA_VIGENCIA_APTO_PROVISIONAL`), aunque S1 dice que los requisitos de 2027 son los de 2026; confirmarla es una decisión pendiente.
 
 ## 5. Responsables de menores
 
@@ -199,6 +201,7 @@ Documentos, pagos e historial se conservan con acceso restringido. La política 
 
 | Pendiente | Bloquea |
 |---|---|
+| Supuesto de U22-2, sin confirmar: estos tres puntos no bloquean el checklist, que no los cuenta ni los evalúa | — |
 | Si `OTRO_RESPONSABLE` cuenta como responsable para menores (MADRE, PADRE y TUTOR_LEGAL sí); hasta definirlo no cuenta y el checklist lo informa | Ampliar el checklist |
 | Uso de `deportista.email_federativo` frente al correo institucional; el checklist no lo evalúa | Ampliar el checklist |
 | Si el `estado_deportivo` de la temporada condiciona el trámite; el checklist no lo evalúa | Ampliar el checklist |

@@ -15,7 +15,8 @@ public record ChecklistFederativo(UUID deportistaId, UUID temporadaId, int anio,
 		EstadoEmpadronamiento estadoTramite, boolean desactualizado, boolean incidencia, List<String> avisos,
 		List<RequisitoFederativo> requisitos) {
 
-	public static final String AVISO_REQUISITOS_SIN_CONFIRMAR = "REQUISITOS_TEMPORADA_SIN_CONFIRMAR";
+	/** La vigencia del apto de esa temporada usa la regla provisional de U21 ({@code ReglaVigenciaApto}, confirmada solo 2026). */
+	public static final String AVISO_REGLA_APTO_PROVISIONAL = "REGLA_VIGENCIA_APTO_PROVISIONAL";
 	public static final String AVISO_MATRICULA_NO_NUMERICA = "MATRICULA_MEDICO_NO_NUMERICA";
 
 	public ChecklistFederativo {
