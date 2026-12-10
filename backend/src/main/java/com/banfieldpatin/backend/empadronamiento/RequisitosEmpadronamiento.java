@@ -4,10 +4,13 @@ import java.util.UUID;
 
 /**
  * Puerto del checklist federativo (RF-12). Marcar listo y registrar la presentación lo consultan en la misma transacción
- * que la transición. U22-2 aporta la implementación real; hasta entonces {@link RequisitosNoEvaluables} rechaza siempre.
+ * que la transición. La implementación es el checklist federativo de U22-2 ({@code ChecklistFederativoService}).
  */
 public interface RequisitosEmpadronamiento {
 
-	/** {@code true} solo si todos los requisitos obligatorios del deportista en esa temporada están completos y aprobados. */
-	boolean completos(UUID escuelaId, UUID deportistaId, UUID temporadaId);
+	/**
+	 * Códigos de los requisitos obligatorios incumplidos del deportista en esa temporada; vacío solo si el checklist está
+	 * completo. Se evalúa con los datos actuales en cada llamada.
+	 */
+	java.util.List<String> incumplidos(UUID escuelaId, UUID deportistaId, UUID temporadaId);
 }

@@ -107,9 +107,12 @@ public class EmpadronamientoAdminService {
 				"Esta acción no corresponde al estado actual del trámite.");
 	}
 
-	static ExcepcionNegocio requisitosIncompletos() {
+	/** {@code detalles} nombra cada requisito incumplido (campo = código del requisito), sin datos personales. */
+	static ExcepcionNegocio requisitosIncompletos(java.util.List<String> incumplidos) {
 		return new ExcepcionNegocio(HttpStatus.CONFLICT, "REQUISITOS_INCOMPLETOS",
-				"El checklist de empadronamiento no está completo.");
+				"El checklist de empadronamiento no está completo.",
+				incumplidos.stream().map(c -> new com.banfieldpatin.backend.compartido.error.DetalleError(c,
+						"Requisito incumplido.")).toList());
 	}
 
 	private static ExcepcionNegocio validacion(String mensaje) {
@@ -200,8 +203,12 @@ public class EmpadronamientoAdminService {
 		if (!accion.aplicaA(actual.estado())) {
 			throw transicionNoPermitida();
 		}
-		if (accion.exigeRequisitos() && !requisitos.completos(escuela, deportistaId, temporadaId)) {
-			throw requisitosIncompletos();
+		// Revalidación con datos actuales, dentro de la transacción y con el trámite bloqueado (U22-2).
+		if (accion.exigeRequisitos()) {
+			var incumplidos = requisitos.incumplidos(escuela, deportistaId, temporadaId);
+			if (!incumplidos.isEmpty()) {
+				throw requisitosIncompletos(incumplidos);
+			}
 		}
 		jdbc.sql("""
 				UPDATE gestion_patin.empadronamiento

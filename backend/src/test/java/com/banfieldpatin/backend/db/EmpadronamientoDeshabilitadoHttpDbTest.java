@@ -21,7 +21,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.banfieldpatin.backend.empadronamiento.RequisitosEmpadronamiento;
-import com.banfieldpatin.backend.empadronamiento.RequisitosNoEvaluables;
+import com.banfieldpatin.backend.empadronamiento.checklist.ChecklistFederativoService;
 import com.banfieldpatin.backend.seguridad.ServicioTokens;
 import com.banfieldpatin.backend.usuarios.Rol;
 
@@ -88,7 +88,7 @@ class EmpadronamientoDeshabilitadoHttpDbTest extends BaseDbTest {
 				.query(Long.class).single()).isZero();
 		assertThat(jdbc.sql("SELECT count(*) FROM gestion_patin.auditoria WHERE escuela_id=:e AND (accion LIKE 'EMPADRONAMIENTO%' OR accion LIKE 'LICENCIA%' OR accion LIKE '%ARANCEL%' OR accion LIKE 'PAGO_%')")
 				.param("e", escuela).query(Long.class).single()).isZero();
-		assertThat(requisitos).isInstanceOf(RequisitosNoEvaluables.class);
+		assertThat(requisitos).isInstanceOf(ChecklistFederativoService.class);
 		jdbc.sql("DELETE FROM gestion_patin.deportista_temporada WHERE escuela_id = :e").param("e", escuela).update();
 	}
 }

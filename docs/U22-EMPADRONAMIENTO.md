@@ -112,6 +112,12 @@ su contrato.
   escribe estados por sí mismo: un `LISTO_PARA_PRESENTAR` cuyo checklist dejó de estar completo se informa como desactualizado y la
   presentación vuelve a exigir el checklist completo. Los estados confirmados (`PRESENTADO`, `EMPADRONADO`) y su historial nunca se borran.
 
+- **Implementación (U22-2):** `ChecklistFederativoService` es el puerto de U22-1 y la lectura ADMIN
+  (`TEMPORADAS.md` §10.1). La solicitud de licencia y el WADA se revisan como el DNI (aprobar u observar); al aprobar un WADA, ADMIN
+  registra su fecha de emisión y de vencimiento (`DOCUMENTOS.md`). La excepción de progenitor único no cambia el checklist (alcanza un
+  responsable verificado): solo afecta cómo se completa el formulario externo (U22-8). El correo federativo y el `estado_deportivo` no
+  se evalúan hasta resolver §11.
+
 ## 5. Responsables de menores
 
 - Un deportista es menor «hasta los 17 años», como dice la sección «Menores de Edad» del formulario.
@@ -189,13 +195,13 @@ viabilidad técnica**.
 Documentos, pagos e historial se conservan con acceso restringido. La política definitiva de conservación y depuración sigue siendo un
 **requisito previo a producción**. No se incorporan eliminaciones automáticas sin aprobación.
 
-## 11. Pendientes (no bloquean U22-1 ni U22-3)
+## 11. Pendientes (no bloquean U22-1, U22-2 ni U22-3)
 
 | Pendiente | Bloquea |
 |---|---|
-| Si `OTRO_RESPONSABLE` cuenta como responsable para menores (MADRE, PADRE y TUTOR_LEGAL sí) | U22-2 |
-| Uso de `deportista.email_federativo` frente al correo institucional | U22-2 |
-| Si el `estado_deportivo` de la temporada condiciona el trámite | U22-2 |
+| Si `OTRO_RESPONSABLE` cuenta como responsable para menores (MADRE, PADRE y TUTOR_LEGAL sí); hasta definirlo no cuenta y el checklist lo informa | Ampliar el checklist |
+| Uso de `deportista.email_federativo` frente al correo institucional; el checklist no lo evalúa | Ampliar el checklist |
+| Si el `estado_deportivo` de la temporada condiciona el trámite; el checklist no lo evalúa | Ampliar el checklist |
 | Política de retención y depuración | Producción |
 
 Resueltos por las reglas definitivas: la fecha de referencia del WADA (la temporada), su vigencia (la real del certificado), el tipo
@@ -209,7 +215,7 @@ Resueltos por las reglas definitivas: la fecha de referencia del WADA (la tempor
 | U22-1 | Empadronamiento e historial (backend): apertura, transiciones ADMIN, historial, lectura, auditoría y bandera. Marcar listo y presentar consultan un puerto de requisitos que, hasta U22-2, **rechaza** | U22-0 |
 | U22-3 | Licencias (backend): Federativa y Nacional, registro por ADMIN, estados e historial, cambio Federativa → Nacional conservando la anterior; apertura del trámite solo con licencia competitiva | U22-1 |
 | U22-7 | Aranceles y pagos (backend): 7a aranceles por temporada y tipo con importe congelado, pago único completo por licencia con comprobante (ADMIN); 7b pagos del club a la federación, pendientes y totales | U22-3 |
-| U22-2 | Checklist federativo (backend): reglas por temporada, WADA con emisión y vigencia real, pago completo, responsables, excepción de progenitor único, correo institucional; conecta el puerto de U22-1 | U22-1, U22-3, U22-7a |
+| U22-2 | Checklist federativo (backend, implementado): reglas por temporada, revisión de solicitud y WADA con emisión y vigencia real, pago completo, responsables; conecta el puerto de U22-1. Correo institucional y `OTRO_RESPONSABLE` quedan en §11 | U22-1, U22-3, U22-7a |
 | U22-4 | Presentación del apto físico | U22-1, U22-2 |
 | U22-5 | Panel administrativo | U22-1 a U22-4, U22-7 |
 | U22-6 | Portal familiar (lectura, incluida la situación de pago) | U22-2, U22-7a |

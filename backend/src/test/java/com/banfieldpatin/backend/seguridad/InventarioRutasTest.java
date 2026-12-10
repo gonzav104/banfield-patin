@@ -313,6 +313,8 @@ class InventarioRutasTest {
 				.containsExactlyInAnyOrder("GET /api/admin/deportistas/{deportistaId}/temporadas",
 						// Apto físico por temporada (U21): lectura calculada, sin escritura.
 						"GET /api/admin/deportistas/{id}/temporadas/{temporadaId}/apto-fisico",
+						// Checklist federativo (U22-2): lectura calculada, sin escritura.
+						"GET /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/checklist-federativo",
 						"POST /api/admin/deportistas/{deportistaId}/temporadas",
 						"GET /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}",
 						"PUT /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}",

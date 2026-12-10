@@ -286,6 +286,9 @@ public class OpenApiConfig {
 							"409 EDICION_DESACTUALIZADA", "409 CONFLICTO_CONCURRENCIA")),
 			entry("GET /api/admin/temporadas/{temporadaId}/deportistas", ruta(200, "404 TEMPORADA_NO_ENCONTRADA")),
 			// --- Empadronamiento federativo (U22-1): solo ADMIN; el historial lo escribe la base
+			// U22-2: checklist federativo calculado (lectura, disponible con el empadronamiento apagado).
+			entry("GET /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/checklist-federativo",
+					ruta(200, "404 DEPORTISTA_NO_ENCONTRADO", "404 TEMPORADA_NO_ENCONTRADA")),
 			entry("GET /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento",
 					ruta(200, "404 DEPORTISTA_NO_ENCONTRADO", "404 TEMPORADA_NO_ENCONTRADA", "404 EMPADRONAMIENTO_NO_ENCONTRADO")),
 			entry("POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento",

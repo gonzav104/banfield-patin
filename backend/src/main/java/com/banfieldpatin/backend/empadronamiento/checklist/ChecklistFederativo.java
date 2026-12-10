@@ -1,0 +1,25 @@
+package com.banfieldpatin.backend.empadronamiento.checklist;
+
+import java.util.List;
+import java.util.UUID;
+
+import com.banfieldpatin.backend.empadronamiento.EstadoEmpadronamiento;
+
+/**
+ * Checklist federativo de un deportista en una temporada (RF-12, U22-2), calculado en cada lectura. No escribe estados:
+ * {@code desactualizado} señala un trámite {@code LISTO_PARA_PRESENTAR} cuyo checklist dejó de estar completo e
+ * {@code incidencia}, uno ya {@code PRESENTADO} o {@code EMPADRONADO} en esa situación (se conservan su estado e historial).
+ * {@code estadoTramite} es {@code null} sin trámite abierto.
+ */
+public record ChecklistFederativo(UUID deportistaId, UUID temporadaId, int anio, boolean completo,
+		EstadoEmpadronamiento estadoTramite, boolean desactualizado, boolean incidencia, List<String> avisos,
+		List<RequisitoFederativo> requisitos) {
+
+	public static final String AVISO_REQUISITOS_SIN_CONFIRMAR = "REQUISITOS_TEMPORADA_SIN_CONFIRMAR";
+	public static final String AVISO_MATRICULA_NO_NUMERICA = "MATRICULA_MEDICO_NO_NUMERICA";
+
+	public ChecklistFederativo {
+		avisos = List.copyOf(avisos);
+		requisitos = List.copyOf(requisitos);
+	}
+}

@@ -212,8 +212,9 @@ Un trámite por deportista y temporada, solo ADMIN; diseño completo en [`U22-EM
 - **Acciones:** `MARCAR_LISTO` (PENDIENTE → LISTO_PARA_PRESENTAR), `VOLVER_A_PENDIENTE`, `REGISTRAR_PRESENTACION` (→ PRESENTADO),
   `REGISTRAR_CONFIRMACION` (→ EMPADRONADO, terminal), `REGISTRAR_OBSERVACION` (→ OBSERVADO, observación obligatoria) y `RETOMAR`
   (OBSERVADO → PENDIENTE). `versionEsperada` es la versión decimal como cadena; una desactualizada es `409 EDICION_DESACTUALIZADA`.
-- **Requisitos:** marcar listo y presentar consultan el checklist federativo en la misma transacción. Hasta U22-2 no hay checklist:
-  ambas acciones responden `409 REQUISITOS_INCOMPLETOS` (falla cerrado).
+- **Requisitos:** marcar listo y presentar recalculan el checklist federativo (U22-2) en la misma transacción, con el trámite
+  bloqueado; si algún requisito obligatorio no está cumplido responden `409 REQUISITOS_INCOMPLETOS` con un `detalle` por requisito
+  (`campo` = código del requisito). Las demás acciones no lo consultan.
 - **Historial:** V31 lo escribe con un trigger en la misma transacción (actor, estados, fecha y observación); nadie puede modificarlo
   ni borrarlo, ni borrar el trámite. La base repite la tabla de transiciones, exige `version + 1` y un actor ADMIN activo de la escuela.
 - **Auditoría:** `EMPADRONAMIENTO_ABIERTO` y `EMPADRONAMIENTO_TRANSICIONADO`, con ids, acción y estados; nunca la observación.
@@ -223,6 +224,35 @@ Un trámite por deportista y temporada, solo ADMIN; diseño completo en [`U22-EM
   lee el historial pero no lo escribe.
 - **Límite de autorización:** la base exige un ADMIN activo de la escuela como actor, pero el login compartido del runtime no identifica
   al usuario HTTP; el servicio toma actor y escuela de la sesión (mismo límite que `VINCULOS-TUTORES.md`).
+
+### 10.1 Checklist federativo (U22-2)
+
+`GET /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/checklist-federativo`, solo ADMIN, responde `200` (o
+`404 DEPORTISTA_NO_ENCONTRADO`, `404 TEMPORADA_NO_ENCONTRADA`). Es lectura calculada: no depende de la bandera ni escribe nada.
+
+- **Respuesta:** `deportistaId`, `temporadaId`, `anio`, `completo`, `estadoTramite` (ausente sin trámite), `desactualizado`
+  (`LISTO_PARA_PRESENTAR` con el checklist incompleto), `incidencia` (`PRESENTADO` o `EMPADRONADO` con el checklist incompleto: se
+  conservan el estado y el historial, ADMIN la resuelve), `avisos` y `requisitos[]` con `codigo`, `estado` y `detalle` (códigos, sin
+  datos personales).
+- **Estados:** `CUMPLIDO`, `FALTA`, `VENCIDO`, `OBSERVADO`, `EN_REVISION` (cargado o declarado, sin revisar) y `NO_APLICA`. Solo
+  `CUMPLIDO` y `NO_APLICA` completan el checklist.
+- **Requisitos** (reglas en [`U22-EMPADRONAMIENTO.md`](U22-EMPADRONAMIENTO.md) §4):
+
+| Código | Cumple con | Notas |
+|---|---|---|
+| `DATOS_PERSONALES` | Todos los datos de RF-06 cargados | `detalle`: los campos que faltan |
+| `DNI_DEPORTISTA_FRENTE`, `DNI_DEPORTISTA_DORSO` | Documento vigente `APROBADO` | Se reutiliza entre temporadas |
+| `LICENCIA_COMPETITIVA` | Licencia Federativa o Nacional vigente de la temporada | `detalle`: el tipo |
+| `PAGO_LICENCIA` | Pago de esa licencia con su comprobante vigente (`CARGADO` o `APROBADO`) | Con un comprobante que dejó de ser válido: `OBSERVADO` y `COMPROBANTE_INVALIDO`; el pago se conserva |
+| `SOLICITUD_LICENCIA` | Documento vigente `APROBADO` | Revisión ADMIN (`DOCUMENTOS.md`) |
+| `APTO_FISICO` | Estado `CUMPLIDO` de la temporada (§9) | Aviso `REQUISITOS_TEMPORADA_SIN_CONFIRMAR` si la regla es provisional; `MATRICULA_MEDICO_NO_NUMERICA` si corresponde |
+| `CERTIFICADO_WADA` | `APROBADO` y no vencido (hoy ≤ `fechaVencimiento`) | Solo con 17 años o más al 31/12 de la temporada; si no, `NO_APLICA` |
+| `RESPONSABLES` | Un responsable con vigencia abierta, de tipo MADRE, PADRE o TUTOR_LEGAL, `VERIFICADO` | Solo menores (17 años o menos a la fecha); `DECLARADO` queda `EN_REVISION`; solo `OTRO_RESPONSABLE` es `FALTA` con `OTRO_RESPONSABLE_PENDIENTE_DE_DEFINICION` |
+
+- **Sin dependencias circulares:** la licencia abre el trámite, el pago y la solicitud se exigen para marcar listo y presentar, y la
+  presentación del apto (U22-4) ocurre después del empadronamiento.
+- **Carrera residual:** el checklist se lee en la transacción de la transición, sin bloquear documentos ni pagos; un cambio confirmado
+  justo después se ve en la próxima lectura como `desactualizado` o `incidencia`.
 - **Estado deportivo:** abrir exige deportista activo con fila en el padrón interno y licencia competitiva vigente (U22-3); ni abrir ni transicionar miran
   `estado_deportivo`. Si eso debe condicionar el trámite se decide en U22-2.
 

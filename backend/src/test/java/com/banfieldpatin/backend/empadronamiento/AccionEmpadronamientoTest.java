@@ -43,11 +43,6 @@ class AccionEmpadronamientoTest {
 	}
 
 	@Test
-	void sinChecklistNingunTramitePuedeMarcarseListo() {
-		assertThat(new RequisitosNoEvaluables().completos(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID())).isFalse();
-	}
-
-	@Test
 	void laObservacionSeRecortaYRechazaCaracteresDeControl() {
 		assertThat(EmpadronamientoAdminService.normalizarObservacion(null)).isNull();
 		assertThat(EmpadronamientoAdminService.normalizarObservacion("   ")).isNull();
