@@ -283,6 +283,18 @@ public class OpenApiConfig {
 							"404 DEPORTISTA_TEMPORADA_NO_ENCONTRADA", "409 NUMERO_CORREDOR_DUPLICADO",
 							"409 EDICION_DESACTUALIZADA", "409 CONFLICTO_CONCURRENCIA")),
 			entry("GET /api/admin/temporadas/{temporadaId}/deportistas", ruta(200, "404 TEMPORADA_NO_ENCONTRADA")),
+			// --- Empadronamiento federativo (U22-1): solo ADMIN; el historial lo escribe la base
+			entry("GET /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento",
+					ruta(200, "404 DEPORTISTA_NO_ENCONTRADO", "404 TEMPORADA_NO_ENCONTRADA", "404 EMPADRONAMIENTO_NO_ENCONTRADO")),
+			entry("POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento",
+					creada("404 DEPORTISTA_NO_ENCONTRADO", "404 TEMPORADA_NO_ENCONTRADA",
+							"404 DEPORTISTA_TEMPORADA_NO_ENCONTRADA", "409 DEPORTISTA_INACTIVO", "409 EMPADRONAMIENTO_YA_ABIERTO",
+							"409 CONFLICTO_CONCURRENCIA", "503 EMPADRONAMIENTO_DESHABILITADO")),
+			entry("POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento/transicion",
+					ruta(200, "404 DEPORTISTA_NO_ENCONTRADO", "404 TEMPORADA_NO_ENCONTRADA", "404 EMPADRONAMIENTO_NO_ENCONTRADO",
+							"409 EDICION_DESACTUALIZADA", "409 TRANSICION_NO_PERMITIDA",
+							"409 REQUISITOS_INCOMPLETOS", "409 CONFLICTO_CONCURRENCIA",
+							"503 EMPADRONAMIENTO_DESHABILITADO")),
 			// --- Portal de FAMILIA (solo lectura)
 			entry("GET /api/familia/mi-familia", ruta(200, "404 FAMILIA_NO_ENCONTRADA")),
 			entry("GET /api/familia/deportistas", ruta(200)),

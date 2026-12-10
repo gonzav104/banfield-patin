@@ -31,6 +31,9 @@ class InventarioRutasTest {
 			"POST /api/familia/tutores", "PUT /api/familia/tutores/{id}", "POST /api/admin/tutores/{id}/verificacion", "POST /api/admin/tutores/verificacion-lote", "POST /api/familia/mi-perfil", "PUT /api/familia/mi-perfil", "POST /api/familia/mi-perfil/reclamar-tutor", "POST /api/familia/deportistas/{id}/documentos", "POST /api/familia/deportistas/{id}/documentos/{documentoId}/reemplazo", "POST /api/familia/tutores/{id}/documentos", "POST /api/familia/tutores/{id}/documentos/{documentoId}/reemplazo",
 			// U21-BIS C5-1: contact and address of an athlete that is only theirs.
 			"PUT /api/familia/deportistas/{id}/contacto",
+			// U22-1: empadronamiento federativo (solo ADMIN).
+			"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento",
+			"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento/transicion",
 			"POST /api/auth/login",
 			"POST /api/auth/admin/login",
 			"POST /api/auth/logout",
@@ -168,7 +171,9 @@ class InventarioRutasTest {
 			"POST /api/admin/familias/{familiaId}/cuentas/{cuentaId}/desactivar", "POST /api/admin/familias/{familiaId}/cuentas/{cuentaId}/reactivar",
 				"POST /api/admin/temporadas", "POST /api/admin/temporadas/{id}/activar",
 				"POST /api/admin/deportistas/{deportistaId}/temporadas",
-				"PUT /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}");
+				"PUT /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}",
+				// U22-1: abrir y transicionar el empadronamiento federativo (solo ADMIN, sin borrado).
+				"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento/transicion");
 	}
 
 	@Test
@@ -273,10 +278,18 @@ class InventarioRutasTest {
 
 	@Test
 	void losDatosDeportivosPorTemporadaSoloSeCreanYSeReemplazanSinBorradoNiPatch() throws Exception {
-		assertThat(rutas(true).stream().filter(r -> r.contains("/api/admin/") && r.contains("/temporadas") && r.contains("/deportistas")))
+		assertThat(rutas(true).stream().filter(r -> r.contains("/api/admin/") && r.contains("/temporadas") && r.contains("/deportistas")
+				&& !r.contains("/empadronamiento")))
 				.containsExactlyInAnyOrder("POST /api/admin/deportistas/{deportistaId}/temporadas",
 						"PUT /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}");
-		assertThat(rutas(false).stream().filter(r -> r.contains("/api/admin/") && r.contains("/temporadas") && r.contains("/deportistas")))
+	}
+
+	@Test
+	void elEmpadronamientoSoloSeAbreYSeTransicionaSinBorradoNiPatch() throws Exception {
+		assertThat(rutas(false).stream().filter(r -> r.contains("/empadronamiento"))).containsExactlyInAnyOrder(
+				"GET /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento/transicion");
+		assertThat(rutas(false).stream().filter(r -> r.contains("/api/admin/") && r.contains("/temporadas") && r.contains("/deportistas")
+				&& !r.contains("/empadronamiento")))
 				.containsExactlyInAnyOrder("GET /api/admin/deportistas/{deportistaId}/temporadas",
 						// Apto físico por temporada (U21): lectura calculada, sin escritura.
 						"GET /api/admin/deportistas/{id}/temporadas/{temporadaId}/apto-fisico",
