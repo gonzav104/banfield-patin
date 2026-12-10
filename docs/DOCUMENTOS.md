@@ -452,6 +452,8 @@ El apto físico es **un documento por deportista y temporada** con tres datos de
 
 - ADMIN solo carga este tipo; la familia no puede cargarlo (`422`) ni lo ve en su listado; la bandeja de pendientes no lo incluye. ADMIN lo ve en el listado del deportista y lo descarga con la descarga auditada.
 - V35 agrega el tipo a `ck_operacion_tipo` (con dueño deportista), sin predecesor: un comprobante no se reemplaza.
+- Un deportista inactivo no admite comprobantes nuevos (`409 DEPORTISTA_INACTIVO`); los cargados se conservan.
+- La revisión documental no admite comprobantes: no hay rechazo. La política ante un comprobante inválido está en `U22-EMPADRONAMIENTO.md` §8.
 
 ## Descarga auditada para ADMIN (U16)
 
