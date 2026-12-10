@@ -198,3 +198,30 @@ Cada temporada se muestra con **exactamente** `{temporadaId, anio, temporadaActi
 ## 9. Vigencia del apto físico por temporada (U21)
 
 El apto físico es anual y su vigencia es la del **año calendario de la temporada** (01/01–31/12), sin importar la fecha de emisión. La regla está **confirmada solo para 2026** (Reglamento Nacional 2026); para 2027 y cualquier otra temporada se aplica la misma fecha como **regla provisional**, marcada `confirmada: false` en la API, hasta verificarla contra el reglamento de esa temporada. La temporada se identifica por su `anio`; el vencimiento se calcula al leer (zona `America/Argentina/Buenos_Aires`) y no se persiste, de modo que ajustar una regla no deja fechas viejas guardadas.
+
+## 10. Empadronamiento federativo por temporada (U22-1)
+
+Un trámite por deportista y temporada, solo ADMIN; diseño completo en [`U22-EMPADRONAMIENTO.md`](U22-EMPADRONAMIENTO.md) §3.1.
+
+| Ruta | Éxito | Errores propios |
+|---|---|---|
+| `GET /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento` | `200` con el trámite y su historial | `404 DEPORTISTA_NO_ENCONTRADO`, `404 TEMPORADA_NO_ENCONTRADA`, `404 EMPADRONAMIENTO_NO_ENCONTRADO` |
+| `POST …/empadronamiento` (sin cuerpo) | `201` con `Location`, estado `PENDIENTE`, versión `"0"` | `404 DEPORTISTA_NO_ENCONTRADO`, `404 TEMPORADA_NO_ENCONTRADA`, `404 DEPORTISTA_TEMPORADA_NO_ENCONTRADA` (sin fila en el padrón interno), `409 DEPORTISTA_INACTIVO`, `409 EMPADRONAMIENTO_YA_ABIERTO`, `409 CONFLICTO_CONCURRENCIA`, `503 EMPADRONAMIENTO_DESHABILITADO` |
+| `POST …/empadronamiento/transicion` `{accion, versionEsperada, observacion?}` | `200` con el trámite y su historial | `400 VALIDACION`, los `404` de la lectura, `409 EDICION_DESACTUALIZADA`, `409 TRANSICION_NO_PERMITIDA`, `409 REQUISITOS_INCOMPLETOS`, `409 CONFLICTO_CONCURRENCIA`, `503 EMPADRONAMIENTO_DESHABILITADO` |
+
+- **Acciones:** `MARCAR_LISTO` (PENDIENTE → LISTO_PARA_PRESENTAR), `VOLVER_A_PENDIENTE`, `REGISTRAR_PRESENTACION` (→ PRESENTADO),
+  `REGISTRAR_CONFIRMACION` (→ EMPADRONADO, terminal), `REGISTRAR_OBSERVACION` (→ OBSERVADO, observación obligatoria) y `RETOMAR`
+  (OBSERVADO → PENDIENTE). `versionEsperada` es la versión decimal como cadena; una desactualizada es `409 EDICION_DESACTUALIZADA`.
+- **Requisitos:** marcar listo y presentar consultan el checklist federativo en la misma transacción. Hasta U22-2 no hay checklist:
+  ambas acciones responden `409 REQUISITOS_INCOMPLETOS` (falla cerrado).
+- **Historial:** V31 lo escribe con un trigger en la misma transacción (actor, estados, fecha y observación); nadie puede modificarlo
+  ni borrarlo, ni borrar el trámite. La base repite la tabla de transiciones, exige `version + 1` y un actor ADMIN activo de la escuela.
+- **Auditoría:** `EMPADRONAMIENTO_ABIERTO` y `EMPADRONAMIENTO_TRANSICIONADO`, con ids, acción y estados; nunca la observación.
+- **Bandera:** `banfield.empadronamiento.habilitado` (`EMPADRONAMIENTO_HABILITADO`), `false` por defecto: las escrituras responden
+  503 antes de tocar la base; la lectura no depende de ella. **Al desplegar V31** (no solo antes de habilitar la bandera) ejecutar
+  `backend/ops/postgresql/autorizar-runtime-u22-1.sql` como propietario del esquema: sin él la lectura falla por permisos. El runtime
+  lee el historial pero no lo escribe.
+- **Límite de autorización:** la base exige un ADMIN activo de la escuela como actor, pero el login compartido del runtime no identifica
+  al usuario HTTP; el servicio toma actor y escuela de la sesión (mismo límite que `VINCULOS-TUTORES.md`).
+- **Estado deportivo:** abrir exige deportista activo con fila en el padrón interno; ni abrir ni transicionar miran
+  `estado_deportivo`. Si eso debe condicionar el trámite se decide en U22-2.

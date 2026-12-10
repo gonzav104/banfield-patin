@@ -630,3 +630,15 @@ contiene únicamente valores ficticios.
   esquema va en una migración nueva. **V3 (`usuario_mfa`) es aditiva y debe revisarse y probarse (humo controlado) antes de aplicarse en Supabase:
   Flyway la aplica sola en el primer arranque con esta versión, y la aplicación exige `MFA_CLAVE_CIFRADO` para arrancar.**
 - Aún no existe auditoría consultable por ADMIN ni retención definida (RNF-05); este documento solo cubre los eventos de acceso e invitaciones.
+
+### U22-1: empadronamiento federativo
+
+- **Alcance:** solo ADMIN con MFA, de la escuela de la sesión; deportista o temporada ajenos son `404`. FAMILIA no tiene rutas.
+- **Privilegio:** aplicar `backend/ops/postgresql/autorizar-runtime-u22-1.sql` al desplegar V31. El runtime inserta solo las columnas de
+  alta y actualiza solo `estado`, `observaciones`, `version` y `actualizado_por`; no tiene `DELETE` ni `TRUNCATE` y solo lee el historial,
+  que escribe un trigger `SECURITY DEFINER` (`search_path` fijo) del propietario.
+- **Integridad:** V31 valida transiciones, CAS de versión, actor ADMIN activo de la escuela e identidad inmutable; el historial y el
+  trámite no se modifican ni se borran, tampoco como propietario. El login compartido del runtime no identifica al usuario HTTP: el
+  servicio toma actor y escuela de la sesión.
+- **Auditoría:** `EMPADRONAMIENTO_ABIERTO` y `EMPADRONAMIENTO_TRANSICIONADO` con ids, acción y estados; nunca la observación.
+- Bandera `EMPADRONAMIENTO_HABILITADO` (`false` por defecto): las escrituras responden `503 EMPADRONAMIENTO_DESHABILITADO`.

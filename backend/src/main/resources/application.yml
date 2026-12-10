@@ -126,6 +126,10 @@ banfield:
       tope-claves: ${AUTOSERVICIO_RESPONSABILIDADES_TOPE_CLAVES:100}
       proteccion-idempotente-dias: ${AUTOSERVICIO_RESPONSABILIDADES_PROTECCION_IDEMPOTENTE_DIAS:30}
 
+  # U22-1: transiciones federativas de empadronamiento por ADMIN (apagado por defecto). Las lecturas no dependen de la bandera.
+  empadronamiento:
+    habilitado: ${EMPADRONAMIENTO_HABILITADO:false}
+
   cuentas:
     # U21-BIS C0: desactivar/reactivar cuentas familiares desde el panel ADMIN (apagado por defecto).
     gestion-habilitada: ${CUENTAS_GESTION_HABILITADA:false}
