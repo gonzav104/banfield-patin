@@ -160,7 +160,8 @@ está en [`TEMPORADAS.md`](TEMPORADAS.md) §11 y §12 y en [`DOCUMENTOS.md`](DOC
 **Cierre de U22-7a** (2026-12-10, V36):
 
 - **Deportista inactivo:** no admite comprobantes nuevos (`409 DEPORTISTA_INACTIVO`); los ya cargados, los pagos y su historial se
-  conservan.
+  conservan. El pago de una licencia vigente puede registrarse con un comprobante cargado antes de la desactivación (la regla
+  restringe solo las cargas).
 - **Consistencia comprobante–pago:** el registro del pago bloquea la licencia y luego el comprobante (`FOR SHARE`, en el servicio y en el
   trigger de V36) hasta confirmar: ningún cambio de estado o de vigencia del comprobante se intercala entre su validación y el pago.
 - **Comprobante rechazado o invalidado — política:** hoy no existe un mecanismo para rechazarlo. La revisión documental no admite el

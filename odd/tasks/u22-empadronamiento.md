@@ -33,7 +33,7 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
 | T7a-1 | S15, S6 | inline | integrado (PR #90, `58547fc`) | aranceles, importe congelado y pago único con comprobante; rama `feat/u22-7a-aranceles-pagos` |
 | T7a-2 | S15, S6 | inline | integrado (PR #91, `c14a29a`) | carga del comprobante por ADMIN (circuito documental) |
 | T3b | S14 | inline | integrado (#89) | rama `feat/u22-3b-cancelacion` desde `feat/u22-3-licencias` |
-| T7a-3 | S16 | inline | en curso | cierre de U22-7a: deportista inactivo, bloqueo del comprobante al pagar, política de comprobante inválido |
+| T7a-3 | S16 | inline | verificado; PR pendiente; rama `fix/u22-7a-cierre` | cierre de U22-7a: deportista inactivo, bloqueo del comprobante al pagar, política de comprobante inválido |
 | T2-1 | S17 | inline | pendiente | revisión ADMIN de SOLICITUD_LICENCIA y CERTIFICADO_WADA con fechas del WADA |
 | T2-2 | S18, S3, S4, S6, S16 | inline | pendiente | checklist federativo y puerto de requisitos de U22-1 |
 | T0b | S12 | inline | hecho en la rama de U22-1 | diseño actualizado con las reglas definitivas |
@@ -61,3 +61,5 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
 - L20 (T7a-2): RDD `review-ea759646a7e826c5` (riesgo, resiliencia, confiabilidad) aprobada y acusada; avisos informativos de confiabilidad (R3-001 sobre la prueba HTTP, R3-002 sobre el filtro del listado familiar), sin correcciones.
 - L21 (2026-12-10): «U22-7a aprobada. Autorizo iniciar y completar U22-2: checklist federativo automático.» (pedido completo en S16 y S18). Relevamiento: la revisión documental solo admite DNI y apto; el comprobante nunca cambia de estado (no hay rechazo); el WADA no guarda fechas; no hay correo institucional configurado; `tutor_deportista` no distingue confirmación salvo la vigencia abierta (alta solo ADMIN). Decisión S17. Entrega en tres PR: T7a-3, T2-1, T2-2.
 - L22 (T7a-3, evidencia): deportista inactivo → `409 DEPORTISTA_INACTIVO` en la carga de comprobantes; V36 reemplaza `u22_validar_pago_licencia` para tomar el comprobante `FOR SHARE` y el servicio hace lo mismo; política de comprobante inválido documentada (§8 del diseño) sin circuito nuevo. RED observado: `V36CierreComprobanteDbTest` (el comprobante se podía bloquear con el pago sin confirmar) y `CargaDocumentalHttpDbTest#conElDeportistaInactivo…` (201 en lugar de 409); GREEN con los cambios.
+- L24 (T7a-3, verificación independiente): S16 CUMPLE en las tres primeras reglas y queda DOCUMENTADO para U22-2 en las dos últimas (sin mecanismo de rechazo de comprobantes, la política es exacta). Sin bloqueantes; sin ciclo de bloqueos (licencia → comprobante; ningún camino toma documento y luego licencia). No bloqueantes atendidos: catálogo de `DEPORTISTA_INACTIVO` y la tabla de rutas; se aclara que el pago con un comprobante previo a la desactivación sigue permitido.
+- L25 (T7a-3): suite normal 1608/0; suite db completa 1330/0.
