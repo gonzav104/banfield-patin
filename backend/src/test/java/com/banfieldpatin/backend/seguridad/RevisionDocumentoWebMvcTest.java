@@ -159,6 +159,23 @@ class RevisionDocumentoWebMvcTest extends BaseOpenApiWebMvc {
     }
 
     @Test
+    void lasFechasDelWadaSonEstrictasYVanJuntas() throws Exception {
+        String base = "{\"estado\":\"APROBADO\",\"versionEsperada\":\"0\",";
+        for (String fechas : List.of("\"fechaEmision\":20000,\"fechaVencimiento\":\"2027-01-01\"}",
+                "\"fechaEmision\":[2026,2,1],\"fechaVencimiento\":\"2027-01-01\"}",
+                "\"fechaEmision\":\"2026-02-01T00:00:00Z\",\"fechaVencimiento\":\"2027-01-01\"}",
+                "\"fechaEmision\":\"\",\"fechaVencimiento\":\"2027-01-01\"}",
+                "\"fechaEmision\":\"2026-02-30\",\"fechaVencimiento\":\"2027-01-01\"}",
+                "\"fechaEmision\":\"2026-02-01\"}",
+                "\"fechaEmision\":\"1999-12-31\",\"fechaVencimiento\":\"2027-01-01\"}",
+                "\"fechaEmision\":\"2026-02-01\",\"fechaVencimiento\":\"2026-02-01\"}")) {
+            mvc.perform(conCsrf(pedido(base + fechas)).cookie(sesion(Rol.ADMIN))).andExpect(status().isBadRequest());
+            mvc.perform(conCsrf(pedidoTutor(base + fechas)).cookie(sesion(Rol.ADMIN))).andExpect(status().isBadRequest());
+        }
+        verifyNoInteractions(revisionDocumentoService);
+    }
+
+    @Test
     void aceptaQuinientosPuntosDeCodigoYVersionPorEncimaDelRangoExactoDeJavascript() throws Exception {
         var motivo = "🛼".repeat(500);
         mvc.perform(conCsrf(pedido("""

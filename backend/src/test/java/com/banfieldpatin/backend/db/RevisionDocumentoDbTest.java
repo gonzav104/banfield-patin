@@ -107,6 +107,19 @@ class RevisionDocumentoDbTest extends BaseVinculosDb {
                 .param("id", wada).update()).hasMessageContaining("U22_FECHAS_WADA_NO_EDITABLES");
         assertThatThrownBy(() -> jdbc.sql("UPDATE gestion_patin.documento SET fecha_vencimiento = DATE '2030-01-01' WHERE id=:id")
                 .param("id", solicitud).update()).hasMessageContaining("U22_FECHAS_WADA_NO_EDITABLES");
+
+        // Fuera del servicio: un WADA no se aprueba sin fechas ni se inserta con ellas.
+        UUID otroWada = semilla(atleta, "CERTIFICADO_WADA", "CARGADO", true, 0);
+        assertThatThrownBy(() -> jdbc.sql("""
+                UPDATE gestion_patin.documento SET estado='APROBADO', revisado_por=:a, revisado_en=now(), version=version+1
+                WHERE id=:id""").param("a", adminId).param("id", otroWada).update())
+                .hasMessageContaining("ck_documento_wada_fechas");
+        assertThatThrownBy(() -> jdbc.sql("""
+                INSERT INTO gestion_patin.documento(escuela_id,deportista_id,tipo,nombre_original,storage_key,mime_type,
+                    tamanio_bytes,estado,cargado_por,fecha_emision_wada,fecha_vencimiento)
+                VALUES (:e,:d,'CERTIFICADO_WADA','w.pdf',:key,'application/pdf',100,'CARGADO',:a,DATE '2026-01-01',DATE '2027-01-01')
+                """).param("e", escuelaA).param("d", atleta).param("key", UUID.randomUUID().toString()).param("a", adminId)
+                .update()).hasMessageContaining("U22_FECHAS_WADA_NO_EDITABLES");
     }
 
     @Test

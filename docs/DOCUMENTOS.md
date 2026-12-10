@@ -450,8 +450,8 @@ El apto físico es **un documento por deportista y temporada** con tres datos de
 
 ADMIN revisa la `SOLICITUD_LICENCIA` y el `CERTIFICADO_WADA` del deportista con la misma ruta, transiciones, CAS, bloqueo y auditoría que el DNI (`POST /api/admin/deportistas/{deportistaId}/documentos/{documentoId}/revision`; decisión del responsable, 2026-12-10).
 
-- **WADA:** al aprobarlo, `fechaEmision` (no futura) y `fechaVencimiento` (posterior a la emisión) son obligatorias; en cualquier otra revisión se rechazan (`400 SOLICITUD_INVALIDA`). La auditoría registra ambas fechas.
-- V37: `documento.fecha_emision_wada` y `documento.fecha_vencimiento` (de V1, hasta ahora sin uso) son exclusivas del WADA; se fijan en la misma sentencia que lo aprueba y después no cambian (`U22_FECHAS_WADA_NO_EDITABLES`). Una observación posterior las conserva. El vencimiento se muestra en `fechaVencimiento` de los metadatos administrativos.
+- **WADA:** al aprobarlo, `fechaEmision` (no futura, desde el año 2000) y `fechaVencimiento` (posterior a la emisión) son obligatorias, como cadenas estrictas `aaaa-mm-dd`; en cualquier otra revisión se rechazan (`400 SOLICITUD_INVALIDA`). La auditoría registra ambas fechas.
+- V37: `documento.fecha_emision_wada` y `documento.fecha_vencimiento` (de V1, hasta ahora sin uso) son exclusivas del WADA; se fijan en la misma sentencia que lo aprueba y después no cambian (`U22_FECHAS_WADA_NO_EDITABLES`). Una observación posterior las conserva. El vencimiento se muestra en `fechaVencimiento` de los metadatos administrativos y también en los de la familia vinculada (es el vencimiento del certificado de su propio deportista, sin datos de terceros); la fecha de emisión solo la ve ADMIN en la auditoría.
 - Sin pantallas nuevas: la interfaz llega con el panel de U22-5. El checklist federativo (U22-2) usa el estado `APROBADO` y, para el WADA, que no esté vencido.
 
 ## Comprobante de pago de licencia (U22-7a)
