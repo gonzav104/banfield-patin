@@ -231,6 +231,15 @@ final class DatosDb {
 				.param("n", numeroCorredor).param("s", estadoDeportivo).query(UUID.class).single();
 	}
 
+	/** Licencia vigente recién registrada (U22-3): V32 exige un ADMIN activo de la escuela como actor. */
+	UUID licenciaVigente(UUID escuelaId, UUID deportistaId, UUID temporadaId, String tipo, UUID adminId) {
+		return jdbc.sql("""
+				INSERT INTO gestion_patin.licencia (escuela_id, deportista_id, temporada_id, tipo, situacion, actualizado_por)
+				VALUES (:e, :d, :t, :tipo, 'VIGENTE', :a) RETURNING id
+				""").param("e", escuelaId).param("d", deportistaId).param("t", temporadaId).param("tipo", tipo)
+				.param("a", adminId).query(UUID.class).single();
+	}
+
 	/** Cambia cual es la temporada activa de la escuela (a lo sumo una): desactiva las demas y activa la indicada. */
 	void activarTemporada(UUID escuelaId, UUID temporadaId) {
 		jdbc.sql("UPDATE gestion_patin.temporada SET activa = false WHERE escuela_id = :e AND activa").param("e", escuelaId).update();

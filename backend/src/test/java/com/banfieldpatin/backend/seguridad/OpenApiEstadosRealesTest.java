@@ -174,6 +174,19 @@ class OpenApiEstadosRealesTest extends BaseOpenApiWebMvc {
 	}
 
 	@Test
+	void registrarYPedirCambioDeLicenciaResponden201ConLocationDeLaColeccion() throws Exception {
+		var licencia = new com.banfieldpatin.backend.licencias.dto.LicenciaDetalle(ID, ID, ID, "FEDERATIVA", "PENDIENTE", "VIGENTE",
+				null, "0", null, null, null, null, null, List.of());
+		when(licenciaAdminService.registrar(any(), any(), any(), any(), any())).thenReturn(licencia);
+		when(licenciaAdminService.solicitarCambio(any(), any(), any(), any(), any())).thenReturn(licencia);
+		String ruta = "/api/admin/deportistas/" + ID + "/temporadas/" + ID + "/licencias";
+		for (String destino : List.of(ruta, ruta + "/cambio")) {
+			mvc.perform(conCsrf(post(destino), sesion(Rol.ADMIN)).contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+					.content("{\"tipo\":\"NACIONAL\"}")).andExpect(status().isCreated()).andExpect(header().string("Location", ruta));
+		}
+	}
+
+	@Test
 	void lasRutasProbadasSonExactamenteLasQueLaEspecificacionDeclaraComo201Y204() {
 		// Cada 201/204 tiene cobertura: MVC para servicios simulados; carga real aislada en PostgreSQL para el motor documental.
 		assertThat(OpenApiRutasTest.CREAN).containsExactlyInAnyOrder("POST /api/familia/deportistas/{id}/documentos", "POST /api/familia/deportistas/{id}/documentos/{documentoId}/reemplazo", "POST /api/familia/tutores/{id}/documentos", "POST /api/familia/tutores/{id}/documentos/{documentoId}/reemplazo", "POST /api/admin/familias",
@@ -181,7 +194,8 @@ class OpenApiEstadosRealesTest extends BaseOpenApiWebMvc {
 				"POST /api/auth/registro/invitacion", "POST /api/admin/temporadas",
 				"POST /api/admin/deportistas/{deportistaId}/temporadas",
 				"POST /api/admin/deportistas/{deportistaId}/vinculos-tutores", "POST /api/familia/tutores", "POST /api/familia/solicitudes/deportistas", "POST /api/familia/solicitudes/responsabilidades", "POST /api/familia/solicitudes/correcciones",
-				"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento");
+				"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento",
+				"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/cambio");
 		assertThat(OpenApiRutasTest.SIN_CONTENIDO).containsExactlyInAnyOrder("POST /api/auth/logout",
 				"POST /api/admin/usuarios/{id}/mfa/reiniciar", "DELETE /api/familia/solicitudes/deportistas/{id}", "DELETE /api/familia/solicitudes/responsabilidades/{id}", "DELETE /api/familia/solicitudes/correcciones/{id}");
 		assertThat(OpenApiConfig.RUTAS.entrySet().stream().filter(e -> e.getValue().exito() == 201).map(java.util.Map.Entry::getKey))

@@ -34,6 +34,10 @@ class InventarioRutasTest {
 			// U22-1: empadronamiento federativo (solo ADMIN).
 			"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento",
 			"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento/transicion",
+			// U22-3: licencias competitivas (solo ADMIN).
+			"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/cambio",
+			"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/transicion",
+			"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/efectivizar",
 			"POST /api/auth/login",
 			"POST /api/auth/admin/login",
 			"POST /api/auth/logout",
@@ -173,7 +177,11 @@ class InventarioRutasTest {
 				"POST /api/admin/deportistas/{deportistaId}/temporadas",
 				"PUT /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}",
 				// U22-1: abrir y transicionar el empadronamiento federativo (solo ADMIN, sin borrado).
-				"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento/transicion");
+				"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento/transicion",
+				// U22-3: registrar, cambiar, transicionar y hacer efectivo el cambio de licencia (solo ADMIN, sin borrado).
+				"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/cambio",
+				"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/transicion",
+				"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/efectivizar");
 	}
 
 	@Test
@@ -279,9 +287,15 @@ class InventarioRutasTest {
 	@Test
 	void losDatosDeportivosPorTemporadaSoloSeCreanYSeReemplazanSinBorradoNiPatch() throws Exception {
 		assertThat(rutas(true).stream().filter(r -> r.contains("/api/admin/") && r.contains("/temporadas") && r.contains("/deportistas")
-				&& !r.contains("/empadronamiento")))
+				&& !r.contains("/empadronamiento") && !r.contains("/licencias")))
 				.containsExactlyInAnyOrder("POST /api/admin/deportistas/{deportistaId}/temporadas",
 						"PUT /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}");
+	}
+
+	@Test
+	void lasLicenciasSoloSeRegistranYSeTransicionanSinBorradoNiPatch() throws Exception {
+		assertThat(rutas(false).stream().filter(r -> r.contains("/licencias"))).containsExactlyInAnyOrder("GET /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias",
+				"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/cambio", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/transicion", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/efectivizar");
 	}
 
 	@Test
@@ -289,7 +303,7 @@ class InventarioRutasTest {
 		assertThat(rutas(false).stream().filter(r -> r.contains("/empadronamiento"))).containsExactlyInAnyOrder(
 				"GET /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento/transicion");
 		assertThat(rutas(false).stream().filter(r -> r.contains("/api/admin/") && r.contains("/temporadas") && r.contains("/deportistas")
-				&& !r.contains("/empadronamiento")))
+				&& !r.contains("/empadronamiento") && !r.contains("/licencias")))
 				.containsExactlyInAnyOrder("GET /api/admin/deportistas/{deportistaId}/temporadas",
 						// Apto físico por temporada (U21): lectura calculada, sin escritura.
 						"GET /api/admin/deportistas/{id}/temporadas/{temporadaId}/apto-fisico",

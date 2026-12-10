@@ -642,3 +642,18 @@ contiene únicamente valores ficticios.
   servicio toma actor y escuela de la sesión.
 - **Auditoría:** `EMPADRONAMIENTO_ABIERTO` y `EMPADRONAMIENTO_TRANSICIONADO` con ids, acción y estados; nunca la observación.
 - Bandera `EMPADRONAMIENTO_HABILITADO` (`false` por defecto): las escrituras responden `503 EMPADRONAMIENTO_DESHABILITADO`.
+
+### U22-3: licencias competitivas
+
+- **Alcance:** solo ADMIN con MFA, de la escuela de la sesión; deportista, temporada o licencia ajenos son `404`. FAMILIA no tiene rutas.
+- **Privilegio:** aplicar `backend/ops/postgresql/autorizar-runtime-u22-3.sql` al desplegar V32 (sin él falla también abrir el
+  trámite). El runtime inserta solo `escuela_id`, `deportista_id`, `temporada_id`, `tipo`, `situacion`, `reemplaza_a` y
+  `actualizado_por`, y actualiza solo `estado`, `situacion`, `observaciones`, `version` y `actualizado_por`; sin `DELETE` ni
+  `TRUNCATE`; el historial lo escribe un trigger `SECURITY DEFINER` (`search_path` fijo) del propietario.
+- **Integridad:** V32 garantiza una sola licencia vigente (índice único parcial), altas solo Federativa o Nacional, cambio solo de
+  Federativa vigente a Nacional, sin sustitución antes de que la nueva esté aprobada y sin reemplazo a medias (trigger diferido),
+  identidad inmutable, CAS y actor ADMIN activo de la escuela. Licencias e historial no se borran, tampoco como propietario. El pago
+  completo lo controla el servicio hasta que U22-7a lo lleve a la base.
+- **Auditoría:** `LICENCIA_REGISTRADA`, `LICENCIA_TRANSICIONADA`, `LICENCIA_CAMBIO_SOLICITADO` y `LICENCIA_CAMBIO_EFECTIVIZADO` con
+  ids, tipo, acción y estados; nunca la observación. Misma bandera `EMPADRONAMIENTO_HABILITADO` (apagada).
+

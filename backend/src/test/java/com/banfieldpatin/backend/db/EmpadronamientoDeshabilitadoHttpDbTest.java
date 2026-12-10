@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.List;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Tag;
@@ -60,11 +61,20 @@ class EmpadronamientoDeshabilitadoHttpDbTest extends BaseDbTest {
 		mvc.perform(post(ruta + "/transicion").cookie(xsrf, sesion).header("X-XSRF-TOKEN", xsrf.getValue())
 				.contentType(MediaType.APPLICATION_JSON).content("{\"accion\":\"MARCAR_LISTO\",\"versionEsperada\":\"0\"}"))
 				.andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.codigo").value("EMPADRONAMIENTO_DESHABILITADO"));
+		String licencias = "/api/admin/deportistas/" + deportista + "/temporadas/" + temporada + "/licencias";
+		for (String destino : List.of(licencias, licencias + "/cambio")) {
+			mvc.perform(post(destino).cookie(xsrf, sesion).header("X-XSRF-TOKEN", xsrf.getValue())
+					.contentType(MediaType.APPLICATION_JSON).content("{\"tipo\":\"FEDERATIVA\"}"))
+					.andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.codigo").value("EMPADRONAMIENTO_DESHABILITADO"));
+		}
+		mvc.perform(get(licencias).cookie(sesion)).andExpect(status().isOk()).andExpect(jsonPath("$.licencias.length()").value(0));
 		mvc.perform(get(ruta).cookie(sesion)).andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.codigo").value("EMPADRONAMIENTO_NO_ENCONTRADO"));
 		assertThat(jdbc.sql("SELECT count(*) FROM gestion_patin.empadronamiento WHERE escuela_id=:e").param("e", escuela)
 				.query(Long.class).single()).isZero();
-		assertThat(jdbc.sql("SELECT count(*) FROM gestion_patin.auditoria WHERE escuela_id=:e AND accion LIKE 'EMPADRONAMIENTO%'")
+		assertThat(jdbc.sql("SELECT count(*) FROM gestion_patin.licencia WHERE escuela_id=:e").param("e", escuela)
+				.query(Long.class).single()).isZero();
+		assertThat(jdbc.sql("SELECT count(*) FROM gestion_patin.auditoria WHERE escuela_id=:e AND (accion LIKE 'EMPADRONAMIENTO%' OR accion LIKE 'LICENCIA%')")
 				.param("e", escuela).query(Long.class).single()).isZero();
 		assertThat(requisitos).isInstanceOf(RequisitosNoEvaluables.class);
 		jdbc.sql("DELETE FROM gestion_patin.deportista_temporada WHERE escuela_id = :e").param("e", escuela).update();

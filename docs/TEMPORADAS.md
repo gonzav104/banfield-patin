@@ -206,7 +206,7 @@ Un trámite por deportista y temporada, solo ADMIN; diseño completo en [`U22-EM
 | Ruta | Éxito | Errores propios |
 |---|---|---|
 | `GET /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento` | `200` con el trámite y su historial | `404 DEPORTISTA_NO_ENCONTRADO`, `404 TEMPORADA_NO_ENCONTRADA`, `404 EMPADRONAMIENTO_NO_ENCONTRADO` |
-| `POST …/empadronamiento` (sin cuerpo) | `201` con `Location`, estado `PENDIENTE`, versión `"0"` | `404 DEPORTISTA_NO_ENCONTRADO`, `404 TEMPORADA_NO_ENCONTRADA`, `404 DEPORTISTA_TEMPORADA_NO_ENCONTRADA` (sin fila en el padrón interno), `409 DEPORTISTA_INACTIVO`, `409 EMPADRONAMIENTO_YA_ABIERTO`, `409 CONFLICTO_CONCURRENCIA`, `503 EMPADRONAMIENTO_DESHABILITADO` |
+| `POST …/empadronamiento` (sin cuerpo) | `201` con `Location`, estado `PENDIENTE`, versión `"0"` | `404 DEPORTISTA_NO_ENCONTRADO`, `404 TEMPORADA_NO_ENCONTRADA`, `404 DEPORTISTA_TEMPORADA_NO_ENCONTRADA` (sin fila en el padrón interno), `409 DEPORTISTA_INACTIVO`, `409 LICENCIA_COMPETITIVA_REQUERIDA` (sin licencia Federativa o Nacional vigente, U22-3), `409 EMPADRONAMIENTO_YA_ABIERTO`, `409 CONFLICTO_CONCURRENCIA`, `503 EMPADRONAMIENTO_DESHABILITADO` |
 | `POST …/empadronamiento/transicion` `{accion, versionEsperada, observacion?}` | `200` con el trámite y su historial | `400 VALIDACION`, los `404` de la lectura, `409 EDICION_DESACTUALIZADA`, `409 TRANSICION_NO_PERMITIDA`, `409 REQUISITOS_INCOMPLETOS`, `409 CONFLICTO_CONCURRENCIA`, `503 EMPADRONAMIENTO_DESHABILITADO` |
 
 - **Acciones:** `MARCAR_LISTO` (PENDIENTE → LISTO_PARA_PRESENTAR), `VOLVER_A_PENDIENTE`, `REGISTRAR_PRESENTACION` (→ PRESENTADO),
@@ -223,5 +223,39 @@ Un trámite por deportista y temporada, solo ADMIN; diseño completo en [`U22-EM
   lee el historial pero no lo escribe.
 - **Límite de autorización:** la base exige un ADMIN activo de la escuela como actor, pero el login compartido del runtime no identifica
   al usuario HTTP; el servicio toma actor y escuela de la sesión (mismo límite que `VINCULOS-TUTORES.md`).
-- **Estado deportivo:** abrir exige deportista activo con fila en el padrón interno; ni abrir ni transicionar miran
+- **Estado deportivo:** abrir exige deportista activo con fila en el padrón interno y licencia competitiva vigente (U22-3); ni abrir ni transicionar miran
   `estado_deportivo`. Si eso debe condicionar el trámite se decide en U22-2.
+
+## 11. Licencias competitivas por temporada (U22-3)
+
+Solo ADMIN registra la licencia que define el entrenador; diseño en [`U22-EMPADRONAMIENTO.md`](U22-EMPADRONAMIENTO.md) §3.2. Rutas
+bajo `/api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias`.
+
+| Ruta | Éxito | Errores propios |
+|---|---|---|
+| `GET …/licencias` | `200` con todas las licencias de la temporada (vigente, pendiente de reemplazo y reemplazadas) y su historial | `404 DEPORTISTA_NO_ENCONTRADO`, `404 TEMPORADA_NO_ENCONTRADA` |
+| `POST …/licencias` `{tipo}` | `201` con `Location` de la colección; nace `VIGENTE` y `PENDIENTE`, versión `"0"` | `400 VALIDACION`, `404 DEPORTISTA_NO_ENCONTRADO`, `404 TEMPORADA_NO_ENCONTRADA`, `404 DEPORTISTA_TEMPORADA_NO_ENCONTRADA`, `409 DEPORTISTA_INACTIVO`, `409 LICENCIA_YA_REGISTRADA`, `409 CONFLICTO_CONCURRENCIA`, `503 EMPADRONAMIENTO_DESHABILITADO` |
+| `POST …/licencias/cambio` `{tipo}` | `201`; la nueva nace `PENDIENTE_REEMPLAZO` y la vigente no cambia | `400 VALIDACION`, `404 DEPORTISTA_NO_ENCONTRADO`, `404 TEMPORADA_NO_ENCONTRADA`, `404 LICENCIA_NO_ENCONTRADA` (sin vigente), `409 DEPORTISTA_INACTIVO`, `409 CAMBIO_LICENCIA_NO_PERMITIDO`, `409 CAMBIO_LICENCIA_EN_CURSO`, `409 CONFLICTO_CONCURRENCIA`, `503 EMPADRONAMIENTO_DESHABILITADO` |
+| `POST …/licencias/{licenciaId}/transicion` `{accion, versionEsperada, observacion?}` | `200` con la licencia y su historial | `400 VALIDACION`, `404 DEPORTISTA_NO_ENCONTRADO`, `404 TEMPORADA_NO_ENCONTRADA`, `404 LICENCIA_NO_ENCONTRADA`, `409 EDICION_DESACTUALIZADA`, `409 TRANSICION_NO_PERMITIDA`, `409 CONFLICTO_CONCURRENCIA`, `503 EMPADRONAMIENTO_DESHABILITADO` |
+| `POST …/licencias/{licenciaId}/efectivizar` `{versionEsperada}` | `200` con las licencias de la temporada | `400 VALIDACION`, `404 DEPORTISTA_NO_ENCONTRADO`, `404 TEMPORADA_NO_ENCONTRADA`, `404 LICENCIA_NO_ENCONTRADA`, `409 EDICION_DESACTUALIZADA`, `409 TRANSICION_NO_PERMITIDA`, `409 LICENCIA_NO_APROBADA`, `409 PAGO_LICENCIA_INCOMPLETO`, `409 CONFLICTO_CONCURRENCIA`, `503 EMPADRONAMIENTO_DESHABILITADO` |
+
+- **Tipos:** `FEDERATIVA` y `NACIONAL`. `REGIONAL` y `PROMOCIONAL` siguen en la base solo por compatibilidad: no se ofrecen y V32
+  rechaza altas de esos tipos.
+- **Una vigente:** el alta solo procede si el deportista no tiene ninguna licencia en la temporada. V32 lo garantiza con un índice
+  único parcial (`situacion = 'VIGENTE'`); dos altas simultáneas dejan una sola.
+- **Estados:** `SOLICITAR` (PENDIENTE → SOLICITADA), `APROBAR` (→ APROBADA), `OBSERVAR` (→ OBSERVADA, observación obligatoria) y
+  `REENVIAR_SOLICITUD` (OBSERVADA → SOLICITADA). `VENCIDA` existe en la base y ninguna acción la alcanza. Una licencia reemplazada no
+  admite acciones.
+- **Cambio Federativa → Nacional:** es el único cambio permitido. La Nacional nace `PENDIENTE_REEMPLAZO` y la Federativa sigue
+  vigente. `efectivizar` exige la Nacional `APROBADA` y con su pago completo confirmado; hasta U22-7a no hay pagos y responde
+  `409 PAGO_LICENCIA_INCOMPLETO` (falla cerrado). En una transacción, la Federativa pasa a `REEMPLAZADA` (se conserva con su
+  historial y sus pagos) y la Nacional a `VIGENTE`; un trigger diferido de V32 impide confirmar un reemplazo sin vigente.
+- **Trámite federativo:** abrirlo exige una licencia competitiva vigente, no su pago ni su aprobación (eso lo pide el checklist para
+  presentar, U22-2), así no hay dependencia circular entre licencia, pago y empadronamiento.
+- **Historial y auditoría:** V32 escribe `licencia_historial` (estado y situación anteriores y nuevos, actor, fecha y observación) con
+  un trigger; nadie lo modifica ni borra licencias. Auditoría `LICENCIA_REGISTRADA`, `LICENCIA_CAMBIO_SOLICITADO`,
+  `LICENCIA_TRANSICIONADA` y `LICENCIA_CAMBIO_EFECTIVIZADO`, con ids, tipo, acción y estados; nunca la observación.
+- **Bandera y despliegue:** usa `EMPADRONAMIENTO_HABILITADO` (apagada). **Al desplegar V32** ejecutar
+  `backend/ops/postgresql/autorizar-runtime-u22-3.sql` como propietario del esquema: sin él fallan la lectura de licencias y la
+  apertura del trámite.
+
