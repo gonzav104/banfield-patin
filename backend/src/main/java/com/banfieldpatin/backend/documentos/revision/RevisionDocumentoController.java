@@ -33,7 +33,7 @@ public class RevisionDocumentoController {
     public DocumentoAdminMetadatos revisar(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID deportistaId,
             @PathVariable UUID documentoId, @Valid @RequestBody RevisionDocumentoSolicitud solicitud) {
         return ejecutar(solicitud, (destino, motivo) -> servicio.revisar(UsuarioAutenticado.desde(jwt), deportistaId,
-                documentoId, destino, solicitud.versionEsperada(), motivo));
+                documentoId, destino, solicitud.versionEsperada(), motivo, solicitud.fechasWada()));
     }
 
     /** Revisión de un DNI de un tutor (U19): mismo cuerpo, mismas reglas y mismas respuestas. */
@@ -41,7 +41,7 @@ public class RevisionDocumentoController {
     public DocumentoAdminMetadatos revisarTutor(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID tutorId,
             @PathVariable UUID documentoId, @Valid @RequestBody RevisionDocumentoSolicitud solicitud) {
         return ejecutar(solicitud, (destino, motivo) -> servicio.revisarTutor(UsuarioAutenticado.desde(jwt), tutorId,
-                documentoId, destino, solicitud.versionEsperada(), motivo));
+                documentoId, destino, solicitud.versionEsperada(), motivo, solicitud.fechasWada()));
     }
 
     private DocumentoAdminMetadatos ejecutar(RevisionDocumentoSolicitud solicitud,

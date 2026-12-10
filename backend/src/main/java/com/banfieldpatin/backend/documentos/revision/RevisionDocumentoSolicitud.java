@@ -20,7 +20,46 @@ public record RevisionDocumentoSolicitud(
         @NotNull @Schema(type = "string", pattern = "^[0-9]{1,19}$")
         @JsonDeserialize(using = VersionFamiliaDecimal.class) Long versionEsperada,
         @Schema(maxLength = 500, description = "Obligatorio al observar; nulo o ausente al aprobar.")
-        @JsonDeserialize(using = Cadena.class) String motivoObservacion) {
+        @JsonDeserialize(using = Cadena.class) String motivoObservacion,
+        @Schema(type = "string", format = "date",
+                description = "Solo al aprobar un CERTIFICADO_WADA (obligatoria): fecha de emisión aaaa-mm-dd, no futura.")
+        @JsonDeserialize(using = Cadena.class) String fechaEmision,
+        @Schema(type = "string", format = "date",
+                description = "Solo al aprobar un CERTIFICADO_WADA (obligatoria): fecha de vencimiento aaaa-mm-dd, posterior a la emisión.")
+        @JsonDeserialize(using = Cadena.class) String fechaVencimiento) {
+
+    /** Fechas del WADA (U22-2): ambas o ninguna en el cuerpo; el servicio exige ambas al aprobar un WADA y ninguna en otro caso. */
+    FechasWada fechasWada() {
+        if (fechaEmision == null && fechaVencimiento == null) {
+            return null;
+        }
+        if (fechaEmision == null || fechaVencimiento == null) {
+            throw invalida("Ingresá la fecha de emisión y la de vencimiento del certificado.");
+        }
+        var emision = fecha(fechaEmision);
+        var vencimiento = fecha(fechaVencimiento);
+        if (emision.isBefore(java.time.LocalDate.of(2000, 1, 1))) {
+            throw invalida("La fecha de emisión no es válida.");
+        }
+        if (!vencimiento.isAfter(emision)) {
+            throw invalida("El vencimiento debe ser posterior a la emisión.");
+        }
+        return new FechasWada(emision, vencimiento);
+    }
+
+    /** Fecha estricta aaaa-mm-dd (como la emisión del apto): sin números, arreglos ni fechas con hora. */
+    private static java.time.LocalDate fecha(String texto) {
+        if (!texto.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")) {
+            throw invalida("Las fechas deben tener el formato aaaa-mm-dd.");
+        }
+        try {
+            return java.time.LocalDate.parse(texto);
+        } catch (java.time.DateTimeException e) {
+            throw invalida("Las fechas deben tener el formato aaaa-mm-dd.");
+        }
+    }
+
+    public record FechasWada(java.time.LocalDate emision, java.time.LocalDate vencimiento) {}
 
     EstadoDocumento destino() {
         return switch (estado) {

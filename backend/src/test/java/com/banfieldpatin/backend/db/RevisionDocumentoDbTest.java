@@ -70,6 +70,59 @@ class RevisionDocumentoDbTest extends BaseVinculosDb {
     }
 
     @Test
+    void laSolicitudDeLicenciaYElWadaSeRevisanYElWadaAprobadoGuardaSusFechasSinCambiarlas() {
+        UUID atleta = deportista("Federativo");
+        UUID solicitud = semilla(atleta, "SOLICITUD_LICENCIA", "CARGADO", true, 0);
+        UUID wada = semilla(atleta, "CERTIFICADO_WADA", "CARGADO", true, 0);
+        var fechas = new com.banfieldpatin.backend.documentos.revision.RevisionDocumentoSolicitud.FechasWada(
+                java.time.LocalDate.of(2026, 2, 1), java.time.LocalDate.of(2027, 1, 31));
+
+        // La solicitud se aprueba como un DNI; las fechas solo se aceptan al aprobar un WADA.
+        assertThatThrownBy(() -> revision.revisar(admin, atleta, solicitud, APROBADO, 0, null, fechas))
+                .isInstanceOfSatisfying(ExcepcionNegocio.class, e -> assertThat(e.getCodigo()).isEqualTo("SOLICITUD_INVALIDA"));
+        assertThat(revision.revisar(admin, atleta, solicitud, APROBADO, 0, null).estado()).isEqualTo(APROBADO);
+
+        // Aprobar un WADA exige sus fechas; la emisión no puede ser futura.
+        assertThatThrownBy(() -> revision.revisar(admin, atleta, wada, APROBADO, 0, null))
+                .isInstanceOfSatisfying(ExcepcionNegocio.class, e -> assertThat(e.getCodigo()).isEqualTo("SOLICITUD_INVALIDA"));
+        var futura = new com.banfieldpatin.backend.documentos.revision.RevisionDocumentoSolicitud.FechasWada(
+                java.time.LocalDate.now().plusDays(30), java.time.LocalDate.now().plusDays(400));
+        assertThatThrownBy(() -> revision.revisar(admin, atleta, wada, APROBADO, 0, null, futura))
+                .isInstanceOfSatisfying(ExcepcionNegocio.class, e -> assertThat(e.getCodigo()).isEqualTo("SOLICITUD_INVALIDA"));
+        var aprobado = revision.revisar(admin, atleta, wada, APROBADO, 0, null, fechas);
+        assertThat(aprobado.estado()).isEqualTo(APROBADO);
+        assertThat(aprobado.fechaVencimiento()).isEqualTo(java.time.LocalDate.of(2027, 1, 31));
+        assertThat(jdbc.sql("SELECT fecha_emision_wada || ':' || fecha_vencimiento FROM gestion_patin.documento WHERE id=:id")
+                .param("id", wada).query(String.class).single()).isEqualTo("2026-02-01:2027-01-31");
+        assertThat(jdbc.sql("""
+                SELECT detalle::text FROM gestion_patin.auditoria WHERE recurso_id=:id AND accion='DOCUMENTO_REVISADO'
+                """).param("id", wada).query(String.class).single()).contains("2026-02-01", "2027-01-31");
+
+        // Observar después conserva las fechas; observar con fechas es inválido; la base no deja cambiarlas.
+        assertThatThrownBy(() -> revision.revisar(admin, atleta, wada, OBSERVADO, 1, "Ilegible", fechas))
+                .isInstanceOfSatisfying(ExcepcionNegocio.class, e -> assertThat(e.getCodigo()).isEqualTo("SOLICITUD_INVALIDA"));
+        assertThat(revision.revisar(admin, atleta, wada, OBSERVADO, 1, "Ilegible").fechaVencimiento())
+                .isEqualTo(java.time.LocalDate.of(2027, 1, 31));
+        assertThatThrownBy(() -> jdbc.sql("UPDATE gestion_patin.documento SET fecha_vencimiento = DATE '2030-01-01' WHERE id=:id")
+                .param("id", wada).update()).hasMessageContaining("U22_FECHAS_WADA_NO_EDITABLES");
+        assertThatThrownBy(() -> jdbc.sql("UPDATE gestion_patin.documento SET fecha_vencimiento = DATE '2030-01-01' WHERE id=:id")
+                .param("id", solicitud).update()).hasMessageContaining("U22_FECHAS_WADA_NO_EDITABLES");
+
+        // Fuera del servicio: un WADA no se aprueba sin fechas ni se inserta con ellas.
+        UUID otroWada = semilla(atleta, "CERTIFICADO_WADA", "CARGADO", true, 0);
+        assertThatThrownBy(() -> jdbc.sql("""
+                UPDATE gestion_patin.documento SET estado='APROBADO', revisado_por=:a, revisado_en=now(), version=version+1
+                WHERE id=:id""").param("a", adminId).param("id", otroWada).update())
+                .hasMessageContaining("ck_documento_wada_fechas");
+        assertThatThrownBy(() -> jdbc.sql("""
+                INSERT INTO gestion_patin.documento(escuela_id,deportista_id,tipo,nombre_original,storage_key,mime_type,
+                    tamanio_bytes,estado,cargado_por,fecha_emision_wada,fecha_vencimiento)
+                VALUES (:e,:d,'CERTIFICADO_WADA','w.pdf',:key,'application/pdf',100,'CARGADO',:a,DATE '2026-01-01',DATE '2027-01-01')
+                """).param("e", escuelaA).param("d", atleta).param("key", UUID.randomUUID().toString()).param("a", adminId)
+                .update()).hasMessageContaining("U22_FECHAS_WADA_NO_EDITABLES");
+    }
+
+    @Test
     void rechazosNoCambianLaFilaNiAuditanYRespetanPrecedencia() {
         UUID atleta = deportista("Origen");
         UUID otro = deportista("Distinto");
