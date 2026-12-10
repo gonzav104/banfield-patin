@@ -256,7 +256,8 @@ Un trámite por deportista y temporada, solo ADMIN; diseño completo en [`U22-EM
 - **Carrera residual:** el checklist se lee en la transacción de la transición, sin bloquear documentos ni pagos; un cambio confirmado
   justo después se ve en la próxima lectura como `desactualizado` o `incidencia`.
 - **Estado deportivo:** abrir exige deportista activo con fila en el padrón interno y licencia competitiva vigente (U22-3); ni abrir ni transicionar miran
-  `estado_deportivo`. Si eso debe condicionar el trámite se decide en U22-2.
+  `estado_deportivo`. Decidido en U22-2 (2026-12-10): no se agregan restricciones por `estado_deportivo` sin una regla aprobada; el
+  checklist exige deportista activo (`DEPORTISTA_ACTIVO`) y licencia competitiva vigente.
 
 ## 11. Licencias competitivas por temporada (U22-3)
 

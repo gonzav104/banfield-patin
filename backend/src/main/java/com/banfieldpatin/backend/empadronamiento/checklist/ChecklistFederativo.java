@@ -15,7 +15,7 @@ public record ChecklistFederativo(UUID deportistaId, UUID temporadaId, int anio,
 		EstadoEmpadronamiento estadoTramite, boolean desactualizado, boolean incidencia, List<String> avisos,
 		List<RequisitoFederativo> requisitos) {
 
-	/** La vigencia del apto de esa temporada usa la regla provisional de U21 ({@code ReglaVigenciaApto}, confirmada solo 2026). */
+	/** La vigencia del apto de esa temporada usa la regla provisional de U21 ({@code ReglaVigenciaApto}, confirmada para 2026 y 2027). */
 	public static final String AVISO_REGLA_APTO_PROVISIONAL = "REGLA_VIGENCIA_APTO_PROVISIONAL";
 	public static final String AVISO_MATRICULA_NO_NUMERICA = "MATRICULA_MEDICO_NO_NUMERICA";
 	/** El formulario pide un correo «uno por persona»; el club usa el institucional para todos (sujeto a aceptación federativa). */

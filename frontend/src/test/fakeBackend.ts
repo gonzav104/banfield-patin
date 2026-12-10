@@ -2319,7 +2319,7 @@ export class FakeBackend {
     const anio = this.seasonYear(seasonId);
     if (anio === null) return this.error(404, 'TEMPORADA_NO_ENCONTRADA', 'La temporada no existe.');
     const doc = this.aptos.find((a) => a.athleteId === athleteId && a.seasonId === seasonId && a.vigente);
-    const confirmada = anio === 2026;
+    const confirmada = anio === 2026 || anio === 2027;
     const hasta = `${anio}-12-31`;
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date());
     const estado = !doc ? 'FALTA' : doc.estado === 'OBSERVADO' ? 'OBSERVADO' : doc.estado === 'CARGADO' ? 'EN_REVISION' : doc.estado === 'VENCIDO' || (doc.estado === 'APROBADO' && today > hasta) ? 'VENCIDO' : doc.estado === 'APROBADO' ? 'CUMPLIDO' : 'FALTA';

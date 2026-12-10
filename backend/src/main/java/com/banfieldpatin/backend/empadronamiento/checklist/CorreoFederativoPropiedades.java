@@ -20,6 +20,12 @@ public record CorreoFederativoPropiedades(@DefaultValue("") String correoInstitu
 		}
 	}
 
+	/** Nunca incluye el correo. */
+	@Override
+	public String toString() {
+		return "CorreoFederativoPropiedades[configurado=" + configurado() + "]";
+	}
+
 	boolean configurado() {
 		return !correoInstitucional.isEmpty();
 	}

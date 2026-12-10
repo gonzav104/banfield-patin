@@ -40,7 +40,7 @@ import static com.banfieldpatin.backend.empadronamiento.checklist.EstadoRequisit
 @org.springframework.boot.context.properties.EnableConfigurationProperties(CorreoFederativoPropiedades.class)
 public class ChecklistFederativoService implements RequisitosEmpadronamiento {
 
-	/** Tipos de responsable que acreditan a un menor (§5); {@code OTRO_RESPONSABLE} queda pendiente de definición. */
+	/** Tipos de responsable que acreditan a un menor (§5); {@code OTRO_RESPONSABLE} no alcanza por sí solo (decisión 2026-12-10). */
 	private static final Set<String> RESPONSABLES = Set.of("MADRE", "PADRE", "TUTOR_LEGAL");
 	static final String OTRO_RESPONSABLE_NO_ALCANZA = "OTRO_RESPONSABLE_NO_ALCANZA";
 	static final String CORREO_NO_CONFIGURADO = "CORREO_INSTITUCIONAL_NO_CONFIGURADO";

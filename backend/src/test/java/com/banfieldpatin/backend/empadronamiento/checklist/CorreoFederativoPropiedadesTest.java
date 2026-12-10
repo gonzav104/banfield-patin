@@ -17,4 +17,10 @@ class CorreoFederativoPropiedadesTest {
 					.hasMessageNotContaining(invalido);
 		}
 	}
+
+	@Test
+	void laRepresentacionDeTextoNuncaIncluyeElCorreo() {
+		assertThat(new CorreoFederativoPropiedades("club@example.invalid").toString()).doesNotContain("club@example.invalid")
+				.contains("configurado=true");
+	}
 }

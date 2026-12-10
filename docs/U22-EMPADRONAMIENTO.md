@@ -224,7 +224,7 @@ condiciona sin una regla aprobada) y la regla del WADA.
 | U22-1 | Empadronamiento e historial (backend): apertura, transiciones ADMIN, historial, lectura, auditoría y bandera. Marcar listo y presentar consultan un puerto de requisitos que, hasta U22-2, **rechaza** | U22-0 |
 | U22-3 | Licencias (backend): Federativa y Nacional, registro por ADMIN, estados e historial, cambio Federativa → Nacional conservando la anterior; apertura del trámite solo con licencia competitiva | U22-1 |
 | U22-7 | Aranceles y pagos (backend): 7a aranceles por temporada y tipo con importe congelado, pago único completo por licencia con comprobante (ADMIN); 7b pagos del club a la federación, pendientes y totales | U22-3 |
-| U22-2 | Checklist federativo (backend, implementado): reglas por temporada, revisión de solicitud y WADA con emisión y vigencia real, pago completo, responsables; conecta el puerto de U22-1. Correo institucional y `OTRO_RESPONSABLE` quedan en §11 | U22-1, U22-3, U22-7a |
+| U22-2 | Checklist federativo (backend, implementado): reglas por temporada, revisión de solicitud y WADA con emisión y vigencia real, pago completo, responsables; conecta el puerto de U22-1; correo institucional configurable y `OTRO_RESPONSABLE` resueltos (§4, §6) | U22-1, U22-3, U22-7a |
 | U22-4 | Presentación del apto físico | U22-1, U22-2 |
 | U22-5 | Panel administrativo | U22-1 a U22-4, U22-7 |
 | U22-6 | Portal familiar (lectura, incluida la situación de pago) | U22-2, U22-7a |
