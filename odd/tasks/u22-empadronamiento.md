@@ -66,3 +66,4 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
 - L25 (T7a-3): suite normal 1608/0; suite db completa 1330/0.
 - L26 (T7a-3): RDD `review-efdf0eeca0ee742a` (riesgo, resiliencia, confiabilidad) aprobada y acusada; solo avisos informativos.
 - L27 (T2-1, verificación independiente): S17 CUMPLE, sin bloqueantes; suite db completa 1331/0. Correcciones de los avisos: fechas del WADA como cadenas estrictas `aaaa-mm-dd` (antes aceptaba números, arreglos y fechas con hora), mensaje propio para una emisión anterior a 2000, documentado que la familia vinculada ve el vencimiento del WADA, tabla de rutas actualizada y pruebas de regresión (WebMvc de fechas, CHECK al aprobar sin fechas e INSERT con fechas). Suite normal tras las correcciones: 1609/0.
+- L28 (T2-1): RDD `review-6dd35e3c43a3bfe2` (riesgo, resiliencia, confiabilidad) aprobada y acusada; solo avisos informativos.
