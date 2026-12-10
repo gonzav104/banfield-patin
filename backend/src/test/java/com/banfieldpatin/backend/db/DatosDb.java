@@ -232,7 +232,28 @@ final class DatosDb {
 	}
 
 	/** Licencia vigente recién registrada (U22-3): V32 exige un ADMIN activo de la escuela como actor. */
+	/** Arancel de la temporada y tipo (V34); si ya existe lo deja como está. */
+	void arancel(UUID escuelaId, UUID temporadaId, String tipo, String importe, UUID adminId) {
+		jdbc.sql("""
+				INSERT INTO gestion_patin.arancel_licencia (escuela_id, temporada_id, tipo, importe, actualizado_por)
+				VALUES (:e, :t, :tipo, CAST(:importe AS numeric), :a) ON CONFLICT (temporada_id, tipo) DO NOTHING
+				""").param("e", escuelaId).param("t", temporadaId).param("tipo", tipo).param("importe", importe)
+				.param("a", adminId).update();
+	}
+
+	/** Comprobante de pago de licencia del deportista, cargado por el ADMIN (sin archivo real). */
+	UUID comprobante(UUID escuelaId, UUID deportistaId, UUID adminId) {
+		return jdbc.sql("""
+				INSERT INTO gestion_patin.documento (escuela_id, deportista_id, tipo, nombre_original, storage_key, mime_type,
+				    tamanio_bytes, estado, cargado_por)
+				VALUES (:e, :d, 'COMPROBANTE_PAGO_LICENCIA', 'comprobante.pdf', :key, 'application/pdf', 100, 'CARGADO', :a)
+				RETURNING id
+				""").param("e", escuelaId).param("d", deportistaId).param("key", UUID.randomUUID().toString())
+				.param("a", adminId).query(UUID.class).single();
+	}
+
 	UUID licenciaVigente(UUID escuelaId, UUID deportistaId, UUID temporadaId, String tipo, UUID adminId) {
+		arancel(escuelaId, temporadaId, tipo, "1000.00", adminId);
 		return jdbc.sql("""
 				INSERT INTO gestion_patin.licencia (escuela_id, deportista_id, temporada_id, tipo, situacion, actualizado_por)
 				VALUES (:e, :d, :t, :tipo, 'VIGENTE', :a) RETURNING id
