@@ -16,7 +16,7 @@ Marca **Aplicada** = corregido en esta fase. **Propuesta** = requiere tu aprobac
 | F8 | `FAMILIAS-DEPORTISTAS.md` declara FAMILIA "solo lectura" | `FAMILIAS-DEPORTISTAS.md:13`; `InventarioRutasTest:192` | Nota de decisión D1 + cambio diferido del invariante | **Aplicada (nota)** |
 | F9 | `FAMILIAS-DEPORTISTAS.md` hardcodea "24 rutas" y su tabla tiene 33 filas | `FAMILIAS-DEPORTISTAS.md:30` vs tabla | Quitar el número y referir a la especificación generada | **Aplicada** |
 | F10 | `docs/V1__crear_esquema_inicial.sql` duplica la migración | `diff` sin diferencias | Borrarlo o dejarlo como copia de referencia con aviso de no editar | **Propuesta** |
-| F11 | RF-14 mezcla estados de empadronamiento y licencia | RF-14 vs `V1:360-363` y `V1:393` | Abrir decisión O5 y tratar licencia como entidad con estados propios | **Propuesta** |
+| F11 | RF-14 mezcla estados de empadronamiento y licencia | RF-14 vs `V1:360-363` y `V1:393` | Abrir decisión O5 y tratar licencia como entidad con estados propios | **Aprobada** (2026-12-10, U22: licencia como entidad propia con historial; ver `U22-EMPADRONAMIENTO.md`) |
 | F12 | No existe historial federativo en el esquema | `V1` no tiene tablas de historial | Migración nueva en Fase 5 (O4) | **Propuesta** |
 | F13 | `numero_rifa` no tiene estado de pago | `V1:562-593` | Migración nueva en Fase 8 (O9) | **Propuesta** |
 | F14 | El invariante de FAMILIA solo lectura contradice D1 | `InventarioRutasTest:192` | Cambiarlo cuando existan las rutas de escritura (Fases 3, 6 y 8) | **Diferida** |

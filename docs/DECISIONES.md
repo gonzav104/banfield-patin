@@ -68,6 +68,8 @@ Fase: 4.
 
 ### O4 — Diseño del historial federativo
 
+**Estado: APROBADA opción A (2026-12-10, U22).** Una tabla de historial por entidad y temporada (`empadronamiento_historial`, `licencia_historial`). Ver `docs/U22-EMPADRONAMIENTO.md`.
+
 - **A. Una tabla por entidad:** `empadronamiento_historial`, `licencia_historial`.
 - **B. Una tabla genérica de transiciones:** recurso, estado anterior, estado nuevo, usuario, observación.
 
@@ -76,6 +78,8 @@ Recomendación: **A**.
 Fase: 5.
 
 ### O5 — ¿Quién ejecuta cada transición de licencia?
+
+**Estado: APROBADA opción A (2026-12-10, U22).** Solo ADMIN gestiona las transiciones federativas (empadronamiento, licencia y presentación del apto); el entrenador determina el tipo de licencia y ADMIN lo registra. FAMILIA solo consulta. Ver `docs/U22-EMPADRONAMIENTO.md`.
 
 - **A. Solo ADMIN** (`PENDIENTE → SOLICITADA → APROBADA/OBSERVADA → VENCIDA`).
 - **B. FAMILIA solicita, ADMIN aprueba u observa.**
