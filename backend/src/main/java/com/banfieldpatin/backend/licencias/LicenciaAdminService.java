@@ -1,5 +1,6 @@
 package com.banfieldpatin.backend.licencias;
 
+import java.math.BigDecimal;
 import java.sql.Date;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -30,6 +31,8 @@ import com.banfieldpatin.backend.licencias.dto.EfectivizacionCambio;
 import com.banfieldpatin.backend.licencias.dto.EntradaHistorialLicencia;
 import com.banfieldpatin.backend.licencias.dto.LicenciaDetalle;
 import com.banfieldpatin.backend.licencias.dto.LicenciasTemporada;
+import com.banfieldpatin.backend.licencias.dto.PagoLicencia;
+import com.banfieldpatin.backend.licencias.dto.RegistroPago;
 import com.banfieldpatin.backend.licencias.dto.TransicionLicencia;
 import com.banfieldpatin.backend.seguridad.UsuarioAutenticado;
 import com.banfieldpatin.backend.temporadas.DeportistaTemporadaAdminService;
@@ -106,6 +109,26 @@ public class LicenciaAdminService {
 				"La licencia nueva no tiene su pago completo confirmado.");
 	}
 
+	static ExcepcionNegocio arancelNoConfigurado() {
+		return new ExcepcionNegocio(HttpStatus.CONFLICT, "ARANCEL_NO_CONFIGURADO",
+				"La temporada no tiene configurado el arancel de este tipo de licencia.");
+	}
+
+	static ExcepcionNegocio pagoYaRegistrado() {
+		return new ExcepcionNegocio(HttpStatus.CONFLICT, "PAGO_LICENCIA_YA_REGISTRADO",
+				"La licencia ya tiene su pago registrado: se paga una sola vez y por el importe completo.");
+	}
+
+	static ExcepcionNegocio pagoNoPermitido() {
+		return new ExcepcionNegocio(HttpStatus.CONFLICT, "PAGO_LICENCIA_NO_PERMITIDO",
+				"Solo se paga una licencia vigente o una solicitud de cambio en curso.");
+	}
+
+	static ExcepcionNegocio comprobanteInvalido() {
+		return new ExcepcionNegocio(HttpStatus.CONFLICT, "COMPROBANTE_PAGO_INVALIDO",
+				"El comprobante debe ser un comprobante de pago vigente de este deportista y no respaldar otro pago.");
+	}
+
 	static ExcepcionNegocio noCancelable() {
 		return new ExcepcionNegocio(HttpStatus.CONFLICT, "CAMBIO_LICENCIA_NO_CANCELABLE",
 				"Solo se cancela una solicitud de cambio pendiente, no presentada y sin pago confirmado.");
@@ -151,6 +174,7 @@ public class LicenciaAdminService {
 		if (existe) {
 			throw yaRegistrada();
 		}
+		exigirArancel(escuela, temporadaId, alta.tipo());
 		// Dos altas simultáneas: la segunda espera el índice único de la vigente y no inserta nada.
 		List<UUID> creada = jdbc.sql("""
 				INSERT INTO gestion_patin.licencia (escuela_id, deportista_id, temporada_id, tipo, situacion, actualizado_por)
@@ -195,6 +219,7 @@ public class LicenciaAdminService {
 		if (enCurso) {
 			throw cambioEnCurso();
 		}
+		exigirArancel(escuela, temporadaId, alta.tipo());
 		UUID creada = jdbc.sql("""
 				INSERT INTO gestion_patin.licencia
 				    (escuela_id, deportista_id, temporada_id, tipo, situacion, reemplaza_a, actualizado_por)
@@ -361,6 +386,60 @@ public class LicenciaAdminService {
 		return temporada(escuela, deportistaId, temporadaId);
 	}
 
+	/**
+	 * Registra el único pago, completo, de una licencia vigente o de una solicitud de cambio en curso (U22-7a), con su
+	 * comprobante. El importe es el congelado en la licencia. Toma la licencia como la cancelación y la efectivización, así
+	 * que un pago y una cancelación simultáneos no se cruzan.
+	 */
+	@Transactional
+	public LicenciaDetalle registrarPago(UsuarioAutenticado admin, UUID deportistaId, UUID temporadaId, UUID licenciaId,
+			RegistroPago pedido, DatosSolicitud datos) {
+		exigirEscritura(admin);
+		UUID escuela = admin.escuelaId();
+		exigirDeportistaYTemporada(escuela, deportistaId, temporadaId, false);
+		Fila actual = jdbc.sql(SELECCION + """
+				WHERE id = :id AND escuela_id = :escuela AND deportista_id = :deportista AND temporada_id = :temporada
+				FOR NO KEY UPDATE
+				""").param("id", licenciaId).param("escuela", escuela).param("deportista", deportistaId)
+				.param("temporada", temporadaId).query(LicenciaAdminService::fila).optional()
+				.orElseThrow(LicenciaAdminService::noEncontrada);
+		if (actual.situacion() != SituacionLicencia.VIGENTE && actual.situacion() != SituacionLicencia.PENDIENTE_REEMPLAZO) {
+			throw pagoNoPermitido();
+		}
+		if (pagos.pagoCompleto(escuela, licenciaId)) {
+			throw pagoYaRegistrado();
+		}
+		boolean comprobanteValido = jdbc.sql("""
+				SELECT EXISTS (
+				    SELECT 1 FROM gestion_patin.documento d
+				    WHERE d.id = :comprobante AND d.escuela_id = :escuela AND d.deportista_id = :deportista
+				      AND d.tipo = 'COMPROBANTE_PAGO_LICENCIA' AND d.vigente AND d.estado IN ('CARGADO', 'APROBADO')
+				      AND NOT EXISTS (SELECT 1 FROM gestion_patin.pago_licencia p WHERE p.comprobante_id = d.id))
+				""").param("comprobante", pedido.comprobanteId()).param("escuela", escuela).param("deportista", deportistaId)
+				.query(Boolean.class).single();
+		if (!comprobanteValido) {
+			throw comprobanteInvalido();
+		}
+		// El mismo comprobante presentado a la vez para dos licencias: lo resuelve uq_pago_comprobante sin error.
+		List<String> registrado = jdbc.sql("""
+				INSERT INTO gestion_patin.pago_licencia (escuela_id, licencia_id, fecha_pago, comprobante_id, registrado_por)
+				VALUES (:escuela, :licencia, :fecha, :comprobante, :actor)
+				ON CONFLICT DO NOTHING
+				RETURNING importe::text
+				""").param("escuela", escuela).param("licencia", licenciaId).param("fecha", pedido.fechaPago())
+				.param("comprobante", pedido.comprobanteId()).param("actor", admin.id()).query(String.class).list();
+		if (registrado.isEmpty()) {
+			throw comprobanteInvalido();
+		}
+		Map<String, Object> detalle = base(deportistaId, temporadaId);
+		detalle.put("tipo", actual.tipo());
+		detalle.put("importe", registrado.get(0));
+		detalle.put("fechaPago", pedido.fechaPago().toString());
+		detalle.put("comprobanteId", pedido.comprobanteId().toString());
+		auditar(admin, AccionAuditoria.PAGO_LICENCIA_REGISTRADO, licenciaId, detalle, datos);
+		return licencia(escuela, licenciaId);
+	}
+
 	private static final String SELECCION = """
 			SELECT id, tipo, estado, situacion, reemplaza_a, version FROM gestion_patin.licencia
 			""";
@@ -373,6 +452,18 @@ public class LicenciaAdminService {
 		return new Fila(rs.getObject("id", UUID.class), rs.getString("tipo"), EstadoLicencia.valueOf(rs.getString("estado")),
 				SituacionLicencia.valueOf(rs.getString("situacion")), rs.getObject("reemplaza_a", UUID.class),
 				rs.getLong("version"));
+	}
+
+	/** 409 si la temporada no tiene arancel para el tipo: la base congela ese importe en la licencia (V34). */
+	private void exigirArancel(UUID escuela, UUID temporadaId, TipoLicencia tipo) {
+		boolean configurado = jdbc.sql("""
+				SELECT EXISTS (SELECT 1 FROM gestion_patin.arancel_licencia
+				               WHERE escuela_id = :escuela AND temporada_id = :temporada AND tipo = :tipo)
+				""").param("escuela", escuela).param("temporada", temporadaId).param("tipo", tipo.name())
+				.query(Boolean.class).single();
+		if (!configurado) {
+			throw arancelNoConfigurado();
+		}
 	}
 
 	/** Admin, bandera y {@code lock_timeout} de toda escritura que bloquea al deportista. */
@@ -413,14 +504,18 @@ public class LicenciaAdminService {
 
 	private LicenciaDetalle licencia(UUID escuela, UUID id) {
 		LicenciaDetalle l = jdbc.sql("""
-				SELECT id, deportista_id, temporada_id, tipo, estado, situacion, reemplaza_a, version, observaciones,
-				       fecha_solicitud, fecha_aprobacion, creado_en, actualizado_en
-				FROM gestion_patin.licencia WHERE id = :id AND escuela_id = :escuela
+				SELECT l.id, l.deportista_id, l.temporada_id, l.tipo, l.estado, l.situacion, l.reemplaza_a, l.importe, l.version,
+				       l.observaciones, l.fecha_solicitud, l.fecha_aprobacion, l.creado_en, l.actualizado_en,
+				       p.importe AS pago_importe, p.fecha_pago, p.comprobante_id, p.registrado_por, p.registrado_en
+				FROM gestion_patin.licencia l
+				LEFT JOIN gestion_patin.pago_licencia p ON p.licencia_id = l.id
+				WHERE l.id = :id AND l.escuela_id = :escuela
 				""").param("id", id).param("escuela", escuela)
 				.query((rs, n) -> new LicenciaDetalle(rs.getObject("id", UUID.class),
 						rs.getObject("deportista_id", UUID.class), rs.getObject("temporada_id", UUID.class),
 						rs.getString("tipo"), rs.getString("estado"), rs.getString("situacion"),
-						rs.getObject("reemplaza_a", UUID.class), Long.toString(rs.getLong("version")),
+						rs.getObject("reemplaza_a", UUID.class), importe(rs.getBigDecimal("importe")), pago(rs),
+						Long.toString(rs.getLong("version")),
 						rs.getString("observaciones"), fecha(rs.getDate("fecha_solicitud")),
 						fecha(rs.getDate("fecha_aprobacion")), instante(rs.getObject("creado_en", OffsetDateTime.class)),
 						instante(rs.getObject("actualizado_en", OffsetDateTime.class)), List.of()))
@@ -437,7 +532,7 @@ public class LicenciaAdminService {
 						rs.getString("observacion")))
 				.list();
 		return new LicenciaDetalle(l.id(), l.deportistaId(), l.temporadaId(), l.tipo(), l.estado(), l.situacion(),
-				l.reemplazaA(), l.version(), l.observacion(), l.fechaSolicitud(), l.fechaAprobacion(), l.creadoEn(),
+				l.reemplazaA(), l.importe(), l.pago(), l.version(), l.observacion(), l.fechaSolicitud(), l.fechaAprobacion(), l.creadoEn(),
 				l.actualizadoEn(), historial);
 	}
 
@@ -451,6 +546,20 @@ public class LicenciaAdminService {
 	private void auditar(UsuarioAutenticado admin, AccionAuditoria tipo, UUID licenciaId, Map<String, Object> detalle,
 			DatosSolicitud datos) {
 		auditoria.registrar(new EventoAuditoria(admin.escuelaId(), admin.id(), tipo, RECURSO, licenciaId, detalle, datos));
+	}
+
+	private static PagoLicencia pago(java.sql.ResultSet rs) throws java.sql.SQLException {
+		if (rs.getObject("comprobante_id") == null) {
+			return null;
+		}
+		return new PagoLicencia(importe(rs.getBigDecimal("pago_importe")), fecha(rs.getDate("fecha_pago")),
+				rs.getObject("comprobante_id", UUID.class), rs.getObject("registrado_por", UUID.class),
+				instante(rs.getObject("registrado_en", OffsetDateTime.class)));
+	}
+
+	/** Importe con dos decimales y sin notación científica, tal como se guarda. */
+	static String importe(BigDecimal importe) {
+		return importe == null ? null : importe.setScale(2).toPlainString();
 	}
 
 	private static LocalDate fecha(Date fecha) {

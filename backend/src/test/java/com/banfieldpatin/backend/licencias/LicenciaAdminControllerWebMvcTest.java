@@ -34,6 +34,7 @@ import com.banfieldpatin.backend.compartido.error.ManejadorGlobalErrores;
 import com.banfieldpatin.backend.empadronamiento.EmpadronamientoAdminService;
 import com.banfieldpatin.backend.licencias.dto.AltaLicencia;
 import com.banfieldpatin.backend.licencias.dto.CancelacionCambio;
+import com.banfieldpatin.backend.licencias.dto.RegistroPago;
 import com.banfieldpatin.backend.licencias.dto.EfectivizacionCambio;
 import com.banfieldpatin.backend.licencias.dto.LicenciaDetalle;
 import com.banfieldpatin.backend.licencias.dto.LicenciasTemporada;
@@ -91,7 +92,7 @@ class LicenciaAdminControllerWebMvcTest {
 	}
 
 	private LicenciaDetalle detalle(String tipo, String situacion) {
-		return new LicenciaDetalle(licenciaId, deportistaId, temporadaId, tipo, "PENDIENTE", situacion, null, "0", null, null,
+		return new LicenciaDetalle(licenciaId, deportistaId, temporadaId, tipo, "PENDIENTE", situacion, null, "1000.00", null, "0", null, null,
 				null, null, null, List.of());
 	}
 
@@ -152,6 +153,27 @@ class LicenciaAdminControllerWebMvcTest {
 		mvc.perform(post(ruta).contentType(MediaType.APPLICATION_JSON).content("{}").cookie(admin()))
 				.andExpect(status().isForbidden()).andExpect(jsonPath("$.codigo").value("CSRF_INVALIDO"));
 		verify(servicio, org.mockito.Mockito.times(1)).cancelarCambio(any(), any(), any(), any(), any(), any());
+	}
+
+	@Test
+	void pagarPasaFechaYComprobanteYSoloAdminConCsrf() throws Exception {
+		UUID comprobante = UUID.randomUUID();
+		when(servicio.registrarPago(any(), eq(deportistaId), eq(temporadaId), eq(licenciaId), any(), any()))
+				.thenReturn(detalle("FEDERATIVA", "VIGENTE"));
+		String ruta = base + "/" + licenciaId + "/pago";
+		mvc.perform(json(ruta, "{\"fechaPago\":\"2026-03-01\",\"comprobanteId\":\"" + comprobante + "\"}").cookie(admin()))
+				.andExpect(status().isCreated()).andExpect(header().string("Location", base));
+		verify(servicio).registrarPago(any(), eq(deportistaId), eq(temporadaId), eq(licenciaId),
+				eq(new RegistroPago(java.time.LocalDate.of(2026, 3, 1), comprobante)), any());
+		for (String cuerpo : List.of("{\"comprobanteId\":\"" + comprobante + "\"}", "{\"fechaPago\":\"2026-03-01\"}",
+				"{\"fechaPago\":\"" + java.time.LocalDate.now().plusDays(2) + "\",\"comprobanteId\":\"" + comprobante + "\"}")) {
+			mvc.perform(json(ruta, cuerpo).cookie(admin())).andExpect(status().isBadRequest());
+		}
+		mvc.perform(json(ruta, "{\"fechaPago\":\"2026-03-01\",\"comprobanteId\":\"" + comprobante + "\"}").cookie(familia()))
+				.andExpect(status().isForbidden());
+		mvc.perform(post(ruta).contentType(MediaType.APPLICATION_JSON).content("{}").cookie(admin()))
+				.andExpect(status().isForbidden()).andExpect(jsonPath("$.codigo").value("CSRF_INVALIDO"));
+		verify(servicio, org.mockito.Mockito.times(1)).registrarPago(any(), any(), any(), any(), any(), any());
 	}
 
 	@Test
