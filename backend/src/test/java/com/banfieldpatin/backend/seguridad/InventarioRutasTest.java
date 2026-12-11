@@ -297,7 +297,8 @@ class InventarioRutasTest {
 				.containsExactlyInAnyOrder(
 				"GET /api/admin/temporadas", "POST /api/admin/temporadas", "GET /api/admin/temporadas/{id}",
 				"POST /api/admin/temporadas/{id}/activar", "GET /api/admin/temporadas/{temporadaId}/aranceles", "PUT /api/admin/temporadas/{temporadaId}/aranceles/{tipo}",
-				"GET /api/admin/temporadas/{temporadaId}/transferencias-federacion");
+				"GET /api/admin/temporadas/{temporadaId}/transferencias-federacion",
+				"GET /api/admin/temporadas/{temporadaId}/empadronamientos");
 	}
 
 	@Test
@@ -319,6 +320,8 @@ class InventarioRutasTest {
 	@Test
 	void elEmpadronamientoSoloSeAbreYSeTransicionaSinBorradoNiPatch() throws Exception {
 		assertThat(rutas(false).stream().filter(r -> r.contains("/empadronamiento"))).containsExactlyInAnyOrder(
+				// Panel de la temporada (U22-5): lectura.
+				"GET /api/admin/temporadas/{temporadaId}/empadronamientos",
 				"GET /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento/transicion");
 		assertThat(rutas(false).stream().filter(r -> r.contains("/api/admin/") && r.contains("/temporadas") && r.contains("/deportistas")
 				&& !r.contains("/empadronamiento") && !r.contains("/licencias")))
