@@ -33,7 +33,8 @@ import jakarta.servlet.http.Cookie;
  * sin cambiar su estado, aplica el WADA y los responsables según la edad y no cuenta OTRO_RESPONSABLE.
  */
 @Tag("db")
-@SpringBootTest(properties = { "banfield.empadronamiento.habilitado=true", "spring.datasource.hikari.maximum-pool-size=3",
+@SpringBootTest(properties = { "banfield.empadronamiento.habilitado=true",
+		"banfield.federacion.correo-institucional=club@example.invalid", "spring.datasource.hikari.maximum-pool-size=3",
 		"spring.datasource.hikari.minimum-idle=1" })
 @AutoConfigureMockMvc
 @ActiveProfiles({ "test", "e2e" })
@@ -136,7 +137,7 @@ class ChecklistFederativoHttpDbTest extends BaseDbTest {
 		var inicial = checklist().andExpect(jsonPath("$.completo").value(false)).andExpect(jsonPath("$.anio").value(anio))
 				.andExpect(jsonPath("$.estadoTramite").doesNotExist());
 		assertThat(estadoDe(inicial, "DATOS_PERSONALES")).isEqualTo("FALTA");
-		inicial.andExpect(jsonPath("$.requisitos[0].detalle").value(org.hamcrest.Matchers.hasItems("cuil", "fechaNacimiento")));
+		inicial.andExpect(jsonPath("$.requisitos[?(@.codigo=='DATOS_PERSONALES')].detalle[*]").value(org.hamcrest.Matchers.hasItems("cuil", "fechaNacimiento")));
 		assertThat(estadoDe(inicial, "LICENCIA_COMPETITIVA")).isEqualTo("CUMPLIDO");
 		assertThat(estadoDe(inicial, "PAGO_LICENCIA")).isEqualTo("FALTA");
 		assertThat(estadoDe(inicial, "APTO_FISICO")).isEqualTo("FALTA");
@@ -223,7 +224,7 @@ class ChecklistFederativoHttpDbTest extends BaseDbTest {
 		var soloOtro = checklist();
 		assertThat(estadoDe(soloOtro, "RESPONSABLES")).isEqualTo("FALTA");
 		soloOtro.andExpect(jsonPath("$.requisitos[?(@.codigo=='RESPONSABLES')].detalle[0]")
-				.value("OTRO_RESPONSABLE_PENDIENTE_DE_DEFINICION"));
+				.value("OTRO_RESPONSABLE_NO_ALCANZA"));
 
 		jdbc.sql("UPDATE gestion_patin.tutor SET verificacion = 'DECLARADO' WHERE id = :t").param("t", madre).update();
 		responsable(familia, madre, "MADRE");
@@ -240,7 +241,7 @@ class ChecklistFederativoHttpDbTest extends BaseDbTest {
 				    fecha_nacimiento = NULL
 				WHERE id = :d
 				""").param("d", deportista).update();
-		var sinNacimiento = checklist().andExpect(jsonPath("$.requisitos[0].detalle").value(
+		var sinNacimiento = checklist().andExpect(jsonPath("$.requisitos[?(@.codigo=='DATOS_PERSONALES')].detalle[*]").value(
 				org.hamcrest.Matchers.contains("fechaNacimiento")));
 		assertThat(estadoDe(sinNacimiento, "CERTIFICADO_WADA")).isEqualTo("FALTA");
 		assertThat(estadoDe(sinNacimiento, "RESPONSABLES")).isEqualTo("FALTA");
@@ -261,6 +262,23 @@ class ChecklistFederativoHttpDbTest extends BaseDbTest {
 		UUID otroAdmin = datos.admin(otra, "admin-otra@u22-2.invalid", true);
 		mvc.perform(get(ruta).cookie(new Cookie("BP_SESION", tokens.emitir(otroAdmin, Rol.ADMIN, otra, null, 0))))
 				.andExpect(status().isNotFound()).andExpect(jsonPath("$.codigo").value("DEPORTISTA_NO_ENCONTRADO"));
+	}
+
+	@Test
+	void unDeportistaInactivoYUnCorreoInstitucionalSinConfigurarNoCumplenYElConfiguradoSeAvisaComoCompartido() throws Exception {
+		var configurado = checklist().andExpect(jsonPath("$.avisos").value(
+				org.hamcrest.Matchers.hasItem("CORREO_INSTITUCIONAL_COMPARTIDO")));
+		assertThat(estadoDe(configurado, "DEPORTISTA_ACTIVO")).isEqualTo("CUMPLIDO");
+		assertThat(estadoDe(configurado, "CORREO_FEDERATIVO")).isEqualTo("CUMPLIDO");
+		assertThat(configurado.andReturn().getResponse().getContentAsString()).doesNotContain("club@example.invalid");
+
+		datos.desactivarDeportista(deportista);
+		assertThat(estadoDe(checklist(), "DEPORTISTA_ACTIVO")).isEqualTo("FALTA");
+
+		var sinCorreo = new com.banfieldpatin.backend.empadronamiento.checklist.ChecklistFederativoService(jdbc,
+				java.time.Clock.systemUTC(),
+				new com.banfieldpatin.backend.empadronamiento.checklist.CorreoFederativoPropiedades(" "));
+		assertThat(sinCorreo.incumplidos(escuela, deportista, temporada)).contains("CORREO_FEDERATIVO", "DEPORTISTA_ACTIVO");
 	}
 
 	private void responsable(UUID familia, UUID tutor, String tipo) {

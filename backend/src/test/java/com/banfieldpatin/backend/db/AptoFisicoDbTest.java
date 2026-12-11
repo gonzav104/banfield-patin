@@ -121,7 +121,9 @@ class AptoFisicoDbTest extends BaseVinculosDb {
 
 	@Test
 	void unaTemporadaSinReglaConfirmadaAvisaQueLosRequisitosEstanPendientes() {
-		var r = servicio.consultar(familiar, deportista, temporada2027);
+		// 2027 quedó confirmada (U22, S19); la primera temporada provisional es 2028.
+		assertThat(servicio.consultar(familiar, deportista, temporada2027).vigencia().confirmada()).isTrue();
+		var r = servicio.consultar(familiar, deportista, datos.temporada(escuelaA, 2028, false));
 		assertThat(r.vigencia().confirmada()).isFalse();
 		assertThat(r.avisos()).containsExactly(AptoFisicoTemporada.AVISO_REQUISITOS_SIN_CONFIRMAR);
 	}

@@ -282,12 +282,12 @@ describe('apto físico — privacy between two families of the same athlete', ()
 
 describe('apto físico — family: configuration and rules', () => {
   it('shows the provisional rule of another season as provisional, never as confirmed', async () => {
-    const athlete = own({ seasons: [2027] });
-    const season = backend.seasonsOnServer().find((s) => s.anio === 2027)!;
+    const athlete = own({ seasons: [2028] });
+    const season = backend.seasonsOnServer().find((s) => s.anio === 2028)!;
     backend.seedApto(athlete.id, season.id, { uploaderFamilyId: 'familia-1' });
     const region = await open(athlete.id);
     expect(await within(region).findByText(/Los requisitos del apto para esta temporada todavía no están confirmados/)).toBeInTheDocument();
-    expect(within(region).getByText('Vigente hasta el 31 de diciembre de 2027 (regla provisoria).')).toBeInTheDocument();
+    expect(within(region).getByText('Vigente hasta el 31 de diciembre de 2028 (regla provisoria).')).toBeInTheDocument();
     expect(region.textContent).not.toMatch(/confirmad[oa] por la federación|requisito federativo/i);
   });
 

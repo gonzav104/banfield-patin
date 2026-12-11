@@ -130,6 +130,10 @@ banfield:
   empadronamiento:
     habilitado: ${EMPADRONAMIENTO_HABILITADO:false}
 
+  # U22 (S19): correo institucional del club para el formulario federativo; el valor real va en el entorno, nunca aquí.
+  federacion:
+    correo-institucional: ${FEDERACION_CORREO_INSTITUCIONAL:}
+
   cuentas:
     # U21-BIS C0: desactivar/reactivar cuentas familiares desde el panel ADMIN (apagado por defecto).
     gestion-habilitada: ${CUENTAS_GESTION_HABILITADA:false}

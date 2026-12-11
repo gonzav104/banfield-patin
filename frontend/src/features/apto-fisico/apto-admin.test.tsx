@@ -58,7 +58,7 @@ describe('apto físico — ADMIN: consulta', () => {
   });
 
   it('says «Falta» with no actions when the season has no apto, and the provisional rule of another season as provisional', async () => {
-    const next = backend.addSeason(2027, false);
+    const next = backend.addSeason(2028, false);
     backend.seedApto(athlete.id, next.id, { uploaderFamilyId: 'familia-1' });
     const user = userEvent.setup();
     const { region } = await openDetail();

@@ -115,10 +115,14 @@ su contrato.
 - **Implementación (U22-2):** `ChecklistFederativoService` es el puerto de U22-1 y la lectura ADMIN
   (`TEMPORADAS.md` §10.1). La solicitud de licencia y el WADA se revisan como el DNI (aprobar u observar); al aprobar un WADA, ADMIN
   registra su fecha de emisión y de vencimiento (`DOCUMENTOS.md`). La excepción de progenitor único no cambia el checklist (alcanza un
-  responsable verificado): solo afecta cómo se completa el formulario externo (U22-8). El correo federativo y el `estado_deportivo` no
-  se evalúan hasta resolver §11. La solicitud de licencia, como el DNI, no es por temporada: se reutiliza mientras siga vigente. La
-  vigencia del apto de 2027 sigue la regla provisional de U21 (confirmada solo 2026) y el checklist lo avisa
-  (`REGLA_VIGENCIA_APTO_PROVISIONAL`), aunque S1 dice que los requisitos de 2027 son los de 2026; confirmarla es una decisión pendiente.
+  responsable verificado): solo afecta cómo se completa el formulario externo (U22-8). La solicitud de licencia, como el DNI, no es
+  por temporada: se reutiliza mientras siga vigente.
+- **Decisiones posteriores (2026-12-10):** la vigencia del apto de **2027 queda confirmada**, idéntica a 2026 (ajuste focalizado de
+  `ReglaVigenciaApto`; las temporadas posteriores siguen provisionales y el checklist lo avisa con `REGLA_VIGENCIA_APTO_PROVISIONAL`).
+  `OTRO_RESPONSABLE` **no satisface por sí solo** el requisito de menores (`OTRO_RESPONSABLE_NO_ALCANZA`). Se exige **deportista
+  activo** (`DEPORTISTA_ACTIVO`) además de la licencia competitiva vigente, y el `estado_deportivo` **no** agrega restricciones sin una
+  regla aprobada. El correo federativo es el **institucional configurable** (sección 6, `CORREO_FEDERATIVO`). La regla del WADA
+  implementada (17 años cumplidos al 31/12 de la temporada y vigencia real del certificado) queda **aprobada**.
 
 ## 5. Responsables de menores
 
@@ -134,11 +138,14 @@ su contrato.
 
 ## 6. Correo federativo
 
-- El club usa un **correo institucional** para el formulario. Es configurable por escuela y está separado del correo de autenticación
-  familiar (`usuario.email`) y del contacto del tutor. El valor real se configura en el entorno o en la base, no en el repositorio.
+- El club usa un **correo institucional** para el formulario, separado del correo de autenticación familiar (`usuario.email`) y del
+  contacto del tutor. Se configura con `FEDERACION_CORREO_INSTITUCIONAL` (`banfield.federacion.correo-institucional`), un valor
+  para la escuela del despliegue; el valor real va en el entorno, no en el repositorio público. Sin configurar, el requisito
+  `CORREO_FEDERATIVO` no se cumple. El valor no aparece en ninguna respuesta.
 - **Discrepancia del formulario — correo compartido:** el formulario pide «uno por persona». Usar el correo institucional para todos se
-  muestra como aviso en la vista de presentación y queda sujeto a la aceptación federativa.
-- `deportista.email_federativo` (V1) se conserva sin cambios; su uso queda pendiente (sección 11).
+  muestra como aviso (`CORREO_INSTITUCIONAL_COMPARTIDO`) en el checklist y la vista de presentación, y queda sujeto a la aceptación
+  federativa.
+- `deportista.email_federativo` (V1) se conserva sin cambios por compatibilidad; el formulario no lo usa.
 
 ## 7. Portal familiar (U22-6)
 
@@ -197,18 +204,17 @@ viabilidad técnica**.
 Documentos, pagos e historial se conservan con acceso restringido. La política definitiva de conservación y depuración sigue siendo un
 **requisito previo a producción**. No se incorporan eliminaciones automáticas sin aprobación.
 
-## 11. Pendientes (no bloquean U22-1, U22-2 ni U22-3)
+## 11. Pendientes
 
 | Pendiente | Bloquea |
 |---|---|
-| Supuesto de U22-2, sin confirmar: estos tres puntos no bloquean el checklist, que no los cuenta ni los evalúa | — |
-| Si `OTRO_RESPONSABLE` cuenta como responsable para menores (MADRE, PADRE y TUTOR_LEGAL sí); hasta definirlo no cuenta y el checklist lo informa | Ampliar el checklist |
-| Uso de `deportista.email_federativo` frente al correo institucional; el checklist no lo evalúa | Ampliar el checklist |
-| Si el `estado_deportivo` de la temporada condiciona el trámite; el checklist no lo evalúa | Ampliar el checklist |
 | Política de retención y depuración | Producción |
+| Confirmar la vigencia del apto de temporadas posteriores a 2027 | Esas temporadas (hasta entonces, provisional y avisada) |
 
 Resueltos por las reglas definitivas: la fecha de referencia del WADA (la temporada), su vigencia (la real del certificado), el tipo
-`REGIONAL` (se conserva, no se ofrece) y quién registra pagos y comprobantes (solo ADMIN).
+`REGIONAL` (se conserva, no se ofrece) y quién registra pagos y comprobantes (solo ADMIN). Resueltos el 2026-12-10 (§4): la
+vigencia del apto de 2027, `OTRO_RESPONSABLE` (no alcanza por sí solo), el correo institucional (§6), el `estado_deportivo` (no
+condiciona sin una regla aprobada) y la regla del WADA.
 
 ## 12. Plan de unidades
 
@@ -218,7 +224,7 @@ Resueltos por las reglas definitivas: la fecha de referencia del WADA (la tempor
 | U22-1 | Empadronamiento e historial (backend): apertura, transiciones ADMIN, historial, lectura, auditoría y bandera. Marcar listo y presentar consultan un puerto de requisitos que, hasta U22-2, **rechaza** | U22-0 |
 | U22-3 | Licencias (backend): Federativa y Nacional, registro por ADMIN, estados e historial, cambio Federativa → Nacional conservando la anterior; apertura del trámite solo con licencia competitiva | U22-1 |
 | U22-7 | Aranceles y pagos (backend): 7a aranceles por temporada y tipo con importe congelado, pago único completo por licencia con comprobante (ADMIN); 7b pagos del club a la federación, pendientes y totales | U22-3 |
-| U22-2 | Checklist federativo (backend, implementado): reglas por temporada, revisión de solicitud y WADA con emisión y vigencia real, pago completo, responsables; conecta el puerto de U22-1. Correo institucional y `OTRO_RESPONSABLE` quedan en §11 | U22-1, U22-3, U22-7a |
+| U22-2 | Checklist federativo (backend, implementado): reglas por temporada, revisión de solicitud y WADA con emisión y vigencia real, pago completo, responsables; conecta el puerto de U22-1; correo institucional configurable y `OTRO_RESPONSABLE` resueltos (§4, §6) | U22-1, U22-3, U22-7a |
 | U22-4 | Presentación del apto físico | U22-1, U22-2 |
 | U22-5 | Panel administrativo | U22-1 a U22-4, U22-7 |
 | U22-6 | Portal familiar (lectura, incluida la situación de pago) | U22-2, U22-7a |

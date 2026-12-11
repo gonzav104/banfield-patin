@@ -32,26 +32,30 @@ import static com.banfieldpatin.backend.empadronamiento.checklist.EstadoRequisit
  * docs/U22-EMPADRONAMIENTO.md §4 y §5. Solo lee: lo consultan ADMIN y, como puerto de U22-1, marcar listo y registrar la
  * presentación dentro de su transacción (así se revalida con datos actuales en cada transición).
  *
- * <p>No evalúa lo que el diseño deja pendiente (§11): {@code OTRO_RESPONSABLE} no cuenta como responsable (se informa), y el
- * correo federativo y el {@code estado_deportivo} de la temporada no se evalúan. La temporada es el año calendario de su
+ * <p>Decisiones S19: {@code OTRO_RESPONSABLE} no alcanza por sí solo (se informa); el correo federativo es el institucional
+ * configurable; se exige deportista activo; el {@code estado_deportivo} de la temporada no se evalúa (no hay regla aprobada). La temporada es el año calendario de su
  * {@code anio}, igual que la vigencia del apto.
  */
 @Service
+@org.springframework.boot.context.properties.EnableConfigurationProperties(CorreoFederativoPropiedades.class)
 public class ChecklistFederativoService implements RequisitosEmpadronamiento {
 
-	/** Tipos de responsable que acreditan a un menor (§5); {@code OTRO_RESPONSABLE} queda pendiente de definición. */
+	/** Tipos de responsable que acreditan a un menor (§5); {@code OTRO_RESPONSABLE} no alcanza por sí solo (decisión 2026-12-10). */
 	private static final Set<String> RESPONSABLES = Set.of("MADRE", "PADRE", "TUTOR_LEGAL");
-	static final String OTRO_RESPONSABLE_SIN_DEFINIR = "OTRO_RESPONSABLE_PENDIENTE_DE_DEFINICION";
+	static final String OTRO_RESPONSABLE_NO_ALCANZA = "OTRO_RESPONSABLE_NO_ALCANZA";
+	static final String CORREO_NO_CONFIGURADO = "CORREO_INSTITUCIONAL_NO_CONFIGURADO";
 	static final String SIN_FECHA_NACIMIENTO = "FECHA_NACIMIENTO_REQUERIDA";
 	static final String COMPROBANTE_INVALIDO = "COMPROBANTE_INVALIDO";
 	static final String SIN_LICENCIA = "LICENCIA_COMPETITIVA_REQUERIDA";
 
 	private final JdbcClient jdbc;
 	private final Clock reloj;
+	private final CorreoFederativoPropiedades correo;
 
-	public ChecklistFederativoService(JdbcClient jdbc, Clock reloj) {
+	public ChecklistFederativoService(JdbcClient jdbc, Clock reloj, CorreoFederativoPropiedades correo) {
 		this.jdbc = jdbc;
 		this.reloj = reloj;
+		this.correo = correo;
 	}
 
 	@Transactional(readOnly = true)
@@ -71,7 +75,7 @@ public class ChecklistFederativoService implements RequisitosEmpadronamiento {
 	ChecklistFederativo evaluar(UUID escuela, UUID deportista, UUID temporada) {
 		var datos = jdbc.sql("""
 				SELECT apellido, nombre, dni, cuil, fecha_nacimiento, nacionalidad, domicilio, localidad, partido, codigo_postal,
-				       telefono_contacto
+				       telefono_contacto, activo
 				FROM gestion_patin.deportista WHERE id = :d AND escuela_id = :e
 				""").param("d", deportista).param("e", escuela).query((rs, n) -> {
 					var faltan = new ArrayList<String>();
@@ -87,7 +91,7 @@ public class ChecklistFederativoService implements RequisitosEmpadronamiento {
 							faltan.add(c[1]);
 						}
 					}
-					return new Personales(nacimiento, faltan);
+					return new Personales(nacimiento, faltan, rs.getBoolean("activo"));
 				}).optional().orElseThrow(DeportistaAdminService::deportistaNoEncontrado);
 		int anio = jdbc.sql("SELECT anio FROM gestion_patin.temporada WHERE id = :t AND escuela_id = :e")
 				.param("t", temporada).param("e", escuela).query(Integer.class).optional()
@@ -96,6 +100,9 @@ public class ChecklistFederativoService implements RequisitosEmpadronamiento {
 		var avisos = new ArrayList<String>();
 		var requisitos = new ArrayList<RequisitoFederativo>();
 
+		// Deportista activo (S19): un inactivo no se presenta aunque cumpla lo demás.
+		requisitos.add(new RequisitoFederativo(CodigoRequisitoFederativo.DEPORTISTA_ACTIVO, datos.activo() ? CUMPLIDO : FALTA,
+				List.of()));
 		requisitos.add(new RequisitoFederativo(CodigoRequisitoFederativo.DATOS_PERSONALES,
 				datos.faltan().isEmpty() ? CUMPLIDO : FALTA, datos.faltan()));
 
@@ -146,6 +153,15 @@ public class ChecklistFederativoService implements RequisitosEmpadronamiento {
 
 		requisitos.add(wada(datos.nacimiento(), anio, documentos, hoy));
 		requisitos.add(responsables(escuela, deportista, datos.nacimiento(), hoy));
+
+		// Correo institucional configurable (§6, S19): el mismo para todos, lo que el formulario no prevé («uno por persona»).
+		if (correo.configurado()) {
+			requisitos.add(new RequisitoFederativo(CodigoRequisitoFederativo.CORREO_FEDERATIVO, CUMPLIDO, List.of()));
+			avisos.add(ChecklistFederativo.AVISO_CORREO_COMPARTIDO);
+		} else {
+			requisitos.add(new RequisitoFederativo(CodigoRequisitoFederativo.CORREO_FEDERATIVO, FALTA,
+					List.of(CORREO_NO_CONFIGURADO)));
+		}
 
 		var tramite = jdbc.sql("""
 				SELECT estado FROM gestion_patin.empadronamiento
@@ -234,11 +250,11 @@ public class ChecklistFederativoService implements RequisitosEmpadronamiento {
 			default -> OBSERVADO;
 		}).min(Comparator.comparingInt(ChecklistFederativoService::prioridad)).orElse(FALTA);
 		List<String> detalle = estado == FALTA && vigencias.stream().anyMatch(v -> "OTRO_RESPONSABLE".equals(v[0]))
-				? List.of(OTRO_RESPONSABLE_SIN_DEFINIR) : List.of();
+				? List.of(OTRO_RESPONSABLE_NO_ALCANZA) : List.of();
 		return new RequisitoFederativo(CodigoRequisitoFederativo.RESPONSABLES, estado, detalle);
 	}
 
-	private record Personales(LocalDate nacimiento, List<String> faltan) {}
+	private record Personales(LocalDate nacimiento, List<String> faltan, boolean activo) {}
 
 	private record Documento(String tipo, EstadoDocumento estado, LocalDate vencimiento) {}
 
