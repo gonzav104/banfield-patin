@@ -161,7 +161,9 @@ class TransferenciaFederacionHttpDbTest extends BaseDbTest {
 		conflicto(registrar(bruno, federativaBruno, "2026-03-05", null), "TRANSFERENCIA_SIN_PAGO");
 		registrar(ana, federativaAna, "2026-02-28", null).andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.codigo").value("VALIDACION"));
-		registrar(ana, federativaAna, java.time.LocalDate.now().plusDays(2).toString(), null).andExpect(status().isBadRequest());
+		String futura = jdbc.sql("SELECT (current_date + 1)::text").query(String.class).single();
+		registrar(ana, federativaAna, futura, null).andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.codigo").value("VALIDACION"));
 		enviar(transferencia(ana, federativaAna), "{\"fechaTransferencia\":\"2026-03-05\",\"nota\":\"" + "x".repeat(501) + "\"}")
 				.andExpect(status().isBadRequest());
 
@@ -187,6 +189,12 @@ class TransferenciaFederacionHttpDbTest extends BaseDbTest {
 				.andExpect(jsonPath("$.historial[0].motivoAnulacion").value("Fecha equivocada"))
 				.andExpect(jsonPath("$.historial[0].anuladoPor").value(admin.toString()));
 		conflicto(anular(ana, federativaAna, primera, "1", "Otra vez"), "TRANSICION_NO_PERMITIDA");
+		// Una marca solo se anula por la ruta de su licencia: la de la Nacional no existe bajo la Federativa.
+		UUID deLaNacional = id(mvc.perform(get(transferencia(ana, nacionalAna)).cookie(sesion())), "$.vigente.id");
+		for (UUID ajena : new UUID[] {deLaNacional, UUID.randomUUID()}) {
+			anular(ana, federativaAna, ajena, "0", "Error").andExpect(status().isNotFound())
+					.andExpect(jsonPath("$.codigo").value("TRANSFERENCIA_NO_ENCONTRADA"));
+		}
 		mvc.perform(get(resumen()).cookie(sesion())).andExpect(jsonPath("$.transferido").value("42000.50"))
 				.andExpect(jsonPath("$.pendienteTransferir").value("15000.00"));
 		registrar(ana, federativaAna, "2026-03-07", null).andExpect(status().isCreated())

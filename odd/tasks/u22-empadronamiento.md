@@ -105,3 +105,9 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
   - una fecha imposible responde `400 SOLICITUD_INVALIDA`, por el manejador global.
 
   Suites: normal 1614/0; db 1343 con un error de infraestructura de `V5OperacionDbTest` (conexión rechazada), que pasa 11/0 al repetirla.
+- **L43 (2026-12-11)** T7b, RDD aprobada con riesgo alto, lentes risk/resilience/reliability y consentimiento otorgado. Observaciones atendidas:
+  - R3-001: la fecha futura la valida solo el servicio contra la base; se quitó `@PastOrPresent`.
+  - R3-002: la prueba usa `current_date + 1` y comprueba `VALIDACION`; una mutación del control quedó detectada.
+  - R3-003: `TRANSFERENCIA_NO_ENCONTRADA` con un id desconocido y con la marca de otra licencia.
+
+  R4-001, el GET sin concesiones da 42501 hasta ejecutar `autorizar-runtime-u22-7b.sql`, es el mismo orden de despliegue de las unidades anteriores, documentado en TEMPORADAS §13 y SEGURIDAD. Suite normal 1614/0.
