@@ -199,7 +199,12 @@ public class TransferenciaFederacionService {
 		for (LicenciaTransferencia l : licencias) {
 			BigDecimal importe = new BigDecimal(l.importe());
 			switch (l.estado()) {
-				case "COBRO_PENDIENTE" -> pendienteCobro = pendienteCobro.add(importe);
+				// Una Nacional en cambio pendiente aún no rige: si se hace efectiva, la Federativa que reemplaza deja de cobrarse
+				// (queda REEMPLAZADA sin pago). Contar las dos a la vez duplicaría lo adeudado, así que solo cuenta la que rige;
+				// la pendiente sigue en el detalle como COBRO_PENDIENTE y entra en el total al hacerse efectiva.
+				case "COBRO_PENDIENTE" -> {
+					if (!"PENDIENTE_REEMPLAZO".equals(l.situacion())) pendienteCobro = pendienteCobro.add(importe);
+				}
 				case "TRANSFERIDA" -> {
 					recaudado = recaudado.add(importe);
 					transferido = transferido.add(importe);

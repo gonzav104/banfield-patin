@@ -146,6 +146,27 @@ class TransferenciaFederacionHttpDbTest extends BaseDbTest {
 	}
 
 	@Test
+	void unCambioPendienteSinPagoFiguraEnElDetalleSinDuplicarLoAdeudado() throws Exception {
+		// Bruno: Federativa vigente sin pagar y un cambio a Nacional pendiente sin pagar. Si el cambio se hace efectivo la
+		// Federativa deja de cobrarse, así que el total adeudado cuenta solo la que rige (15000), no las dos (57000.50).
+		UUID federativa = id(enviar(licencias(bruno), "{\"tipo\":\"FEDERATIVA\"}"), "$.id");
+		UUID nacional = id(enviar(licencias(bruno) + "/cambio", "{\"tipo\":\"NACIONAL\"}"), "$.id");
+		mvc.perform(get(resumen()).cookie(sesion())).andExpect(status().isOk())
+				.andExpect(jsonPath("$.pendienteCobro").value("15000.00")).andExpect(jsonPath("$.recaudado").value("0.00"))
+				.andExpect(jsonPath("$.licencias.length()").value(2))
+				.andExpect(jsonPath("$.licencias[?(@.situacion=='PENDIENTE_REEMPLAZO')].estado")
+						.value(org.hamcrest.Matchers.contains("COBRO_PENDIENTE")))
+				.andExpect(jsonPath("$.licencias[?(@.situacion=='VIGENTE')].importe").value(org.hamcrest.Matchers.contains("15000.00")));
+		// Al pagarse la Nacional pasa a recaudado y el detalle sigue mostrando las dos licencias.
+		enviar(licencias(bruno) + "/" + nacional + "/transicion", "{\"accion\":\"SOLICITAR\",\"versionEsperada\":\"0\"}").andExpect(status().isOk());
+		enviar(licencias(bruno) + "/" + nacional + "/transicion", "{\"accion\":\"APROBAR\",\"versionEsperada\":\"1\"}").andExpect(status().isOk());
+		pagar(bruno, nacional);
+		mvc.perform(get(resumen()).cookie(sesion())).andExpect(jsonPath("$.pendienteCobro").value("15000.00"))
+				.andExpect(jsonPath("$.recaudado").value("42000.50")).andExpect(jsonPath("$.licencias.length()").value(2));
+		assertThat(federativa).isNotEqualTo(nacional);
+	}
+
+	@Test
 	void seRegistraSeAnulaYSeVuelveARegistrarConTotalesSinDuplicarYConLaLicenciaReemplazadaIncluida() throws Exception {
 		UUID[] l = escenario();
 		UUID federativaAna = l[0], nacionalAna = l[1], federativaBruno = l[2];

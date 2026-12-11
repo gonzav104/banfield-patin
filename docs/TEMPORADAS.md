@@ -376,8 +376,9 @@ Marca administrativa de que el importe cobrado de una licencia se transfirió a 
   agrupadas ni conciliación.
 - **Anulación:** con motivo obligatorio y la versión de la marca (CAS). La anulada se conserva como historial y la licencia admite
   una marca nueva. Nada se borra; la marca vigente solo cambia al anularse.
-- **Totales por temporada**, cada licencia una sola vez: `recaudado` (pagos registrados), `pendienteCobro` (licencias `VIGENTE` o
-  `PENDIENTE_REEMPLAZO` sin pago), `transferido` (marcas vigentes) y `pendienteTransferir` (recaudado menos transferido). Cada
+- **Totales por temporada**, cada licencia una sola vez: `recaudado` (pagos registrados), `pendienteCobro` (licencias `VIGENTE`
+  sin pago: una `PENDIENTE_REEMPLAZO` sin pago figura en el detalle como `COBRO_PENDIENTE`, pero no suma hasta hacerse efectiva,
+  porque entonces la Federativa que reemplaza deja de cobrarse y contar las dos duplicaría lo adeudado), `transferido` (marcas vigentes) y `pendienteTransferir` (recaudado menos transferido). Cada
   licencia del detalle lleva su estado: `COBRO_PENDIENTE`, `TRANSFERENCIA_PENDIENTE` o `TRANSFERIDA`. Las canceladas no figuran.
 - **No es requisito del checklist federativo** (§10.1) ni condiciona el empadronamiento. U22-7a (aranceles y pagos) no cambia.
 - **Concurrencia:** dos registros simultáneos los resuelve el índice único parcial de V39 (el segundo recibe
