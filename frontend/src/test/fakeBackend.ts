@@ -244,6 +244,15 @@ export interface FakeAdminAthlete {
   version: number;
 }
 
+/** The procedure state and license of one athlete in one season, as the enrollment panel lists them (U22-5). */
+export interface FakeEnrollment {
+  deportistaId: string;
+  temporadaId: string;
+  estado: 'PENDIENTE' | 'LISTO_PARA_PRESENTAR' | 'PRESENTADO' | 'OBSERVADO' | 'EMPADRONADO' | null;
+  licenciaTipo: 'FEDERATIVA' | 'NACIONAL' | null;
+  cambioDeLicenciaEnCurso: boolean;
+}
+
 /** A season of the school (GET /admin/temporadas: TemporadaRespuesta). */
 export interface FakeSeason {
   id: string;
@@ -401,6 +410,8 @@ export class FakeBackend {
   private altaKeys = new Map<string, { huella: string; id: string }>();
   private seasons: FakeSeason[] = [];
   private sportsRows: FakeSportsRow[] = [];
+  /** The federation procedure (empadronamiento) and the current license of an athlete in a season, seeded by the tests (U22-5). */
+  private enrollments: FakeEnrollment[] = [];
   private invitations: FakeInvitation[] = [];
   private counter = 0;
   private solicitudesFamiliaDisponibles = false;
@@ -1160,6 +1171,51 @@ export class FakeBackend {
     return season;
   }
 
+  /** Seeds the procedure and license of an athlete in a season (the athlete must have sports data in it to appear in the panel). */
+  setEnrollment(data: Pick<FakeEnrollment, 'deportistaId' | 'temporadaId'> & Partial<FakeEnrollment>): void {
+    this.enrollments = this.enrollments.filter((e) => !(e.deportistaId === data.deportistaId && e.temporadaId === data.temporadaId));
+    this.enrollments.push({ estado: null, licenciaTipo: null, cambioDeLicenciaEnCurso: false, ...data });
+  }
+
+  /**
+   * Mirrors GET /admin/temporadas/{id}/empadronamientos (PanelEmpadronamientoService): the active athletes with sports data in the season;
+   * `estadoTramite` and the search narrow the page, the counts follow the search only. 404 for a season that is not the school's.
+   */
+  private enrollmentPanel(seasonId: string, params: URLSearchParams) {
+    if (!this.seasons.some((s) => s.id === seasonId)) return this.error(404, 'TEMPORADA_NO_ENCONTRADA', 'La temporada no existe.');
+    const filter = params.get('estadoTramite') ?? 'TODOS';
+    const states = ['SIN_TRAMITE', 'PENDIENTE', 'LISTO_PARA_PRESENTAR', 'PRESENTADO', 'OBSERVADO', 'EMPADRONADO'];
+    if (filter !== 'TODOS' && !states.includes(filter)) return this.error(400, 'SOLICITUD_INVALIDA', 'La solicitud no es válida.');
+    const term = (params.get('busqueda') ?? '').trim().toLowerCase();
+    const digits = term.replace(/\D/g, '');
+    const page = Math.max(Number(params.get('page') ?? 0), 0);
+    const size = Math.min(Math.max(Number(params.get('size') ?? 20), 1), 100);
+    const rows = this.sportsRows
+      .filter((r) => r.temporadaId === seasonId)
+      .map((r) => ({ row: r, athlete: this.adminAthletes.find((a) => a.id === r.deportistaId) }))
+      .filter((x): x is { row: FakeSportsRow; athlete: FakeAdminAthlete } => x.athlete !== undefined && x.athlete.activo)
+      .filter(({ athlete }) =>
+        term === '' ||
+        `${athlete.nombre} ${athlete.apellido}`.toLowerCase().includes(term) ||
+        `${athlete.apellido} ${athlete.nombre}`.toLowerCase().includes(term) ||
+        (digits !== '' && athlete.dni.startsWith(digits)))
+      .map(({ row, athlete }) => {
+        const enrollment = this.enrollments.find((e) => e.deportistaId === athlete.id && e.temporadaId === seasonId);
+        return {
+          deportistaId: athlete.id, nombre: athlete.nombre, apellido: athlete.apellido, dniEnmascarado: maskDni(athlete.dni),
+          categoria: row.categoria, estadoTramite: enrollment?.estado ?? 'SIN_TRAMITE', licenciaTipo: enrollment?.licenciaTipo ?? null,
+          licenciaSituacion: enrollment?.licenciaTipo ? 'VIGENTE' : null, cambioDeLicenciaEnCurso: enrollment?.cambioDeLicenciaEnCurso ?? false,
+        };
+      })
+      .sort((a, b) => a.apellido.localeCompare(b.apellido) || a.nombre.localeCompare(b.nombre));
+    const conteos = Object.fromEntries(states.map((s) => [s, rows.filter((r) => r.estadoTramite === s).length]));
+    const filtered = filter === 'TODOS' ? rows : rows.filter((r) => r.estadoTramite === filter);
+    return {
+      status: 200,
+      body: { temporadaId: seasonId, conteos, deportistas: { contenido: filtered.slice(page * size, page * size + size), pagina: page, tamanio: size, totalElementos: filtered.length } },
+    };
+  }
+
   /** What the server really has (read by the tests, never by the screens): a copy, newest year first. */
   seasonsOnServer(): FakeSeason[] {
     return this.seasons.map((s) => ({ ...s })).sort((a, b) => b.anio - a.anio);
@@ -1858,6 +1914,8 @@ export class FakeBackend {
     }
     if (method === 'get' && path === '/admin/temporadas') return { status: 200, body: this.seasonPage(params) };
     if (method === 'post' && path === '/admin/temporadas') return this.createSeason(body);
+    const enrollmentPanel = method === 'get' ? /^\/admin\/temporadas\/([^/]+)\/empadronamientos$/.exec(path) : null;
+    if (enrollmentPanel) return this.enrollmentPanel(enrollmentPanel[1]!, params);
     const seasonActivation = /^\/admin\/temporadas\/([^/]+)\/activar$/.exec(path);
     if (method === 'post' && seasonActivation) return this.activateSeason(seasonActivation[1]!, body);
     const sports = this.sportsRoute(method, path, body);
