@@ -68,8 +68,10 @@ class PanelEmpadronamientoHttpDbTest extends BaseDbTest {
 		UUID inactivo = datos.deportista(escuela, "20595004", "Dora", "Delta", false);
 		UUID otraTemporada = datos.temporada(escuela, 2028, false);
 		UUID eli = datos.deportista(escuela, "20595005", "Eli", "Epsilon");
+		// Fixed runner numbers: a random prefix of the id can collide inside one season (uq_numero_corredor_por_temporada).
+		int numero = 901;
 		for (UUID d : new UUID[] {ana, bruno, carla, inactivo}) {
-			datos.datosDeportivos(escuela, d, temporada, "Mayores", "9" + d.toString().substring(0, 2), "ACTIVO");
+			datos.datosDeportivos(escuela, d, temporada, "Mayores", String.valueOf(numero++), "ACTIVO");
 		}
 		datos.datosDeportivos(escuela, eli, otraTemporada, "Mayores", "950", "ACTIVO");
 	}
