@@ -241,10 +241,12 @@ La **aprobación médica** sigue siendo el estado del documento `APTO_FISICO` (�
   (terminal); `VOLVER_A_PENDIENTE` desde listo. Los estados médicos de V1 (`CARGADO`, `APROBADO`, `OBSERVADO`) ya no se admiten en
   esta tabla: viven en el documento.
 - **Condiciones** al abrir, marcar listo y presentar, revalidadas en cada acción con datos actuales: deportista activo, trámite
-  `EMPADRONADO` en la temporada y apto vigente de la temporada con estado derivado `CUMPLIDO` (aprobado y no vencido).
+  `EMPADRONADO` en la temporada y apto vigente de la temporada con estado derivado `CUMPLIDO` (aprobado y no vencido). La licencia
+  competitiva vigente no se repite: `EMPADRONADO` la implica (V32 la exige al abrir el trámite y solo deja de estar vigente al
+  reemplazarse) y ese estado es terminal.
 - **Lo preparado es lo presentado:** marcar listo fija el documento y una foto de sus datos (`fechaEmision`, `medicoNombre`,
-  `medicoMatricula`), copiados por la base. Presentar exige que el apto vigente siga siendo ese mismo documento; si se reemplazó o
-  corrigió, `409 APTO_DISTINTO_DEL_PREPARADO` y hay que volver a pendiente y prepararlo de nuevo. Volver a pendiente borra la
+  `medicoMatricula`) y su versión, copiados por la base. Presentar exige que el apto vigente siga siendo ese mismo documento en la
+  misma versión; si se reemplazó o se corrigió (aunque se haya vuelto a aprobar), `409 APTO_DISTINTO_DEL_PREPARADO` y hay que volver a pendiente y prepararlo de nuevo. Volver a pendiente borra la
   preparación (no el historial).
 - **Historial e inmutabilidad:** V38 escribe cada alta y transición (estados, documento, actor, fecha y observación) en la misma
   transacción; nadie lo modifica ni lo borra, ni borra la presentación. Una presentación registrada **se conserva** con su documento y

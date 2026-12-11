@@ -163,7 +163,17 @@ class PresentacionAptoHttpDbTest extends BaseDbTest {
 				.andExpect(jsonPath("$.documentoId").doesNotExist()).andExpect(jsonPath("$.medicoNombre").doesNotExist());
 		transicion("MARCAR_LISTO", 2, null).andExpect(status().isOk())
 				.andExpect(jsonPath("$.documentoId").value(reemplazo.toString()));
-		transicion("REGISTRAR_PRESENTACION", 3, null).andExpect(status().isOk())
+		// Corregido en el mismo documento y vuelto a aprobar: tampoco se presenta sin prepararlo de nuevo.
+		jdbc.sql("""
+				UPDATE gestion_patin.documento SET medico_nombre = 'Médica Tres', estado = 'CARGADO', revisado_por = NULL,
+				    revisado_en = NULL, version = version + 1 WHERE id = :id
+				""").param("id", reemplazo).update();
+		jdbc.sql("UPDATE gestion_patin.documento SET estado = 'APROBADO', revisado_por = :a, revisado_en = now(), version = version + 1 WHERE id = :id")
+				.param("a", admin).param("id", reemplazo).update();
+		conflicto(transicion("REGISTRAR_PRESENTACION", 3, null), "APTO_DISTINTO_DEL_PREPARADO");
+		transicion("VOLVER_A_PENDIENTE", 3, null).andExpect(status().isOk());
+		transicion("MARCAR_LISTO", 4, null).andExpect(status().isOk()).andExpect(jsonPath("$.medicoNombre").value("Médica Tres"));
+		transicion("REGISTRAR_PRESENTACION", 5, null).andExpect(status().isOk())
 				.andExpect(jsonPath("$.estado").value("PRESENTADO")).andExpect(jsonPath("$.presentadoPor").value(admin.toString()))
 				.andExpect(jsonPath("$.fechaPresentacion").exists());
 
@@ -173,17 +183,17 @@ class PresentacionAptoHttpDbTest extends BaseDbTest {
 		retirar(reemplazo);
 		mvc.perform(get(ruta()).cookie(sesion())).andExpect(status().isOk()).andExpect(jsonPath("$.estado").value("PRESENTADO"))
 				.andExpect(jsonPath("$.documentoId").value(reemplazo.toString()))
-				.andExpect(jsonPath("$.medicoNombre").value("Médica Dos"))
+				.andExpect(jsonPath("$.medicoNombre").value("Médica Tres"))
 				.andExpect(jsonPath("$.historial[*].estadoNuevo").value(org.hamcrest.Matchers.contains("PENDIENTE",
-						"LISTO_PARA_PRESENTAR", "PENDIENTE", "LISTO_PARA_PRESENTAR", "PRESENTADO")))
+						"LISTO_PARA_PRESENTAR", "PENDIENTE", "LISTO_PARA_PRESENTAR", "PENDIENTE", "LISTO_PARA_PRESENTAR", "PRESENTADO")))
 				.andExpect(jsonPath("$.historial[1].observacion").value("nota-privada"));
 		for (String accion : new String[] {"MARCAR_LISTO", "VOLVER_A_PENDIENTE", "REGISTRAR_PRESENTACION"}) {
-			conflicto(transicion(accion, 4, null), "TRANSICION_NO_PERMITIDA");
+			conflicto(transicion(accion, 6, null), "TRANSICION_NO_PERMITIDA");
 		}
 		assertThat(jdbc.sql("""
 				SELECT count(*) FROM gestion_patin.auditoria WHERE escuela_id = :e
 				  AND accion IN ('APTO_PRESENTACION_ABIERTA', 'APTO_PRESENTACION_TRANSICIONADA')
-				""").param("e", escuela).query(Long.class).single()).isEqualTo(5);
+				""").param("e", escuela).query(Long.class).single()).isEqualTo(7);
 		assertThat(jdbc.sql("SELECT string_agg(detalle::text, ' ') FROM gestion_patin.auditoria WHERE escuela_id = :e AND accion LIKE 'APTO_PRESENTACION%'")
 				.param("e", escuela).query(String.class).single()).doesNotContain("nota-privada", "Médica");
 	}

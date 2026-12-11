@@ -92,7 +92,9 @@ class V38PresentacionAptoDbTest {
 				VALUES (:e, :d, 'DNI_DEPORTISTA_FRENTE', 'dni.pdf', :k, 'application/pdf', 100, 'CARGADO', :a) RETURNING id
 				""").param("e", escuela).param("d", dep).param("k", UUID.randomUUID().toString()).param("a", admin)
 				.query(UUID.class).single();
-		for (UUID documento : new UUID[] {null, cargado, dni}) {
+		// Un apto aprobado de otro deportista (misma temporada) tampoco alcanza.
+		var ajeno = apto(owner, escuela, sinEmpadronar, temporada, admin, true);
+		for (UUID documento : new UUID[] {null, cargado, dni, ajeno}) {
 			assertThatThrownBy(() -> cambiar(runtime, id, "LISTO_PARA_PRESENTAR", 1, admin, documento))
 					.hasMessageContaining("U22_APTO_NO_VIGENTE_APROBADO");
 		}
@@ -112,14 +114,21 @@ class V38PresentacionAptoDbTest {
 		assertThatThrownBy(() -> cambiar(runtime, id, "PRESENTADO", 2, admin, aprobado)).hasMessageContaining("U22_APTO_NO_VIGENTE_APROBADO");
 		cambiar(runtime, id, "PENDIENTE", 2, admin, null);
 		cambiar(runtime, id, "LISTO_PARA_PRESENTAR", 3, admin, otro);
-		cambiar(runtime, id, "PRESENTADO", 4, admin, otro);
+		// Corregido en el mismo documento después de prepararlo y vuelto a aprobar: no se presenta con la foto vieja.
+		corregirYAprobar(owner, otro, admin);
+		assertThatThrownBy(() -> cambiar(runtime, id, "PRESENTADO", 4, admin, otro)).hasMessageContaining("U22_APTO_DISTINTO_DEL_PREPARADO");
+		cambiar(runtime, id, "PENDIENTE", 4, admin, null);
+		cambiar(runtime, id, "LISTO_PARA_PRESENTAR", 5, admin, otro);
+		cambiar(runtime, id, "PRESENTADO", 6, admin, otro);
+		assertThat(runtime.sql("SELECT medico_matricula FROM gestion_patin.apto_fisico WHERE id = :id").param("id", id)
+				.query(String.class).single()).isEqualTo("99999");
 		assertThat(runtime.sql("SELECT presentado_por = actualizado_por AND fecha_presentacion IS NOT NULL FROM gestion_patin.apto_fisico WHERE id = :id")
 				.param("id", id).query(Boolean.class).single()).isTrue();
 		for (String destino : List.of("PENDIENTE", "LISTO_PARA_PRESENTAR", "PRESENTADO")) {
-			assertThatThrownBy(() -> cambiar(runtime, id, destino, 5, admin, otro)).hasMessageContaining("U22_TRANSICION_INVALIDA");
+			assertThatThrownBy(() -> cambiar(runtime, id, destino, 7, admin, otro)).hasMessageContaining("U22_TRANSICION_INVALIDA");
 		}
 		owner.sql("UPDATE gestion_patin.documento SET vigente = false WHERE id = :id").param("id", otro).update();
-		assertThat(fila(runtime, id)).isEqualTo("PRESENTADO:4");
+		assertThat(fila(runtime, id)).isEqualTo("PRESENTADO:6");
 
 		// Un apto de una temporada ya terminada está vencido aunque esté aprobado; un deportista inactivo no se presenta.
 		var idPasada = abrir(runtime, escuela, dep, pasada, admin);
@@ -133,6 +142,10 @@ class V38PresentacionAptoDbTest {
 		// El runtime no escribe la foto, las fechas ni el historial, ni borra; el propietario tampoco borra ni reescribe.
 		for (String sql : List.of("UPDATE gestion_patin.apto_fisico SET medico_nombre = 'x'",
 				"UPDATE gestion_patin.apto_fisico SET fecha_presentacion = now()",
+				"UPDATE gestion_patin.apto_fisico SET documento_version = 0",
+				"UPDATE gestion_patin.apto_fisico SET presentado_por = actualizado_por",
+				"INSERT INTO gestion_patin.apto_fisico_historial (escuela_id, apto_fisico_id, estado_nuevo, actor_id) "
+						+ "SELECT escuela_id, apto_fisico_id, 'PRESENTADO', actor_id FROM gestion_patin.apto_fisico_historial",
 				"UPDATE gestion_patin.apto_fisico_historial SET observacion = 'x'",
 				"DELETE FROM gestion_patin.apto_fisico_historial", "DELETE FROM gestion_patin.apto_fisico",
 				"TRUNCATE gestion_patin.apto_fisico")) {
@@ -147,6 +160,7 @@ class V38PresentacionAptoDbTest {
 				SELECT coalesce(estado_anterior, '-') || '>' || estado_nuevo || ':' || (documento_id IS NOT NULL)
 				FROM gestion_patin.apto_fisico_historial WHERE apto_fisico_id = :id ORDER BY secuencia
 				""").param("id", id).query(String.class).list()).containsExactly("->PENDIENTE:false",
+						"PENDIENTE>LISTO_PARA_PRESENTAR:true", "LISTO_PARA_PRESENTAR>PENDIENTE:false",
 						"PENDIENTE>LISTO_PARA_PRESENTAR:true", "LISTO_PARA_PRESENTAR>PENDIENTE:false",
 						"PENDIENTE>LISTO_PARA_PRESENTAR:true", "LISTO_PARA_PRESENTAR>PRESENTADO:true");
 		// Ninguna fila con estados médicos de V1.
@@ -185,6 +199,16 @@ class V38PresentacionAptoDbTest {
 					.param("a", admin).param("id", id).update();
 		}
 		return id;
+	}
+
+	/** Corrección en el mismo documento como la hace U21 (vuelve a CARGADO y sube la versión) y nueva aprobación. */
+	private static void corregirYAprobar(JdbcClient owner, UUID documento, UUID admin) {
+		owner.sql("""
+				UPDATE gestion_patin.documento SET medico_matricula = '99999', estado = 'CARGADO', motivo_observacion = NULL,
+				    revisado_por = NULL, revisado_en = NULL, version = version + 1 WHERE id = :id
+				""").param("id", documento).update();
+		owner.sql("UPDATE gestion_patin.documento SET estado = 'APROBADO', revisado_por = :a, revisado_en = now(), version = version + 1 WHERE id = :id")
+				.param("a", admin).param("id", documento).update();
 	}
 
 	private static UUID abrir(JdbcClient runtime, UUID escuela, UUID dep, UUID temporada, UUID actor) {

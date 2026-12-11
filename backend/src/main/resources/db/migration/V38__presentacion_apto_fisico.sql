@@ -14,18 +14,22 @@ END;
 $$;
 
 ALTER TABLE gestion_patin.apto_fisico
+    -- Los estados médicos de V1 viven en el documento; esta tabla solo admite los de la presentación.
+    DROP CONSTRAINT ck_apto_estado,
     ADD COLUMN version bigint NOT NULL DEFAULT 0,
     ADD COLUMN actualizado_por uuid,
+    -- Versión del documento preparado: una corrección en el mismo documento (U21) la incrementa y obliga a prepararlo de nuevo.
+    ADD COLUMN documento_version bigint,
     ADD CONSTRAINT fk_apto_actualizado_por_misma_escuela
         FOREIGN KEY (actualizado_por, escuela_id) REFERENCES gestion_patin.usuario(id, escuela_id),
     ADD CONSTRAINT ck_apto_version CHECK (version >= 0),
     ADD CONSTRAINT ck_apto_estado_presentacion CHECK (estado IN ('PENDIENTE', 'LISTO_PARA_PRESENTAR', 'PRESENTADO')),
     -- Listo o presentado siempre tiene su documento y la foto de sus datos; pendiente no tiene ninguno.
     ADD CONSTRAINT ck_apto_documento_segun_estado CHECK (
-        (estado = 'PENDIENTE' AND documento_id IS NULL AND fecha_emision IS NULL AND medico_nombre IS NULL
-            AND medico_matricula IS NULL)
-        OR (estado <> 'PENDIENTE' AND documento_id IS NOT NULL AND fecha_emision IS NOT NULL AND medico_nombre IS NOT NULL
-            AND medico_matricula IS NOT NULL)),
+        (estado = 'PENDIENTE' AND documento_id IS NULL AND documento_version IS NULL AND fecha_emision IS NULL
+            AND medico_nombre IS NULL AND medico_matricula IS NULL)
+        OR (estado <> 'PENDIENTE' AND documento_id IS NOT NULL AND documento_version IS NOT NULL
+            AND fecha_emision IS NOT NULL AND medico_nombre IS NOT NULL AND medico_matricula IS NOT NULL)),
     ADD CONSTRAINT ck_apto_presentado_con_fecha CHECK (
         (estado = 'PRESENTADO') = (fecha_presentacion IS NOT NULL AND presentado_por IS NOT NULL));
 
@@ -103,7 +107,8 @@ BEGIN
         RAISE EXCEPTION 'U22_ACTOR_NO_ADMIN' USING ERRCODE = '23514';
     END IF;
     IF TG_OP = 'INSERT' THEN
-        IF NEW.estado <> 'PENDIENTE' OR NEW.version <> 0 OR NEW.documento_id IS NOT NULL OR NEW.fecha_emision IS NOT NULL
+        IF NEW.estado <> 'PENDIENTE' OR NEW.version <> 0 OR NEW.documento_id IS NOT NULL
+           OR NEW.documento_version IS NOT NULL OR NEW.fecha_emision IS NOT NULL
            OR NEW.medico_nombre IS NOT NULL OR NEW.medico_matricula IS NOT NULL OR NEW.fecha_presentacion IS NOT NULL
            OR NEW.presentado_por IS NOT NULL THEN
             RAISE EXCEPTION 'U22_ALTA_INVALIDA' USING ERRCODE = '23514';
@@ -128,6 +133,7 @@ BEGIN
     END IF;
     IF NEW.estado = 'PENDIENTE' THEN
         NEW.documento_id := NULL;
+        NEW.documento_version := NULL;
         NEW.fecha_emision := NULL;
         NEW.medico_nombre := NULL;
         NEW.medico_matricula := NULL;
@@ -137,18 +143,25 @@ BEGIN
         END IF;
         PERFORM gestion_patin.u22_exigir_condiciones_apto(NEW.escuela_id, NEW.deportista_id, NEW.temporada_id,
                                                           NEW.documento_id);
-        SELECT doc.fecha_emision, doc.medico_nombre, doc.medico_matricula INTO v_doc
+        SELECT doc.version, doc.fecha_emision, doc.medico_nombre, doc.medico_matricula INTO v_doc
         FROM gestion_patin.documento doc WHERE doc.id = NEW.documento_id;
+        NEW.documento_version := v_doc.version;
         NEW.fecha_emision := v_doc.fecha_emision;
         NEW.medico_nombre := v_doc.medico_nombre;
         NEW.medico_matricula := v_doc.medico_matricula;
     ELSE
-        -- Se presenta exactamente lo preparado: el mismo documento, todavía vigente y aprobado, con la misma foto.
+        -- Se presenta exactamente lo preparado: el mismo documento en la misma versión (sin correcciones posteriores),
+        -- todavía vigente y aprobado, con la misma foto.
         IF NEW.documento_id IS DISTINCT FROM OLD.documento_id THEN
             RAISE EXCEPTION 'U22_APTO_DISTINTO_DEL_PREPARADO' USING ERRCODE = '23514';
         END IF;
         PERFORM gestion_patin.u22_exigir_condiciones_apto(NEW.escuela_id, NEW.deportista_id, NEW.temporada_id,
                                                           NEW.documento_id);
+        IF NOT EXISTS (SELECT 1 FROM gestion_patin.documento doc
+                       WHERE doc.id = OLD.documento_id AND doc.version = OLD.documento_version) THEN
+            RAISE EXCEPTION 'U22_APTO_DISTINTO_DEL_PREPARADO' USING ERRCODE = '23514';
+        END IF;
+        NEW.documento_version := OLD.documento_version;
         NEW.fecha_emision := OLD.fecha_emision;
         NEW.medico_nombre := OLD.medico_nombre;
         NEW.medico_matricula := OLD.medico_matricula;

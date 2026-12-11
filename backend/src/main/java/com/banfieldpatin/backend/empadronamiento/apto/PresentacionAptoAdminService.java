@@ -156,16 +156,16 @@ public class PresentacionAptoAdminService {
 		UUID escuela = admin.escuelaId();
 		deportistaActivo(escuela, deportistaId, false);
 		int anio = exigirTemporada(escuela, temporadaId);
-		record Actual(UUID id, EstadoPresentacionApto estado, long version, UUID documento) {
+		record Actual(UUID id, EstadoPresentacionApto estado, long version, UUID documento, Long documentoVersion) {
 		}
 		Actual actual = jdbc.sql("""
-				SELECT id, estado, version, documento_id FROM gestion_patin.apto_fisico
+				SELECT id, estado, version, documento_id, documento_version FROM gestion_patin.apto_fisico
 				WHERE escuela_id = :escuela AND deportista_id = :deportista AND temporada_id = :temporada
 				FOR NO KEY UPDATE
 				""").param("escuela", escuela).param("deportista", deportistaId).param("temporada", temporadaId)
 				.query((rs, n) -> new Actual(rs.getObject("id", UUID.class),
 						EstadoPresentacionApto.valueOf(rs.getString("estado")), rs.getLong("version"),
-						rs.getObject("documento_id", UUID.class)))
+						rs.getObject("documento_id", UUID.class), rs.getObject("documento_version", Long.class)))
 				.optional().orElseThrow(PresentacionAptoAdminService::noEncontrada);
 		if (actual.version() != versionEsperada) {
 			throw FamiliaAdminService.edicionDesactualizada();
@@ -175,10 +175,13 @@ public class PresentacionAptoAdminService {
 		}
 		UUID documento = null;
 		if (accion.exigeCondiciones()) {
-			documento = exigirCondiciones(escuela, deportistaId, temporadaId, anio);
-			if (accion == AccionPresentacionApto.REGISTRAR_PRESENTACION && !documento.equals(actual.documento())) {
+			AptoVigente apto = exigirCondiciones(escuela, deportistaId, temporadaId, anio);
+			// Lo preparado es lo presentado: otro documento, o el mismo corregido después de prepararlo, no se presenta.
+			if (accion == AccionPresentacionApto.REGISTRAR_PRESENTACION && (!apto.id().equals(actual.documento())
+					|| !Long.valueOf(apto.version()).equals(actual.documentoVersion()))) {
 				throw distintoDelPreparado();
 			}
+			documento = apto.id();
 		}
 		jdbc.sql("""
 				UPDATE gestion_patin.apto_fisico
@@ -194,9 +197,9 @@ public class PresentacionAptoAdminService {
 
 	/**
 	 * Deportista activo (bloqueado {@code FOR SHARE}), trámite {@code EMPADRONADO} y apto vigente de la temporada bloqueado
-	 * {@code FOR SHARE} con estado derivado {@code CUMPLIDO}. Devuelve el id de ese documento.
+	 * {@code FOR SHARE} con estado derivado {@code CUMPLIDO}. Devuelve ese documento y su versión.
 	 */
-	private UUID exigirCondiciones(UUID escuela, UUID deportistaId, UUID temporadaId, int anio) {
+	private AptoVigente exigirCondiciones(UUID escuela, UUID deportistaId, UUID temporadaId, int anio) {
 		if (!deportistaActivo(escuela, deportistaId, true)) {
 			throw deportistaInactivo();
 		}
@@ -209,22 +212,26 @@ public class PresentacionAptoAdminService {
 		if (!empadronado) {
 			throw empadronamientoNoConfirmado();
 		}
-		record Apto(UUID id, EstadoDocumento estado) {
+		record Apto(UUID id, EstadoDocumento estado, long version) {
 		}
 		Apto apto = jdbc.sql("""
-				SELECT id, estado FROM gestion_patin.documento
+				SELECT id, estado, version FROM gestion_patin.documento
 				WHERE escuela_id = :escuela AND deportista_id = :deportista AND temporada_id = :temporada
 				  AND tipo = 'APTO_FISICO' AND vigente
 				FOR SHARE
 				""").param("escuela", escuela).param("deportista", deportistaId).param("temporada", temporadaId)
-				.query((rs, n) -> new Apto(rs.getObject("id", UUID.class), EstadoDocumento.valueOf(rs.getString("estado"))))
+				.query((rs, n) -> new Apto(rs.getObject("id", UUID.class), EstadoDocumento.valueOf(rs.getString("estado")),
+						rs.getLong("version")))
 				.optional().orElse(null);
 		EstadoApto estado = CalculadoraEstadoApto.calcular(apto == null ? null : apto.estado(),
 				ReglaVigenciaApto.paraTemporada(anio), LocalDate.now(reloj.withZone(ReglaVigenciaApto.ZONA)));
 		if (estado != EstadoApto.CUMPLIDO) {
 			throw aptoNoVigenteAprobado(estado);
 		}
-		return apto.id();
+		return new AptoVigente(apto.id(), apto.version());
+	}
+
+	private record AptoVigente(UUID id, long version) {
 	}
 
 	/** 404 si el deportista no es de la escuela; devuelve si está activo. */
