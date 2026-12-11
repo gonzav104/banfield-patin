@@ -668,4 +668,11 @@ contiene únicamente valores ficticios.
   (`FOR SHARE`, V36) hasta confirmar.
 - **Auditoría:** `LICENCIA_REGISTRADA`, `LICENCIA_TRANSICIONADA`, `LICENCIA_CAMBIO_SOLICITADO`, `LICENCIA_CAMBIO_CANCELADO`, `LICENCIA_CAMBIO_EFECTIVIZADO`, `PAGO_LICENCIA_REGISTRADO` y `ARANCEL_LICENCIA_CONFIGURADO` con
   ids, tipo, acción y estados; nunca la observación. Misma bandera `EMPADRONAMIENTO_HABILITADO` (apagada).
+- **Presentación del apto (U22-4, V38):** solo ADMIN abre y transiciona la presentación federativa en `apto_fisico`
+  (`ops/postgresql/autorizar-runtime-u22-4.sql`, aplicar al desplegar V38): el runtime inserta y actualiza solo las columnas de la
+  transición; la foto del apto, las fechas y el historial los escribe la base (historial con trigger `SECURITY DEFINER`, inmutable).
+  La base exige actor ADMIN activo, CAS, transiciones válidas, deportista activo y trámite `EMPADRONADO`; desde marcar listo, además,
+  apto vigente y aprobado del mismo deportista y temporada (el servicio ya lo exige al abrir); presentar exige el mismo documento
+  preparado, en la misma versión. Nada se borra. La respuesta incluye los datos del
+  médico (solo ADMIN, como los metadatos del apto); la auditoría no.
 

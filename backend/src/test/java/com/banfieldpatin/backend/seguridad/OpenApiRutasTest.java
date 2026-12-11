@@ -30,6 +30,7 @@ class OpenApiRutasTest extends BaseOpenApiWebMvc {
 			"POST /api/admin/temporadas", "POST /api/admin/deportistas/{deportistaId}/temporadas",
 			"POST /api/admin/deportistas/{deportistaId}/vinculos-tutores", "POST /api/familia/tutores", "POST /api/familia/solicitudes/deportistas", "POST /api/familia/solicitudes/responsabilidades", "POST /api/familia/solicitudes/correcciones",
 			"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento",
+			"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/apto-presentacion",
 			"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/cambio",
 				"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/pago");
 	/** Rutas que responden 204 sin cuerpo. */

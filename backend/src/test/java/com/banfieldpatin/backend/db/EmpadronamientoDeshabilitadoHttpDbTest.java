@@ -80,8 +80,18 @@ class EmpadronamientoDeshabilitadoHttpDbTest extends BaseDbTest {
 		mvc.perform(get("/api/admin/temporadas/" + temporada + "/aranceles").cookie(sesion)).andExpect(status().isOk())
 				.andExpect(jsonPath("$.aranceles.length()").value(0));
 		mvc.perform(get(licencias).cookie(sesion)).andExpect(status().isOk()).andExpect(jsonPath("$.licencias.length()").value(0));
+		String apto = "/api/admin/deportistas/" + deportista + "/temporadas/" + temporada + "/apto-presentacion";
+		mvc.perform(post(apto).cookie(xsrf, sesion).header("X-XSRF-TOKEN", xsrf.getValue()))
+				.andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.codigo").value("EMPADRONAMIENTO_DESHABILITADO"));
+		mvc.perform(post(apto + "/transicion").cookie(xsrf, sesion).header("X-XSRF-TOKEN", xsrf.getValue())
+				.contentType(MediaType.APPLICATION_JSON).content("{\"accion\":\"MARCAR_LISTO\",\"versionEsperada\":\"0\"}"))
+				.andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.codigo").value("EMPADRONAMIENTO_DESHABILITADO"));
+		mvc.perform(get(apto).cookie(sesion)).andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.codigo").value("PRESENTACION_APTO_NO_ENCONTRADA"));
 		mvc.perform(get(ruta).cookie(sesion)).andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.codigo").value("EMPADRONAMIENTO_NO_ENCONTRADO"));
+		assertThat(jdbc.sql("SELECT count(*) FROM gestion_patin.apto_fisico WHERE escuela_id=:e").param("e", escuela)
+				.query(Long.class).single()).isZero();
 		assertThat(jdbc.sql("SELECT count(*) FROM gestion_patin.empadronamiento WHERE escuela_id=:e").param("e", escuela)
 				.query(Long.class).single()).isZero();
 		assertThat(jdbc.sql("SELECT count(*) FROM gestion_patin.licencia WHERE escuela_id=:e").param("e", escuela)
