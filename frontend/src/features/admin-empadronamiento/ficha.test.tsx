@@ -1,0 +1,192 @@
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { FakeBackend } from '@/test/fakeBackend';
+import { createBackend, renderApp } from '@/test/render';
+
+// MOCK backend (see src/test/fakeBackend.ts, which mirrors GET/POST …/empadronamiento[/transicion] and …/checklist-federativo).
+// The same rules against the real backend are covered by the db tests of U22-1 and U22-2; the real-backend E2E of the screens is T5-7.
+let backend: FakeBackend;
+let dni = 41_000_000;
+
+beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+  backend = createBackend();
+  // jsdom has no top layer; real modal focus, Escape and keyboard behavior are checked in Playwright (T5-7).
+  Object.defineProperty(HTMLDialogElement.prototype, 'showModal', { configurable: true, value: function (this: HTMLDialogElement) { this.setAttribute('open', ''); } });
+  Object.defineProperty(HTMLDialogElement.prototype, 'close', { configurable: true, value: function (this: HTMLDialogElement) { this.removeAttribute('open'); } });
+});
+afterEach(() => {
+  cleanup();
+  Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal');
+  Reflect.deleteProperty(HTMLDialogElement.prototype, 'close');
+});
+
+function setup(enrollment: Parameters<FakeBackend['setEnrollment']>[0] extends infer T ? Partial<T> : never = {}, checklist?: Parameters<FakeBackend['setChecklist']>[2]) {
+  dni += 1;
+  const season = backend.addSeason(2027, true);
+  const athlete = backend.addAdminAthlete({ nombre: 'Ana', apellido: 'Alfa', dni: String(dni) });
+  backend.addSportsRow(athlete.id, season.id, { categoria: 'Mayores' });
+  backend.setEnrollment({ deportistaId: athlete.id, temporadaId: season.id, licenciaTipo: 'FEDERATIVA', ...enrollment });
+  if (checklist) backend.setChecklist(athlete.id, season.id, checklist);
+  return { season, athlete };
+}
+
+const path = (athleteId: string, seasonId: string) => `/admin/deportistas/${athleteId}/temporadas/${seasonId}/empadronamiento`;
+const writes = () => backend.requests.filter((r) => r.method === 'post' && /empadronamiento/.test(r.url));
+
+async function openFicha(athleteId: string, seasonId: string) {
+  backend.signIn('marcos@example.com');
+  const rendered = renderApp(path(athleteId, seasonId));
+  await screen.findByRole('heading', { name: 'Alfa, Ana' });
+  return rendered;
+}
+
+describe('enrollment ficha: access and absence', () => {
+  it('sends anonymous visitors to the admin login without requesting anything', async () => {
+    const { season, athlete } = setup({ estado: 'PENDIENTE' });
+    renderApp(path(athlete.id, season.id));
+    expect(await screen.findByRole('heading', { name: 'Acceso administrativo' })).toBeInTheDocument();
+    expect(backend.requests.filter((r) => /empadronamiento|checklist/.test(r.url))).toHaveLength(0);
+  });
+
+  it('shows a calm not-found screen for an athlete or season that does not exist', async () => {
+    const { season } = setup({ estado: 'PENDIENTE' });
+    backend.signIn('marcos@example.com');
+    renderApp(path('no-existe', season.id));
+    expect(await screen.findByRole('heading', { name: 'No encontramos este deportista o esta temporada' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Volver al panel' })).toHaveAttribute('href', '/admin/empadronamiento');
+  });
+});
+
+describe('enrollment ficha (mock backend)', () => {
+  it('shows the procedure, the checklist with its notices and the history, newest first', async () => {
+    const { season, athlete } = setup(
+      { estado: 'LISTO_PARA_PRESENTAR', version: 2, historial: [
+        { estadoAnterior: null, estadoNuevo: 'PENDIENTE', ocurridoEn: '2026-12-01T10:00:00Z', observacion: null },
+        { estadoAnterior: 'PENDIENTE', estadoNuevo: 'LISTO_PARA_PRESENTAR', ocurridoEn: '2026-12-02T10:00:00Z', observacion: 'Todo listo' },
+      ] },
+      { avisos: ['CORREO_INSTITUCIONAL_COMPARTIDO'], requisitos: [
+        { codigo: 'DATOS_PERSONALES', estado: 'CUMPLIDO', detalle: [] },
+        { codigo: 'APTO_FISICO', estado: 'VENCIDO', detalle: ['APTO_VENCIDO'] },
+        { codigo: 'CERTIFICADO_WADA', estado: 'NO_APLICA', detalle: [] },
+      ] },
+    );
+    await openFicha(athlete.id, season.id);
+    expect(screen.getByText('Empadronamiento · Temporada 2027')).toBeInTheDocument();
+    const procedure = screen.getByRole('region', { name: 'Trámite' });
+    expect(within(procedure).getByText('Listo para presentar')).toBeInTheDocument();
+    const checklist = await screen.findByRole('region', { name: 'Checklist federativo' });
+    expect(within(checklist).getByText('Faltan resolver 1 requisito.')).toBeInTheDocument();
+    expect(within(checklist).getByText('Apto físico vigente y aprobado')).toBeInTheDocument();
+    expect(within(checklist).getByText('Vencido')).toBeInTheDocument();
+    expect(within(checklist).getByText('Detalle: APTO_VENCIDO')).toBeInTheDocument();
+    expect(within(checklist).getByText(/el club usa el institucional para todos/)).toBeInTheDocument();
+    const entries = within(screen.getByRole('region', { name: 'Historial' })).getAllByRole('listitem');
+    expect(entries).toHaveLength(2);
+    expect(entries[0]).toHaveTextContent('Pendiente → Listo para presentar');
+    expect(entries[0]).toHaveTextContent('Todo listo');
+    expect(entries[1]).toHaveTextContent('Apertura → Pendiente');
+  });
+
+  it('disables the actions that need a complete checklist and explains why', async () => {
+    const { season, athlete } = setup({ estado: 'PENDIENTE' }, { requisitos: [{ codigo: 'APTO_FISICO', estado: 'FALTA', detalle: [] }] });
+    await openFicha(athlete.id, season.id);
+    expect(await screen.findByRole('button', { name: 'Marcar listo para presentar' })).toBeDisabled();
+    expect(screen.getByText('Completá el checklist para poder avanzar.')).toBeInTheDocument();
+  });
+
+  it('walks the procedure forward with the revision it is showing, and keeps the history', async () => {
+    const { season, athlete } = setup({ estado: 'PENDIENTE' });
+    await openFicha(athlete.id, season.id);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Marcar listo para presentar' }));
+    await waitFor(() => expect(within(screen.getByRole('region', { name: 'Trámite' })).getByText('Listo para presentar')).toBeInTheDocument());
+    expect(writes().at(-1)!.body).toEqual({ accion: 'MARCAR_LISTO', versionEsperada: '0' });
+    await user.type(screen.getByLabelText(/Observación/), 'Se envía hoy');
+    await user.click(screen.getByRole('button', { name: 'Registrar presentación' }));
+    await waitFor(() => expect(within(screen.getByRole('region', { name: 'Trámite' })).getByText('Presentado', { selector: 'dd' })).toBeInTheDocument());
+    expect(writes().at(-1)!.body).toEqual({ accion: 'REGISTRAR_PRESENTACION', versionEsperada: '1', observacion: 'Se envía hoy' });
+    expect(screen.getByLabelText(/Observación/)).toHaveValue('');
+    expect(within(screen.getByRole('region', { name: 'Historial' })).getAllByRole('listitem')).toHaveLength(2);
+  });
+
+  it('requires the observation to register the federation observation, then lets the administrator retake the procedure', async () => {
+    const { season, athlete } = setup({ estado: 'PRESENTADO', version: 3 });
+    await openFicha(athlete.id, season.id);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Registrar observación de la federación' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Escribí la observación de la federación.');
+    expect(writes()).toHaveLength(0);
+    await user.type(screen.getByLabelText(/Observación/), 'Falta firma');
+    await user.click(screen.getByRole('button', { name: 'Registrar observación de la federación' }));
+    await waitFor(() => expect(within(screen.getByRole('region', { name: 'Trámite' })).getByText('Observado')).toBeInTheDocument());
+    expect(screen.getByText('Falta firma', { selector: 'dd' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Retomar el trámite' }));
+    await waitFor(() => expect(within(screen.getByRole('region', { name: 'Trámite' })).getByText('Pendiente')).toBeInTheDocument());
+  });
+
+  it('asks for confirmation before the final state and offers no action once it is reached', async () => {
+    const { season, athlete } = setup({ estado: 'PRESENTADO', version: 3 });
+    await openFicha(athlete.id, season.id);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Registrar confirmación federativa' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Registrar la confirmación federativa' });
+    expect(writes()).toHaveLength(0);
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Registrar confirmación federativa' }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Confirmar empadronamiento' }));
+    await waitFor(() => expect(screen.getByText('El trámite está empadronado: es el estado final de la temporada.')).toBeInTheDocument());
+    expect(screen.queryByRole('button', { name: /Registrar|Marcar|Retomar|Volver/ })).not.toBeInTheDocument();
+  });
+
+  it('refreshes from the server and explains when another administrator changed the procedure (revision conflict)', async () => {
+    const { season, athlete } = setup({ estado: 'PENDIENTE' });
+    await openFicha(athlete.id, season.id);
+    backend.enrollmentOf(athlete.id, season.id)!.version = 5; // another administrator wrote meanwhile
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Marcar listo para presentar' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Otro administrador cambió el trámite.');
+    expect(within(screen.getByRole('region', { name: 'Trámite' })).getByText('Pendiente')).toBeInTheDocument();
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Marcar listo para presentar' }));
+    await waitFor(() => expect(within(screen.getByRole('region', { name: 'Trámite' })).getByText('Listo para presentar')).toBeInTheDocument());
+    expect(writes().at(-1)!.body).toEqual({ accion: 'MARCAR_LISTO', versionEsperada: '5' });
+  });
+
+  it('shows fixed texts for the other write failures: flag off, incomplete checklist at the server and an unknown failure', async () => {
+    const { season, athlete } = setup({ estado: 'PENDIENTE' });
+    backend.signIn('marcos@example.com');
+    const url = `/admin/deportistas/${athlete.id}/temporadas/${season.id}/empadronamiento/transicion`;
+    backend.override('post', url, { status: 503, body: { codigo: 'EMPADRONAMIENTO_DESHABILITADO', mensaje: 'detalle interno' } }, { once: true });
+    renderApp(path(athlete.id, season.id));
+    await screen.findByRole('heading', { name: 'Alfa, Ana' });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Marcar listo para presentar' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('El empadronamiento está deshabilitado en este momento.');
+    expect(alert).not.toHaveTextContent('detalle interno');
+    backend.override('post', url, { status: 409, body: { codigo: 'REQUISITOS_INCOMPLETOS', mensaje: 'x' } }, { once: true });
+    await user.click(screen.getByRole('button', { name: 'Marcar listo para presentar' }));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('El checklist federativo no está completo.'));
+  });
+});
+
+describe('enrollment ficha: opening the procedure', () => {
+  it('offers to open it when there is none, and shows the procedure once opened', async () => {
+    const { season, athlete } = setup();
+    await openFicha(athlete.id, season.id);
+    expect(await screen.findByRole('heading', { name: 'Todavía no se abrió el trámite' })).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Abrir trámite' }));
+    await waitFor(() => expect(within(screen.getByRole('region', { name: 'Trámite' })).getByText('Pendiente')).toBeInTheDocument());
+    expect(writes().at(-1)!.url).toMatch(/\/empadronamiento$/);
+  });
+
+  it('explains that a competitive license is required to open it', async () => {
+    const { season, athlete } = setup({ licenciaTipo: null });
+    await openFicha(athlete.id, season.id);
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Abrir trámite' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('El deportista necesita una licencia competitiva vigente para abrir el trámite.');
+    expect(screen.getByRole('heading', { name: 'Todavía no se abrió el trámite' })).toBeInTheDocument();
+  });
+});

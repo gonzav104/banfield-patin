@@ -251,6 +251,21 @@ export interface FakeEnrollment {
   estado: 'PENDIENTE' | 'LISTO_PARA_PRESENTAR' | 'PRESENTADO' | 'OBSERVADO' | 'EMPADRONADO' | null;
   licenciaTipo: 'FEDERATIVA' | 'NACIONAL' | null;
   cambioDeLicenciaEnCurso: boolean;
+  /** The revision of the procedure (a decimal string on the wire). */
+  version: number;
+  observacion: string | null;
+  fechaPresentacion: string | null;
+  fechaConfirmacion: string | null;
+  historial: { estadoAnterior: string | null; estadoNuevo: string; ocurridoEn: string; observacion: string | null }[];
+}
+
+/** The federation checklist of one athlete in one season, seeded by the tests (complete and all fulfilled by default). */
+export interface FakeChecklist {
+  completo: boolean;
+  requisitos: { codigo: string; estado: string; detalle: string[] }[];
+  avisos: string[];
+  desactualizado: boolean;
+  incidencia: boolean;
 }
 
 /** A season of the school (GET /admin/temporadas: TemporadaRespuesta). */
@@ -289,6 +304,21 @@ function validCuil(raw: string): boolean {
   const rest = 11 - (sum % 11);
   return rest !== 10 && Number(cuil[10]) === (rest === 11 ? 0 : rest);
 }
+
+const FAKE_REQUIREMENTS = [
+  'DEPORTISTA_ACTIVO', 'DATOS_PERSONALES', 'DNI_DEPORTISTA_FRENTE', 'DNI_DEPORTISTA_DORSO', 'LICENCIA_COMPETITIVA', 'PAGO_LICENCIA',
+  'SOLICITUD_LICENCIA', 'APTO_FISICO', 'CERTIFICADO_WADA', 'RESPONSABLES', 'CORREO_FEDERATIVO',
+];
+
+/** AccionEmpadronamiento: one origin, one destination; two need the checklist and one needs an observation. */
+const FAKE_TRANSITIONS: Record<string, { from: string; to: string; requirements: boolean; observation: boolean }> = {
+  MARCAR_LISTO: { from: 'PENDIENTE', to: 'LISTO_PARA_PRESENTAR', requirements: true, observation: false },
+  VOLVER_A_PENDIENTE: { from: 'LISTO_PARA_PRESENTAR', to: 'PENDIENTE', requirements: false, observation: false },
+  REGISTRAR_PRESENTACION: { from: 'LISTO_PARA_PRESENTAR', to: 'PRESENTADO', requirements: true, observation: false },
+  REGISTRAR_CONFIRMACION: { from: 'PRESENTADO', to: 'EMPADRONADO', requirements: false, observation: false },
+  REGISTRAR_OBSERVACION: { from: 'PRESENTADO', to: 'OBSERVADO', requirements: false, observation: true },
+  RETOMAR: { from: 'OBSERVADO', to: 'PENDIENTE', requirements: false, observation: false },
+};
 
 const DAY = 86_400_000;
 
@@ -412,6 +442,7 @@ export class FakeBackend {
   private sportsRows: FakeSportsRow[] = [];
   /** The federation procedure (empadronamiento) and the current license of an athlete in a season, seeded by the tests (U22-5). */
   private enrollments: FakeEnrollment[] = [];
+  private checklists = new Map<string, FakeChecklist>();
   private invitations: FakeInvitation[] = [];
   private counter = 0;
   private solicitudesFamiliaDisponibles = false;
@@ -1174,7 +1205,92 @@ export class FakeBackend {
   /** Seeds the procedure and license of an athlete in a season (the athlete must have sports data in it to appear in the panel). */
   setEnrollment(data: Pick<FakeEnrollment, 'deportistaId' | 'temporadaId'> & Partial<FakeEnrollment>): void {
     this.enrollments = this.enrollments.filter((e) => !(e.deportistaId === data.deportistaId && e.temporadaId === data.temporadaId));
-    this.enrollments.push({ estado: null, licenciaTipo: null, cambioDeLicenciaEnCurso: false, ...data });
+    this.enrollments.push({
+      estado: null, licenciaTipo: null, cambioDeLicenciaEnCurso: false, version: 0, observacion: null, fechaPresentacion: null,
+      fechaConfirmacion: null, historial: [], ...data,
+    });
+  }
+
+  /** Seeds the checklist an athlete has in a season (`completo` is derived from the requirements when not given). */
+  setChecklist(deportistaId: string, temporadaId: string, data: Partial<FakeChecklist> & { requisitos?: FakeChecklist['requisitos'] } = {}): void {
+    const requisitos = data.requisitos ?? FAKE_REQUIREMENTS.map((codigo) => ({ codigo, estado: 'CUMPLIDO', detalle: [] as string[] }));
+    const completo = data.completo ?? requisitos.every((r) => r.estado === 'CUMPLIDO' || r.estado === 'NO_APLICA');
+    this.checklists.set(`${deportistaId}:${temporadaId}`, { avisos: [], desactualizado: false, incidencia: false, ...data, requisitos, completo });
+  }
+
+  /** What the server really has about a procedure (read by the tests, never by the screens). */
+  enrollmentOf(deportistaId: string, temporadaId: string): FakeEnrollment | undefined {
+    return this.enrollments.find((e) => e.deportistaId === deportistaId && e.temporadaId === temporadaId);
+  }
+
+  private enrollmentView(athleteId: string, seasonId: string, e: FakeEnrollment) {
+    return {
+      id: `emp-${athleteId}-${seasonId}`, deportistaId: athleteId, temporadaId: seasonId, estado: e.estado, version: String(e.version),
+      observacion: e.observacion, fechaPresentacion: e.fechaPresentacion, fechaConfirmacion: e.fechaConfirmacion,
+      creadoEn: '2026-12-01T10:00:00Z', actualizadoEn: '2026-12-01T10:00:00Z', historial: e.historial.map((h) => ({ ...h, actorId: 'u-admin' })),
+    };
+  }
+
+  /**
+   * Mirrors GET/POST …/empadronamiento and POST …/empadronamiento/transicion (EmpadronamientoAdminService): the table of transitions,
+   * the checklist requirement, the mandatory observation and the revision check (EDICION_DESACTUALIZADA). 404 for unknown ids.
+   */
+  private enrollmentRoute(method: string, athleteId: string, seasonId: string, tail: string, body: unknown) {
+    if (!this.adminAthletes.some((a) => a.id === athleteId)) return this.error(404, 'DEPORTISTA_NO_ENCONTRADO', 'El deportista no existe.');
+    if (!this.seasons.some((s) => s.id === seasonId)) return this.error(404, 'TEMPORADA_NO_ENCONTRADA', 'La temporada no existe.');
+    const current = this.enrollmentOf(athleteId, seasonId);
+    const opened = current !== undefined && current.estado !== null;
+    if (tail === '' && method === 'get') {
+      return opened ? { status: 200, body: this.enrollmentView(athleteId, seasonId, current) } : this.error(404, 'EMPADRONAMIENTO_NO_ENCONTRADO', 'El trámite no existe.');
+    }
+    if (tail === '' && method === 'post') {
+      const athlete = this.adminAthletes.find((a) => a.id === athleteId)!;
+      if (!athlete.activo) return this.error(409, 'DEPORTISTA_INACTIVO', 'El deportista está inactivo.');
+      if (opened) return this.error(409, 'EMPADRONAMIENTO_YA_ABIERTO', 'El trámite ya está abierto.');
+      if (current?.licenciaTipo == null) return this.error(409, 'LICENCIA_COMPETITIVA_REQUERIDA', 'Falta la licencia.');
+      current.estado = 'PENDIENTE';
+      current.historial.push({ estadoAnterior: null, estadoNuevo: 'PENDIENTE', ocurridoEn: '2026-12-11T12:00:00Z', observacion: null });
+      return { status: 201, body: this.enrollmentView(athleteId, seasonId, current) };
+    }
+    if (tail === '/transicion' && method === 'post') {
+      if (!opened) return this.error(404, 'EMPADRONAMIENTO_NO_ENCONTRADO', 'El trámite no existe.');
+      const request = (body ?? {}) as { accion?: string; versionEsperada?: string; observacion?: string };
+      const rule = FAKE_TRANSITIONS[request.accion ?? ''];
+      if (!rule || typeof request.versionEsperada !== 'string' || !/^(0|[1-9][0-9]{0,17})$/.test(request.versionEsperada)) {
+        return this.error(400, 'VALIDACION', 'La solicitud no es válida.');
+      }
+      const observation = (request.observacion ?? '').trim();
+      if (rule.observation && observation === '') return this.error(400, 'VALIDACION', 'La observación es obligatoria.');
+      if (request.versionEsperada !== String(current.version)) return this.error(409, 'EDICION_DESACTUALIZADA', 'El trámite cambió.');
+      if (rule.from !== current.estado) return this.error(409, 'TRANSICION_NO_PERMITIDA', 'No se puede.');
+      const checklist = this.checklists.get(`${athleteId}:${seasonId}`);
+      if (rule.requirements && checklist && !checklist.completo) return this.error(409, 'REQUISITOS_INCOMPLETOS', 'El checklist no está completo.');
+      current.historial.push({ estadoAnterior: current.estado, estadoNuevo: rule.to, ocurridoEn: '2026-12-11T13:00:00Z', observacion: observation || null });
+      current.estado = rule.to as FakeEnrollment['estado'];
+      current.version += 1;
+      current.observacion = observation || current.observacion;
+      if (rule.to === 'PRESENTADO') current.fechaPresentacion = '2026-12-11T13:00:00Z';
+      if (rule.to === 'EMPADRONADO') current.fechaConfirmacion = '2026-12-11T13:00:00Z';
+      return { status: 200, body: this.enrollmentView(athleteId, seasonId, current) };
+    }
+    return this.error(404, 'NO_ENCONTRADO', 'No existe.');
+  }
+
+  /** Mirrors GET …/checklist-federativo: calculated on every read; the state of the procedure comes from the procedure itself. */
+  private checklistRoute(athleteId: string, seasonId: string) {
+    if (!this.adminAthletes.some((a) => a.id === athleteId)) return this.error(404, 'DEPORTISTA_NO_ENCONTRADO', 'El deportista no existe.');
+    const season = this.seasons.find((s) => s.id === seasonId);
+    if (!season) return this.error(404, 'TEMPORADA_NO_ENCONTRADA', 'La temporada no existe.');
+    this.setChecklistIfMissing(athleteId, seasonId);
+    const checklist = this.checklists.get(`${athleteId}:${seasonId}`)!;
+    return {
+      status: 200,
+      body: { deportistaId: athleteId, temporadaId: seasonId, anio: season.anio, estadoTramite: this.enrollmentOf(athleteId, seasonId)?.estado ?? null, ...checklist },
+    };
+  }
+
+  private setChecklistIfMissing(athleteId: string, seasonId: string): void {
+    if (!this.checklists.has(`${athleteId}:${seasonId}`)) this.setChecklist(athleteId, seasonId);
   }
 
   /**
@@ -1914,6 +2030,10 @@ export class FakeBackend {
     }
     if (method === 'get' && path === '/admin/temporadas') return { status: 200, body: this.seasonPage(params) };
     if (method === 'post' && path === '/admin/temporadas') return this.createSeason(body);
+    const enrollmentFicha = /^\/admin\/deportistas\/([^/]+)\/temporadas\/([^/]+)\/empadronamiento(\/transicion)?$/.exec(path);
+    if (enrollmentFicha && (method === 'get' || method === 'post')) return this.enrollmentRoute(method, enrollmentFicha[1]!, enrollmentFicha[2]!, enrollmentFicha[3] ?? '', body);
+    const checklistRoute = method === 'get' ? /^\/admin\/deportistas\/([^/]+)\/temporadas\/([^/]+)\/checklist-federativo$/.exec(path) : null;
+    if (checklistRoute) return this.checklistRoute(checklistRoute[1]!, checklistRoute[2]!);
     const enrollmentPanel = method === 'get' ? /^\/admin\/temporadas\/([^/]+)\/empadronamientos$/.exec(path) : null;
     if (enrollmentPanel) return this.enrollmentPanel(enrollmentPanel[1]!, params);
     const seasonActivation = /^\/admin\/temporadas\/([^/]+)\/activar$/.exec(path);

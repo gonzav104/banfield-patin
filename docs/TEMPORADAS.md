@@ -399,3 +399,5 @@ Lectura solo ADMIN, sin bandera (como el resto de las lecturas); la pantalla es 
 - **Filtro y búsqueda:** `estadoTramite` (`TODOS` por defecto, `SIN_TRAMITE` o un estado) y `busqueda` (nombre, apellido o prefijo del DNI, igual que el listado de deportistas).
 - **Conteos:** los seis estados siempre presentes; siguen la búsqueda pero no el filtro de estado, para que los botones muestren cuánto hay en cada uno.
 - **Consultas:** dos (conteos y página) con joins; no hay una consulta por deportista.
+
+**Ficha individual (T5-2):** `/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento` junta el trámite (§10), el checklist federativo (§10.1) y el historial. Desde ahí el ADMIN abre el trámite y registra sus transiciones, siempre con la versión que está viendo; los errores propios son los de §10. «Marcar listo» y «Registrar presentación» quedan deshabilitados mientras el checklist esté incompleto (el servidor lo vuelve a exigir). La confirmación federativa pide una confirmación previa porque `EMPADRONADO` es terminal.
