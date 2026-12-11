@@ -182,8 +182,13 @@ está en [`TEMPORADAS.md`](TEMPORADAS.md) §11 y §12 y en [`DOCUMENTOS.md`](DOC
 - El **club recauda** el dinero de las licencias. **Exclusivamente ADMIN** registra los pagos y carga los comprobantes (pipeline
   documental existente). Las familias no cargan comprobantes ni confirman pagos; solo consultan su situación.
 - Al cambiar de Federativa a Nacional, la licencia nueva lleva su propio importe completo y su propio pago; la anterior conserva los suyos.
-- **Pagos del club a la federación:** se registran con su importe, fecha y comprobante.
-- Consultas de pendientes y totales; auditoría de cada operación.
+- **Pagos del club a la federación (U22-7b, simplificada el 2026-12-11; V39):** una marca de transferencia vigente por licencia
+  pagada, con fecha, importe (el histórico de la licencia), ADMIN responsable y nota opcional. Una marca errónea se anula con
+  motivo y se registra otra; el historial se conserva. **Sin** comprobantes de transferencia (el club los guarda en Drive), sin
+  integración con Drive, sin transferencias agrupadas ni conciliación. No es requisito del checklist. Detalle en
+  [`TEMPORADAS.md`](TEMPORADAS.md) §13.
+- Consultas de totales por temporada (recaudado, pendiente de cobro y pendiente de transferir) y detalle por licencia; auditoría de
+  cada operación.
 - **Fuera de alcance:** pasarelas de pago y contabilidad completa.
 
 **Cierre de U22-7a** (2026-12-10, V36):
@@ -237,7 +242,7 @@ condiciona sin una regla aprobada) y la regla del WADA.
 | U22-0 | Este diseño | — |
 | U22-1 | Empadronamiento e historial (backend): apertura, transiciones ADMIN, historial, lectura, auditoría y bandera. Marcar listo y presentar consultan un puerto de requisitos que, hasta U22-2, **rechaza** | U22-0 |
 | U22-3 | Licencias (backend): Federativa y Nacional, registro por ADMIN, estados e historial, cambio Federativa → Nacional conservando la anterior; apertura del trámite solo con licencia competitiva | U22-1 |
-| U22-7 | Aranceles y pagos (backend): 7a aranceles por temporada y tipo con importe congelado, pago único completo por licencia con comprobante (ADMIN); 7b pagos del club a la federación, pendientes y totales | U22-3 |
+| U22-7 | Aranceles y pagos (backend): 7a aranceles por temporada y tipo con importe congelado, pago único completo por licencia con comprobante (ADMIN); 7b (implementado, simplificado) marca de transferencia a la federación por licencia pagada y totales por temporada | U22-3 |
 | U22-2 | Checklist federativo (backend, implementado): reglas por temporada, revisión de solicitud y WADA con emisión y vigencia real, pago completo, responsables; conecta el puerto de U22-1; correo institucional configurable y `OTRO_RESPONSABLE` resueltos (§4, §6) | U22-1, U22-3, U22-7a |
 | U22-4 | Presentación del apto físico (backend, implementado) | U22-1, U22-2 |
 | U22-5 | Panel administrativo | U22-1 a U22-4, U22-7 |

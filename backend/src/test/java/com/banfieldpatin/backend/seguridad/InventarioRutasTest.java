@@ -37,6 +37,8 @@ class InventarioRutasTest {
 			// U22-4: presentación federativa del apto (solo ADMIN).
 			"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/apto-presentacion",
 			"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/apto-presentacion/transicion",
+			// U22-7b: transferencias a la federación (solo ADMIN, sin borrado; la anulación conserva la marca).
+			"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/transferencia-federacion", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/transferencia-federacion/{transferenciaId}/anulacion",
 			// U22-3: licencias competitivas (solo ADMIN).
 			"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/cambio",
 			"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/transicion",
@@ -188,7 +190,9 @@ class InventarioRutasTest {
 				"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/transicion",
 				"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/efectivizar", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/cancelar", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/pago", "POST /api/admin/deportistas/{id}/comprobantes-pago",
 				// U22-7a: aranceles por temporada (alta y cambio de importe, sin borrado).
-				"PUT /api/admin/temporadas/{temporadaId}/aranceles/{tipo}");
+				"PUT /api/admin/temporadas/{temporadaId}/aranceles/{tipo}",
+				// U22-7b: registrar y anular la transferencia a la federación de una licencia (sin borrado).
+				"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/transferencia-federacion", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/transferencia-federacion/{transferenciaId}/anulacion");
 	}
 
 	@Test
@@ -292,7 +296,8 @@ class InventarioRutasTest {
 		assertThat(rutas(false).stream().filter(r -> r.contains("/api/admin/temporadas") && !r.contains("/deportistas")))
 				.containsExactlyInAnyOrder(
 				"GET /api/admin/temporadas", "POST /api/admin/temporadas", "GET /api/admin/temporadas/{id}",
-				"POST /api/admin/temporadas/{id}/activar", "GET /api/admin/temporadas/{temporadaId}/aranceles", "PUT /api/admin/temporadas/{temporadaId}/aranceles/{tipo}");
+				"POST /api/admin/temporadas/{id}/activar", "GET /api/admin/temporadas/{temporadaId}/aranceles", "PUT /api/admin/temporadas/{temporadaId}/aranceles/{tipo}",
+				"GET /api/admin/temporadas/{temporadaId}/transferencias-federacion");
 	}
 
 	@Test
@@ -306,7 +311,9 @@ class InventarioRutasTest {
 	@Test
 	void lasLicenciasSoloSeRegistranYSeTransicionanSinBorradoNiPatch() throws Exception {
 		assertThat(rutas(false).stream().filter(r -> r.contains("/licencias"))).containsExactlyInAnyOrder("GET /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias",
-				"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/cambio", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/transicion", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/efectivizar", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/cancelar", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/pago");
+				"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/cambio", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/transicion", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/efectivizar", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/cancelar", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/pago",
+				// U22-7b: transferencia a la federación por licencia (consulta, registro y anulación).
+				"GET /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/transferencia-federacion", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/transferencia-federacion", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/transferencia-federacion/{transferenciaId}/anulacion");
 	}
 
 	@Test

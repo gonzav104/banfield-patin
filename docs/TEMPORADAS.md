@@ -356,3 +356,32 @@ Solo ADMIN, con la bandera `EMPADRONAMIENTO_HABILITADO`; diseño en [`U22-EMPADR
   `409 EDICION_DESACTUALIZADA`. Cambiar un importe no modifica las licencias ya registradas, que conservan el suyo.
 - **Auditoría:** `ARANCEL_LICENCIA_CONFIGURADO` con temporada, tipo e importes anterior y nuevo. Los aranceles no se borran.
 
+
+## 13. Transferencias a la federación (U22-7b)
+
+Marca administrativa de que el importe cobrado de una licencia se transfirió a la federación (V39). Solo ADMIN, con la bandera
+`EMPADRONAMIENTO_HABILITADO`; diseño en [`U22-EMPADRONAMIENTO.md`](U22-EMPADRONAMIENTO.md) §8. Rutas por licencia bajo
+`/api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/transferencia-federacion`.
+
+| Ruta | Éxito | Errores propios |
+|---|---|---|
+| `GET /api/admin/temporadas/{temporadaId}/transferencias-federacion` | `200` con los totales y el detalle por licencia | `404 TEMPORADA_NO_ENCONTRADA` |
+| `GET …/transferencia-federacion` | `200` con la licencia, su pago, la marca vigente y el historial | `404 DEPORTISTA_NO_ENCONTRADO`, `404 TEMPORADA_NO_ENCONTRADA`, `404 LICENCIA_NO_ENCONTRADA` |
+| `POST …/transferencia-federacion` `{fechaTransferencia, nota?}` | `201` con `Location` y lo mismo que la consulta | `400 VALIDACION` (fecha futura o anterior al pago, nota de más de 500 caracteres), los `404` de la consulta, `409 TRANSFERENCIA_SIN_PAGO`, `409 TRANSFERENCIA_YA_REGISTRADA`, `409 CONFLICTO_CONCURRENCIA`, `503 EMPADRONAMIENTO_DESHABILITADO` |
+| `POST …/transferencia-federacion/{transferenciaId}/anulacion` `{versionEsperada, motivo}` | `200` con lo mismo que la consulta | `400 VALIDACION` (sin motivo), los `404` de la consulta, `404 TRANSFERENCIA_NO_ENCONTRADA`, `409 EDICION_DESACTUALIZADA`, `409 TRANSICION_NO_PERMITIDA` (ya anulada), `409 CONFLICTO_CONCURRENCIA`, `503 EMPADRONAMIENTO_DESHABILITADO` |
+
+- **Una marca vigente por licencia pagada**, también si la licencia ya fue reemplazada (conserva su pago). El importe lo copia la
+  base del pago, que es el congelado de la licencia; la fecha no es futura ni anterior al pago; la nota es opcional (por ejemplo, la
+  referencia a la carpeta de Drive donde el club guarda el comprobante). **No** se cargan comprobantes, no hay transferencias
+  agrupadas ni conciliación.
+- **Anulación:** con motivo obligatorio y la versión de la marca (CAS). La anulada se conserva como historial y la licencia admite
+  una marca nueva. Nada se borra; la marca vigente solo cambia al anularse.
+- **Totales por temporada**, cada licencia una sola vez: `recaudado` (pagos registrados), `pendienteCobro` (licencias `VIGENTE` o
+  `PENDIENTE_REEMPLAZO` sin pago), `transferido` (marcas vigentes) y `pendienteTransferir` (recaudado menos transferido). Cada
+  licencia del detalle lleva su estado: `COBRO_PENDIENTE`, `TRANSFERENCIA_PENDIENTE` o `TRANSFERIDA`. Las canceladas no figuran.
+- **No es requisito del checklist federativo** (§10.1) ni condiciona el empadronamiento. U22-7a (aranceles y pagos) no cambia.
+- **Concurrencia:** dos registros simultáneos los resuelve el índice único parcial de V39 (el segundo recibe
+  `TRANSFERENCIA_YA_REGISTRADA`); la anulación bloquea la marca `FOR NO KEY UPDATE`.
+- **Auditoría:** `TRANSFERENCIA_FEDERACION_REGISTRADA` (ids, importe y fecha) y `TRANSFERENCIA_FEDERACION_ANULADA` (ids y estados);
+  nunca la nota ni el motivo.
+- **Despliegue:** al aplicar V39, ejecutar `backend/ops/postgresql/autorizar-runtime-u22-7b.sql` como propietario del esquema.
