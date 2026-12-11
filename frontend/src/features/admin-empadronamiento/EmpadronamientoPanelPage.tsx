@@ -113,6 +113,13 @@ function Panel() {
           <p className="text-sm font-semibold text-brand-700">Administración</p>
           <h1 className="mt-1 text-3xl font-extrabold tracking-tight">Empadronamiento</h1>
           <p className="mt-2 text-muted">Seguí el trámite federativo de los deportistas de la temporada. El DNI se muestra parcialmente.</p>
+          {season ? (
+            <p className="mt-2 text-sm">
+              <Link to={`/admin/temporadas/${encodeURIComponent(season.id)}/aranceles`} className="font-semibold text-brand-700 underline-offset-4 hover:underline">
+                Configurar los aranceles de la temporada
+              </Link>
+            </p>
+          ) : null}
         </div>
         {seasons.data && seasons.data.length > 0 ? (
           <div>

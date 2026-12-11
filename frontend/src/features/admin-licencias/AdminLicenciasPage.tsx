@@ -17,6 +17,7 @@ import {
   NO_LICENSE_TEXT, NO_LICENSE_TITLE, NOT_FOUND_TEXT, NOT_FOUND_TITLE, OBSERVATION_REQUIRED, PAGE_TITLE, PAID_TEXT, readErrorMessage, REGISTER_ACTION,
   SITUATION_LABELS, STATE_LABELS, TYPE_LABELS, UNPAID_TEXT, writeErrorMessage,
 } from './messages';
+import { PaymentForm } from './PaymentForm';
 import { LICENSE_TYPES, type License, type LicenseAction, type LicenseType } from './schemas';
 
 const SITUATION_TONE: Record<string, string> = {
@@ -121,6 +122,8 @@ function LicenseCard({ license, athleteId, seasonId, previous, onBusy, busy }: {
       </dl>
 
       {message ? <Alert tone="error">{message}</Alert> : null}
+
+      {active && license.pago === null ? <PaymentForm athleteId={athleteId} seasonId={seasonId} license={license} busy={busy} onBusy={onBusy} /> : null}
 
       {actions.length > 0 ? (
         <div className="space-y-2">

@@ -270,6 +270,7 @@ export interface FakeLicense {
   reemplazaA: string | null;
   importe: string;
   pagoFecha: string | null;
+  comprobanteId?: string;
   version: number;
   observacion: string | null;
   historial: { estadoAnterior: string | null; estadoNuevo: string; situacionAnterior: string | null; situacionNueva: string; ocurridoEn: string; observacion: string | null }[];
@@ -468,6 +469,10 @@ export class FakeBackend {
   private enrollments: FakeEnrollment[] = [];
   private checklists = new Map<string, FakeChecklist>();
   private licenses: FakeLicense[] = [];
+  private tariffs = new Map<string, { tipo: 'FEDERATIVA' | 'NACIONAL'; importe: string; version: number }[]>();
+  private receipts = new Map<string, { athleteId: string; key: string; size: number; type: string }>();
+  /** Receipts already backing a payment (a receipt supports one payment only). */
+  private usedReceipts = new Set<string>();
   private invitations: FakeInvitation[] = [];
   private counter = 0;
   private solicitudesFamiliaDisponibles = false;
@@ -1257,6 +1262,71 @@ export class FakeBackend {
     return license;
   }
 
+  /** Seeds the tariff of a license type for a season (what GET …/aranceles answers). */
+  setTariff(seasonId: string, tipo: 'FEDERATIVA' | 'NACIONAL', importe: string): void {
+    const rows = this.tariffs.get(seasonId) ?? [];
+    const existing = rows.find((r) => r.tipo === tipo);
+    if (existing) existing.importe = importe;
+    else rows.push({ tipo, importe, version: 0 });
+    this.tariffs.set(seasonId, rows);
+  }
+
+  /** The id of a receipt stored for an athlete, to seed a payment. */
+  addReceipt(athleteId: string): string {
+    const id = `rec-${++this.counter}`;
+    this.receipts.set(id, { athleteId, key: id, size: 1, type: 'application/pdf' });
+    return id;
+  }
+
+  tariffsOf(seasonId: string) {
+    return (this.tariffs.get(seasonId) ?? []).map((r) => ({ ...r }));
+  }
+
+  private tariffView(seasonId: string) {
+    const rows = [...(this.tariffs.get(seasonId) ?? [])].sort((a, b) => a.tipo.localeCompare(b.tipo));
+    return { temporadaId: seasonId, aranceles: rows.map((r) => ({ tipo: r.tipo, importe: r.importe, version: String(r.version), actualizadoEn: '2026-12-01T10:00:00Z' })) };
+  }
+
+  /** Mirrors GET/PUT /api/admin/temporadas/{id}/aranceles[/{tipo}]: two decimals, greater than zero, revision check (null the first time). */
+  private tariffRoute(method: string, seasonId: string, type: string, body: unknown) {
+    if (!this.seasons.some((s) => s.id === seasonId)) return this.error(404, 'TEMPORADA_NO_ENCONTRADA', 'La temporada no existe.');
+    if (method === 'get' && type === '') return { status: 200, body: this.tariffView(seasonId) };
+    if (method !== 'put' || (type !== 'FEDERATIVA' && type !== 'NACIONAL')) return this.error(404, 'NO_ENCONTRADO', 'No existe.');
+    const request = (body ?? {}) as { importe?: unknown; versionEsperada?: unknown };
+    if (typeof request.importe !== 'string' || !/^(0|[1-9][0-9]{0,9})(\.[0-9]{1,2})?$/.test(request.importe) || Number(request.importe) <= 0) {
+      return this.error(400, 'VALIDACION', 'El importe no es válido.');
+    }
+    const rows = this.tariffs.get(seasonId) ?? [];
+    const existing = rows.find((r) => r.tipo === type);
+    const expected = request.versionEsperada ?? null;
+    if ((existing === undefined) !== (expected === null) || (existing && String(existing.version) !== expected)) return this.error(409, 'EDICION_DESACTUALIZADA', 'El arancel cambió.');
+    const amount = Number(request.importe).toFixed(2);
+    if (existing) { existing.importe = amount; existing.version += 1; } else rows.push({ tipo: type, importe: amount, version: 0 });
+    this.tariffs.set(seasonId, rows);
+    return { status: 200, body: this.tariffView(seasonId) };
+  }
+
+  /**
+   * Mirrors POST /api/admin/deportistas/{id}/comprobantes-pago: one `archivo`, a mandatory Idempotency-Key; the same key and bytes
+   * answer the same receipt (200), another file under that key is a 409. A MOCK: the server compares the SHA-256.
+   */
+  private uploadReceipt(athleteId: string, body: unknown, key: string | null) {
+    if (!key || !UUID_FORMAT.test(key) || !(body instanceof FormData)) return this.error(400, 'SOLICITUD_INVALIDA', 'La solicitud no es válida.');
+    if (!this.adminAthletes.some((a) => a.id === athleteId)) return this.error(404, 'DEPORTISTA_NO_ENCONTRADO', 'El deportista no existe.');
+    const archivo = body.get('archivo');
+    if (!(archivo instanceof Blob) || body.getAll('archivo').length !== 1) return this.error(400, 'SOLICITUD_INVALIDA', 'La solicitud no es válida.');
+    if (archivo.size > this.documentUpload.maxBytes) return this.error(413, 'ARCHIVO_DEMASIADO_GRANDE', 'El archivo supera el límite permitido.');
+    if (!['image/jpeg', 'image/png', 'application/pdf'].includes(archivo.type)) return this.error(422, 'ARCHIVO_INVALIDO', 'El archivo no es válido o no está permitido.');
+    for (const [id, receipt] of this.receipts) {
+      if (receipt.key !== key) continue;
+      const same = receipt.athleteId === athleteId && receipt.size === archivo.size && receipt.type === archivo.type;
+      return same ? { status: 200, body: { id, tipo: 'COMPROBANTE_PAGO_LICENCIA', estado: 'CARGADO' } } : this.error(409, 'OPERACION_NO_REPETIBLE', 'La operación no coincide con la solicitud.');
+    }
+    const id = `rec-${++this.counter}`;
+    this.receipts.set(id, { athleteId, key, size: archivo.size, type: archivo.type });
+    return { status: 201, body: { id, tipo: 'COMPROBANTE_PAGO_LICENCIA', estado: 'CARGADO' } };
+  }
+
   licensesOf(athleteId: string, seasonId: string): FakeLicense[] {
     return this.licenses.filter((l) => l.deportistaId === athleteId && l.temporadaId === seasonId);
   }
@@ -1279,7 +1349,7 @@ export class FakeBackend {
       id: l.id, deportistaId: l.deportistaId, temporadaId: l.temporadaId, tipo: l.tipo, estado: l.estado, situacion: l.situacion,
       reemplazaA: l.reemplazaA, importe: l.importe, version: String(l.version), observacion: l.observacion, creadoEn: '2026-12-01T10:00:00Z',
       actualizadoEn: '2026-12-01T10:00:00Z', fechaSolicitud: null, fechaAprobacion: null, historial: l.historial.map((h) => ({ ...h, actorId: 'u-admin' })),
-      pago: l.pagoFecha ? { importe: l.importe, fechaPago: l.pagoFecha, comprobanteId: 'comp-1', registradoPor: 'u-admin', registradoEn: '2026-12-01T10:00:00Z' } : null,
+      pago: l.pagoFecha ? { importe: l.importe, fechaPago: l.pagoFecha, comprobanteId: l.comprobanteId ?? 'comp-1', registradoPor: 'u-admin', registradoEn: '2026-12-01T10:00:00Z' } : null,
     };
   }
 
@@ -1297,7 +1367,7 @@ export class FakeBackend {
     if (!this.seasons.some((s) => s.id === seasonId)) return this.error(404, 'TEMPORADA_NO_ENCONTRADA', 'La temporada no existe.');
     const all = this.licensesOf(athleteId, seasonId);
     if (tail === '' && method === 'get') return { status: 200, body: this.licensesView(athleteId, seasonId) };
-    const request = (body ?? {}) as { tipo?: string; accion?: string; versionEsperada?: string; observacion?: string; motivo?: string; confirmacion?: boolean };
+    const request = (body ?? {}) as { fechaPago?: string; comprobanteId?: string; tipo?: string; accion?: string; versionEsperada?: string; observacion?: string; motivo?: string; confirmacion?: boolean };
     const valid = (v: unknown) => typeof v === 'string' && /^(0|[1-9][0-9]{0,17})$/.test(v);
     if ((tail === '' || tail === '/cambio') && method === 'post') {
       if (request.tipo !== 'FEDERATIVA' && request.tipo !== 'NACIONAL') return this.error(400, 'VALIDACION', 'El tipo no es válido.');
@@ -1305,7 +1375,8 @@ export class FakeBackend {
       const current = all.find((l) => l.situacion === 'VIGENTE');
       if (tail === '') {
         if (current) return this.error(409, 'LICENCIA_YA_REGISTRADA', 'Ya tiene licencia.');
-        const created = this.addLicense({ deportistaId: athleteId, temporadaId: seasonId, tipo: request.tipo });
+        const tariff = (this.tariffs.get(seasonId) ?? []).find((r) => r.tipo === request.tipo);
+        const created = this.addLicense({ deportistaId: athleteId, temporadaId: seasonId, tipo: request.tipo, ...(tariff ? { importe: tariff.importe } : {}) });
         return { status: 201, body: this.licenseView(created) };
       }
       if (!current || current.tipo !== 'FEDERATIVA' || request.tipo !== 'NACIONAL') return this.error(409, 'CAMBIO_LICENCIA_NO_PERMITIDO', 'No se puede.');
@@ -1313,10 +1384,23 @@ export class FakeBackend {
       const created = this.addLicense({ deportistaId: athleteId, temporadaId: seasonId, tipo: 'NACIONAL', situacion: 'PENDIENTE_REEMPLAZO', reemplazaA: current.id });
       return { status: 201, body: this.licenseView(created) };
     }
-    const action = /^\/([^/]+)\/(transicion|efectivizar|cancelar)$/.exec(tail);
+    const action = /^\/([^/]+)\/(transicion|efectivizar|cancelar|pago)$/.exec(tail);
     if (!action || method !== 'post') return this.error(404, 'NO_ENCONTRADO', 'No existe.');
     const license = all.find((l) => l.id === action[1]);
     if (!license) return this.error(404, 'LICENCIA_NO_ENCONTRADA', 'La licencia no existe.');
+    if (action[2] === 'pago') {
+      if (license.situacion !== 'VIGENTE' && license.situacion !== 'PENDIENTE_REEMPLAZO') return this.error(409, 'PAGO_LICENCIA_NO_PERMITIDO', 'No se puede pagar.');
+      if (license.pagoFecha) return this.error(409, 'PAGO_LICENCIA_YA_REGISTRADO', 'Ya está pago.');
+      if (typeof request.fechaPago !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(request.fechaPago) || typeof request.comprobanteId !== 'string') return this.error(400, 'VALIDACION', 'Datos inválidos.');
+      if (request.fechaPago > new Date().toISOString().slice(0, 10)) return this.error(400, 'VALIDACION', 'La fecha de pago no puede ser futura.');
+      const receipt = this.receipts.get(request.comprobanteId);
+      if (!receipt || receipt.athleteId !== athleteId || this.usedReceipts.has(request.comprobanteId)) return this.error(409, 'COMPROBANTE_PAGO_INVALIDO', 'El comprobante no sirve.');
+      this.usedReceipts.add(request.comprobanteId);
+      license.pagoFecha = request.fechaPago;
+      license.comprobanteId = request.comprobanteId;
+      license.version += 1;
+      return { status: 201, body: this.licenseView(license) };
+    }
     if (!valid(request.versionEsperada)) return this.error(400, 'VALIDACION', 'La solicitud no es válida.');
     const record = (estado: FakeLicense['estado'], situacion: FakeLicense['situacion'], observation: string | null) => {
       license.historial.push({ estadoAnterior: license.estado, estadoNuevo: estado, situacionAnterior: license.situacion, situacionNueva: situacion, ocurridoEn: '2026-12-11T13:00:00Z', observacion: observation });
@@ -2079,6 +2163,7 @@ export class FakeBackend {
     params: URLSearchParams,
     body: unknown,
     current: FakeUser | undefined,
+    idempotencyKey: string | null = null,
   ): { status: number; body?: unknown } | null {
     const unavailable = () => this.error(400, 'INVITACION_NO_DISPONIBLE', 'La invitación no está disponible.');
     const pending = (token: unknown) => this.invitations.find((i) => i.token === token && this.statusOf(i) === 'PENDIENTE');
@@ -2170,7 +2255,11 @@ export class FakeBackend {
     }
     if (method === 'get' && path === '/admin/temporadas') return { status: 200, body: this.seasonPage(params) };
     if (method === 'post' && path === '/admin/temporadas') return this.createSeason(body);
-    const licenseRoute = /^\/admin\/deportistas\/([^/]+)\/temporadas\/([^/]+)\/licencias(\/cambio|\/[^/]+\/(?:transicion|efectivizar|cancelar))?$/.exec(path);
+    const tariff = /^\/admin\/temporadas\/([^/]+)\/aranceles(?:\/([^/]+))?$/.exec(path);
+    if (tariff && (method === 'get' || method === 'put')) return this.tariffRoute(method, tariff[1]!, tariff[2] ?? '', body);
+    const receiptUpload = /^\/admin\/deportistas\/([^/]+)\/comprobantes-pago$/.exec(path);
+    if (receiptUpload && method === 'post') return this.uploadReceipt(receiptUpload[1]!, body, idempotencyKey);
+    const licenseRoute = /^\/admin\/deportistas\/([^/]+)\/temporadas\/([^/]+)\/licencias(\/cambio|\/[^/]+\/(?:transicion|efectivizar|cancelar|pago))?$/.exec(path);
     if (licenseRoute && (method === 'get' || method === 'post')) return this.licenseRoute(method, licenseRoute[1]!, licenseRoute[2]!, licenseRoute[3] ?? '', body);
     const enrollmentFicha = /^\/admin\/deportistas\/([^/]+)\/temporadas\/([^/]+)\/empadronamiento(\/transicion)?$/.exec(path);
     if (enrollmentFicha && (method === 'get' || method === 'post')) return this.enrollmentRoute(method, enrollmentFicha[1]!, enrollmentFicha[2]!, enrollmentFicha[3] ?? '', body);
@@ -3512,7 +3601,7 @@ export class FakeBackend {
     if (solicitudesAdmin) return solicitudesAdmin;
     const adminDocuments = this.adminDocumentsRoute(method, parsed.pathname, parsed.searchParams, current, csrfHeader, body);
     if (adminDocuments) return adminDocuments;
-    const handled = this.invitationsRoute(method, parsed.pathname, parsed.searchParams, body, current);
+    const handled = this.invitationsRoute(method, parsed.pathname, parsed.searchParams, body, current, idempotencyKey);
     if (handled) return handled;
     const portal = this.portalRoute(method, parsed.pathname, parsed.searchParams, current, body, idempotencyKey);
     if (portal) return portal;

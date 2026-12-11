@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { checklistKey, enrollmentKey, panelKey } from '@/features/admin-empadronamiento/hooks';
 import type { ApiError } from '@/lib/api-error';
-import { cancelChange, getLicenses, makeEffective, registerLicense, requestChange, transitionLicense, type LicenseTransitionInput } from './api';
+import { cancelChange, getLicenses, makeEffective, registerLicense, registerPayment, requestChange, transitionLicense, type LicenseTransitionInput } from './api';
 import type { License, Licenses, LicenseType } from './schemas';
 
 /** The licenses hold the amounts and the payment of an athlete: dropped from memory as soon as the screen leaves. */
@@ -30,6 +30,14 @@ function useRefreshAfterChange(athleteId: string, seasonId: string) {
 /** Whatever happened (a conflict, an uncertain answer), the next thing shown is what the server has. */
 function settled(refresh: () => Promise<void>) {
   return { retry: false, onSettled: () => refresh() } as const;
+}
+
+export function useRegisterPayment(athleteId: string, seasonId: string) {
+  const refresh = useRefreshAfterChange(athleteId, seasonId);
+  return useMutation<License, ApiError, { licenseId: string; paymentDate: string; receiptId: string }>({
+    ...settled(refresh),
+    mutationFn: ({ licenseId, paymentDate, receiptId }) => registerPayment(athleteId, seasonId, licenseId, paymentDate, receiptId),
+  });
 }
 
 export function useRegisterLicense(athleteId: string, seasonId: string) {

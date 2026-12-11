@@ -51,3 +51,17 @@ export const licensesSchema = z.object({
   licencias: z.array(licenseSchema),
 });
 export type Licenses = z.infer<typeof licensesSchema>;
+
+const tariffSchema = z.object({
+  tipo: z.enum(LICENSE_TYPES),
+  /** A decimal string with two decimals. */
+  importe: z.string(),
+  version: z.string().regex(/^(0|[1-9][0-9]{0,17})$/),
+});
+export type Tariff = z.infer<typeof tariffSchema>;
+
+export const tariffsSchema = z.object({
+  temporadaId: z.string(),
+  aranceles: z.array(tariffSchema),
+});
+export type Tariffs = z.infer<typeof tariffsSchema>;

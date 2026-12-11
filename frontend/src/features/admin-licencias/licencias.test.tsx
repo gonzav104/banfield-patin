@@ -66,7 +66,7 @@ describe('licenses page (mock backend)', () => {
     await user.click(screen.getByRole('button', { name: 'Registrar licencia' }));
     expect(await screen.findByRole('heading', { name: 'Licencia Federativa' })).toBeInTheDocument();
     expect(writes().at(-1)!.body).toEqual({ tipo: 'FEDERATIVA' });
-    expect(screen.getByText(/15\.000,00/)).toBeInTheDocument();
+    expect(screen.getByText(/15\.000,00/, { selector: 'dd' })).toBeInTheDocument();
     expect(screen.getByText('Sin pago registrado')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Todavía no tiene licencia en esta temporada' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Solicitar cambio a Nacional' })).toBeInTheDocument();

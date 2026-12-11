@@ -46,7 +46,7 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
 | T5-1 | S22 | inline (entregas secuenciales; sin paralelismo) | implementado; rama feat/u22-5-panel-administrativo (pendiente: verificador, RDD, PR) | navegación, panel de empadronamiento por temporada, listado con búsqueda y filtros; incluye `415f26d` (.env.example) y un endpoint de listado |
 | T5-2 | S22, S11, S18 | inline | implementado; rama feat/u22-5-ficha-empadronamiento (pendiente: PR y CI) | ficha individual: checklist federativo, transiciones e historial |
 | T5-3 | S22, S13, S14 | inline | implementado; rama feat/u22-5-licencias (apilada sobre T5-2; pendiente: PR y CI) | licencias: alta, cambio Federativa a Nacional, cancelaciones |
-| T5-4 | S22, S15, S16 | inline | pendiente | aranceles, pago completo y comprobante privado |
+| T5-4 | S22, S15, S16 | inline | implementado; rama feat/u22-5-pagos (apilada sobre T5-3) | aranceles, pago completo y comprobante privado |
 | T5-5 | S22, S21 | inline | pendiente | resumen económico y transferencias; corrige antes el doble conteo de `pendienteCobro` durante un reemplazo |
 | T5-6 | S22, S20 | inline | pendiente | preparación y presentación del apto físico |
 | T5-7 | S22 | inline | pendiente | validación integral, E2E reales, accesibilidad, responsive y cierre |
@@ -171,3 +171,10 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
   - **Errores:** textos fijos por código.
   - **Pruebas:** 12 nuevas con el `fakeBackend` ampliado; suite completa 2171/1. El único fallo es `link-athletes.test.tsx`, que pasa solo (23/0) y también sobre la base; es una intermitencia por carga, ajena al cambio.
   - **Pendiente:** el pago se registra en T5-4; el E2E real, en T5-7.
+- **L48 (2026-12-11)** T5-4 implementada sobre T5-3, solo frontend:
+  - **Aranceles:** `/admin/temporadas/:temporadaId/aranceles`, enlazada desde el panel; importe con hasta dos decimales y mayor que cero, versión nula en el primer alta.
+  - **Pago:** formulario en cada licencia sin pago con fecha no futura y comprobante privado. Subida idempotente por clave y luego `POST …/pago`; un reintento no vuelve a subir el comprobante y un comprobante inválido se descarta y se vuelve a pedir.
+  - **Reutilización:** `prepareDocument`, `newIdempotencyKey` y `uploadFailure` de la carga familiar.
+  - **Errores:** textos fijos por código.
+  - **Pruebas:** 12 nuevas, suite completa 2184/0, lint y build OK.
+  - **Decisión local:** el límite de 5 MB del cliente es una referencia (default del backend); el servidor manda. Un endpoint de disponibilidad para ADMIN sería un cambio de backend no necesario.

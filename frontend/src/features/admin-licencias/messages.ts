@@ -101,3 +101,62 @@ export function writeErrorMessage(error: ApiError): string {
   if (error.kind === 'network' || error.kind === 'server' || error.kind === 'unknown') return UNCERTAIN_TEXT;
   return commonErrorMessage(error) ?? UNCERTAIN_TEXT;
 }
+
+export const PAYMENT_TITLE = 'Registrar el pago';
+export const PAYMENT_TEXT = 'El pago se registra una sola vez y por el importe completo. El comprobante queda privado: solo lo ve la administración.';
+export const PAYMENT_DATE_LABEL = 'Fecha del pago';
+export const PAYMENT_FILE_LABEL = 'Comprobante de pago (foto JPG o PNG, o PDF)';
+export const PAYMENT_ACTION = 'Registrar el pago';
+export const PAYMENT_NEEDS_FILE = 'Elegí el comprobante de pago.';
+export const PAYMENT_NEEDS_DATE = 'Indicá la fecha del pago.';
+export const PAYMENT_FUTURE_DATE = 'La fecha del pago no puede ser futura.';
+export const PAYMENT_UNCERTAIN = 'No pudimos confirmar si el pago se registró. Mostramos lo que tiene el servidor: revisalo antes de repetirlo.';
+export const PAYMENT_PREPARE_MESSAGES = {
+  unsupported: 'Elegí una foto (JPG o PNG) o un PDF.',
+  'too-large': 'El archivo es demasiado grande. Probá con una foto nueva o con un PDF más liviano.',
+  'decode-failed': 'No pudimos abrir esta imagen en este navegador. Elegí un JPG, un PNG o un PDF.',
+  'encode-failed': 'No pudimos preparar la imagen para enviarla. Probá de nuevo o elegí un PDF.',
+} as const;
+
+/** Fixed texts for the payment write (the upload failures come from `uploadFailure`). */
+export function paymentErrorMessage(error: ApiError): string {
+  switch (error.code) {
+    case 'PAGO_LICENCIA_YA_REGISTRADO':
+      return 'Esta licencia ya tiene su pago registrado. Mostramos la versión actual.';
+    case 'PAGO_LICENCIA_NO_PERMITIDO':
+      return 'Solo se paga una licencia vigente o una solicitud de cambio en curso. Mostramos la versión actual.';
+    case 'COMPROBANTE_PAGO_INVALIDO':
+      return 'El comprobante no sirve para este pago: tiene que ser un comprobante vigente de este deportista y no respaldar otro pago. Elegí el archivo de nuevo.';
+    case 'VALIDACION':
+      return PAYMENT_FUTURE_DATE;
+    default:
+      return writeErrorMessage(error) === UNCERTAIN_TEXT ? PAYMENT_UNCERTAIN : writeErrorMessage(error);
+  }
+}
+
+export const TARIFFS_TITLE = 'Aranceles de licencias';
+export const TARIFFS_INTRO = 'El importe de cada tipo de licencia para la temporada. Se congela en cada licencia al registrarla: cambiarlo no modifica las licencias ya registradas.';
+export const TARIFF_NOT_SET = 'Sin configurar';
+export const TARIFF_AMOUNT_LABEL = 'Importe en pesos';
+export const TARIFF_AMOUNT_INVALID = 'Ingresá un importe mayor que cero, con hasta dos decimales (por ejemplo 15000 o 15000,50).';
+export const TARIFF_SAVE = 'Guardar el arancel';
+
+export function tariffErrorMessage(error: ApiError): string {
+  switch (error.code) {
+    case 'EDICION_DESACTUALIZADA':
+      return 'Otro administrador cambió este arancel. Mostramos el valor actual: revisalo y volvé a intentar.';
+    case 'CONFLICTO_CONCURRENCIA':
+      return 'Otra operación estaba modificando el arancel. Esperá un momento y volvé a intentar.';
+    case 'EMPADRONAMIENTO_DESHABILITADO':
+      return 'La gestión de aranceles está deshabilitada en este momento. Podés consultar, pero no registrar cambios.';
+    case 'TEMPORADA_NO_ENCONTRADA':
+      return 'La temporada ya no existe.';
+    case 'VALIDACION':
+      return TARIFF_AMOUNT_INVALID;
+    default:
+      break;
+  }
+  if (error.kind === 'forbidden') return 'No tenés permiso para esta acción.';
+  if (error.kind === 'network' || error.kind === 'server' || error.kind === 'unknown') return 'No pudimos confirmar si el arancel se guardó. Mostramos lo que tiene el servidor: revisalo antes de repetir.';
+  return commonErrorMessage(error) ?? 'No pudimos guardar el arancel. Intentá de nuevo.';
+}
