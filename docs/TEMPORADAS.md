@@ -243,7 +243,8 @@ La **aprobación médica** sigue siendo el estado del documento `APTO_FISICO` (�
 - **Condiciones** al abrir, marcar listo y presentar, revalidadas en cada acción con datos actuales: deportista activo, trámite
   `EMPADRONADO` en la temporada y apto vigente de la temporada con estado derivado `CUMPLIDO` (aprobado y no vencido). La licencia
   competitiva vigente no se repite: `EMPADRONADO` la implica (V32 la exige al abrir el trámite y solo deja de estar vigente al
-  reemplazarse) y ese estado es terminal.
+  reemplazarse) y ese estado es terminal. La base repite la ventana de vigencia de `ReglaVigenciaApto` (hasta el 31/12 del año de
+  la temporada, hora de Buenos Aires); `VigenciaAptoAlineadaConV38Test` falla si una cambia sin la otra.
 - **Lo preparado es lo presentado:** marcar listo fija el documento y una foto de sus datos (`fechaEmision`, `medicoNombre`,
   `medicoMatricula`) y su versión, copiados por la base. Presentar exige que el apto vigente siga siendo ese mismo documento en la
   misma versión; si se reemplazó o se corrigió (aunque se haya vuelto a aprobar), `409 APTO_DISTINTO_DEL_PREPARADO` y hay que volver a pendiente y prepararlo de nuevo. Volver a pendiente borra la
