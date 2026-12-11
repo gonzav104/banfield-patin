@@ -345,6 +345,18 @@ public class OpenApiConfig {
 			entry("PUT /api/admin/temporadas/{temporadaId}/aranceles/{tipo}",
 					ruta(200, "404 TEMPORADA_NO_ENCONTRADA", "409 EDICION_DESACTUALIZADA", "409 CONFLICTO_CONCURRENCIA",
 							"503 EMPADRONAMIENTO_DESHABILITADO")),
+			// U22-7b: transferencias del club a la federación por licencia y resumen por temporada.
+			entry("GET /api/admin/temporadas/{temporadaId}/transferencias-federacion", ruta(200, "404 TEMPORADA_NO_ENCONTRADA")),
+			entry("GET /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/transferencia-federacion",
+					ruta(200, "404 DEPORTISTA_NO_ENCONTRADO", "404 TEMPORADA_NO_ENCONTRADA", "404 LICENCIA_NO_ENCONTRADA")),
+			entry("POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/transferencia-federacion",
+					creada("400 VALIDACION", "404 DEPORTISTA_NO_ENCONTRADO", "404 TEMPORADA_NO_ENCONTRADA", "404 LICENCIA_NO_ENCONTRADA",
+							"409 TRANSFERENCIA_SIN_PAGO", "409 TRANSFERENCIA_YA_REGISTRADA", "409 CONFLICTO_CONCURRENCIA",
+							"503 EMPADRONAMIENTO_DESHABILITADO")),
+			entry("POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/transferencia-federacion/{transferenciaId}/anulacion",
+					ruta(200, "400 VALIDACION", "404 DEPORTISTA_NO_ENCONTRADO", "404 TEMPORADA_NO_ENCONTRADA", "404 LICENCIA_NO_ENCONTRADA",
+							"404 TRANSFERENCIA_NO_ENCONTRADA", "409 EDICION_DESACTUALIZADA", "409 TRANSICION_NO_PERMITIDA",
+							"409 CONFLICTO_CONCURRENCIA", "503 EMPADRONAMIENTO_DESHABILITADO")),
 			// --- Portal de FAMILIA (solo lectura)
 			entry("GET /api/familia/mi-familia", ruta(200, "404 FAMILIA_NO_ENCONTRADA")),
 			entry("GET /api/familia/deportistas", ruta(200)),

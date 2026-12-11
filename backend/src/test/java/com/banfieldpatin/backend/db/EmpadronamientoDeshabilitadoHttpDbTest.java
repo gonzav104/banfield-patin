@@ -80,6 +80,17 @@ class EmpadronamientoDeshabilitadoHttpDbTest extends BaseDbTest {
 		mvc.perform(get("/api/admin/temporadas/" + temporada + "/aranceles").cookie(sesion)).andExpect(status().isOk())
 				.andExpect(jsonPath("$.aranceles.length()").value(0));
 		mvc.perform(get(licencias).cookie(sesion)).andExpect(status().isOk()).andExpect(jsonPath("$.licencias.length()").value(0));
+		String transferencia = licencias + "/" + UUID.randomUUID() + "/transferencia-federacion";
+		mvc.perform(post(transferencia).cookie(xsrf, sesion).header("X-XSRF-TOKEN", xsrf.getValue())
+				.contentType(MediaType.APPLICATION_JSON).content("{\"fechaTransferencia\":\"2026-03-01\"}"))
+				.andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.codigo").value("EMPADRONAMIENTO_DESHABILITADO"));
+		mvc.perform(post(transferencia + "/" + UUID.randomUUID() + "/anulacion").cookie(xsrf, sesion)
+				.header("X-XSRF-TOKEN", xsrf.getValue()).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"versionEsperada\":\"0\",\"motivo\":\"x\"}"))
+				.andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.codigo").value("EMPADRONAMIENTO_DESHABILITADO"));
+		mvc.perform(get("/api/admin/temporadas/" + temporada + "/transferencias-federacion").cookie(sesion))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.licencias.length()").value(0))
+				.andExpect(jsonPath("$.recaudado").value("0.00"));
 		String apto = "/api/admin/deportistas/" + deportista + "/temporadas/" + temporada + "/apto-presentacion";
 		mvc.perform(post(apto).cookie(xsrf, sesion).header("X-XSRF-TOKEN", xsrf.getValue()))
 				.andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.codigo").value("EMPADRONAMIENTO_DESHABILITADO"));

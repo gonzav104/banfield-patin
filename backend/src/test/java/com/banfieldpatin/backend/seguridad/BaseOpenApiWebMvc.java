@@ -87,7 +87,7 @@ import tools.jackson.databind.json.JsonMapper;
 		com.banfieldpatin.backend.familias.solicitudes.SolicitudesCorreccionesController.class,
 		com.banfieldpatin.backend.familias.solicitudes.SolicitudesAdminController.class,
 		com.banfieldpatin.backend.familias.tutores.verificacion.VerificacionTutoresController.class,
-		com.banfieldpatin.backend.empadronamiento.EmpadronamientoAdminController.class, com.banfieldpatin.backend.empadronamiento.checklist.ChecklistFederativoController.class, com.banfieldpatin.backend.empadronamiento.apto.PresentacionAptoAdminController.class,
+		com.banfieldpatin.backend.empadronamiento.EmpadronamientoAdminController.class, com.banfieldpatin.backend.empadronamiento.checklist.ChecklistFederativoController.class, com.banfieldpatin.backend.empadronamiento.apto.PresentacionAptoAdminController.class, com.banfieldpatin.backend.licencias.transferencias.TransferenciaFederacionController.class,
 		com.banfieldpatin.backend.licencias.LicenciaAdminController.class,
 		com.banfieldpatin.backend.licencias.ArancelAdminController.class })
 @Import({ SeguridadConfig.class, JwtConfig.class, CookieSesion.class, CookieBearerTokenResolver.class,
@@ -203,6 +203,8 @@ abstract class BaseOpenApiWebMvc {
 	protected com.banfieldpatin.backend.empadronamiento.checklist.ChecklistFederativoService checklistFederativoService;
 	@MockitoBean
 	protected com.banfieldpatin.backend.empadronamiento.apto.PresentacionAptoAdminService presentacionAptoAdminService;
+	@MockitoBean
+	protected com.banfieldpatin.backend.licencias.transferencias.TransferenciaFederacionService transferenciaFederacionService;
 	@MockitoBean
 	protected com.banfieldpatin.backend.licencias.LicenciaAdminService licenciaAdminService;
 	@MockitoBean

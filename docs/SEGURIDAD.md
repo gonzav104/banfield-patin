@@ -675,4 +675,9 @@ contiene únicamente valores ficticios.
   apto vigente y aprobado del mismo deportista y temporada (el servicio ya lo exige al abrir); presentar exige el mismo documento
   preparado, en la misma versión. Nada se borra. La respuesta incluye los datos del
   médico (solo ADMIN, como los metadatos del apto); la auditoría no.
+- **Transferencias a la federación (U22-7b, V39):** solo ADMIN registra y anula la marca de transferencia de una licencia pagada
+  (`ops/postgresql/autorizar-runtime-u22-7b.sql`, aplicar al desplegar V39): el runtime inserta y anula solo las columnas de esas
+  operaciones; el importe, las fechas de registro y anulación y las validaciones los fija la base (actor ADMIN activo, pago
+  existente, fecha no futura ni anterior al pago, una vigente por licencia, anulación terminal con motivo y CAS). Nada se borra.
+  Sin comprobantes ni integración con Drive. La auditoría no guarda la nota ni el motivo.
 

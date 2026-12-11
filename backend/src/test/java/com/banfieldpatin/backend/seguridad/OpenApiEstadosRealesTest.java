@@ -174,6 +174,17 @@ class OpenApiEstadosRealesTest extends BaseOpenApiWebMvc {
 	}
 
 	@Test
+	void registrarLaTransferenciaALaFederacionResponde201ConLocation() throws Exception {
+		when(transferenciaFederacionService.registrar(any(), any(), any(), any(), any(), any())).thenReturn(
+				new com.banfieldpatin.backend.licencias.transferencias.dto.TransferenciasLicencia(ID, ID, ID, "FEDERATIVA", "VIGENTE",
+						"1000.00", null, null, List.of()));
+		String ruta = "/api/admin/deportistas/" + ID + "/temporadas/" + ID + "/licencias/" + ID + "/transferencia-federacion";
+		mvc.perform(conCsrf(post(ruta), sesion(Rol.ADMIN)).contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+				.content("{\"fechaTransferencia\":\"2026-01-10\"}")).andExpect(status().isCreated())
+				.andExpect(header().string("Location", ruta));
+	}
+
+	@Test
 	void abrirLaPresentacionDelAptoResponde201ConLocation() throws Exception {
 		when(presentacionAptoAdminService.abrir(any(), any(), any(), any())).thenReturn(
 				new com.banfieldpatin.backend.empadronamiento.apto.dto.PresentacionAptoDetalle(ID, ID, ID, "PENDIENTE", "0", null,
@@ -211,7 +222,8 @@ class OpenApiEstadosRealesTest extends BaseOpenApiWebMvc {
 				"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento",
 				"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/apto-presentacion",
 				"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/cambio",
-				"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/pago");
+				"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/pago",
+				"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/transferencia-federacion");
 		assertThat(OpenApiRutasTest.SIN_CONTENIDO).containsExactlyInAnyOrder("POST /api/auth/logout",
 				"POST /api/admin/usuarios/{id}/mfa/reiniciar", "DELETE /api/familia/solicitudes/deportistas/{id}", "DELETE /api/familia/solicitudes/responsabilidades/{id}", "DELETE /api/familia/solicitudes/correcciones/{id}");
 		assertThat(OpenApiConfig.RUTAS.entrySet().stream().filter(e -> e.getValue().exito() == 201).map(java.util.Map.Entry::getKey))
