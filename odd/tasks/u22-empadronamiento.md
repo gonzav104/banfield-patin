@@ -47,7 +47,7 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
 | T5-2 | S22, S11, S18 | inline | implementado; rama feat/u22-5-ficha-empadronamiento (pendiente: PR y CI) | ficha individual: checklist federativo, transiciones e historial |
 | T5-3 | S22, S13, S14 | inline | implementado; rama feat/u22-5-licencias (apilada sobre T5-2; pendiente: PR y CI) | licencias: alta, cambio Federativa a Nacional, cancelaciones |
 | T5-4 | S22, S15, S16 | inline | implementado; rama feat/u22-5-pagos (apilada sobre T5-3) | aranceles, pago completo y comprobante privado |
-| T5-5 | S22, S21 | inline | pendiente | resumen económico y transferencias; corrige antes el doble conteo de `pendienteCobro` durante un reemplazo |
+| T5-5 | S22, S21 | inline | implementado; rama feat/u22-5-economico | resumen económico y transferencias; corrige antes el doble conteo de `pendienteCobro` durante un reemplazo |
 | T5-6 | S22, S20 | inline | pendiente | preparación y presentación del apto físico |
 | T5-7 | S22 | inline | pendiente | validación integral, E2E reales, accesibilidad, responsive y cierre |
 | T0b | S12 | inline | hecho en la rama de U22-1 | diseño actualizado con las reglas definitivas |
@@ -178,3 +178,8 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
   - **Errores:** textos fijos por código.
   - **Pruebas:** 12 nuevas, suite completa 2184/0, lint y build OK.
   - **Decisión local:** el límite de 5 MB del cliente es una referencia (default del backend); el servidor manda. Un endpoint de disponibilidad para ADMIN sería un cambio de backend no necesario.
+- **L49 (2026-12-11)** T5-5 implementada en `feat/u22-5-economico` (desde main con #101 integrado):
+  - **Corrección previa (backend, commit `ed57f64`):** `pendienteCobro` contaba la Federativa vigente y la Nacional pendiente de reemplazo, ambas sin pago. Si el cambio se hace efectivo, la Federativa deja de cobrarse, así que el total duplicaba lo adeudado. Ahora solo suma la licencia que rige; la pendiente sigue en el detalle como `COBRO_PENDIENTE`. Test nuevo con mutación detectada, Javadoc y TEMPORADAS §13 actualizados.
+  - **Pantalla:** `/admin/temporadas/:temporadaId/transferencias` con totales del servidor, filtro por estado en el cliente, registrar y anular con diálogos. Una sola consulta (sin N+1).
+  - **Pruebas:** 7 nuevas con el `fakeBackend` ampliado; suite completa 2191/0, lint y build OK.
+  - **Decisión local:** una Nacional pendiente sin pago no suma al adeudado hasta que rige. Si el club prefiere contar ambas, es un cambio de regla de negocio a confirmar.

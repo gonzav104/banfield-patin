@@ -376,8 +376,9 @@ Marca administrativa de que el importe cobrado de una licencia se transfirió a 
   agrupadas ni conciliación.
 - **Anulación:** con motivo obligatorio y la versión de la marca (CAS). La anulada se conserva como historial y la licencia admite
   una marca nueva. Nada se borra; la marca vigente solo cambia al anularse.
-- **Totales por temporada**, cada licencia una sola vez: `recaudado` (pagos registrados), `pendienteCobro` (licencias `VIGENTE` o
-  `PENDIENTE_REEMPLAZO` sin pago), `transferido` (marcas vigentes) y `pendienteTransferir` (recaudado menos transferido). Cada
+- **Totales por temporada**, cada licencia una sola vez: `recaudado` (pagos registrados), `pendienteCobro` (licencias `VIGENTE`
+  sin pago: una `PENDIENTE_REEMPLAZO` sin pago figura en el detalle como `COBRO_PENDIENTE`, pero no suma hasta hacerse efectiva,
+  porque entonces la Federativa que reemplaza deja de cobrarse y contar las dos duplicaría lo adeudado), `transferido` (marcas vigentes) y `pendienteTransferir` (recaudado menos transferido). Cada
   licencia del detalle lleva su estado: `COBRO_PENDIENTE`, `TRANSFERENCIA_PENDIENTE` o `TRANSFERIDA`. Las canceladas no figuran.
 - **No es requisito del checklist federativo** (§10.1) ni condiciona el empadronamiento. U22-7a (aranceles y pagos) no cambia.
 - **Concurrencia:** dos registros simultáneos los resuelve el índice único parcial de V39 (el segundo recibe
@@ -408,3 +409,9 @@ Lectura solo ADMIN, sin bandera (como el resto de las lecturas); la pantalla es 
 - **Aranceles:** `/admin/temporadas/{temporadaId}/aranceles`, enlazada desde el panel, configura el importe de cada tipo de licencia (§12). El importe admite hasta dos decimales y debe ser mayor que cero; el primer alta no envía versión y un cambio envía la que se está viendo. El arancel se congela en cada licencia al registrarla.
 - **Pago:** en la pantalla de licencias se registra el pago completo de una licencia vigente o de una solicitud de cambio en curso, con la fecha (no futura) y el comprobante. El archivo se sube a `/api/admin/deportistas/{id}/comprobantes-pago` (circuito privado, idempotente por clave) y luego se registra el pago con el id devuelto; un reintento tras un fallo reutiliza la misma clave y los mismos bytes, y no vuelve a subir un comprobante ya guardado. El comprobante no se muestra en ninguna pantalla.
 - **Límite del archivo:** el cliente usa 5 MB como referencia (el valor por defecto de `documentos.carga.max-bytes`); la autoridad es el servidor, que responde 413 por encima del suyo.
+
+**Resumen económico y transferencias (T5-5):**
+- **Pantalla:** `/admin/temporadas/{temporadaId}/transferencias`, enlazada desde el panel, muestra los cuatro totales de §13 tal como los calcula el servidor (no se recalcula nada en el cliente) y una fila por licencia con su estado: `COBRO_PENDIENTE`, `TRANSFERENCIA_PENDIENTE` o `TRANSFERIDA`. El filtro por estado se resuelve sobre la misma respuesta, sin otra consulta.
+- **Registrar:** solo para una licencia pagada y sin marca vigente; pide la fecha (no futura ni anterior al pago) y una nota opcional. No se sube ningún archivo.
+- **Anular:** solo para una marca vigente; envía la versión que se está viendo y un motivo obligatorio. La anulada se conserva en el historial y la licencia admite una marca nueva.
+- **Corrección de `pendienteCobro`:** durante un cambio de Federativa a Nacional, una Nacional pendiente sin pago ya no suma al adeudado (antes se contaban las dos licencias y el total duplicaba lo que realmente se cobra si el cambio se hace efectivo). Sigue figurando en el detalle como `COBRO_PENDIENTE` y entra en el total cuando rige.

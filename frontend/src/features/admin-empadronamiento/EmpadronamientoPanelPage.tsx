@@ -118,6 +118,10 @@ function Panel() {
               <Link to={`/admin/temporadas/${encodeURIComponent(season.id)}/aranceles`} className="font-semibold text-brand-700 underline-offset-4 hover:underline">
                 Configurar los aranceles de la temporada
               </Link>
+              {' · '}
+              <Link to={`/admin/temporadas/${encodeURIComponent(season.id)}/transferencias`} className="font-semibold text-brand-700 underline-offset-4 hover:underline">
+                Resumen económico y transferencias
+              </Link>
             </p>
           ) : null}
         </div>
