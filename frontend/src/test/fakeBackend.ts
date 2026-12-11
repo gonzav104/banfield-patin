@@ -469,6 +469,7 @@ export class FakeBackend {
   private enrollments: FakeEnrollment[] = [];
   private checklists = new Map<string, FakeChecklist>();
   private licenses: FakeLicense[] = [];
+  private transfers = new Map<string, { id: string; version: number; fecha: string; estado: 'VIGENTE' | 'ANULADA' }[]>();
   private tariffs = new Map<string, { tipo: 'FEDERATIVA' | 'NACIONAL'; importe: string; version: number }[]>();
   private receipts = new Map<string, { athleteId: string; key: string; size: number; type: string }>();
   /** Receipts already backing a payment (a receipt supports one payment only). */
@@ -1260,6 +1261,77 @@ export class FakeBackend {
     this.licenses.push(license);
     this.syncLicenseSummary(data.deportistaId, data.temporadaId);
     return license;
+  }
+
+  /** The id of the current transfer mark of a license (to address its annulment). */
+  transferIdOf(licenseId: string): string {
+    return (this.transfers.get(licenseId) ?? []).find((m) => m.estado === 'VIGENTE')?.id ?? '';
+  }
+
+  /** Seeds a current transfer mark on a license (it must have its payment). */
+  addTransfer(licenseId: string, fecha = '2026-12-05'): string {
+    const id = `tr-${++this.counter}`;
+    const marks = this.transfers.get(licenseId) ?? [];
+    marks.push({ id, version: 0, fecha, estado: 'VIGENTE' });
+    this.transfers.set(licenseId, marks);
+    return id;
+  }
+
+  /**
+   * Mirrors GET …/transferencias-federacion: one row per license that was paid or is current/pending replacement, totals counted
+   * once; an unpaid license in a pending replacement is listed but not added to «pendienteCobro» (it only counts once effective).
+   */
+  private transferSummary(seasonId: string) {
+    const money = (n: number) => n.toFixed(2);
+    const rows = this.licenses
+      .filter((l) => l.temporadaId === seasonId && (l.pagoFecha !== null || l.situacion === 'VIGENTE' || l.situacion === 'PENDIENTE_REEMPLAZO'))
+      .map((l) => {
+        const athlete = this.adminAthletes.find((a) => a.id === l.deportistaId);
+        const mark = (this.transfers.get(l.id) ?? []).find((m) => m.estado === 'VIGENTE');
+        const estado = l.pagoFecha === null ? 'COBRO_PENDIENTE' : mark ? 'TRANSFERIDA' : 'TRANSFERENCIA_PENDIENTE';
+        return {
+          licenciaId: l.id, deportistaId: l.deportistaId, nombre: athlete?.nombre ?? '', apellido: athlete?.apellido ?? '', tipo: l.tipo, situacion: l.situacion,
+          importe: l.importe, estado, fechaPago: l.pagoFecha, transferenciaId: mark?.id ?? null, fechaTransferencia: mark?.fecha ?? null,
+          version: mark ? String(mark.version) : null, amount: Number(l.importe),
+        };
+      })
+      .sort((a, b) => a.apellido.localeCompare(b.apellido) || a.nombre.localeCompare(b.nombre));
+    const sum = (pick: (r: (typeof rows)[number]) => boolean) => rows.filter(pick).reduce((total, r) => total + r.amount, 0);
+    const paid = sum((r) => r.estado !== 'COBRO_PENDIENTE');
+    const transferred = sum((r) => r.estado === 'TRANSFERIDA');
+    return {
+      temporadaId: seasonId, recaudado: money(paid), pendienteCobro: money(sum((r) => r.estado === 'COBRO_PENDIENTE' && r.situacion !== 'PENDIENTE_REEMPLAZO')),
+      transferido: money(transferred), pendienteTransferir: money(paid - transferred), licencias: rows.map((row) => ({ ...row, amount: undefined })),
+    };
+  }
+
+  /** Mirrors POST …/transferencia-federacion[/{id}/anulacion]: needs a payment, one current mark per license, CAS and a reason to annul. */
+  private transferWrite(athleteId: string, seasonId: string, licenseId: string, tail: string, body: unknown) {
+    const license = this.licenses.find((l) => l.id === licenseId && l.deportistaId === athleteId && l.temporadaId === seasonId);
+    if (!license) return this.error(404, 'LICENCIA_NO_ENCONTRADA', 'La licencia no existe.');
+    const marks = this.transfers.get(licenseId) ?? [];
+    const current = marks.find((m) => m.estado === 'VIGENTE');
+    const answer = (status: number) => ({ status, body: { licenciaId: licenseId, deportistaId: athleteId, temporadaId: seasonId, vigente: (this.transfers.get(licenseId) ?? []).filter((m) => m.estado === 'VIGENTE').map((m) => ({ id: m.id, version: String(m.version) }))[0] ?? null } });
+    if (tail === '') {
+      const request = (body ?? {}) as { fechaTransferencia?: string; nota?: string };
+      if (typeof request.fechaTransferencia !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(request.fechaTransferencia) || (request.nota ?? '').length > 500) return this.error(400, 'VALIDACION', 'Datos inválidos.');
+      if (license.pagoFecha === null) return this.error(409, 'TRANSFERENCIA_SIN_PAGO', 'Sin pago.');
+      if (request.fechaTransferencia > new Date().toISOString().slice(0, 10) || request.fechaTransferencia < license.pagoFecha) return this.error(400, 'VALIDACION', 'La fecha no es válida.');
+      if (current) return this.error(409, 'TRANSFERENCIA_YA_REGISTRADA', 'Ya registrada.');
+      marks.push({ id: `tr-${++this.counter}`, version: 0, fecha: request.fechaTransferencia, estado: 'VIGENTE' });
+      this.transfers.set(licenseId, marks);
+      return answer(201);
+    }
+    const annul = /^\/([^/]+)\/anulacion$/.exec(tail);
+    const mark = annul ? marks.find((m) => m.id === annul[1]) : undefined;
+    if (!annul || !mark) return this.error(404, 'TRANSFERENCIA_NO_ENCONTRADA', 'No existe.');
+    const request = (body ?? {}) as { versionEsperada?: string; motivo?: string };
+    if (typeof request.versionEsperada !== 'string' || !/^(0|[1-9][0-9]{0,17})$/.test(request.versionEsperada) || (request.motivo ?? '').trim() === '') return this.error(400, 'VALIDACION', 'Datos inválidos.');
+    if (mark.estado !== 'VIGENTE') return this.error(409, 'TRANSICION_NO_PERMITIDA', 'Ya anulada.');
+    if (request.versionEsperada !== String(mark.version)) return this.error(409, 'EDICION_DESACTUALIZADA', 'La transferencia cambió.');
+    mark.estado = 'ANULADA';
+    mark.version += 1;
+    return answer(200);
   }
 
   /** Seeds the tariff of a license type for a season (what GET …/aranceles answers). */
@@ -2255,6 +2327,13 @@ export class FakeBackend {
     }
     if (method === 'get' && path === '/admin/temporadas') return { status: 200, body: this.seasonPage(params) };
     if (method === 'post' && path === '/admin/temporadas') return this.createSeason(body);
+    const transferSummary = /^\/admin\/temporadas\/([^/]+)\/transferencias-federacion$/.exec(path);
+    if (transferSummary && method === 'get') {
+      if (!this.seasons.some((s) => s.id === transferSummary[1])) return this.error(404, 'TEMPORADA_NO_ENCONTRADA', 'La temporada no existe.');
+      return { status: 200, body: this.transferSummary(transferSummary[1]!) };
+    }
+    const transferRoute = /^\/admin\/deportistas\/([^/]+)\/temporadas\/([^/]+)\/licencias\/([^/]+)\/transferencia-federacion(\/[^/]+\/anulacion)?$/.exec(path);
+    if (transferRoute && method === 'post') return this.transferWrite(transferRoute[1]!, transferRoute[2]!, transferRoute[3]!, transferRoute[4] ?? '', body);
     const tariff = /^\/admin\/temporadas\/([^/]+)\/aranceles(?:\/([^/]+))?$/.exec(path);
     if (tariff && (method === 'get' || method === 'put')) return this.tariffRoute(method, tariff[1]!, tariff[2] ?? '', body);
     const receiptUpload = /^\/admin\/deportistas\/([^/]+)\/comprobantes-pago$/.exec(path);
