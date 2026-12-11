@@ -85,6 +85,14 @@ class V39TransferenciaFederacionDbTest {
 			assertThatThrownBy(() -> registrar(runtime, escuela, pagada, fecha, admin))
 					.hasMessageContaining("U22_FECHA_TRANSFERENCIA_INVALIDA");
 		}
+		// Un ADMIN inactivo o de otra escuela no registra; desde otra escuela la licencia no tiene pago (el trigger filtra por escuela).
+		var inactivo = datos.admin(escuela, "u22-v39-baja@admin.invalid", false);
+		var otraEscuela = datos.escuela("u22-v39-otra");
+		var adminAjeno = datos.admin(otraEscuela, "u22-v39@otra.invalid", true);
+		assertThatThrownBy(() -> registrar(runtime, escuela, pagada, "2026-03-05", inactivo)).hasMessageContaining("U22_ACTOR_NO_ADMIN");
+		assertThatThrownBy(() -> registrar(runtime, escuela, pagada, "2026-03-05", adminAjeno)).hasMessageContaining("U22_ACTOR_NO_ADMIN");
+		assertThatThrownBy(() -> registrar(runtime, otraEscuela, pagada, "2026-03-05", adminAjeno))
+				.hasMessageContaining("U22_TRANSFERENCIA_SIN_PAGO");
 		var id = registrar(runtime, escuela, pagada, "2026-03-05", admin);
 		assertThat(runtime.sql("SELECT importe::text || '|' || estado || '|' || version FROM gestion_patin.transferencia_federacion WHERE id = :id")
 				.param("id", id).query(String.class).single()).isEqualTo("1000.00|VIGENTE|0");
@@ -94,6 +102,7 @@ class V39TransferenciaFederacionDbTest {
 
 		// Anulación: solo VIGENTE -> ANULADA, con motivo, versión siguiente y actor ADMIN; el resto no cambia.
 		assertThatThrownBy(() -> anular(runtime, id, 1, null, admin)).hasMessageContaining("ck_transferencia_anulacion");
+		assertThatThrownBy(() -> anular(runtime, id, 1, "   ", admin)).hasMessageContaining("ck_transferencia_anulacion");
 		assertThatThrownBy(() -> anular(runtime, id, 2, "Error", admin)).hasMessageContaining("U22_VERSION_INVALIDA");
 		assertThatThrownBy(() -> anular(runtime, id, 1, "Error", cuenta)).hasMessageContaining("U22_ACTOR_NO_ADMIN");
 		anular(runtime, id, 1, "Fecha equivocada", admin);

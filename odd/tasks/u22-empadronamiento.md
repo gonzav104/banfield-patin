@@ -96,3 +96,12 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
   - **Pruebas:** `V39TransferenciaFederacionDbTest` (roles reales), `TransferenciaFederacionHttpDbTest` (flujo con una licencia reemplazada y cobrada, totales, anulación y nuevo registro, concurrencia 201/409, solo ADMIN) y bandera apagada (503).
   - **Mutaciones detectadas:** fecha anterior al pago en el trigger y en el servicio, y exclusión de las licencias reemplazadas del resumen.
   - **Suite normal:** 1614/0.
+- **L42 (2026-12-11)** T7b, verificador independiente: CUMPLE en todas las frases del diseño aprobado, sin bloqueantes. Sus sondeos se sumaron como pruebas de regresión: motivo en blanco (base y HTTP), ADMIN inactivo o de otra escuela, y licencia de otra escuela. Observaciones no bloqueantes, conservadas como seguimiento:
+  - el control de motivo en blanco de la base solo quita espacios (igual que en V33);
+  - la fecha «hoy» depende de la zona de la JVM, heredado de U22-7a;
+  - doble conteo transitorio en `pendienteCobro` durante un reemplazo sin pagar;
+  - deportistas inactivos incluidos;
+  - el bloque de verificación de concesiones solo controla excesos;
+  - una fecha imposible responde `400 SOLICITUD_INVALIDA`, por el manejador global.
+
+  Suites: normal 1614/0; db 1343 con un error de infraestructura de `V5OperacionDbTest` (conexión rechazada), que pasa 11/0 al repetirla.

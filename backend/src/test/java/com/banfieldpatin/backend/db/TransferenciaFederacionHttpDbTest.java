@@ -179,6 +179,8 @@ class TransferenciaFederacionHttpDbTest extends BaseDbTest {
 
 		// Anulación: motivo obligatorio y CAS; la anulada queda en el historial y se puede registrar otra.
 		anular(ana, federativaAna, primera, "0", null).andExpect(status().isBadRequest());
+		anular(ana, federativaAna, primera, "0", "   ").andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.codigo").value("VALIDACION"));
 		conflicto(anular(ana, federativaAna, primera, "1", "Fecha equivocada"), "EDICION_DESACTUALIZADA");
 		anular(ana, federativaAna, primera, "0", "Fecha equivocada").andExpect(status().isOk())
 				.andExpect(jsonPath("$.vigente").doesNotExist()).andExpect(jsonPath("$.historial[0].estado").value("ANULADA"))
