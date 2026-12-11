@@ -32,6 +32,7 @@ import { AdminDeportistasPage } from '@/features/admin-deportistas/AdminDeportis
 import { SolicitudesAdminPage } from '@/features/admin-solicitudes/SolicitudesAdminPage';
 import { AdminDocumentosPendientesPage } from '@/features/admin-documentos-pendientes/AdminDocumentosPendientesPage';
 import { AdminTemporadasPage } from '@/features/admin-temporadas/AdminTemporadasPage';
+import { AdminArancelesPage } from '@/features/admin-licencias/AdminArancelesPage';
 import { AdminLicenciasPage } from '@/features/admin-licencias/AdminLicenciasPage';
 import { EmpadronamientoFichaPage } from '@/features/admin-empadronamiento/EmpadronamientoFichaPage';
 import { EmpadronamientoPanelPage } from '@/features/admin-empadronamiento/EmpadronamientoPanelPage';
@@ -115,6 +116,7 @@ export function AppRoutes() {
           <Route path="/admin/deportistas/:id/temporadas" element={<AdminDatosDeportivosHistorialPage />} />
           <Route path="/admin/deportistas/:id/temporadas/nueva" element={<AdminDatosDeportivosAltaPage />} />
           <Route path="/admin/deportistas/:id/temporadas/:temporadaId" element={<AdminDatosDeportivosDetallePage />} />
+          <Route path="/admin/temporadas/:temporadaId/aranceles" element={<AdminArancelesPage />} />
           <Route path="/admin/deportistas/:id/temporadas/:temporadaId/licencias" element={<AdminLicenciasPage />} />
           <Route path="/admin/deportistas/:id/temporadas/:temporadaId/empadronamiento" element={<EmpadronamientoFichaPage />} />
           <Route path="/admin/deportistas/:id/temporadas/:temporadaId/editar" element={<AdminDatosDeportivosEdicionPage />} />
