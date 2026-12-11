@@ -1,0 +1,322 @@
+import { useRef, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { Alert } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { isSafeId } from '@/features/admin-datos-deportivos/api';
+import { useAllSeasons, useAthleteHeader } from '@/features/admin-datos-deportivos/hooks';
+import { ConfirmDialog } from '@/features/admin-temporadas/ConfirmDialog';
+import { useSession } from '@/features/auth/session';
+import { LoadingBlock } from '@/features/familia/FamilyStates';
+import { ApiError } from '@/lib/api-error';
+import { cn } from '@/lib/utils';
+import { formatDay, formatInstant, formatMoney } from './format';
+import { useCancelChange, useLicenses, useMakeEffective, useRegisterLicense, useRequestChange, useTransitionLicense } from './hooks';
+import {
+  ACTION_LABELS, ACTIONS_BY_STATE, CANCEL_ACTION, CANCEL_CONFIRM, CANCEL_REASON_LABEL, CANCEL_REASON_REQUIRED, CANCEL_TEXT, CANCEL_TITLE, CHANGE_ACTION,
+  CHANGE_HINT, EFFECTIVE_ACTION, EFFECTIVE_TEXT, EFFECTIVE_TITLE, HISTORY_TITLE, NEEDS_APPROVAL_HINT, NEEDS_PAYMENT_HINT, NO_HISTORY_TEXT,
+  NO_LICENSE_TEXT, NO_LICENSE_TITLE, NOT_FOUND_TEXT, NOT_FOUND_TITLE, OBSERVATION_REQUIRED, PAGE_TITLE, PAID_TEXT, readErrorMessage, REGISTER_ACTION,
+  SITUATION_LABELS, STATE_LABELS, TYPE_LABELS, UNPAID_TEXT, writeErrorMessage,
+} from './messages';
+import { LICENSE_TYPES, type License, type LicenseAction, type LicenseType } from './schemas';
+
+const SITUATION_TONE: Record<string, string> = {
+  VIGENTE: 'border-emerald-300 bg-emerald-50 text-emerald-900',
+  PENDIENTE_REEMPLAZO: 'border-sky-300 bg-sky-50 text-sky-900',
+  REEMPLAZADA: 'border-line bg-neutral-100 text-muted',
+  CANCELADA: 'border-line bg-neutral-100 text-muted',
+};
+
+function Pill({ tone, children }: { tone: string; children: string }) {
+  return <span className={cn('inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold', tone)}>{children}</span>;
+}
+
+/** The single write in flight of the page: the buttons of every card wait for it, so two writes never race from one screen. */
+type Busy = { busy: boolean };
+
+function History({ license }: { license: License }) {
+  const entries = [...license.historial].reverse();
+  if (entries.length === 0) return null;
+  return (
+    <details className="text-sm">
+      <summary className="cursor-pointer font-semibold">Historial de la licencia</summary>
+      <ol className="mt-2 space-y-2">
+        {entries.map((entry, index) => (
+          <li key={`${entry.ocurridoEn}-${index}`}>
+            <p className="font-semibold">
+              {entry.estadoAnterior !== entry.estadoNuevo
+                ? `${entry.estadoAnterior ? STATE_LABELS[entry.estadoAnterior] : 'Alta'} → ${STATE_LABELS[entry.estadoNuevo]}`
+                : `${SITUATION_LABELS[entry.situacionNueva]}`}
+              {entry.situacionAnterior !== entry.situacionNueva && entry.situacionAnterior !== null ? ` · ${SITUATION_LABELS[entry.situacionNueva]}` : ''}
+            </p>
+            <p className="text-muted">{formatInstant(entry.ocurridoEn)}</p>
+            {entry.observacion ? <p className="break-words">{entry.observacion}</p> : null}
+          </li>
+        ))}
+      </ol>
+    </details>
+  );
+}
+
+function LicenseCard({ license, athleteId, seasonId, previous, onBusy, busy }: {
+  license: License; athleteId: string; seasonId: string; previous: License | undefined; onBusy: (value: boolean) => void; busy: boolean;
+}) {
+  const transition = useTransitionLicense(athleteId, seasonId);
+  const effective = useMakeEffective(athleteId, seasonId);
+  const cancel = useCancelChange(athleteId, seasonId);
+  const [observation, setObservation] = useState('');
+  const [reason, setReason] = useState('');
+  const [message, setMessage] = useState<string | null>(null);
+  const [dialog, setDialog] = useState<'effective' | 'cancel' | null>(null);
+  const trigger = useRef<HTMLElement | null>(null);
+  const sending = useRef(false);
+  const active = license.situacion === 'VIGENTE' || license.situacion === 'PENDIENTE_REEMPLAZO';
+  const actions = active ? ACTIONS_BY_STATE[license.estado] : [];
+  const pending = license.situacion === 'PENDIENTE_REEMPLAZO';
+  const cancellable = pending && license.estado === 'PENDIENTE' && license.pago === null;
+
+  /** One write at a time; its outcome is a fixed text, and the server's state is read again by the hook. */
+  function run(write: (done: { ok: () => void; fail: (error: unknown) => void }) => void) {
+    if (sending.current) return;
+    sending.current = true;
+    onBusy(true);
+    setMessage(null);
+    write({
+      ok: () => { setObservation(''); setReason(''); },
+      fail: (error) => setMessage(writeErrorMessage(ApiError.from(error))),
+    });
+  }
+  const finish = () => { sending.current = false; onBusy(false); setDialog(null); };
+
+  function submit(action: LicenseAction) {
+    const text = observation.trim();
+    if (action === 'OBSERVAR' && text === '') {
+      setMessage(OBSERVATION_REQUIRED);
+      return;
+    }
+    run((done) => transition.mutate({ licenseId: license.id, action, version: license.version, observation: text }, { onSuccess: done.ok, onError: done.fail, onSettled: finish }));
+  }
+
+  return (
+    <li className="space-y-3 rounded-2xl border border-line bg-white p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="text-lg font-bold">Licencia {TYPE_LABELS[license.tipo]}</h3>
+        <Pill tone={SITUATION_TONE[license.situacion] ?? ''}>{SITUATION_LABELS[license.situacion]}</Pill>
+        <Pill tone="border-line bg-white text-ink">{STATE_LABELS[license.estado]}</Pill>
+      </div>
+      <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+        <div className="flex gap-1">
+          <dt className="text-muted">Importe:</dt>
+          <dd className="font-semibold">{formatMoney(license.importe)}</dd>
+        </div>
+        <div className="flex gap-1">
+          <dt className="text-muted">Pago:</dt>
+          <dd>{license.pago ? `${PAID_TEXT} el ${formatDay(license.pago.fechaPago)}` : UNPAID_TEXT}</dd>
+        </div>
+        {license.observacion ? (
+          <div className="sm:col-span-2">
+            <dt className="text-muted">Última observación</dt>
+            <dd className="break-words">{license.observacion}</dd>
+          </div>
+        ) : null}
+      </dl>
+
+      {message ? <Alert tone="error">{message}</Alert> : null}
+
+      {actions.length > 0 ? (
+        <div className="space-y-2">
+          {actions.includes('OBSERVAR') ? (
+            <div>
+              <label htmlFor={`obs-${license.id}`} className="mb-1 block text-sm font-semibold">Observación (obligatoria para registrar una observación)</label>
+              <textarea id={`obs-${license.id}`} rows={2} maxLength={500} value={observation} disabled={busy} onChange={(e) => setObservation(e.target.value)}
+                className="w-full rounded-lg border border-neutral-400 bg-white p-2 text-sm focus-visible:outline-2 focus-visible:outline-brand-700" />
+            </div>
+          ) : null}
+          <div className="flex flex-wrap gap-2">
+            {actions.map((action) => (
+              <Button key={action} type="button" variant={action === actions[0] ? 'primary' : 'outline'} disabled={busy} onClick={() => submit(action)}>
+                {ACTION_LABELS[action]}
+              </Button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {pending ? (
+        <div className="space-y-2">
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" disabled={busy || license.estado !== 'APROBADA' || license.pago === null}
+              onClick={(event) => { trigger.current = event.currentTarget; setDialog('effective'); }}>
+              {EFFECTIVE_ACTION}
+            </Button>
+            {cancellable ? (
+              <Button type="button" variant="outline" disabled={busy} onClick={(event) => { trigger.current = event.currentTarget; setDialog('cancel'); }}>
+                {CANCEL_ACTION}
+              </Button>
+            ) : null}
+          </div>
+          {license.estado !== 'APROBADA' ? <p className="text-sm text-muted">{NEEDS_APPROVAL_HINT}</p> : license.pago === null ? <p className="text-sm text-muted">{NEEDS_PAYMENT_HINT}</p> : null}
+          {previous ? <p className="text-sm text-muted">Reemplaza a la licencia {TYPE_LABELS[previous.tipo]} vigente, que conserva su vigencia hasta entonces.</p> : null}
+        </div>
+      ) : null}
+
+      <History license={license} />
+
+      {dialog === 'effective' ? (
+        <ConfirmDialog title={EFFECTIVE_TITLE} busy={busy} returnFocus={trigger.current} description={<p>{EFFECTIVE_TEXT}</p>} onCancel={() => setDialog(null)}>
+          <Button type="button" disabled={busy} onClick={() => run((done) => effective.mutate({ licenseId: license.id, version: license.version }, { onSuccess: done.ok, onError: done.fail, onSettled: finish }))}>
+            {EFFECTIVE_ACTION}
+          </Button>
+        </ConfirmDialog>
+      ) : null}
+      {dialog === 'cancel' ? (
+        <ConfirmDialog title={CANCEL_TITLE} busy={busy} returnFocus={trigger.current} description={<p>{CANCEL_TEXT}</p>} onCancel={() => setDialog(null)}>
+          <div>
+            <label htmlFor={`reason-${license.id}`} className="mb-1 block text-sm font-semibold">{CANCEL_REASON_LABEL}</label>
+            <textarea id={`reason-${license.id}`} rows={3} maxLength={500} value={reason} disabled={busy} onChange={(e) => setReason(e.target.value)}
+              className="w-full rounded-lg border border-neutral-400 bg-white p-2 text-sm focus-visible:outline-2 focus-visible:outline-brand-700" />
+          </div>
+          {reason.trim() === '' && message === CANCEL_REASON_REQUIRED ? <Alert tone="error">{CANCEL_REASON_REQUIRED}</Alert> : null}
+          <Button type="button" disabled={busy} onClick={() => {
+            const text = reason.trim();
+            if (text === '') { setMessage(CANCEL_REASON_REQUIRED); return; }
+            run((done) => cancel.mutate({ licenseId: license.id, version: license.version, reason: text }, { onSuccess: done.ok, onError: done.fail, onSettled: finish }));
+          }}>
+            {CANCEL_CONFIRM}
+          </Button>
+        </ConfirmDialog>
+      ) : null}
+    </li>
+  );
+}
+
+function RegisterSection({ athleteId, seasonId, busy, onBusy }: { athleteId: string; seasonId: string } & Busy & { onBusy: (value: boolean) => void }) {
+  const register = useRegisterLicense(athleteId, seasonId);
+  const [type, setType] = useState<LicenseType>('FEDERATIVA');
+  const [message, setMessage] = useState<string | null>(null);
+  return (
+    <section aria-labelledby="register-title" className="space-y-3 rounded-2xl border border-dashed border-line bg-white p-6">
+      <h2 id="register-title" className="text-xl font-bold">{NO_LICENSE_TITLE}</h2>
+      <p className="text-sm text-muted">{NO_LICENSE_TEXT}</p>
+      {message ? <Alert tone="error">{message}</Alert> : null}
+      <div className="flex flex-wrap items-end gap-3">
+        <div>
+          <label htmlFor="license-type" className="mb-1 block text-sm font-semibold">Tipo de licencia</label>
+          <select id="license-type" value={type} disabled={busy} onChange={(e) => setType(e.target.value as LicenseType)}
+            className="min-h-11 rounded-lg border border-neutral-400 bg-white px-3 text-sm">
+            {LICENSE_TYPES.map((t) => <option key={t} value={t}>{TYPE_LABELS[t]}</option>)}
+          </select>
+        </div>
+        <Button type="button" disabled={busy} onClick={() => {
+          setMessage(null);
+          onBusy(true);
+          register.mutate(type, { onError: (error) => setMessage(writeErrorMessage(ApiError.from(error))), onSettled: () => onBusy(false) });
+        }}>
+          {REGISTER_ACTION}
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+function ChangeSection({ athleteId, seasonId, busy, onBusy }: { athleteId: string; seasonId: string } & Busy & { onBusy: (value: boolean) => void }) {
+  const change = useRequestChange(athleteId, seasonId);
+  const [message, setMessage] = useState<string | null>(null);
+  return (
+    <section aria-label="Cambio de licencia" className="space-y-2">
+      {message ? <Alert tone="error">{message}</Alert> : null}
+      <Button type="button" variant="outline" disabled={busy} onClick={() => {
+        setMessage(null);
+        onBusy(true);
+        change.mutate(undefined, { onError: (error) => setMessage(writeErrorMessage(ApiError.from(error))), onSettled: () => onBusy(false) });
+      }}>
+        {CHANGE_ACTION}
+      </Button>
+      <p className="text-sm text-muted">{CHANGE_HINT}</p>
+    </section>
+  );
+}
+
+function Absent() {
+  return (
+    <div className="max-w-2xl space-y-4">
+      <Link to="/admin/empadronamiento" className="text-sm font-semibold text-brand-700 underline-offset-4 hover:underline">Volver al panel</Link>
+      <div className="space-y-2 rounded-2xl border border-dashed border-line bg-white p-6">
+        <h1 tabIndex={-1} className="text-xl font-bold">{NOT_FOUND_TITLE}</h1>
+        <p className="text-sm text-muted">{NOT_FOUND_TEXT}</p>
+      </div>
+    </div>
+  );
+}
+
+function Licenses({ athleteId, seasonId }: { athleteId: string; seasonId: string }) {
+  const header = useAthleteHeader(athleteId, true);
+  const seasons = useAllSeasons(true);
+  const licenses = useLicenses(athleteId, seasonId, true);
+  const [busy, setBusy] = useState(false);
+
+  const season = seasons.data?.find((s) => s.id === seasonId);
+  const notFound = (error: Error | null) => error !== null && ApiError.from(error).status === 404;
+  if (notFound(header.error) || notFound(licenses.error) || (seasons.data !== undefined && season === undefined)) return <Absent />;
+
+  const all = licenses.data?.licencias ?? [];
+  const current = all.find((l) => l.situacion === 'VIGENTE');
+  const pendingChange = all.find((l) => l.situacion === 'PENDIENTE_REEMPLAZO');
+  const past = all.filter((l) => l.situacion === 'REEMPLAZADA' || l.situacion === 'CANCELADA');
+  const readError = [header.error, seasons.error, licenses.error].find((e) => e !== null && e !== undefined);
+  const title = header.data ? `${header.data.apellido}, ${header.data.nombre}` : 'Deportista';
+  const ficha = `/admin/deportistas/${encodeURIComponent(athleteId)}/temporadas/${encodeURIComponent(seasonId)}/empadronamiento`;
+
+  return (
+    <div className="max-w-4xl space-y-6">
+      <Link to={ficha} className="text-sm font-semibold text-brand-700 underline-offset-4 hover:underline">Volver a la ficha de empadronamiento</Link>
+      <header>
+        <p className="text-sm font-semibold text-brand-700">{PAGE_TITLE}{season ? ` · Temporada ${season.anio}` : ''}</p>
+        <h1 tabIndex={-1} className="mt-1 break-words text-3xl font-extrabold tracking-tight">{title}</h1>
+      </header>
+
+      {readError ? (
+        <div className="space-y-3">
+          <Alert tone="error">{readErrorMessage(ApiError.from(readError))}</Alert>
+          <Button variant="outline" onClick={() => { void header.refetch(); void seasons.refetch(); void licenses.refetch(); }}>Reintentar</Button>
+        </div>
+      ) : licenses.isPending || header.isPending || seasons.isPending ? (
+        <LoadingBlock label="Cargando las licencias…" />
+      ) : (
+        <>
+          {!current && !pendingChange ? <RegisterSection athleteId={athleteId} seasonId={seasonId} busy={busy} onBusy={setBusy} /> : null}
+          {current || pendingChange ? (
+            <section aria-labelledby="current-title" className="space-y-3">
+              <h2 id="current-title" className="text-xl font-bold">Licencia de la temporada</h2>
+              <ul className="space-y-3">
+                {[current, pendingChange].filter((l): l is License => l !== undefined).map((license) => (
+                  <LicenseCard key={license.id} license={license} athleteId={athleteId} seasonId={seasonId} busy={busy} onBusy={setBusy}
+                    previous={license.situacion === 'PENDIENTE_REEMPLAZO' ? current : undefined} />
+                ))}
+              </ul>
+              {current && current.tipo === 'FEDERATIVA' && !pendingChange ? <ChangeSection athleteId={athleteId} seasonId={seasonId} busy={busy} onBusy={setBusy} /> : null}
+            </section>
+          ) : null}
+          <section aria-labelledby="past-title" className="space-y-3">
+            <h2 id="past-title" className="text-xl font-bold">{HISTORY_TITLE}</h2>
+            {past.length === 0 ? <p className="text-sm text-muted">{NO_HISTORY_TEXT}</p> : (
+              <ul className="space-y-3">
+                {past.map((license) => (
+                  <LicenseCard key={license.id} license={license} athleteId={athleteId} seasonId={seasonId} busy={busy} onBusy={setBusy} previous={undefined} />
+                ))}
+              </ul>
+            )}
+          </section>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Keyed by identity: a session that now belongs to someone else starts from nothing (the texts typed, the queries). */
+export function AdminLicenciasPage() {
+  const session = useSession();
+  const { id, temporadaId } = useParams();
+  const identity = session.status === 'authenticated' ? session.user.id : '';
+  if (!isSafeId(id) || !isSafeId(temporadaId)) return <Absent />;
+  return <Licenses key={`${identity}:${id}:${temporadaId}`} athleteId={id} seasonId={temporadaId} />;
+}

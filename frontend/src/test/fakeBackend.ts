@@ -259,6 +259,22 @@ export interface FakeEnrollment {
   historial: { estadoAnterior: string | null; estadoNuevo: string; ocurridoEn: string; observacion: string | null }[];
 }
 
+/** A license of one athlete in one season (LicenciaDetalle): its frozen amount, its payment and its history. */
+export interface FakeLicense {
+  id: string;
+  deportistaId: string;
+  temporadaId: string;
+  tipo: 'FEDERATIVA' | 'NACIONAL';
+  estado: 'PENDIENTE' | 'SOLICITADA' | 'APROBADA' | 'OBSERVADA' | 'VENCIDA';
+  situacion: 'VIGENTE' | 'PENDIENTE_REEMPLAZO' | 'REEMPLAZADA' | 'CANCELADA';
+  reemplazaA: string | null;
+  importe: string;
+  pagoFecha: string | null;
+  version: number;
+  observacion: string | null;
+  historial: { estadoAnterior: string | null; estadoNuevo: string; situacionAnterior: string | null; situacionNueva: string; ocurridoEn: string; observacion: string | null }[];
+}
+
 /** The federation checklist of one athlete in one season, seeded by the tests (complete and all fulfilled by default). */
 export interface FakeChecklist {
   completo: boolean;
@@ -309,6 +325,14 @@ const FAKE_REQUIREMENTS = [
   'DEPORTISTA_ACTIVO', 'DATOS_PERSONALES', 'DNI_DEPORTISTA_FRENTE', 'DNI_DEPORTISTA_DORSO', 'LICENCIA_COMPETITIVA', 'PAGO_LICENCIA',
   'SOLICITUD_LICENCIA', 'APTO_FISICO', 'CERTIFICADO_WADA', 'RESPONSABLES', 'CORREO_FEDERATIVO',
 ];
+
+/** AccionLicencia: one origin, one destination; observing needs a reason. */
+const FAKE_LICENSE_TRANSITIONS: Record<string, { from: string; to: string; observation: boolean }> = {
+  SOLICITAR: { from: 'PENDIENTE', to: 'SOLICITADA', observation: false },
+  APROBAR: { from: 'SOLICITADA', to: 'APROBADA', observation: false },
+  OBSERVAR: { from: 'SOLICITADA', to: 'OBSERVADA', observation: true },
+  REENVIAR_SOLICITUD: { from: 'OBSERVADA', to: 'SOLICITADA', observation: false },
+};
 
 /** AccionEmpadronamiento: one origin, one destination; two need the checklist and one needs an observation. */
 const FAKE_TRANSITIONS: Record<string, { from: string; to: string; requirements: boolean; observation: boolean }> = {
@@ -443,6 +467,7 @@ export class FakeBackend {
   /** The federation procedure (empadronamiento) and the current license of an athlete in a season, seeded by the tests (U22-5). */
   private enrollments: FakeEnrollment[] = [];
   private checklists = new Map<string, FakeChecklist>();
+  private licenses: FakeLicense[] = [];
   private invitations: FakeInvitation[] = [];
   private counter = 0;
   private solicitudesFamiliaDisponibles = false;
@@ -1216,6 +1241,121 @@ export class FakeBackend {
     const requisitos = data.requisitos ?? FAKE_REQUIREMENTS.map((codigo) => ({ codigo, estado: 'CUMPLIDO', detalle: [] as string[] }));
     const completo = data.completo ?? requisitos.every((r) => r.estado === 'CUMPLIDO' || r.estado === 'NO_APLICA');
     this.checklists.set(`${deportistaId}:${temporadaId}`, { avisos: [], desactualizado: false, incidencia: false, ...data, requisitos, completo });
+  }
+
+  /** Seeds a license (the athlete must exist). The panel and the ficha follow the current one through the enrollment summary. */
+  addLicense(data: Pick<FakeLicense, 'deportistaId' | 'temporadaId'> & Partial<FakeLicense>): FakeLicense {
+    const tipo = data.tipo ?? 'FEDERATIVA';
+    const license: FakeLicense = {
+      id: `lic-${++this.counter}`, tipo, estado: 'PENDIENTE', situacion: 'VIGENTE', reemplazaA: null, importe: tipo === 'FEDERATIVA' ? '15000.00' : '42000.50',
+      pagoFecha: null, version: 0, observacion: null,
+      historial: [{ estadoAnterior: null, estadoNuevo: data.estado ?? 'PENDIENTE', situacionAnterior: null, situacionNueva: data.situacion ?? 'VIGENTE', ocurridoEn: '2026-12-01T10:00:00Z', observacion: null }],
+      ...data,
+    };
+    this.licenses.push(license);
+    this.syncLicenseSummary(data.deportistaId, data.temporadaId);
+    return license;
+  }
+
+  licensesOf(athleteId: string, seasonId: string): FakeLicense[] {
+    return this.licenses.filter((l) => l.deportistaId === athleteId && l.temporadaId === seasonId);
+  }
+
+  /** Keeps the enrollment summary (what the panel lists) in line with the licenses, as the backend's joins do. */
+  private syncLicenseSummary(athleteId: string, seasonId: string): void {
+    const current = this.licensesOf(athleteId, seasonId).find((l) => l.situacion === 'VIGENTE');
+    const pending = this.licensesOf(athleteId, seasonId).some((l) => l.situacion === 'PENDIENTE_REEMPLAZO');
+    const existing = this.enrollmentOf(athleteId, seasonId);
+    if (existing) {
+      existing.licenciaTipo = current?.tipo ?? null;
+      existing.cambioDeLicenciaEnCurso = pending;
+    } else {
+      this.setEnrollment({ deportistaId: athleteId, temporadaId: seasonId, licenciaTipo: current?.tipo ?? null, cambioDeLicenciaEnCurso: pending });
+    }
+  }
+
+  private licenseView(l: FakeLicense) {
+    return {
+      id: l.id, deportistaId: l.deportistaId, temporadaId: l.temporadaId, tipo: l.tipo, estado: l.estado, situacion: l.situacion,
+      reemplazaA: l.reemplazaA, importe: l.importe, version: String(l.version), observacion: l.observacion, creadoEn: '2026-12-01T10:00:00Z',
+      actualizadoEn: '2026-12-01T10:00:00Z', fechaSolicitud: null, fechaAprobacion: null, historial: l.historial.map((h) => ({ ...h, actorId: 'u-admin' })),
+      pago: l.pagoFecha ? { importe: l.importe, fechaPago: l.pagoFecha, comprobanteId: 'comp-1', registradoPor: 'u-admin', registradoEn: '2026-12-01T10:00:00Z' } : null,
+    };
+  }
+
+  private licensesView(athleteId: string, seasonId: string) {
+    return { deportistaId: athleteId, temporadaId: seasonId, licencias: this.licensesOf(athleteId, seasonId).map((l) => this.licenseView(l)) };
+  }
+
+  /**
+   * Mirrors the license routes of LicenciaAdminController: registration, change request, the table of transitions with the revision
+   * check, making the change effective and cancelling a pending request. 404 for unknown ids.
+   */
+  private licenseRoute(method: string, athleteId: string, seasonId: string, tail: string, body: unknown) {
+    const athlete = this.adminAthletes.find((a) => a.id === athleteId);
+    if (!athlete) return this.error(404, 'DEPORTISTA_NO_ENCONTRADO', 'El deportista no existe.');
+    if (!this.seasons.some((s) => s.id === seasonId)) return this.error(404, 'TEMPORADA_NO_ENCONTRADA', 'La temporada no existe.');
+    const all = this.licensesOf(athleteId, seasonId);
+    if (tail === '' && method === 'get') return { status: 200, body: this.licensesView(athleteId, seasonId) };
+    const request = (body ?? {}) as { tipo?: string; accion?: string; versionEsperada?: string; observacion?: string; motivo?: string; confirmacion?: boolean };
+    const valid = (v: unknown) => typeof v === 'string' && /^(0|[1-9][0-9]{0,17})$/.test(v);
+    if ((tail === '' || tail === '/cambio') && method === 'post') {
+      if (request.tipo !== 'FEDERATIVA' && request.tipo !== 'NACIONAL') return this.error(400, 'VALIDACION', 'El tipo no es válido.');
+      if (!athlete.activo) return this.error(409, 'DEPORTISTA_INACTIVO', 'El deportista está inactivo.');
+      const current = all.find((l) => l.situacion === 'VIGENTE');
+      if (tail === '') {
+        if (current) return this.error(409, 'LICENCIA_YA_REGISTRADA', 'Ya tiene licencia.');
+        const created = this.addLicense({ deportistaId: athleteId, temporadaId: seasonId, tipo: request.tipo });
+        return { status: 201, body: this.licenseView(created) };
+      }
+      if (!current || current.tipo !== 'FEDERATIVA' || request.tipo !== 'NACIONAL') return this.error(409, 'CAMBIO_LICENCIA_NO_PERMITIDO', 'No se puede.');
+      if (all.some((l) => l.situacion === 'PENDIENTE_REEMPLAZO')) return this.error(409, 'CAMBIO_LICENCIA_EN_CURSO', 'Ya hay un cambio.');
+      const created = this.addLicense({ deportistaId: athleteId, temporadaId: seasonId, tipo: 'NACIONAL', situacion: 'PENDIENTE_REEMPLAZO', reemplazaA: current.id });
+      return { status: 201, body: this.licenseView(created) };
+    }
+    const action = /^\/([^/]+)\/(transicion|efectivizar|cancelar)$/.exec(tail);
+    if (!action || method !== 'post') return this.error(404, 'NO_ENCONTRADO', 'No existe.');
+    const license = all.find((l) => l.id === action[1]);
+    if (!license) return this.error(404, 'LICENCIA_NO_ENCONTRADA', 'La licencia no existe.');
+    if (!valid(request.versionEsperada)) return this.error(400, 'VALIDACION', 'La solicitud no es válida.');
+    const record = (estado: FakeLicense['estado'], situacion: FakeLicense['situacion'], observation: string | null) => {
+      license.historial.push({ estadoAnterior: license.estado, estadoNuevo: estado, situacionAnterior: license.situacion, situacionNueva: situacion, ocurridoEn: '2026-12-11T13:00:00Z', observacion: observation });
+      license.estado = estado;
+      license.situacion = situacion;
+      license.version += 1;
+    };
+    if (action[2] === 'transicion') {
+      const rule = FAKE_LICENSE_TRANSITIONS[request.accion ?? ''];
+      if (!rule) return this.error(400, 'VALIDACION', 'La acción no es válida.');
+      const observation = (request.observacion ?? '').trim();
+      if (rule.observation && observation === '') return this.error(400, 'VALIDACION', 'La observación es obligatoria.');
+      if (request.versionEsperada !== String(license.version)) return this.error(409, 'EDICION_DESACTUALIZADA', 'La licencia cambió.');
+      if (rule.from !== license.estado || (license.situacion !== 'VIGENTE' && license.situacion !== 'PENDIENTE_REEMPLAZO')) return this.error(409, 'TRANSICION_NO_PERMITIDA', 'No se puede.');
+      record(rule.to as FakeLicense['estado'], license.situacion, observation || null);
+      license.observacion = observation || license.observacion;
+      return { status: 200, body: this.licenseView(license) };
+    }
+    if (request.versionEsperada !== String(license.version)) return this.error(409, 'EDICION_DESACTUALIZADA', 'La licencia cambió.');
+    if (license.situacion !== 'PENDIENTE_REEMPLAZO') return this.error(409, 'TRANSICION_NO_PERMITIDA', 'No se puede.');
+    if (action[2] === 'efectivizar') {
+      if (license.estado !== 'APROBADA') return this.error(409, 'LICENCIA_NO_APROBADA', 'No está aprobada.');
+      if (!license.pagoFecha) return this.error(409, 'PAGO_LICENCIA_INCOMPLETO', 'Falta el pago.');
+      const previous = all.find((l) => l.id === license.reemplazaA);
+      if (previous) {
+        previous.historial.push({ estadoAnterior: previous.estado, estadoNuevo: previous.estado, situacionAnterior: 'VIGENTE', situacionNueva: 'REEMPLAZADA', ocurridoEn: '2026-12-11T13:00:00Z', observacion: null });
+        previous.situacion = 'REEMPLAZADA';
+        previous.version += 1;
+      }
+      record(license.estado, 'VIGENTE', null);
+    } else {
+      const motivo = (request.motivo ?? '').trim();
+      if (motivo === '' || request.confirmacion !== true) return this.error(400, 'VALIDACION', 'Falta el motivo o la confirmación.');
+      if (license.estado !== 'PENDIENTE' || license.pagoFecha) return this.error(409, 'CAMBIO_LICENCIA_NO_CANCELABLE', 'No se puede cancelar.');
+      record(license.estado, 'CANCELADA', motivo);
+      license.observacion = motivo;
+    }
+    this.syncLicenseSummary(athleteId, seasonId);
+    return { status: 200, body: this.licensesView(athleteId, seasonId) };
   }
 
   /** What the server really has about a procedure (read by the tests, never by the screens). */
@@ -2030,6 +2170,8 @@ export class FakeBackend {
     }
     if (method === 'get' && path === '/admin/temporadas') return { status: 200, body: this.seasonPage(params) };
     if (method === 'post' && path === '/admin/temporadas') return this.createSeason(body);
+    const licenseRoute = /^\/admin\/deportistas\/([^/]+)\/temporadas\/([^/]+)\/licencias(\/cambio|\/[^/]+\/(?:transicion|efectivizar|cancelar))?$/.exec(path);
+    if (licenseRoute && (method === 'get' || method === 'post')) return this.licenseRoute(method, licenseRoute[1]!, licenseRoute[2]!, licenseRoute[3] ?? '', body);
     const enrollmentFicha = /^\/admin\/deportistas\/([^/]+)\/temporadas\/([^/]+)\/empadronamiento(\/transicion)?$/.exec(path);
     if (enrollmentFicha && (method === 'get' || method === 'post')) return this.enrollmentRoute(method, enrollmentFicha[1]!, enrollmentFicha[2]!, enrollmentFicha[3] ?? '', body);
     const checklistRoute = method === 'get' ? /^\/admin\/deportistas\/([^/]+)\/temporadas\/([^/]+)\/checklist-federativo$/.exec(path) : null;
