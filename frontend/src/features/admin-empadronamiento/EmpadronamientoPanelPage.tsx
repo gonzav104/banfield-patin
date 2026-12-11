@@ -47,7 +47,7 @@ function Row({ row, seasonId }: { row: PanelRow; seasonId: string }) {
     <li className="grid gap-3 px-4 py-4 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_auto] md:items-center">
       <p className="min-w-0 break-words font-semibold">
         <Link
-          to={`/admin/deportistas/${encodeURIComponent(row.deportistaId)}/temporadas/${encodeURIComponent(seasonId)}`}
+          to={`/admin/deportistas/${encodeURIComponent(row.deportistaId)}/temporadas/${encodeURIComponent(seasonId)}/empadronamiento`}
           className="text-ink underline-offset-4 hover:underline focus-visible:underline"
         >
           {row.apellido}, {row.nombre}

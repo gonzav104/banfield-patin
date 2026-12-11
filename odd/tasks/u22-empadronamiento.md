@@ -44,7 +44,7 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
 | T4 | S20, S3 | inline (una unidad; sin paralelismo) | integrado (PR #96, `f040c34`; RDD aprobada) | preparación y presentación federativa del apto (`apto_fisico`, historial) |
 | T7b | S21, S6 | inline (una unidad; sin paralelismo) | en curso; rama `feat/u22-7b-transferencias` | transferencias del club a la federación por licencia (V39), anulación y totales por temporada |
 | T5-1 | S22 | inline (entregas secuenciales; sin paralelismo) | implementado; rama feat/u22-5-panel-administrativo (pendiente: verificador, RDD, PR) | navegación, panel de empadronamiento por temporada, listado con búsqueda y filtros; incluye `415f26d` (.env.example) y un endpoint de listado |
-| T5-2 | S22, S11, S18 | inline | pendiente | ficha individual: checklist federativo, transiciones e historial |
+| T5-2 | S22, S11, S18 | inline | implementado; rama feat/u22-5-ficha-empadronamiento (pendiente: PR y CI) | ficha individual: checklist federativo, transiciones e historial |
 | T5-3 | S22, S13, S14 | inline | pendiente | licencias: alta, cambio Federativa a Nacional, cancelaciones |
 | T5-4 | S22, S15, S16 | inline | pendiente | aranceles, pago completo y comprobante privado |
 | T5-5 | S22, S21 | inline | pendiente | resumen económico y transferencias; corrige antes el doble conteo de `pendienteCobro` durante un reemplazo |
@@ -152,3 +152,12 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
     - 13 pruebas nuevas con el `fakeBackend` ampliado; suite completa 2149/0, lint y build sin errores.
   - **Incluye `415f26d`:** `.env.example` con `EMPADRONAMIENTO_HABILITADO` y `FEDERACION_CORREO_INSTITUCIONAL`.
   - **Suite normal del backend:** 1614/0.
+- **L46 (2026-12-11)** T5-1 integrada: PR #98 (`ece04f5`), PR CI 8/8 verde; main en verificación. T5-2 (solo frontend; los contratos ya existían) implementada en la rama `feat/u22-5-ficha-empadronamiento`:
+  - **Ficha:** `/admin/deportistas/:id/temporadas/:temporadaId/empadronamiento`; el panel enlaza a ella.
+  - **Trámite:** estado, fechas y última observación; abrir trámite; las seis transiciones según el estado, con la versión que se muestra (CAS) y la observación opcional, obligatoria para registrar la observación de la federación.
+  - **Checklist federativo:** lo calcula el servidor en cada lectura; la pantalla lo muestra con etiquetas, detalle y avisos. «Marcar listo» y «Registrar presentación» quedan deshabilitados si no está completo.
+  - **Confirmación federativa:** pide diálogo, por ser terminal.
+  - **Historial:** del más reciente al más antiguo.
+  - **Errores:** textos fijos por código (conflicto de versión, transición no permitida, requisitos incompletos, licencia requerida, deportista inactivo, bandera apagada, concurrencia); tras un conflicto o un fallo incierto se vuelve a leer del servidor.
+  - **Pruebas:** 24 de la feature (11 de la ficha y 13 del panel) con el `fakeBackend` ampliado; suite completa 2160/0, lint y build sin errores.
+  - **Pendiente de T5-7:** diálogo modal real (foco, Escape) y E2E contra el backend.

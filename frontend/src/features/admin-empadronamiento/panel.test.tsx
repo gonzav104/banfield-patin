@@ -72,7 +72,7 @@ describe('enrollment panel (mock backend)', () => {
     const list = await screen.findByRole('list');
     const rows = within(list).getAllByRole('listitem');
     expect(rows).toHaveLength(3);
-    expect(within(rows[0]!).getByRole('link', { name: 'Alfa, Ana' })).toHaveAttribute('href', `/admin/deportistas/${ana.id}/temporadas/${season.id}`);
+    expect(within(rows[0]!).getByRole('link', { name: 'Alfa, Ana' })).toHaveAttribute('href', `/admin/deportistas/${ana.id}/temporadas/${season.id}/empadronamiento`);
     expect(rows[0]).toHaveTextContent('Federativa vigente');
     expect(rows[0]).toHaveTextContent('Cambio de licencia en curso');
     expect(rows[0]).toHaveTextContent('Pendiente');
