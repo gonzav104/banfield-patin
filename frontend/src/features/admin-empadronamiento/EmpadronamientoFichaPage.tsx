@@ -266,6 +266,11 @@ function Ficha({ athleteId, seasonId }: { athleteId: string; seasonId: string })
       <header>
         <p className="text-sm font-semibold text-brand-700">Empadronamiento{season ? ` · Temporada ${season.anio}` : ''}</p>
         <h1 tabIndex={-1} className="mt-1 break-words text-3xl font-extrabold tracking-tight">{title}</h1>
+        <p className="mt-2 text-sm">
+          <Link to={`/admin/deportistas/${encodeURIComponent(athleteId)}/temporadas/${encodeURIComponent(seasonId)}/licencias`} className="font-semibold text-brand-700 underline-offset-4 hover:underline">
+            Gestionar licencias de la temporada
+          </Link>
+        </p>
       </header>
 
       {readError ? (

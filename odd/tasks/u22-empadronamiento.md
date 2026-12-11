@@ -45,7 +45,7 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
 | T7b | S21, S6 | inline (una unidad; sin paralelismo) | en curso; rama `feat/u22-7b-transferencias` | transferencias del club a la federación por licencia (V39), anulación y totales por temporada |
 | T5-1 | S22 | inline (entregas secuenciales; sin paralelismo) | implementado; rama feat/u22-5-panel-administrativo (pendiente: verificador, RDD, PR) | navegación, panel de empadronamiento por temporada, listado con búsqueda y filtros; incluye `415f26d` (.env.example) y un endpoint de listado |
 | T5-2 | S22, S11, S18 | inline | implementado; rama feat/u22-5-ficha-empadronamiento (pendiente: PR y CI) | ficha individual: checklist federativo, transiciones e historial |
-| T5-3 | S22, S13, S14 | inline | pendiente | licencias: alta, cambio Federativa a Nacional, cancelaciones |
+| T5-3 | S22, S13, S14 | inline | implementado; rama feat/u22-5-licencias (apilada sobre T5-2; pendiente: PR y CI) | licencias: alta, cambio Federativa a Nacional, cancelaciones |
 | T5-4 | S22, S15, S16 | inline | pendiente | aranceles, pago completo y comprobante privado |
 | T5-5 | S22, S21 | inline | pendiente | resumen económico y transferencias; corrige antes el doble conteo de `pendienteCobro` durante un reemplazo |
 | T5-6 | S22, S20 | inline | pendiente | preparación y presentación del apto físico |
@@ -161,3 +161,13 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
   - **Errores:** textos fijos por código (conflicto de versión, transición no permitida, requisitos incompletos, licencia requerida, deportista inactivo, bandera apagada, concurrencia); tras un conflicto o un fallo incierto se vuelve a leer del servidor.
   - **Pruebas:** 24 de la feature (11 de la ficha y 13 del panel) con el `fakeBackend` ampliado; suite completa 2160/0, lint y build sin errores.
   - **Pendiente de T5-7:** diálogo modal real (foco, Escape) y E2E contra el backend.
+- **L47 (2026-12-11)** T5-3 implementada en `feat/u22-5-licencias`, apilada sobre T5-2 (PR #99 en CI), solo frontend:
+  - **Pantalla:** `/admin/deportistas/:id/temporadas/:temporadaId/licencias`, enlazada desde la ficha.
+  - **Alta y cambio:** registrar la licencia (Federativa o Nacional, con el importe congelado) y pedir el cambio de Federativa a Nacional.
+  - **Transiciones:** solicitar, aprobar, observar (observación obligatoria) y reenviar, con la versión que se muestra (CAS).
+  - **Efectivizar:** con diálogo, y deshabilitado sin aprobación o sin pago.
+  - **Cancelar:** solo una solicitud pendiente sin pago, con motivo y diálogo.
+  - **Historial:** lo reemplazado y lo cancelado se conserva.
+  - **Errores:** textos fijos por código.
+  - **Pruebas:** 12 nuevas con el `fakeBackend` ampliado; suite completa 2171/1. El único fallo es `link-athletes.test.tsx`, que pasa solo (23/0) y también sobre la base; es una intermitencia por carga, ajena al cambio.
+  - **Pendiente:** el pago se registra en T5-4; el E2E real, en T5-7.
