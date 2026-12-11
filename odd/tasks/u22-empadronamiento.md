@@ -26,6 +26,7 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
 - S19 (decisiones posteriores a U22-2, 2026-12-10): «1. Confirmar la regla de vigencia del apto físico para 2027, idéntica a 2026. Autorizo el ajuste focalizado de ReglaVigenciaApto y sus pruebas, sin reabrir U21. Las temporadas posteriores mantienen su condición provisional hasta confirmación.» «2. OTRO_RESPONSABLE no satisface por sí solo el requisito federativo de menores. Mantener MADRE, PADRE o TUTOR_LEGAL con identidad verificada y responsabilidad confirmada.» «3. Utilizar el correo institucional configurable […], separado del correo de autenticación. Mantener email_federativo por compatibilidad y documentar la discrepancia con el formulario.» (valor real fuera del repositorio público, S5) «4. Exigir deportista activo y licencia competitiva vigente. No introducir restricciones adicionales por estado_deportivo sin una regla aprobada.» «5. Apruebo la regla implementada de WADA: 17 años cumplidos al 31/12 de la temporada y vigencia real del certificado.»
 - S20 (U22-4, 2026-12-10): «Registrar la preparación y presentación federativa del apto físico.» «Exigir empadronamiento confirmado y apto vigente y aprobado.» «Reutilizar la infraestructura documental y la entidad apto_fisico existente.» «Diferenciar aprobación médica de presentación federativa.» «Preservar historial, autorización, concurrencia, control de versiones y auditoría.» «No eliminar presentaciones históricas si posteriormente vence o cambia el documento.» «Mantener las banderas apagadas.» «No implementes todavía la automatización del formulario externo ni las pantallas de U22-5.»
 - S21 (U22-7b simplificada, 2026-12-11): «Mantener los aranceles, pagos individuales de licencias y controles económicos de U22-7a.» «Permitir registrar de forma sencilla si el importe correspondiente a una licencia fue transferido a la federación.» «Conservar fecha, importe, responsable e historial.» «Permitir consultar totales recaudados, pendientes de cobro y pendientes de transferir.» «No exigir duplicar en el sistema los comprobantes de transferencias que ya se conservan en Drive.» «No integrar Google Drive, conciliación bancaria ni gestión compleja de transferencias agrupadas.» Diseño aprobado: «Una marca de transferencia vigente por licencia pagada.» «Fecha válida, importe obtenido del valor histórico de la licencia, ADMIN responsable y nota opcional.» «Anulación con motivo obligatorio, conservando el historial y permitiendo registrar nuevamente la transferencia.» «Totales por temporada y detalle por licencia, evitando duplicaciones e incluyendo correctamente las licencias históricas abonadas.» «Solo ADMIN, con CAS, concurrencia, auditoría y permisos correspondientes.» «Feature flag apagada por defecto.» «La transferencia del club a la federación no constituye un requisito adicional del checklist de empadronamiento.» «No implementar comprobantes de transferencias federativas, integración con Drive, transferencias agrupadas ni funcionalidades contables adicionales.» «Mantener U22-7a sin modificaciones.» «Utilizá V39, previa comprobación de las migraciones existentes.»
+- S22 (U22-5, panel administrativo, 2026-12-11): «Autorizo la implementación completa de U22-5, dividida en entregas funcionales e integraciones progresivas.» Alcance: «T5-1: navegación administrativa, panel general de empadronamiento, selección de temporada, listado de deportistas, búsqueda y filtros.» «T5-2: ficha individual, checklist federativo, transiciones e historial de empadronamiento.» «T5-3: gestión de licencias, cambios de Federativa a Nacional y cancelaciones permitidas.» «T5-4: configuración de aranceles, registro de pagos completos y carga privada de comprobantes.» «T5-5: resumen económico, registro y anulación de transferencias a la federación.» «T5-6: preparación y presentación federativa del apto físico.» «T5-7: validación integral, E2E reales, accesibilidad, responsive y cierre documental.» Criterios: «Mantener coherencia visual con el panel administrativo existente.» «Priorizar usabilidad, claridad y simplicidad.» «Reutilizar componentes y evitar duplicaciones.» «No inventar datos, indicadores ni reglas de negocio.» «Evitar consultas N+1.» «Implementar estados de carga, error, ausencia de datos y conflictos.» «Respetar permisos, privacidad y banderas de funcionalidad.» «Si faltan endpoints indispensables, autorizo extensiones focalizadas del backend dentro del alcance aprobado, con sus respectivas pruebas.» «Revisar la inconsistencia de pendienteCobro durante el reemplazo de licencias antes de mostrar los totales económicos.» «Incorporá el commit 415f26d de .env.example en el primer PR.» «Después de cada integración, verificá main y continuá con la siguiente entrega sin solicitar una nueva autorización.» «No avances sobre U22-6 ni U22-8. No actives banderas ni despliegues.» «Al finalizar U22-5, presentá el informe de cierre, evidencias visuales y pendientes.»
 ## Tasks
 | ID | Specs | Ruta | Estado | Evidencia |
 |---|---|---|---|---|
@@ -42,6 +43,13 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
 | T2-3 | S19 | inline | integrado (PR #95, `650ff53`; RDD aprobada) | regla del apto 2027, correo institucional, deportista activo, OTRO_RESPONSABLE |
 | T4 | S20, S3 | inline (una unidad; sin paralelismo) | integrado (PR #96, `f040c34`; RDD aprobada) | preparación y presentación federativa del apto (`apto_fisico`, historial) |
 | T7b | S21, S6 | inline (una unidad; sin paralelismo) | en curso; rama `feat/u22-7b-transferencias` | transferencias del club a la federación por licencia (V39), anulación y totales por temporada |
+| T5-1 | S22 | inline (entregas secuenciales; sin paralelismo) | implementado; rama feat/u22-5-panel-administrativo (pendiente: verificador, RDD, PR) | navegación, panel de empadronamiento por temporada, listado con búsqueda y filtros; incluye `415f26d` (.env.example) y un endpoint de listado |
+| T5-2 | S22, S11, S18 | inline | pendiente | ficha individual: checklist federativo, transiciones e historial |
+| T5-3 | S22, S13, S14 | inline | pendiente | licencias: alta, cambio Federativa a Nacional, cancelaciones |
+| T5-4 | S22, S15, S16 | inline | pendiente | aranceles, pago completo y comprobante privado |
+| T5-5 | S22, S21 | inline | pendiente | resumen económico y transferencias; corrige antes el doble conteo de `pendienteCobro` durante un reemplazo |
+| T5-6 | S22, S20 | inline | pendiente | preparación y presentación del apto físico |
+| T5-7 | S22 | inline | pendiente | validación integral, E2E reales, accesibilidad, responsive y cierre |
 | T0b | S12 | inline | hecho en la rama de U22-1 | diseño actualizado con las reglas definitivas |
 
 ## Log
@@ -111,3 +119,36 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
   - R3-003: `TRANSFERENCIA_NO_ENCONTRADA` con un id desconocido y con la marca de otra licencia.
 
   R4-001, el GET sin concesiones da 42501 hasta ejecutar `autorizar-runtime-u22-7b.sql`, es el mismo orden de despliegue de las unidades anteriores, documentado en TEMPORADAS §13 y SEGURIDAD. Suite normal 1614/0.
+
+- **L44 (2026-12-11)** U22-5, relevamiento (explorador de solo lectura, verificado por el padre en el backend):
+  - **Frontend:**
+    - Rutas ADMIN en `app/routes.tsx` bajo `RequireRole`, con la navegación en `layouts/AdminLayout.tsx` (`navItems`).
+    - Datos con TanStack Query y cliente `lib/http.ts` (CSRF, `ApiError.code`).
+    - Listado de referencia: `features/admin-deportistas/AdminDeportistasPage.tsx` (filtros en la URL, `LoadingBlock`/`ErrorBlock`, `Pagination`).
+    - Insignia a mano (`AthleteStatusBadge`) y diálogo propio (`ConfirmDialog`).
+    - Pruebas con Vitest y `fakeBackend.ts` (sin rutas de empadronamiento ni licencias); E2E reales en `frontend/e2e`.
+    - No existe ninguna pantalla de empadronamiento ni de licencias.
+  - **Backend:**
+    - Los contratos por deportista y temporada existen (empadronamiento, checklist, licencias, aranceles, transferencias, apto).
+    - No hay listado por temporada con estado del trámite, filtros y búsqueda; `DeportistaResumen` y `PlantelRespuesta` no traen el estado.
+    - Un panel sin ese endpoint haría N+1.
+  - **Decisión T5-1 (extensión focalizada autorizada en S22):**
+    - Nuevo `GET /api/admin/temporadas/{temporadaId}/empadronamientos?estadoTramite&busqueda&page&size`, solo lectura y sin bandera.
+    - Población: deportistas activos con fila de padrón interno en la temporada.
+    - Cada fila: nombre, apellido, DNI enmascarado, categoría, estado del trámite (`SIN_TRAMITE` si no hay) y la licencia vigente o en reemplazo.
+    - Los conteos por estado se calculan sobre la búsqueda, con una sola consulta agrupada.
+    - Una consulta paginada con joins (sin N+1).
+  - **T5-5:** `pendienteCobro` suma hoy una Nacional en `PENDIENTE_REEMPLAZO` sin pago junto con la Federativa vigente (`TransferenciaFederacionService`:202). Se corrige excluyéndola del total y se documenta, antes de mostrar totales.
+- **L45 (2026-12-11)** T5-1, evidencia:
+  - **Backend:** `GET /api/admin/temporadas/{id}/empadronamientos` (paquete `empadronamiento/panel`), con el contrato documentado en TEMPORADAS §14.
+    - Registrado en OpenAPI, el inventario de rutas y `ContratoDniTest` (DNI enmascarado).
+    - Prueba real `PanelEmpadronamientoHttpDbTest` (2/0): padrón, estados, licencia, cambio en curso, conteos, búsqueda, filtro, paginación, 400, 403, 401 y 404 por escuela.
+    - Mutaciones detectadas: quitar `d.activo` y confundir la licencia en reemplazo con la vigente.
+    - El filtro de escuela del padrón es redundante: la temporada ya es de una escuela y su 404 está probado.
+  - **Frontend:**
+    - `features/admin-empadronamiento` (esquemas Zod, cliente, hook, mensajes, insignia y página), `/admin/empadronamiento` en la navegación.
+    - Selector de temporada (activa por defecto), botones de estado con conteos, búsqueda con debounce que no va a la URL, paginación, y estados de carga, error con reintento, vacío y sin temporadas.
+    - Cada deportista enlaza al detalle por temporada existente; la ficha de empadronamiento es T5-2.
+    - 13 pruebas nuevas con el `fakeBackend` ampliado; suite completa 2149/0, lint y build sin errores.
+  - **Incluye `415f26d`:** `.env.example` con `EMPADRONAMIENTO_HABILITADO` y `FEDERACION_CORREO_INSTITUCIONAL`.
+  - **Suite normal del backend:** 1614/0.

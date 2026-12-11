@@ -345,6 +345,8 @@ public class OpenApiConfig {
 			entry("PUT /api/admin/temporadas/{temporadaId}/aranceles/{tipo}",
 					ruta(200, "404 TEMPORADA_NO_ENCONTRADA", "409 EDICION_DESACTUALIZADA", "409 CONFLICTO_CONCURRENCIA",
 							"503 EMPADRONAMIENTO_DESHABILITADO")),
+			// U22-5: panel de empadronamiento de la temporada (lectura).
+			entry("GET /api/admin/temporadas/{temporadaId}/empadronamientos", ruta(200, "400 SOLICITUD_INVALIDA", "404 TEMPORADA_NO_ENCONTRADA")),
 			// U22-7b: transferencias del club a la federación por licencia y resumen por temporada.
 			entry("GET /api/admin/temporadas/{temporadaId}/transferencias-federacion", ruta(200, "404 TEMPORADA_NO_ENCONTRADA")),
 			entry("GET /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/transferencia-federacion",

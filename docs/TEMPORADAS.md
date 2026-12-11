@@ -385,3 +385,17 @@ Marca administrativa de que el importe cobrado de una licencia se transfirió a 
 - **Auditoría:** `TRANSFERENCIA_FEDERACION_REGISTRADA` (ids, importe y fecha) y `TRANSFERENCIA_FEDERACION_ANULADA` (ids y estados);
   nunca la nota ni el motivo.
 - **Despliegue:** al aplicar V39, ejecutar `backend/ops/postgresql/autorizar-runtime-u22-7b.sql` como propietario del esquema.
+
+## 14. Panel de empadronamiento de la temporada (U22-5)
+
+Lectura solo ADMIN, sin bandera (como el resto de las lecturas); la pantalla es `/admin/empadronamiento`.
+
+| Ruta | Éxito | Errores propios |
+|---|---|---|
+| `GET /api/admin/temporadas/{temporadaId}/empadronamientos?estadoTramite=&busqueda=&page=&size=` | `200` con `temporadaId`, `conteos` y `deportistas` (página) | `400 SOLICITUD_INVALIDA` (`estadoTramite` desconocido), `404 TEMPORADA_NO_ENCONTRADA` |
+
+- **Población:** el padrón interno de la temporada (deportistas con datos deportivos en ella) con el deportista activo. Orden por apellido y nombre; página de 20 por defecto y 100 como máximo.
+- **Cada deportista:** nombre, apellido, DNI enmascarado, categoría, `estadoTramite` (`SIN_TRAMITE` si todavía no se abrió, o `PENDIENTE`, `LISTO_PARA_PRESENTAR`, `PRESENTADO`, `OBSERVADO`, `EMPADRONADO`), la licencia vigente (`licenciaTipo`, `licenciaSituacion`) y `cambioDeLicenciaEnCurso` si hay una Nacional pendiente de reemplazo.
+- **Filtro y búsqueda:** `estadoTramite` (`TODOS` por defecto, `SIN_TRAMITE` o un estado) y `busqueda` (nombre, apellido o prefijo del DNI, igual que el listado de deportistas).
+- **Conteos:** los seis estados siempre presentes; siguen la búsqueda pero no el filtro de estado, para que los botones muestren cuánto hay en cada uno.
+- **Consultas:** dos (conteos y página) con joins; no hay una consulta por deportista.

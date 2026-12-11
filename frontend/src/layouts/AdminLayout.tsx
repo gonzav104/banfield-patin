@@ -13,6 +13,7 @@ const navItems = [
   { to: '/admin/documentos/pendientes', label: 'Documentos pendientes', end: false },
   { to: '/admin/tutores/por-verificar', label: 'Tutores por verificar', end: false },
   { to: '/admin/temporadas', label: 'Temporadas', end: false },
+  { to: '/admin/empadronamiento', label: 'Empadronamiento', end: false },
   { to: '/admin/invitaciones', label: 'Invitaciones', end: false },
 ];
 

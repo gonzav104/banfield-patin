@@ -32,6 +32,7 @@ import { AdminDeportistasPage } from '@/features/admin-deportistas/AdminDeportis
 import { SolicitudesAdminPage } from '@/features/admin-solicitudes/SolicitudesAdminPage';
 import { AdminDocumentosPendientesPage } from '@/features/admin-documentos-pendientes/AdminDocumentosPendientesPage';
 import { AdminTemporadasPage } from '@/features/admin-temporadas/AdminTemporadasPage';
+import { EmpadronamientoPanelPage } from '@/features/admin-empadronamiento/EmpadronamientoPanelPage';
 import { AdminResponsablesPage } from '@/features/admin-responsables/AdminResponsablesPage';
 import { AdminVinculosDeportistaPage } from '@/features/admin-vinculos/AdminVinculosDeportistaPage';
 import { AdminInvitationsPage } from '@/features/invitations/AdminInvitationsPage';
@@ -118,6 +119,7 @@ export function AppRoutes() {
           <Route path="/admin/documentos/pendientes" element={<AdminDocumentosPendientesPage />} />
           <Route path="/admin/tutores/por-verificar" element={<AdminTutoresPorVerificarPage />} />
           <Route path="/admin/temporadas" element={<AdminTemporadasPage />} />
+          <Route path="/admin/empadronamiento" element={<EmpadronamientoPanelPage />} />
           <Route path="/admin/invitaciones" element={<AdminInvitationsPage />} />
           <Route path="/admin/*" element={<Navigate to="/admin" replace />} />
         </Route>
