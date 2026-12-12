@@ -39,7 +39,8 @@
       "solicitudes-familiares.real.spec.ts",
       "responsabilidades.real.spec.ts",
       "correcciones.real.spec.ts",
-      "empadronamiento-familia.real.spec.ts"
+      "empadronamiento-familia.real.spec.ts",
+      "presentacion-federativa.real.spec.ts"
     ],
     "3": [
       "responsables-alta-deshabilitada.real.spec.ts",

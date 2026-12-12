@@ -272,6 +272,18 @@ function Ficha({ athleteId, seasonId }: { athleteId: string; seasonId: string })
             Gestionar licencias de la temporada
           </Link>
         </p>
+        {enrollment.data ? (
+          <p className="mt-1 flex flex-wrap gap-x-4 text-sm">
+            <Link to={`/admin/deportistas/${encodeURIComponent(athleteId)}/temporadas/${encodeURIComponent(seasonId)}/presentacion-federativa/EMPADRONAMIENTO`} className="font-semibold text-brand-700 underline-offset-4 hover:underline">
+              Preparar la presentación del empadronamiento
+            </Link>
+            {enrollment.data.estado === 'EMPADRONADO' ? (
+              <Link to={`/admin/deportistas/${encodeURIComponent(athleteId)}/temporadas/${encodeURIComponent(seasonId)}/presentacion-federativa/APTO`} className="font-semibold text-brand-700 underline-offset-4 hover:underline">
+                Preparar la presentación del apto físico
+              </Link>
+            ) : null}
+          </p>
+        ) : null}
       </header>
 
       {readError ? (

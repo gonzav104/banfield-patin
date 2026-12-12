@@ -51,6 +51,8 @@ export function writeErrorMessage(error: ApiError): string {
       return 'El deportista está inactivo: no se puede avanzar la presentación.';
     case 'EDICION_DESACTUALIZADA':
       return 'Otro administrador cambió la presentación. Mostramos la versión actual: revisala y volvé a intentar.';
+    case 'ENVIO_FEDERATIVO_PENDIENTE':
+      return 'Hay un envío a la federación sin resolver: resolvelo desde la presentación federativa.';
     case 'TRANSICION_NO_PERMITIDA':
       return 'La presentación ya no está en un estado que permita esa acción. Mostramos la versión actual.';
     case 'EMPADRONAMIENTO_DESHABILITADO':

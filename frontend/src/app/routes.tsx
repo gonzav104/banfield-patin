@@ -37,6 +37,7 @@ import { AdminArancelesPage } from '@/features/admin-licencias/AdminArancelesPag
 import { AdminLicenciasPage } from '@/features/admin-licencias/AdminLicenciasPage';
 import { EmpadronamientoFichaPage } from '@/features/admin-empadronamiento/EmpadronamientoFichaPage';
 import { EmpadronamientoPanelPage } from '@/features/admin-empadronamiento/EmpadronamientoPanelPage';
+import { PresentacionFederativaPage } from '@/features/admin-presentacion-federativa/PresentacionFederativaPage';
 import { AdminResponsablesPage } from '@/features/admin-responsables/AdminResponsablesPage';
 import { AdminVinculosDeportistaPage } from '@/features/admin-vinculos/AdminVinculosDeportistaPage';
 import { AdminInvitationsPage } from '@/features/invitations/AdminInvitationsPage';
@@ -121,6 +122,7 @@ export function AppRoutes() {
           <Route path="/admin/temporadas/:temporadaId/aranceles" element={<AdminArancelesPage />} />
           <Route path="/admin/deportistas/:id/temporadas/:temporadaId/licencias" element={<AdminLicenciasPage />} />
           <Route path="/admin/deportistas/:id/temporadas/:temporadaId/empadronamiento" element={<EmpadronamientoFichaPage />} />
+          <Route path="/admin/deportistas/:id/temporadas/:temporadaId/presentacion-federativa/:tramite" element={<PresentacionFederativaPage />} />
           <Route path="/admin/deportistas/:id/temporadas/:temporadaId/editar" element={<AdminDatosDeportivosEdicionPage />} />
           <Route path="/admin/solicitudes-familiares" element={<SolicitudesAdminPage />} />
           <Route path="/admin/solicitudes-familiares/:solicitudId" element={<SolicitudesAdminPage />} />

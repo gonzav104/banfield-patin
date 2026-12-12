@@ -1141,6 +1141,31 @@ export class FakeBackend {
 
 
   /** An athlete that already exists in the school (GET/POST /admin/deportistas see it). */
+  private preparations = new Map<string, Record<string, unknown>>();
+
+  /** MOCK of U22-8: the package the server would calculate, with an open-submission machine like the real one. */
+  setPreparation(athleteId: string, seasonId: string, procedure: string, data: Record<string, unknown>): void {
+    this.preparations.set(`${athleteId}:${seasonId}:${procedure}`, data);
+  }
+
+  private preparationRoute(method: string, key: string, action: string, body: unknown) {
+    const preparation = this.preparations.get(key);
+    if (!preparation) return this.error(404, 'DEPORTISTA_NO_ENCONTRADO', 'El deportista no existe.');
+    if (method === 'get') return { status: 200, body: structuredClone(preparation) };
+    const input = (typeof body === 'string' ? JSON.parse(body) : body) as Record<string, string>;
+    const now = '2026-12-12T12:00:00Z';
+    if (action === '/envios') {
+      if (input.huella !== preparation.huella) return this.error(409, 'PREPARACION_DESACTUALIZADA', 'Cambió.');
+      preparation.envio = { id: 'envio-1', estado: 'EN_ENVIO', version: '0', iniciadoEn: now, actualizadoEn: now, observacionInicio: input.observacion ?? null, datosCambiados: false };
+      return { status: 201, body: structuredClone(preparation) };
+    }
+    const submission = preparation.envio as Record<string, unknown>;
+    if (input.versionEsperada !== submission.version) return this.error(409, 'EDICION_DESACTUALIZADA', 'Cambió.');
+    preparation.envio = { ...submission, estado: input.resultado, version: String(Number(submission.version) + 1), observacionResolucion: input.observacion ?? null };
+    if (input.resultado === 'CONFIRMADO') preparation.estadoTramite = 'PRESENTADO';
+    return { status: 200, body: structuredClone(preparation) };
+  }
+
   addAdminAthlete(data: Partial<Omit<FakeAdminAthlete, 'id' | 'version'>> & { nombre: string; apellido: string; dni: string }): FakeAdminAthlete {
     const athlete: FakeAdminAthlete = {
       id: `dep-${++this.counter}`,
@@ -2409,6 +2434,10 @@ export class FakeBackend {
     }
     if (method === 'get' && path === '/admin/temporadas') return { status: 200, body: this.seasonPage(params) };
     if (method === 'post' && path === '/admin/temporadas') return this.createSeason(body);
+    const preparation = /^\/admin\/deportistas\/([^/]+)\/temporadas\/([^/]+)\/presentacion-federativa\/([A-Z]+)(\/envios(\/([^/]+)\/resolucion)?)?$/.exec(path);
+    if (preparation && (method === 'get' || method === 'post')) {
+      return this.preparationRoute(method, `${preparation[1]}:${preparation[2]}:${preparation[3]}`, preparation[4] ?? '', body);
+    }
     const apto = /^\/admin\/deportistas\/([^/]+)\/temporadas\/([^/]+)\/apto-presentacion(\/transicion)?$/.exec(path);
     if (apto && (method === 'get' || method === 'post')) return this.aptoPresentationRoute(method, apto[1]!, apto[2]!, apto[3] ?? '', body);
     const transferSummary = /^\/admin\/temporadas\/([^/]+)\/transferencias-federacion$/.exec(path);

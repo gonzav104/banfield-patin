@@ -105,6 +105,8 @@ export function writeErrorMessage(error: ApiError): string {
   switch (error.code) {
     case 'EDICION_DESACTUALIZADA':
       return 'Otro administrador cambió el trámite. Mostramos la versión actual: revisala y volvé a intentar.';
+    case 'ENVIO_FEDERATIVO_PENDIENTE':
+      return 'Hay un envío a la federación sin resolver: resolvelo desde la presentación federativa.';
     case 'TRANSICION_NO_PERMITIDA':
       return 'El trámite ya no está en un estado que permita esa acción. Mostramos la versión actual.';
     case 'REQUISITOS_INCOMPLETOS':
