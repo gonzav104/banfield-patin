@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "Evaluación de carga asistida (sintética)",
+  "version": "0.0.1",
+  "host_permissions": ["http://127.0.0.1/*"],
+  "background": { "service_worker": "fondo.js" },
+  "content_scripts": [{ "matches": ["http://127.0.0.1/*"], "js": ["contenido.js"], "all_frames": true }]
+}
