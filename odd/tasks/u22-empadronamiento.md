@@ -55,6 +55,8 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
 | T6-2 | S23 | inline | hecho; PR #107 | sección «Empadronamiento federativo» de la ficha familiar, móvil primero, solo lectura |
 | T6-3 | S23 | inline | hecho; PR #106 | importe pendiente del cambio a Nacional por separado en el resumen económico (sin duplicar deuda) y resaltado del menú Empadronamiento |
 | T6-4 | S23 | inline | hecho; rama feat/u22-6-e2e | E2E reales del portal familiar, responsive y cierre documental |
+| T8-1 | S7, S24 | inline | hecho; rama docs/u22-8-t8-1-viabilidad | viabilidad: informe `docs/U22-8-VIABILIDAD.md` y banco sintético |
+| T8-2..T8-5 | S7, S24 | — | pendiente de aprobar la arquitectura | preparación backend, envío asistido, extensión (tras G1) y validación |
 | T0b | S12 | inline | hecho en la rama de U22-1 | diseño actualizado con las reglas definitivas |
 
 ## Log
@@ -216,4 +218,8 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
   - **Escenarios (6):** estado, checklist y ambas licencias como texto, sin totales ni controles de escritura, con los accesos a los circuitos existentes y sin desborde horizontal; lista cerrada del servidor (sin nota interna, comprobante, id ni DNI); familia no vinculada con el mismo 404 que un deportista inexistente; cambio hecho efectivo; vínculo revocado; la familia nunca escribe ni pide comprobantes.
   - **Apoyo:** `AdminSeed` gana `ensureTariff`, `registerLicense`, `requestLicenseChange`, `transitionLicense`, `makeLicenseEffective`, `payLicense` y `openEnrollment`; `support/basics.ts` comparte las comprobaciones de desborde y nombres accesibles con el spec de administración.
   - **Hallazgo de CI:** `DeportistaTemporadaDbTest` contaba toda la tabla `deportista_temporada` y las pruebas nuevas dejan filas (las licencias son solo de agregado): se acotó a las escuelas de la prueba (PR #105).
+- **L57 (2026-12-12)** Pedido textual (S24): «Autorizo iniciar U22-8: automatización de los formularios federativos. Comenzá exclusivamente por T8-1: evaluación de viabilidad técnica.» «No reconstruyas lo que ya existe.» «No utilizar datos personales reales.» «No enviar formularios oficiales durante las pruebas.» «No adjuntar archivos al formulario oficial sin autorización específica.» «No reactivar el ejecutor experimental suspendido sin autorización.» «No eludir CAPTCHA, MFA ni restricciones de Google.» «ADMIN debe revisar y confirmar explícitamente cada envío.» «Un envío confirmado registra PRESENTADO, nunca EMPADRONADO automáticamente.» «Autorizo pruebas offline y contra formularios sintéticos controlados.» «No implementes todavía la solución productiva hasta aprobar la arquitectura.»
+  - **Resultado:** envío desatendido desde el servidor no viable; base = preparación asistida; extensión propia condicionada a la prueba G1 en una copia; ADMIN siempre pulsa «Enviar».
+  - **Evidencia:** banco sintético 7/7 (tres corridas) y 80/80 del spike. Hallazgo: con la respuesta perdida en una conexión reutilizada, Chromium reenvía el POST (2 recibidos; 1 con conexión nueva): no hay «exactamente una vez».
+  - **Sin tocar:** Google, el ejecutor suspendido, `tools/federacion-spike/src`, backend, frontend, banderas y despliegues. Sin push ni PR.
 
