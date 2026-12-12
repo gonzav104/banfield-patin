@@ -1,0 +1,149 @@
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { PedirCorreccion } from '@/features/correcciones-familia/PedirCorreccion';
+import { goTo } from '@/features/documentos-checklist/DocumentChecklistView';
+import { defaultSeason, APTO_SECTION_ID } from '@/features/apto-fisico/FamilyAptoSection';
+import { useFamilySeasons } from '@/features/apto-fisico/hooks';
+import { formatDay } from '@/features/admin-licencias/format';
+import { REQUIREMENT_LABELS } from '@/features/admin-empadronamiento/messages';
+import { DOCUMENTS_SECTION_ID } from '@/features/familia/DocumentsSection';
+import { ErrorBlock, LoadingBlock } from '@/features/familia/FamilyStates';
+import type { FamilyIdentity } from '@/features/familia/identity';
+import { SeasonSelect } from '@/features/familia/SeasonSelect';
+import { StatusBadge } from '@/features/familia/StatusBadge';
+import { useFamilyEnrollment } from './hooks';
+import { LicensesBlock } from './LicensesBlock';
+import {
+  CONFIRMED_ON, NO_REQUIREMENTS, PRESENTED_ON, PROCEDURE_LABELS, PROCEDURE_TEXTS, PROCEDURE_TONES, REQUIREMENTS_HELP, REQUIREMENTS_TITLE,
+  REQUIREMENT_STATE_LABELS, REQUIREMENT_STATE_TONES, SECTION_INTRO, SECTION_LOADING, SECTION_TITLE, progressText, ASK_CORRECTION, GO_TO_APTO, GO_TO_CONTACT, GO_TO_DOCUMENTS,
+} from './messages';
+import type { FamilyEnrollment, FamilyRequirement } from './schemas';
+
+export const ENROLLMENT_SECTION_ID = 'empadronamiento-deportista';
+const CONTACT_TITLE_ID = 'contact-title';
+
+/** A pending requirement the family can act on is one of those with an existing circuit; everything else is only informed. */
+const ACTIONABLE = new Set(['FALTA', 'OBSERVADO', 'VENCIDO']);
+
+function Actions({ requirement, athleteId }: { requirement: FamilyRequirement; athleteId: string }) {
+  if (!ACTIONABLE.has(requirement.estado)) return null;
+  switch (requirement.codigo) {
+    case 'DNI_DEPORTISTA_FRENTE':
+    case 'DNI_DEPORTISTA_DORSO':
+      return (
+        <Button variant="outline" onClick={() => goTo(DOCUMENTS_SECTION_ID)}>
+          {GO_TO_DOCUMENTS}
+        </Button>
+      );
+    case 'APTO_FISICO':
+      return (
+        <Button variant="outline" onClick={() => goTo(APTO_SECTION_ID)}>
+          {GO_TO_APTO}
+        </Button>
+      );
+    case 'DATOS_PERSONALES':
+      return (
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => goTo(CONTACT_TITLE_ID)}>
+            {GO_TO_CONTACT}
+          </Button>
+          <PedirCorreccion athleteId={athleteId} kind="identidad" label={ASK_CORRECTION} />
+        </div>
+      );
+    default:
+      return null;
+  }
+}
+
+function Requirements({ requirements, athleteId }: { requirements: FamilyRequirement[]; athleteId: string }) {
+  const applicable = requirements.filter((r) => r.estado !== 'NO_APLICA');
+  const done = applicable.filter((r) => r.estado === 'CUMPLIDO').length;
+  return (
+    <div className="space-y-3">
+      <h3 className="font-bold">{REQUIREMENTS_TITLE}</h3>
+      {requirements.length === 0 ? (
+        <p className="text-sm">{NO_REQUIREMENTS}</p>
+      ) : (
+        <>
+          <p className="text-sm font-semibold">{progressText(done, applicable.length)}</p>
+          <ul className="divide-y divide-line rounded-xl border border-line">
+            {requirements.map((requirement) => (
+              <li key={requirement.codigo} className="space-y-2 px-4 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="min-w-0 break-words font-semibold">{REQUIREMENT_LABELS[requirement.codigo]}</p>
+                  <StatusBadge tone={REQUIREMENT_STATE_TONES[requirement.estado]} srLabel="Estado: ">
+                    {REQUIREMENT_STATE_LABELS[requirement.estado]}
+                  </StatusBadge>
+                </div>
+                <Actions requirement={requirement} athleteId={athleteId} />
+              </li>
+            ))}
+          </ul>
+          <p className="text-sm leading-relaxed text-muted">{REQUIREMENTS_HELP}</p>
+        </>
+      )}
+    </div>
+  );
+}
+
+function Detail({ data, athleteId }: { data: FamilyEnrollment; athleteId: string }) {
+  const state = data.estado ?? 'SIN_INICIAR';
+  return (
+    <div className="space-y-5">
+      <div className="space-y-2">
+        <StatusBadge tone={PROCEDURE_TONES[state]} srLabel="Estado del trámite: ">
+          {PROCEDURE_LABELS[state]}
+        </StatusBadge>
+        <p className="text-sm leading-relaxed">{PROCEDURE_TEXTS[state]}</p>
+        {data.fechaPresentacion ? (
+          <p className="text-sm text-muted">
+            {PRESENTED_ON} {formatDay(data.fechaPresentacion)}
+          </p>
+        ) : null}
+        {data.fechaConfirmacion ? (
+          <p className="text-sm text-muted">
+            {CONFIRMED_ON} {formatDay(data.fechaConfirmacion)}
+          </p>
+        ) : null}
+      </div>
+      <Requirements requirements={data.requisitos} athleteId={athleteId} />
+      <LicensesBlock licenses={data.licencias} />
+    </div>
+  );
+}
+
+/**
+ * «Empadronamiento federativo» in the family athlete sheet: READ-ONLY. It shows what the server derived for one season: the state of the
+ * club's procedure, the federation checklist, and the license with its frozen amount and payment. The family cannot change anything here:
+ * every action it offers is a link to a circuit that already exists (documents, apto, contact data and data correction). With the module
+ * switched off the server answers `habilitado: false` and the section is simply not shown.
+ */
+export function FamilyEnrollmentSection({ identity, athleteId }: { identity: FamilyIdentity; athleteId: string }) {
+  const seasons = useFamilySeasons(identity, athleteId);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const options = seasons.data ?? [];
+  const seasonId = chosen && options.some((s) => s.id === chosen) ? chosen : defaultSeason(options);
+  const enrollment = useFamilyEnrollment(identity, athleteId, seasonId);
+
+  // Nothing to show: no seasons yet, or the module is off (the apto section already says the athlete has no seasons).
+  if (seasons.isSuccess && options.length === 0) return null;
+  if (enrollment.data && !enrollment.data.habilitado) return null;
+  // The first load stays invisible: with the module off (the default) the section never flashes in and out. Changing the season keeps it on screen.
+  if (chosen === null && (seasons.isPending || (seasonId !== null && enrollment.isPending))) return null;
+
+  return (
+    <section id={ENROLLMENT_SECTION_ID} tabIndex={-1} aria-labelledby="enrollment-title" className="space-y-4 rounded-2xl border border-line bg-white p-5 outline-none">
+      <div className="space-y-2">
+        <h2 id="enrollment-title" className="text-lg font-bold">
+          {SECTION_TITLE}
+        </h2>
+        <p className="text-sm leading-relaxed text-muted">{SECTION_INTRO}</p>
+      </div>
+      {seasons.isError ? <ErrorBlock error={seasons.error} onRetry={() => void seasons.refetch()} /> : null}
+      <SeasonSelect options={options} value={seasonId} onChange={setChosen} />
+      {seasonId && enrollment.isPending ? <LoadingBlock label={SECTION_LOADING} /> : null}
+      {seasonId && enrollment.isError ? <ErrorBlock error={enrollment.error} onRetry={() => void enrollment.refetch()} /> : null}
+      {enrollment.data && seasonId ? <Detail key={seasonId} data={enrollment.data} athleteId={athleteId} /> : null}
+    </section>
+  );
+}

@@ -20,7 +20,8 @@ export interface DocumentChecklistViewProps {
 /** For the family: a missing side can be uploaded and an observed one replaced. */
 const FAMILY_ACTION_STATES: readonly RequirementState[] = ['FALTA', 'OBSERVADO'];
 
-function goTo(id: string) {
+/** Scrolls to an element of the same screen and moves focus there (the section must be focusable). */
+export function goTo(id: string) {
   const target = globalThis.document.getElementById(id);
   target?.scrollIntoView?.({ block: 'start' });
   target?.focus();
