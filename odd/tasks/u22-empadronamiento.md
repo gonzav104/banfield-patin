@@ -51,10 +51,10 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
 | T5-5 | S22, S21 | inline | implementado; rama feat/u22-5-economico | resumen económico y transferencias; corrige antes el doble conteo de `pendienteCobro` durante un reemplazo |
 | T5-6 | S22, S20 | inline | implementado; rama feat/u22-5-apto (apilada sobre T5-5) | preparación y presentación del apto físico |
 | T5-7 | S22 | inline | implementado; rama feat/u22-5-cierre (apilada sobre T5-6) | validación integral, E2E reales, accesibilidad, responsive y cierre |
-| T6-1 | S23, S5 | inline | implementado; rama feat/u22-6-backend (pendiente: verificador, RDD, PR) | lectura familiar `GET /api/familia/…/temporadas/{id}/empadronamiento`: lista cerrada, 404 uniforme, bandera |
-| T6-2 | S23 | inline | implementado; rama feat/u22-6-frontend (apilada sobre T6-1) | sección «Empadronamiento federativo» de la ficha familiar, móvil primero, solo lectura |
-| T6-3 | S23 | inline | pendiente | importe pendiente del cambio a Nacional por separado en el resumen económico (sin duplicar deuda) y resaltado del menú Empadronamiento |
-| T6-4 | S23 | inline | pendiente | E2E reales del portal familiar, responsive y cierre documental |
+| T6-1 | S23, S5 | inline | hecho; PR #105 (verificador CUMPLE, RDD aprobada) | lectura familiar `GET /api/familia/…/temporadas/{id}/empadronamiento`: lista cerrada, 404 uniforme, bandera |
+| T6-2 | S23 | inline | hecho; PR #107 | sección «Empadronamiento federativo» de la ficha familiar, móvil primero, solo lectura |
+| T6-3 | S23 | inline | hecho; PR #106 | importe pendiente del cambio a Nacional por separado en el resumen económico (sin duplicar deuda) y resaltado del menú Empadronamiento |
+| T6-4 | S23 | inline | hecho; rama feat/u22-6-e2e | E2E reales del portal familiar, responsive y cierre documental |
 | T0b | S12 | inline | hecho en la rama de U22-1 | diseño actualizado con las reglas definitivas |
 
 ## Log
@@ -212,4 +212,8 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
   - **Resumen:** `ResumenTransferencias.pendienteCambio` (campo agregado, nada se quita): la suma de las `PENDIENTE_REEMPLAZO` sin pago; `pendienteCobro` queda como estaba. Tarjeta aparte con nota en la pantalla de transferencias. Prueba de base real ampliada (cambio pendiente 42000.50 aparte y 0.00 al pagarse) y prueba de pantalla.
   - **Menú:** `AdminLayout` calcula la entrada actual con una regla explícita (`aria-current="page"` propio, sin `NavLink`): aranceles y transferencias de una temporada y ficha y licencias de un deportista resaltan solo «Empadronamiento» y no «Temporadas» ni «Deportistas». Prueba `admin-nav.test.tsx` (9 rutas).
   - **Traslados autorizados a U22-9:** axe como dependencia de desarrollo y las observaciones menores de RDD de T5-7 (conteo exacto de 5 entradas de historial, alerta del apto con dos textos, trampa de teclado débil).
+- **L56 (2026-12-12)** T6-4 en `feat/u22-6-e2e` (sobre main con T6-1..T6-3): E2E real `empadronamiento-familia.real.spec.ts` (shard 2), a 375 px, backend y PostgreSQL reales con la bandera de empadronamiento encendida solo en la base descartable. El club siembra por la API de admin (aranceles, licencia que pasa por una observación con nota interna, comprobante privado, trámite abierto y cambio a Nacional); la familia solo lee.
+  - **Escenarios (6):** estado, checklist y ambas licencias como texto, sin totales ni controles de escritura, con los accesos a los circuitos existentes y sin desborde horizontal; lista cerrada del servidor (sin nota interna, comprobante, id ni DNI); familia no vinculada con el mismo 404 que un deportista inexistente; cambio hecho efectivo; vínculo revocado; la familia nunca escribe ni pide comprobantes.
+  - **Apoyo:** `AdminSeed` gana `ensureTariff`, `registerLicense`, `requestLicenseChange`, `transitionLicense`, `makeLicenseEffective`, `payLicense` y `openEnrollment`; `support/basics.ts` comparte las comprobaciones de desborde y nombres accesibles con el spec de administración.
+  - **Hallazgo de CI:** `DeportistaTemporadaDbTest` contaba toda la tabla `deportista_temporada` y las pruebas nuevas dejan filas (las licencias son solo de agregado): se acotó a las escuelas de la prueba (PR #105).
 

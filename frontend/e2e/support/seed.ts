@@ -242,4 +242,54 @@ export class AdminSeed {
   async addSportsRow(athleteId: string, seasonId: string, row: SportsRow): Promise<void> {
     await this.post(`/api/admin/deportistas/${athleteId}/temporadas`, { temporadaId: seasonId, ...row }, 'add sports row');
   }
+
+  /** The tariff of one license type in a season: configured when missing, otherwise the existing one is kept (its amount is returned). */
+  async ensureTariff(seasonId: string, type: 'FEDERATIVA' | 'NACIONAL', amount: string): Promise<string> {
+    const current = await expectOk<{ aranceles: { tipo: string; importe: string; version: string }[] }>(await this.admin.get(`/api/admin/temporadas/${seasonId}/aranceles`), 'read tariffs');
+    const existing = current.aranceles.find((t) => t.tipo === type);
+    if (existing) return existing.importe;
+    const response = await this.admin.put(`/api/admin/temporadas/${seasonId}/aranceles/${type}`, { data: { importe: amount, versionEsperada: null }, headers: await csrfHeaders(this.admin) });
+    await expectOk(response, `set tariff ${type}`);
+    return amount;
+  }
+
+  private licensesPath = (athleteId: string, seasonId: string) => `/api/admin/deportistas/${athleteId}/temporadas/${seasonId}/licencias`;
+
+  /** A license (VIGENTE, state PENDIENTE) of one athlete in one season. Returns its id and revision. */
+  async registerLicense(athleteId: string, seasonId: string, type: 'FEDERATIVA' | 'NACIONAL'): Promise<{ id: string; version: string }> {
+    return this.post(this.licensesPath(athleteId, seasonId), { tipo: type }, `register ${type} license`);
+  }
+
+  /** The change Federativa -> Nacional: a pending replacement that stays unpaid until the administrator pays it. */
+  async requestLicenseChange(athleteId: string, seasonId: string): Promise<{ id: string; version: string }> {
+    return this.post(`${this.licensesPath(athleteId, seasonId)}/cambio`, { tipo: 'NACIONAL' }, 'request license change');
+  }
+
+  /** One state transition of a license; returns the new revision. */
+  async transitionLicense(athleteId: string, seasonId: string, licenseId: string, action: 'SOLICITAR' | 'APROBAR' | 'OBSERVAR' | 'REENVIAR_SOLICITUD', version: string, observation?: string): Promise<string> {
+    const body: Record<string, string> = { accion: action, versionEsperada: version, ...(observation ? { observacion: observation } : {}) };
+    const license = await this.post<{ version: string }>(`${this.licensesPath(athleteId, seasonId)}/${licenseId}/transicion`, body, `${action} license`);
+    return license.version;
+  }
+
+  /** Makes a pending replacement current (the replaced license is kept). */
+  async makeLicenseEffective(athleteId: string, seasonId: string, licenseId: string, version: string): Promise<void> {
+    await this.post(`${this.licensesPath(athleteId, seasonId)}/${licenseId}/efectivizar`, { versionEsperada: version }, 'make license effective');
+  }
+
+  /** The full payment of a license: the private receipt is uploaded first (the Storage double keeps it), then the payment is registered. */
+  async payLicense(athleteId: string, seasonId: string, licenseId: string, paymentDate: string, receipt: Buffer): Promise<void> {
+    const upload = await this.admin.post(`/api/admin/deportistas/${athleteId}/comprobantes-pago`, {
+      multipart: { archivo: { name: 'comprobante.pdf', mimeType: 'application/pdf', buffer: receipt } },
+      headers: { ...(await csrfHeaders(this.admin)), 'Idempotency-Key': randomUUID() },
+    });
+    const receiptId = (await expectOk<{ id: string }>(upload, 'upload receipt')).id;
+    await this.post(`${this.licensesPath(athleteId, seasonId)}/${licenseId}/pago`, { fechaPago: paymentDate, comprobanteId: receiptId }, 'register payment');
+  }
+
+  /** Opens the enrollment procedure (needs the current license and an active athlete). */
+  async openEnrollment(athleteId: string, seasonId: string): Promise<void> {
+    await this.post(`/api/admin/deportistas/${athleteId}/temporadas/${seasonId}/empadronamiento`, {}, 'open enrollment');
+  }
 }
+

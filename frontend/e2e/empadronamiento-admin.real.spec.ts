@@ -2,6 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import { syntheticPdf } from './support/documents';
+import { expectAccessibleBasics as expectAccessibleBasicsOf, expectNoHorizontalScroll as expectNoHorizontalScrollOf } from './support/basics';
 import { AdminSeed, loginAdminUi, schoolToday } from './support/seed';
 
 /**
@@ -41,26 +42,8 @@ async function shot(name: string): Promise<void> {
   await page.screenshot({ path: `${ARTIFACTS}/u22-5-${name}.png`, fullPage: true });
 }
 
-/** Nothing may overflow horizontally at the current viewport. */
-async function expectNoHorizontalScroll(): Promise<void> {
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-}
-
-/** One level-1 heading and a name on every button, link and field: what a screen reader needs to move around. */
-async function expectAccessibleBasics(): Promise<void> {
-  await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-  const unnamed = await page.evaluate(() => {
-    const bad: string[] = [];
-    for (const el of document.querySelectorAll<HTMLElement>('button, a[href], input:not([type=hidden]), select, textarea')) {
-      if (el.closest('[hidden], dialog:not([open])')) continue;
-      const labelled = el.getAttribute('aria-label') ?? el.getAttribute('aria-labelledby');
-      const labels = (el as HTMLInputElement).labels ? Array.from((el as HTMLInputElement).labels ?? []).map((l) => l.textContent?.trim()).join('') : '';
-      if (!(el.textContent?.trim() || labelled || labels)) bad.push(el.outerHTML.slice(0, 80));
-    }
-    return bad;
-  });
-  expect(unnamed, 'every control has an accessible name').toEqual([]);
-}
+const expectNoHorizontalScroll = (): Promise<void> => expectNoHorizontalScrollOf(page);
+const expectAccessibleBasics = (): Promise<void> => expectAccessibleBasicsOf(page);
 
 test.beforeAll(async ({ browser }) => {
   context = await browser.newContext({ baseURL: 'http://127.0.0.1:5173', viewport: { width: 1100, height: 900 } });

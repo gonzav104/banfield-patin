@@ -423,7 +423,7 @@ Lectura solo ADMIN, sin bandera (como el resto de las lecturas); la pantalla es 
 
 **Validación de cierre de U22-5 (T5-7):** `frontend/e2e/empadronamiento-admin.real.spec.ts` recorre contra el backend real (base PostgreSQL descartable, bandera de empadronamiento encendida solo ahí con `E2E_EMPADRONAMIENTO`, correo institucional ficticio) los aranceles, el panel, la licencia con pago y comprobante privado, el cambio a Nacional hasta hacerlo efectivo, la ficha con la compuerta del checklist y el apto, y el resumen económico con registro y anulación de transferencias. En cada pantalla verifica un único `h1`, nombre accesible en cada control, ausencia de desborde horizontal a 375 px, que Escape cierre los diálogos devolviendo el foco al botón que los abrió y que el teclado no salga de un diálogo abierto. No hay motor automático de accesibilidad (axe) ni lector de pantalla: es una verificación de lo esencial, no una auditoría completa. El comprobante nunca se lee desde una pantalla.
 
-**Portal familiar de empadronamiento (U22-6, T6-1 y T6-2):** la sección «Empadronamiento federativo» de la ficha familiar muestra, solo
+**Portal familiar de empadronamiento (U22-6, T6-1 a T6-4):** la sección «Empadronamiento federativo» de la ficha familiar muestra, solo
 lectura, el estado del trámite, el checklist federativo (cumplido, pendiente, observado, vencido, en revisión o no aplica) y las licencias
 de la temporada con su importe congelado y el estado del pago, leídos de `GET /api/familia/deportistas/{id}/temporadas/{id}/empadronamiento`
 (contrato y datos que no viajan en `U22-EMPADRONAMIENTO.md` §7). Reutiliza el selector de temporada y los circuitos existentes (documentos,
