@@ -105,7 +105,8 @@ test('before the procedure is ready the screen shows the data but cannot enable 
 
   await page.goto(fichaUrl());
   await page.getByRole('button', { name: 'Marcar listo para presentar' }).click();
-  await expect(page.getByText('Listo para presentar').first()).toBeVisible();
+  // Only the saved state offers this action; the text «Listo para presentar» also matches the button just clicked.
+  await expect(page.getByRole('button', { name: 'Registrar presentación' })).toBeVisible();
 });
 
 test('ADMIN reviews, downloads one document and the private ZIP, and enables the submission', async () => {
