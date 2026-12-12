@@ -1,6 +1,6 @@
 # U22-8 · T8-1 — Viabilidad de la automatización de los formularios federativos
 
-Evaluación del 2026-12-12. **No implementa la solución productiva**: propone una arquitectura que requiere aprobación.
+Evaluación del 2026-12-12. **No implementa la solución productiva**. La arquitectura fue **aprobada** el 2026-12-12 (§10).
 Antecedentes reutilizados: [spike de la Fase 2](../odd/tasks/automatizacion-federacion-spike.md), [auditoría](auditoria-federacion-spike.md),
 [`U22-EMPADRONAMIENTO.md`](U22-EMPADRONAMIENTO.md) §5, §6 y §9, y [`tools/federacion-spike/`](../tools/federacion-spike/README.md).
 
@@ -135,3 +135,18 @@ Todo con banderas apagadas y sin despliegue hasta nueva autorización.
 El formulario puede cambiar o cerrarse en cualquier momento; la extensión depende del marcado de Google y necesitará mantenimiento; el
 alta por temporada de 2027 puede usar identificadores nuevos; la automatización ahorra tipeo, no responsabilidad: la revisión y el envío
 siguen siendo humanos.
+
+## 10. Decisiones aprobadas (2026-12-12)
+
+- La preparación asistida es la funcionalidad base, independiente de la extensión; la extensión propia queda condicionada a **G1**.
+- ADMIN revisa datos y documentos **antes de cualquier transmisión** al proveedor externo, y realiza y confirma él mismo el envío.
+- `PRESENTADO` se registra únicamente con confirmación suficiente. Un resultado incierto se conserva como tal, bloquea reintentos y
+  exige resolución administrativa. No se promete «exactamente un envío».
+- Responsables de menores: solo vínculos reales. Repetir al progenitor único en los campos externos queda condicionado a que la
+  federación lo acepte. Con **solo tutor legal** no se inventan parentescos ni se completan los campos de madre o padre: el caso se
+  señala para resolución administrativa. La discrepancia del correo institucional compartido queda documentada.
+- **G1**: formularios sintéticos y datos ficticios; una copia real de Google Forms debe estar bajo control autorizado, fuera del entorno
+  operativo de la federación, sin cuentas, sesiones ni documentación real sin autorización específica. Debe demostrar carga de
+  archivos, navegación condicional, detección de cambios, revisión humana y comportamiento ante fallos. Su resultado se presenta antes
+  de iniciar T8-4.
+
