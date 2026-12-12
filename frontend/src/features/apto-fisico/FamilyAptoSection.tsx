@@ -1,7 +1,8 @@
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ErrorBlock, LoadingBlock } from '@/features/familia/FamilyStates';
 import { PRIVACY_NOTE } from '@/features/familia/DocumentsSection';
+import { SeasonSelect } from '@/features/familia/SeasonSelect';
 import { useUploadAvailability } from '@/features/familia/hooks';
 import type { FamilyIdentity } from '@/features/familia/identity';
 import { AptoSummary } from './AptoSummary';
@@ -38,7 +39,6 @@ function Uploader({ identity, athleteId, seasonId, maxBytes, apto }: { identity:
  */
 export function FamilyAptoSection({ identity, athleteId }: { identity: FamilyIdentity; athleteId: string }) {
   const titleId = 'apto-title';
-  const selectId = useId();
   const seasons = useFamilySeasons(identity, athleteId);
   const availability = useUploadAvailability(identity);
   const [chosen, setChosen] = useState<string | null>(null);
@@ -59,26 +59,7 @@ export function FamilyAptoSection({ identity, athleteId }: { identity: FamilyIde
       {seasons.isPending ? <LoadingBlock label="Cargando el apto físico…" /> : null}
       {seasons.isError ? <ErrorBlock error={seasons.error} onRetry={() => void seasons.refetch()} /> : null}
       {seasons.data && options.length === 0 ? <p className="text-sm">{NO_SEASONS_FAMILY}</p> : null}
-      {options.length > 1 ? (
-        <div className="space-y-1">
-          <label htmlFor={selectId} className="block text-sm font-semibold">
-            {SEASON_LABEL}
-          </label>
-          <select
-            id={selectId}
-            value={seasonId ?? ''}
-            onChange={(event) => setChosen(event.target.value)}
-            className="min-h-11 w-full rounded-md border border-line bg-white px-3 text-base sm:w-auto"
-          >
-            {options.map((season) => (
-              <option key={season.id} value={season.id}>
-                {season.anio}
-                {season.activa ? ' (actual)' : ''}
-              </option>
-            ))}
-          </select>
-        </div>
-      ) : null}
+      <SeasonSelect options={options} value={seasonId} onChange={setChosen} label={SEASON_LABEL} />
       {seasonId && apto.isPending ? <LoadingBlock label="Cargando el apto físico…" /> : null}
       {seasonId && apto.isError ? <ErrorBlock error={apto.error} onRetry={() => void apto.refetch()} /> : null}
       {apto.data && seasonId ? (

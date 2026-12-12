@@ -479,6 +479,8 @@ export class FakeBackend {
   private aptoPresentations = new Map<string, { id: string; estado: 'PENDIENTE' | 'LISTO_PARA_PRESENTAR' | 'PRESENTADO'; version: number; observacion: string | null; historial: { estadoAnterior: string | null; estadoNuevo: string; ocurridoEn: string; observacion: string | null }[] }>();
   /** Whether the athlete has a current approved certificate (what opening or advancing the presentation needs). */
   private aptoApproved = new Set<string>();
+  /** The module flag as the family portal sees it (GET …/empadronamiento answers `habilitado`). */
+  private familyEnrollmentEnabled = true;
   private transfers = new Map<string, { id: string; version: number; fecha: string; estado: 'VIGENTE' | 'ANULADA' }[]>();
   private tariffs = new Map<string, { tipo: 'FEDERATIVA' | 'NACIONAL'; importe: string; version: number }[]>();
   private receipts = new Map<string, { athleteId: string; key: string; size: number; type: string }>();
@@ -1276,6 +1278,12 @@ export class FakeBackend {
   /** Seeds an open presentation of the apto (pending unless told otherwise). */
   addAptoPresentation(athleteId: string, seasonId: string, estado: 'PENDIENTE' | 'LISTO_PARA_PRESENTAR' | 'PRESENTADO' = 'PENDIENTE'): void {
     this.aptoPresentations.set(`${athleteId}:${seasonId}`, { id: `ap-${++this.counter}`, estado, version: 0, observacion: null, historial: [{ estadoAnterior: null, estadoNuevo: estado, ocurridoEn: '2026-12-01T10:00:00Z', observacion: null }] });
+  }
+
+  /** Switches the module off or on for the family portal. */
+  setFamilyEnrollmentEnabled(enabled: boolean): this {
+    this.familyEnrollmentEnabled = enabled;
+    return this;
   }
 
   /** Marks the athlete as having a current approved certificate. */
@@ -3226,6 +3234,36 @@ export class FakeBackend {
       if (!UUID_FORMAT.test(familyApto[1]!) || familyApto[2]!.length === 0) return this.error(400, 'SOLICITUD_INVALIDA', 'La solicitud no es válida.');
       if (!this.ownerInFamily(family, familyApto[1]!, false)) return this.ownerNotFound(false);
       return this.aptoView(familyApto[1]!, familyApto[2]!, { admin: false, familyId: family?.id ?? null });
+    }
+    const familyEnrollment = /^\/familia\/deportistas\/([^/]+)\/temporadas\/([^/]+)\/empadronamiento$/.exec(path);
+    if (familyEnrollment) {
+      // Mirrors GET /api/familia/deportistas/{id}/temporadas/{id}/empadronamiento: a CLOSED projection, ONE 404 for every cause,
+      // and `habilitado: false` with nothing else while the module is off. No internal observation, id, receipt or history is ever sent.
+      const [, athleteId, seasonId] = familyEnrollment as unknown as [string, string, string];
+      if (!UUID_FORMAT.test(athleteId)) return this.error(400, 'SOLICITUD_INVALIDA', 'La solicitud no es válida.');
+      const visible = this.familySeasons.get(athleteId)?.some((x) => x.temporadaId === seasonId) === true;
+      if (!this.ownerInFamily(family, athleteId, false) || !visible) {
+        return this.error(404, 'DEPORTISTA_TEMPORADA_NO_ENCONTRADA', 'El deportista no tiene datos cargados en esa temporada.');
+      }
+      if (!this.familyEnrollmentEnabled) {
+        return { status: 200, body: { habilitado: false, anio: null, estado: null, fechaPresentacion: null, fechaConfirmacion: null, requisitos: [], licencias: [] } };
+      }
+      this.setChecklistIfMissing(athleteId, seasonId);
+      const procedure = this.enrollmentOf(athleteId, seasonId);
+      return {
+        status: 200,
+        body: {
+          habilitado: true,
+          anio: this.familySeasons.get(athleteId)!.find((x) => x.temporadaId === seasonId)!.anio,
+          estado: procedure?.estado ?? 'SIN_INICIAR',
+          fechaPresentacion: procedure?.fechaPresentacion ?? null,
+          fechaConfirmacion: procedure?.fechaConfirmacion ?? null,
+          requisitos: this.checklists.get(`${athleteId}:${seasonId}`)!.requisitos.map((r) => ({ codigo: r.codigo, estado: r.estado })),
+          licencias: this.licenses
+            .filter((l) => l.deportistaId === athleteId && l.temporadaId === seasonId)
+            .map((l) => ({ tipo: l.tipo, estado: l.estado, situacion: l.situacion, importe: l.importe, pagada: l.pagoFecha !== null, fechaPago: l.pagoFecha })),
+        },
+      };
     }
     const checklist = /^\/familia\/deportistas\/([^/]+)\/checklist-documental$/.exec(path);
     if (checklist) {

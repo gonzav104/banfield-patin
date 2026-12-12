@@ -14,6 +14,7 @@ import { identityKey, type FamilyIdentity } from './identity';
 import { SCHOOL_VS_SPORT_NOTE, SHEET_LOADING } from './messages';
 import { Row, SeasonCard } from './SeasonCard';
 import { FamilyAptoSection } from '@/features/apto-fisico/FamilyAptoSection';
+import { FamilyEnrollmentSection } from '@/features/familia-empadronamiento/FamilyEnrollmentSection';
 import { StatusBadge } from './StatusBadge';
 
 function AthleteSheet({ identity, athleteId }: { identity: FamilyIdentity | null; athleteId: string | undefined }) {
@@ -64,6 +65,7 @@ function AthleteSheet({ identity, athleteId }: { identity: FamilyIdentity | null
           {identity && athleteId ? <FamilyDocumentChecklist identity={identity} athleteId={athleteId} /> : null}
           {identity && athleteId ? <DocumentsSection identity={identity} athleteId={athleteId} /> : null}
           {identity && athleteId ? <FamilyAptoSection identity={identity} athleteId={athleteId} /> : null}
+          {identity && athleteId ? <FamilyEnrollmentSection identity={identity} athleteId={athleteId} /> : null}
         </>
       ) : (
         <>
