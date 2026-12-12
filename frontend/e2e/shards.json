@@ -17,7 +17,8 @@
       "documentos-apto-fisico.real.spec.ts",
       "cuentas-familia.real.spec.ts",
       "mis-datos.real.spec.ts",
-      "contacto-deportista.real.spec.ts"
+      "contacto-deportista.real.spec.ts",
+      "empadronamiento-admin.real.spec.ts"
     ],
     "2": [
       "deportistas-consulta-alta.real.spec.ts",
