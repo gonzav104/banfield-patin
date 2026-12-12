@@ -1,0 +1,24 @@
+{
+  "formulario": "AG_AptosFisicos2026",
+  "url": "https://forms.gle/aUSDJwWwHa7cWmAVA",
+  "constantes": {
+    "escuela.club": "Club Social y Deportivo Banfield San Pedro",
+    "deportista.empadronado": "Sí"
+  },
+  "licencias": {},
+  "secciones": [
+    { "titulo": "Datos del atleta", "campos": [
+      { "clave": "deportista.dni", "rotulo": "DNI" },
+      { "clave": "deportista.apellidos", "rotulo": "APELLIDOS" },
+      { "clave": "deportista.nombres", "rotulo": "NOMBRES" },
+      { "clave": "escuela.club", "rotulo": "Club" },
+      { "clave": "deportista.empadronado", "rotulo": "Atleta empadronado?" }
+    ] },
+    { "titulo": "Registrado en el padrón", "campos": [
+      { "clave": "documento.APTO_FISICO", "rotulo": "CERTIFICADO MEDICO" },
+      { "clave": "apto.fechaEmision", "rotulo": "FECHA EMISION CERTIFICADO MEDICO" },
+      { "clave": "apto.medicoNombre", "rotulo": "APELLIDO Y NOMBRE DEL MEDICO" },
+      { "clave": "apto.medicoMatricula", "rotulo": "NUMERO DE MATRICULA DEL MEDICO" }
+    ] }
+  ]
+}

@@ -87,7 +87,7 @@ import tools.jackson.databind.json.JsonMapper;
 		com.banfieldpatin.backend.familias.solicitudes.SolicitudesCorreccionesController.class,
 		com.banfieldpatin.backend.familias.solicitudes.SolicitudesAdminController.class,
 		com.banfieldpatin.backend.familias.tutores.verificacion.VerificacionTutoresController.class,
-		com.banfieldpatin.backend.empadronamiento.EmpadronamientoAdminController.class, com.banfieldpatin.backend.empadronamiento.checklist.ChecklistFederativoController.class, com.banfieldpatin.backend.empadronamiento.apto.PresentacionAptoAdminController.class, com.banfieldpatin.backend.licencias.transferencias.TransferenciaFederacionController.class, com.banfieldpatin.backend.empadronamiento.panel.PanelEmpadronamientoController.class,
+		com.banfieldpatin.backend.empadronamiento.EmpadronamientoAdminController.class, com.banfieldpatin.backend.empadronamiento.presentacion.PresentacionFederativaController.class, com.banfieldpatin.backend.empadronamiento.checklist.ChecklistFederativoController.class, com.banfieldpatin.backend.empadronamiento.apto.PresentacionAptoAdminController.class, com.banfieldpatin.backend.licencias.transferencias.TransferenciaFederacionController.class, com.banfieldpatin.backend.empadronamiento.panel.PanelEmpadronamientoController.class,
 		com.banfieldpatin.backend.licencias.LicenciaAdminController.class,
 		com.banfieldpatin.backend.licencias.ArancelAdminController.class })
 @Import({ SeguridadConfig.class, JwtConfig.class, CookieSesion.class, CookieBearerTokenResolver.class,
@@ -122,6 +122,15 @@ abstract class BaseOpenApiWebMvc {
 
 	@Autowired
 	protected RequestMappingHandlerMapping mapeoDeRutas;
+
+	@MockitoBean
+	private com.banfieldpatin.backend.empadronamiento.presentacion.PreparacionFederativaService preparacionFederativa;
+
+	@MockitoBean
+	private com.banfieldpatin.backend.empadronamiento.presentacion.PaqueteZipService paqueteZip;
+
+	@MockitoBean
+	private com.banfieldpatin.backend.empadronamiento.presentacion.EnvioFederativoService envioFederativo;
 
 	@MockitoBean
 	protected AutenticacionService autenticacionService;

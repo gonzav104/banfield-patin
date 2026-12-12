@@ -223,7 +223,9 @@ test.describe('flow of a family: list, sheet, back', () => {
     // U15 adds the documents section after the season (it is always shown, whether uploads are enabled or not); U20 puts the
     // partial DNI checklist right before it; C3 puts the read-only «Responsables» block between the season and the checklist, and
     // U21-BIS C5-1 puts the on-demand «Datos de contacto» block before it.
-    await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Datos del deportista', `Temporada ${YEAR}`, 'Datos de contacto', 'Responsables', 'Checklist de documentación', 'Documentos del deportista', 'Apto físico']);
+    // U22-6 adds «Empadronamiento federativo» last, only with the module on and once its own reads finish: left out so the order
+    // checked here does not depend on which read wins.
+    await expect(page.getByRole('heading', { level: 2 }).filter({ hasNotText: 'Empadronamiento federativo' })).toHaveText(['Datos del deportista', `Temporada ${YEAR}`, 'Datos de contacto', 'Responsables', 'Checklist de documentación', 'Documentos del deportista', 'Apto físico']);
 
     await page.keyboard.press('Shift+Tab'); // the way back sits right before the title in the reading order
     const back = page.getByRole('link', { name: 'Volver a deportistas' });

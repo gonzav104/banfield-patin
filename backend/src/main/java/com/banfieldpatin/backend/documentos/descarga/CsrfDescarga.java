@@ -18,11 +18,11 @@ import jakarta.servlet.http.HttpServletRequest;
  * el mismo repositorio que la cadena de seguridad y la misma semántica que su manejador SPA cuando la
  * cabecera está presente: el valor crudo de la cookie {@code XSRF-TOKEN}, comparado en tiempo constante.
  */
-final class CsrfDescarga {
+public final class CsrfDescarga {
 	private CsrfDescarga() {
 	}
 
-	static void exigir(HttpServletRequest request, CsrfTokenRepository repositorio) {
+	public static void exigir(HttpServletRequest request, CsrfTokenRepository repositorio) {
 		CsrfToken esperado = repositorio.loadToken(request);
 		String recibido = esperado == null ? null : request.getHeader(esperado.getHeaderName());
 		if (esperado == null || !StringUtils.hasText(recibido) || !StringUtils.hasText(esperado.getToken())

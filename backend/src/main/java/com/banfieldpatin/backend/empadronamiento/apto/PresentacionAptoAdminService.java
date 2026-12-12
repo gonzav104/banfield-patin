@@ -28,6 +28,8 @@ import com.banfieldpatin.backend.documentos.apto.EstadoApto;
 import com.banfieldpatin.backend.documentos.apto.ReglaVigenciaApto;
 import com.banfieldpatin.backend.empadronamiento.EmpadronamientoAdminService;
 import com.banfieldpatin.backend.empadronamiento.EmpadronamientoPropiedades;
+import com.banfieldpatin.backend.empadronamiento.presentacion.EnviosAbiertos;
+import com.banfieldpatin.backend.empadronamiento.presentacion.TramiteFederativo;
 import com.banfieldpatin.backend.empadronamiento.apto.dto.EntradaHistorialPresentacionApto;
 import com.banfieldpatin.backend.empadronamiento.apto.dto.PresentacionAptoDetalle;
 import com.banfieldpatin.backend.empadronamiento.apto.dto.TransicionPresentacionApto;
@@ -170,6 +172,7 @@ public class PresentacionAptoAdminService {
 		if (actual.version() != versionEsperada) {
 			throw FamiliaAdminService.edicionDesactualizada();
 		}
+		EnviosAbiertos.exigirNinguno(jdbc, escuela, deportistaId, temporadaId, TramiteFederativo.APTO);
 		if (!accion.aplicaA(actual.estado())) {
 			throw transicionNoPermitida();
 		}

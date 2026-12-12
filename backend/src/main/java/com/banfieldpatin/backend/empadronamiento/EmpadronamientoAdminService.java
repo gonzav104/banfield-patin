@@ -20,6 +20,8 @@ import com.banfieldpatin.backend.compartido.bd.LockTimeoutTransaccion;
 import com.banfieldpatin.backend.compartido.error.ExcepcionNegocio;
 import com.banfieldpatin.backend.compartido.web.DatosSolicitud;
 import com.banfieldpatin.backend.deportistas.DeportistaAdminService;
+import com.banfieldpatin.backend.empadronamiento.presentacion.EnviosAbiertos;
+import com.banfieldpatin.backend.empadronamiento.presentacion.TramiteFederativo;
 import com.banfieldpatin.backend.empadronamiento.dto.EmpadronamientoDetalle;
 import com.banfieldpatin.backend.empadronamiento.dto.EntradaHistorialEmpadronamiento;
 import com.banfieldpatin.backend.empadronamiento.dto.TransicionEmpadronamiento;
@@ -200,6 +202,7 @@ public class EmpadronamientoAdminService {
 		if (actual.version() != versionEsperada) {
 			throw FamiliaAdminService.edicionDesactualizada();
 		}
+		EnviosAbiertos.exigirNinguno(jdbc, escuela, deportistaId, temporadaId, TramiteFederativo.EMPADRONAMIENTO);
 		if (!accion.aplicaA(actual.estado())) {
 			throw transicionNoPermitida();
 		}

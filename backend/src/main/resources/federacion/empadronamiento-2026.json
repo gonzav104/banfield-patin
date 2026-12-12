@@ -1,0 +1,61 @@
+{
+  "formulario": "AG_Padron_2026",
+  "url": "https://forms.gle/AkdJR7r1yFMKmsuZ7",
+  "constantes": {
+    "escuela.club": "Club Social y Deportivo Banfield San Pedro",
+    "federado.funcion": "Atleta",
+    "federado.deporte": "Velocidad"
+  },
+  "licencias": { "FEDERATIVA": "Federativa", "NACIONAL": "Nacional" },
+  "secciones": [
+    { "titulo": "Datos del federado", "campos": [
+      { "clave": "escuela.club", "rotulo": "CLUB" },
+      { "clave": "federado.funcion", "rotulo": "FUNCION" },
+      { "clave": "licencia.tipo", "rotulo": "TIPO LICENCIA" },
+      { "clave": "documento.SOLICITUD_LICENCIA", "rotulo": "CERTIFICADO DE SOLICITUD DE LICENCIA - FEDERACION DE PATIN RIOPLATENSE", "opcional": true },
+      { "clave": "deportista.apellidos", "rotulo": "APELLIDOS" },
+      { "clave": "deportista.nombres", "rotulo": "NOMBRES" },
+      { "clave": "deportista.dni", "rotulo": "DNI" },
+      { "clave": "deportista.cuil", "rotulo": "CUIL" },
+      { "clave": "documento.DNI_DEPORTISTA_FRENTE", "rotulo": "FOTO FRENTE DEL DNI" },
+      { "clave": "documento.DNI_DEPORTISTA_DORSO", "rotulo": "FOTO DORSO DNI" },
+      { "clave": "deportista.fechaNacimiento", "rotulo": "FECHA DE NACIMIENTO" },
+      { "clave": "deportista.nacionalidad", "rotulo": "NACIONALIDAD" },
+      { "clave": "deportista.domicilio", "rotulo": "DOMICILIO" },
+      { "clave": "deportista.otrosDatosDomicilio", "rotulo": "OTROS DATOS DEL DOMICILIO", "opcional": true },
+      { "clave": "deportista.localidad", "rotulo": "LOCALIDAD" },
+      { "clave": "deportista.partido", "rotulo": "PARTIDO" },
+      { "clave": "deportista.codigoPostal", "rotulo": "CODIGO POSTAL" },
+      { "clave": "deportista.email", "rotulo": "CORREO ELECTRONICO" },
+      { "clave": "deportista.telefono", "rotulo": "TELEFONO DE CONTACTO" },
+      { "clave": "federado.deporte", "rotulo": "DEPORTE" },
+      { "clave": "apto.tiene", "rotulo": "TIENE CERTIFICADO MEDICO?" }
+    ] },
+    { "titulo": "Certificado Medico", "cuando": "apto", "campos": [
+      { "clave": "apto.fechaEmision", "rotulo": "FECHA EMISION CERTIFICADO MEDICO" },
+      { "clave": "apto.medicoNombre", "rotulo": "APELLIDO Y NOMBRE DEL MEDICO" },
+      { "clave": "apto.medicoMatricula", "rotulo": "NUMERO DE MATRICULA DEL MEDICO" },
+      { "clave": "documento.APTO_FISICO", "rotulo": "CERTIFICADO MEDICO" }
+    ] },
+    { "titulo": "Certificado WADA", "campos": [
+      { "clave": "wada.tiene", "rotulo": "TIENE CERTIFICADO WADA?" }
+    ] },
+    { "titulo": "Subir certificado WADA", "cuando": "wada", "campos": [
+      { "clave": "wada.fechaEmision", "rotulo": "FECHA EMISION CERTIFICADO WADA" },
+      { "clave": "documento.CERTIFICADO_WADA", "rotulo": "CERTIFICADO WADA" }
+    ] },
+    { "titulo": "Menores de Edad", "campos": [
+      { "clave": "deportista.esMenor", "rotulo": "Es menor?" }
+    ] },
+    { "titulo": "Datos Padres", "cuando": "menor", "campos": [
+      { "clave": "tutor.madre.nombreCompleto", "rotulo": "Apellido y Nombre de la Madre" },
+      { "clave": "tutor.madre.dni", "rotulo": "Número de DNI de la Madre" },
+      { "clave": "documento.DNI_TUTOR_MADRE_FRENTE", "rotulo": "Foto frente DNI de la Madre" },
+      { "clave": "documento.DNI_TUTOR_MADRE_DORSO", "rotulo": "Foto dorso DNI de la Madre" },
+      { "clave": "tutor.padre.nombreCompleto", "rotulo": "Apellido y Nombre del Padre" },
+      { "clave": "tutor.padre.dni", "rotulo": "Número de DNI del Padre" },
+      { "clave": "documento.DNI_TUTOR_PADRE_FRENTE", "rotulo": "Foto frente DNI del Padre" },
+      { "clave": "documento.DNI_TUTOR_PADRE_DORSO", "rotulo": "Foto dorso DNI del Padre" }
+    ] }
+  ]
+}

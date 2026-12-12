@@ -76,44 +76,52 @@ public class DescargaDocumentoService {
 		descargar(usuario, true, tutorId, documentoId, datos, entrega);
 	}
 
+	/** Un documento de un paquete: su dueño (deportista o tutor) y su id. */
+	public record Pedido(boolean tutor, UUID duenoId, UUID documentoId) {
+	}
+
+	/** Bytes ya verificados contra el registro y auditados, con su nombre neutro. */
+	public record Verificado(UUID documentoId, String nombreArchivo, byte[] contenido) {
+	}
+
+	/**
+	 * Lee varios documentos para un paquete (U22-8), cada uno con las mismas reglas que su descarga individual: ADMIN de la
+	 * escuela, documento vigente, contenido verificado y auditoría. Ocupa un solo permiso y rechaza antes de leer un total
+	 * mayor que {@code maximoBytes}. Si uno falla, no se entrega ninguno.
+	 */
+	public java.util.List<Verificado> leerVerificados(UsuarioAutenticado usuario, java.util.List<Pedido> pedidos,
+			long maximoBytes, DatosSolicitud datos) {
+		exigirAdmin(usuario);
+		var documentos = pedidos.stream().map(p -> buscar(usuario, p.tutor(), p.duenoId(), p.documentoId())).toList();
+		if (documentos.stream().mapToLong(DocumentoDescargable::tamanioBytes).sum() > maximoBytes) {
+			throw new ExcepcionNegocio(HttpStatus.CONFLICT, "PAQUETE_DEMASIADO_GRANDE",
+					"Los documentos superan el tamaño máximo del paquete; descargalos de a uno.");
+		}
+		tomarPermiso();
+		try {
+			var verificados = new java.util.ArrayList<Verificado>();
+			for (int i = 0; i < pedidos.size(); i++) {
+				Pedido pedido = pedidos.get(i);
+				var documento = documentos.get(i);
+				byte[] contenido = leerAuditado(usuario, pedido.tutor(), pedido.duenoId(), pedido.documentoId(), documento,
+						datos);
+				verificados.add(new Verificado(pedido.documentoId(), nombreNeutro(documento.tipo(), documento.mime()),
+						contenido));
+			}
+			return verificados;
+		} finally {
+			permisos.release();
+		}
+	}
+
 	/** {@code deportistaId} es el id del dueño de la ruta: un deportista o, si {@code tutor}, un tutor. */
 	private void descargar(UsuarioAutenticado usuario, boolean tutor, UUID deportistaId, UUID documentoId,
 			DatosSolicitud datos, Entrega entrega) {
-		if (usuario.rol() != Rol.ADMIN) {
-			throw new ExcepcionNegocio(HttpStatus.FORBIDDEN, "ACCESO_DENEGADO", "Acceso denegado.");
-		}
-		DocumentoDescargable documento = lectura
-				.execute(s -> tutor ? consulta.buscarTutor(usuario.escuelaId(), deportistaId, documentoId)
-						: consulta.buscar(usuario.escuelaId(), deportistaId, documentoId))
-				.orElseThrow(DescargaDocumentoService::noEncontrado);
-		if (documento.sha256() == null || !TIPOS_SERVIBLES.contains(documento.mime())) throw noVerificable();
-		DestinoPreparado destino = destino(documento);
-		AlmacenDocumentos almacen = almacenes.getIfAvailable();
-		if (almacen == null) throw noDisponible();
-		if (!permisos.tryAcquire()) {
-			throw new ExcepcionNegocio(HttpStatus.TOO_MANY_REQUESTS, "DESCARGA_OCUPADA",
-					"Hay otras descargas en curso. Reintentá en unos segundos.");
-		}
-		byte[] contenido = null;
+		exigirAdmin(usuario);
+		DocumentoDescargable documento = buscar(usuario, tutor, deportistaId, documentoId);
+		tomarPermiso();
 		try {
-			try {
-				contenido = almacen.leer(destino, documento.tamanioBytes()).contenido();
-			} catch (RuntimeException ex) {
-				DiagnosticoDescarga.fallo("lectura", ex);
-				if (tamanioDistintoConfirmado(almacen, destino, documento.tamanioBytes(), ex))
-					throw integridadFallida(usuario, tutor, deportistaId, documentoId, documento, datos);
-				throw noDisponible();
-			}
-			if (contenido.length != documento.tamanioBytes()
-					|| !MessageDigest.isEqual(sha256(contenido), documento.sha256()))
-				throw integridadFallida(usuario, tutor, deportistaId, documentoId, documento, datos);
-			try {
-				auditada.executeWithoutResult(s -> auditoria.registrar(evento(usuario, tutor, deportistaId, documentoId,
-						documento, AccionAuditoria.DOCUMENTO_DESCARGADO, datos)));
-			} catch (RuntimeException ex) {
-				DiagnosticoDescarga.fallo("auditoria", ex);
-				throw noDisponible();
-			}
+			byte[] contenido = leerAuditado(usuario, tutor, deportistaId, documentoId, documento, datos);
 			try {
 				entrega.escribir(documento.mime(), nombreNeutro(documento.tipo(), documento.mime()), contenido);
 			} catch (IOException ex) {
@@ -121,9 +129,56 @@ public class DescargaDocumentoService {
 				DiagnosticoDescarga.fallo("entrega", ex);
 			}
 		} finally {
-			contenido = null;
 			permisos.release();
 		}
+	}
+
+	private static void exigirAdmin(UsuarioAutenticado usuario) {
+		if (usuario.rol() != Rol.ADMIN) {
+			throw new ExcepcionNegocio(HttpStatus.FORBIDDEN, "ACCESO_DENEGADO", "Acceso denegado.");
+		}
+	}
+
+	private DocumentoDescargable buscar(UsuarioAutenticado usuario, boolean tutor, UUID duenoId, UUID documentoId) {
+		return lectura.execute(s -> tutor ? consulta.buscarTutor(usuario.escuelaId(), duenoId, documentoId)
+				: consulta.buscar(usuario.escuelaId(), duenoId, documentoId))
+				.orElseThrow(DescargaDocumentoService::noEncontrado);
+	}
+
+	private void tomarPermiso() {
+		if (!permisos.tryAcquire()) {
+			throw new ExcepcionNegocio(HttpStatus.TOO_MANY_REQUESTS, "DESCARGA_OCUPADA",
+					"Hay otras descargas en curso. Reintentá en unos segundos.");
+		}
+	}
+
+	/** Lee, verifica tamaño y SHA-256 y audita; solo devuelve bytes que se pueden entregar. */
+	private byte[] leerAuditado(UsuarioAutenticado usuario, boolean tutor, UUID duenoId, UUID documentoId,
+			DocumentoDescargable documento, DatosSolicitud datos) {
+		if (documento.sha256() == null || !TIPOS_SERVIBLES.contains(documento.mime())) throw noVerificable();
+		DestinoPreparado destino = destino(documento);
+		AlmacenDocumentos almacen = almacenes.getIfAvailable();
+		if (almacen == null) throw noDisponible();
+		byte[] contenido;
+		try {
+			contenido = almacen.leer(destino, documento.tamanioBytes()).contenido();
+		} catch (RuntimeException ex) {
+			DiagnosticoDescarga.fallo("lectura", ex);
+			if (tamanioDistintoConfirmado(almacen, destino, documento.tamanioBytes(), ex))
+				throw integridadFallida(usuario, tutor, duenoId, documentoId, documento, datos);
+			throw noDisponible();
+		}
+		if (contenido.length != documento.tamanioBytes()
+				|| !MessageDigest.isEqual(sha256(contenido), documento.sha256()))
+			throw integridadFallida(usuario, tutor, duenoId, documentoId, documento, datos);
+		try {
+			auditada.executeWithoutResult(s -> auditoria.registrar(evento(usuario, tutor, duenoId, documentoId,
+					documento, AccionAuditoria.DOCUMENTO_DESCARGADO, datos)));
+		} catch (RuntimeException ex) {
+			DiagnosticoDescarga.fallo("auditoria", ex);
+			throw noDisponible();
+		}
+		return contenido;
 	}
 
 	private static DestinoPreparado destino(DocumentoDescargable documento) {
