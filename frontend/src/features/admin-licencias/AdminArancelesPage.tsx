@@ -85,7 +85,7 @@ function Tariffs({ seasonId }: { seasonId: string }) {
       ) : (
         <ul className="space-y-3">
           {LICENSE_TYPES.map((type) => (
-            <TariffRow key={`${type}:${rows.find((t) => t.tipo === type)?.version ?? 'none'}`} seasonId={seasonId} type={type}
+            <TariffRow key={type} seasonId={seasonId} type={type}
               tariff={rows.find((t) => t.tipo === type)} busy={busy} onBusy={setBusy} />
           ))}
         </ul>

@@ -164,6 +164,7 @@ describe('tariffs page (mock backend)', () => {
     await user.type(federativa!, '15000,5');
     await user.click(screen.getAllByRole('button', { name: 'Guardar el arancel' })[0]!);
     await waitFor(() => expect(screen.getByText(/15\.000,50/)).toBeInTheDocument());
+    expect(screen.getByText('Arancel guardado.')).toBeInTheDocument();
     const put = backend.requests.filter((r) => r.method === 'put');
     expect(put[0]!.url).toBe(`/admin/temporadas/${season.id}/aranceles/FEDERATIVA`);
     expect(put[0]!.body).toEqual({ importe: '15000.5', versionEsperada: null });

@@ -49,7 +49,7 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
 | T5-4 | S22, S15, S16 | inline | implementado; rama feat/u22-5-pagos (apilada sobre T5-3) | aranceles, pago completo y comprobante privado |
 | T5-5 | S22, S21 | inline | implementado; rama feat/u22-5-economico | resumen económico y transferencias; corrige antes el doble conteo de `pendienteCobro` durante un reemplazo |
 | T5-6 | S22, S20 | inline | implementado; rama feat/u22-5-apto (apilada sobre T5-5) | preparación y presentación del apto físico |
-| T5-7 | S22 | inline | pendiente | validación integral, E2E reales, accesibilidad, responsive y cierre |
+| T5-7 | S22 | inline | implementado; rama feat/u22-5-cierre (apilada sobre T5-6) | validación integral, E2E reales, accesibilidad, responsive y cierre |
 | T0b | S12 | inline | hecho en la rama de U22-1 | diseño actualizado con las reglas definitivas |
 
 ## Log
@@ -189,3 +189,9 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
   - **Concurrencia:** cada escritura lleva la versión vista y luego relee.
   - **Errores:** textos fijos por código.
   - **Pruebas:** 6 nuevas con el `fakeBackend` ampliado (rutas del apto y estado del apto aprobado).
+- **L51 (2026-12-11)** T5-7 en `feat/u22-5-cierre` (apilada sobre T5-6, PR #103 en CI):
+  - **Script de E2E:** `frontend-e2e.sh` enciende `EMPADRONAMIENTO_HABILITADO` solo en la base descartable (`E2E_EMPADRONAMIENTO`, por defecto true) con un correo institucional ficticio.
+  - **Spec nuevo:** `empadronamiento-admin.real.spec.ts` (9 escenarios, shard 1) contra el backend real, con capturas de escritorio y móvil.
+  - **Resultado local:** 9/9 en 34,9 s con el artifact-check del teardown. El reparto de shards valida 304 escenarios sin omitir ni duplicar.
+  - **Hallazgo real:** tras guardar un arancel la fila se remontaba (la clave incluía la versión) y se perdía «Arancel guardado.». Los mocks no lo veían. Corregido y fijado con una aserción nueva en la prueba de la pantalla (RED observado sin el arreglo).
+  - **No hecho:** auditoría automática de accesibilidad (axe) y lector de pantalla; la dependencia no está en el proyecto. Queda como pendiente opcional.

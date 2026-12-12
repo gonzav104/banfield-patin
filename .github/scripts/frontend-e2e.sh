@@ -20,6 +20,9 @@
 #               produccion: lo usa el shard 3, junto con E2E_ALTA_RESPONSABLES=false).
 #   E2E_GESTION_CUENTAS (true por defecto SOLO en esta base descartable de E2E): enciende CUENTAS_GESTION_HABILITADA (U21-BIS C0,
 #               quitar/devolver el acceso a una cuenta familiar), que en produccion queda apagada.
+#   E2E_EMPADRONAMIENTO (true por defecto SOLO en esta base descartable de E2E): enciende EMPADRONAMIENTO_HABILITADO (U22: licencias, aranceles,
+#               pagos, transferencias, trámite y presentación del apto). El valor por defecto del backend sigue siendo false. El correo
+#               institucional es ficticio (example.invalid); el real va en el entorno de despliegue, nunca aquí.
 #   E2E_PERFIL_FAMILIAR (true por defecto SOLO en esta base descartable de E2E): enciende AUTOSERVICIO_PERFIL_HABILITADO (U21-BIS C1,
 #               «Mis datos» de la familia); false lo prueba apagado, como en produccion: lo usa el shard 3.
 #   E2E_ADULTOS_FAMILIA (true por defecto SOLO en esta base descartable de E2E): enciende AUTOSERVICIO_TUTORES_HABILITADO (U21-BIS C2,
@@ -219,6 +222,7 @@ setsid env \
   BOOTSTRAP_ADMIN_APELLIDO=CI BOOTSTRAP_ADMIN_PASSWORD="$ADMIN_PASSWORD" \
   DOCUMENTOS_CARGA_HABILITADA="${E2E_CARGA_DOCUMENTAL:-true}" DOCUMENTOS_STORAGE_HABILITADO=true \
   BANFIELD_RESPONSABLES_ALTA_HABILITADA="${E2E_ALTA_RESPONSABLES:-true}" \
+  EMPADRONAMIENTO_HABILITADO="${E2E_EMPADRONAMIENTO:-true}" FEDERACION_CORREO_INSTITUCIONAL="${E2E_CORREO_FEDERATIVO:-club.e2e@example.invalid}" \
   CUENTAS_GESTION_HABILITADA="${E2E_GESTION_CUENTAS:-true}" \
   AUTOSERVICIO_PERFIL_HABILITADO="${E2E_PERFIL_FAMILIAR:-true}" \
   AUTOSERVICIO_TUTORES_HABILITADO="${E2E_ADULTOS_FAMILIA:-true}" \
