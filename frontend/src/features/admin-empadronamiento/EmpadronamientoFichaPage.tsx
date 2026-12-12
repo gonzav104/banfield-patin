@@ -4,6 +4,7 @@ import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { isSafeId } from '@/features/admin-datos-deportivos/api';
 import { useAllSeasons, useAthleteHeader } from '@/features/admin-datos-deportivos/hooks';
+import { AptoPresentationSection } from '@/features/admin-apto-presentacion/AptoPresentationSection';
 import { ConfirmDialog } from '@/features/admin-temporadas/ConfirmDialog';
 import { useSession } from '@/features/auth/session';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
@@ -297,6 +298,7 @@ function Ficha({ athleteId, seasonId }: { athleteId: string; seasonId: string })
           ) : enrollment.data ? (
             <ProcedureSection athleteId={athleteId} seasonId={seasonId} enrollment={enrollment.data} checklist={checklist.data} />
           ) : null}
+          {enrollment.data ? <AptoPresentationSection athleteId={athleteId} seasonId={seasonId} /> : null}
           {checklist.data ? <ChecklistSection checklist={checklist.data} /> : <LoadingBlock label="Calculando el checklist…" />}
           {enrollment.data ? <HistorySection enrollment={enrollment.data} /> : null}
         </>

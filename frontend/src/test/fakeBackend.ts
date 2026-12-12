@@ -327,6 +327,13 @@ const FAKE_REQUIREMENTS = [
   'SOLICITUD_LICENCIA', 'APTO_FISICO', 'CERTIFICADO_WADA', 'RESPONSABLES', 'CORREO_FEDERATIVO',
 ];
 
+/** AccionPresentacionApto (V38): one origin, one destination. */
+const FAKE_APTO_TRANSITIONS: Record<string, { from: string; to: string }> = {
+  MARCAR_LISTO: { from: 'PENDIENTE', to: 'LISTO_PARA_PRESENTAR' },
+  VOLVER_A_PENDIENTE: { from: 'LISTO_PARA_PRESENTAR', to: 'PENDIENTE' },
+  REGISTRAR_PRESENTACION: { from: 'LISTO_PARA_PRESENTAR', to: 'PRESENTADO' },
+};
+
 /** AccionLicencia: one origin, one destination; observing needs a reason. */
 const FAKE_LICENSE_TRANSITIONS: Record<string, { from: string; to: string; observation: boolean }> = {
   SOLICITAR: { from: 'PENDIENTE', to: 'SOLICITADA', observation: false },
@@ -469,6 +476,9 @@ export class FakeBackend {
   private enrollments: FakeEnrollment[] = [];
   private checklists = new Map<string, FakeChecklist>();
   private licenses: FakeLicense[] = [];
+  private aptoPresentations = new Map<string, { id: string; estado: 'PENDIENTE' | 'LISTO_PARA_PRESENTAR' | 'PRESENTADO'; version: number; observacion: string | null; historial: { estadoAnterior: string | null; estadoNuevo: string; ocurridoEn: string; observacion: string | null }[] }>();
+  /** Whether the athlete has a current approved certificate (what opening or advancing the presentation needs). */
+  private aptoApproved = new Set<string>();
   private transfers = new Map<string, { id: string; version: number; fecha: string; estado: 'VIGENTE' | 'ANULADA' }[]>();
   private tariffs = new Map<string, { tipo: 'FEDERATIVA' | 'NACIONAL'; importe: string; version: number }[]>();
   private receipts = new Map<string, { athleteId: string; key: string; size: number; type: string }>();
@@ -1261,6 +1271,69 @@ export class FakeBackend {
     this.licenses.push(license);
     this.syncLicenseSummary(data.deportistaId, data.temporadaId);
     return license;
+  }
+
+  /** Seeds an open presentation of the apto (pending unless told otherwise). */
+  addAptoPresentation(athleteId: string, seasonId: string, estado: 'PENDIENTE' | 'LISTO_PARA_PRESENTAR' | 'PRESENTADO' = 'PENDIENTE'): void {
+    this.aptoPresentations.set(`${athleteId}:${seasonId}`, { id: `ap-${++this.counter}`, estado, version: 0, observacion: null, historial: [{ estadoAnterior: null, estadoNuevo: estado, ocurridoEn: '2026-12-01T10:00:00Z', observacion: null }] });
+  }
+
+  /** Marks the athlete as having a current approved certificate. */
+  approveApto(athleteId: string, approved = true): void {
+    if (approved) this.aptoApproved.add(athleteId);
+    else this.aptoApproved.delete(athleteId);
+  }
+
+  aptoPresentationOf(athleteId: string, seasonId: string) {
+    return this.aptoPresentations.get(`${athleteId}:${seasonId}`);
+  }
+
+  private presentationView(athleteId: string, seasonId: string) {
+    const p = this.aptoPresentations.get(`${athleteId}:${seasonId}`)!;
+    const prepared = p.estado !== 'PENDIENTE';
+    return {
+      id: p.id, deportistaId: athleteId, temporadaId: seasonId, estado: p.estado, version: String(p.version), documentoId: prepared ? 'doc-1' : null,
+      fechaEmision: prepared ? '2026-10-01' : null, medicoNombre: prepared ? 'Dra. Prueba' : null, medicoMatricula: prepared ? 'MP-123' : null, observacion: p.observacion,
+      fechaPresentacion: p.estado === 'PRESENTADO' ? '2026-12-11T12:00:00Z' : null, presentadoPor: null, creadoEn: '2026-12-01T10:00:00Z', actualizadoEn: '2026-12-01T10:00:00Z',
+      historial: p.historial.map((h) => ({ ...h, documentoId: null, actorId: 'u-admin' })),
+    };
+  }
+
+  /** Mirrors the apto presentation routes (U22-4): open needs a confirmed enrollment and an approved certificate, transitions follow V38 with a revision check. */
+  private aptoPresentationRoute(method: string, athleteId: string, seasonId: string, tail: string, body: unknown) {
+    const athlete = this.adminAthletes.find((a) => a.id === athleteId);
+    if (!athlete) return this.error(404, 'DEPORTISTA_NO_ENCONTRADO', 'El deportista no existe.');
+    if (!this.seasons.some((s) => s.id === seasonId)) return this.error(404, 'TEMPORADA_NO_ENCONTRADA', 'La temporada no existe.');
+    const key = `${athleteId}:${seasonId}`;
+    const current = this.aptoPresentations.get(key);
+    if (tail === '' && method === 'get') return current ? { status: 200, body: this.presentationView(athleteId, seasonId) } : this.error(404, 'PRESENTACION_APTO_NO_ENCONTRADA', 'No existe.');
+    const confirmed = this.enrollmentOf(athleteId, seasonId)?.estado === 'EMPADRONADO';
+    if (tail === '' && method === 'post') {
+      if (!athlete.activo) return this.error(409, 'DEPORTISTA_INACTIVO', 'Inactivo.');
+      if (current) return this.error(409, 'PRESENTACION_APTO_YA_ABIERTA', 'Ya abierta.');
+      if (!confirmed) return this.error(409, 'EMPADRONAMIENTO_NO_CONFIRMADO', 'No confirmado.');
+      if (!this.aptoApproved.has(athleteId)) return this.error(409, 'APTO_NO_VIGENTE_APROBADO', 'Sin apto aprobado.');
+      this.addAptoPresentation(athleteId, seasonId);
+      return { status: 201, body: this.presentationView(athleteId, seasonId) };
+    }
+    if (tail !== '/transicion' || method !== 'post') return this.error(404, 'NO_ENCONTRADO', 'No existe.');
+    if (!current) return this.error(404, 'PRESENTACION_APTO_NO_ENCONTRADA', 'No existe.');
+    const request = (body ?? {}) as { accion?: string; versionEsperada?: string; observacion?: string };
+    const rule = FAKE_APTO_TRANSITIONS[request.accion ?? ''];
+    if (!rule || typeof request.versionEsperada !== 'string' || !/^(0|[1-9][0-9]{0,17})$/.test(request.versionEsperada)) return this.error(400, 'VALIDACION', 'La solicitud no es válida.');
+    if (request.versionEsperada !== String(current.version)) return this.error(409, 'EDICION_DESACTUALIZADA', 'La presentación cambió.');
+    if (rule.from !== current.estado) return this.error(409, 'TRANSICION_NO_PERMITIDA', 'No se puede.');
+    if (rule.to !== 'PENDIENTE') {
+      if (!athlete.activo) return this.error(409, 'DEPORTISTA_INACTIVO', 'Inactivo.');
+      if (!confirmed) return this.error(409, 'EMPADRONAMIENTO_NO_CONFIRMADO', 'No confirmado.');
+      if (!this.aptoApproved.has(athleteId)) return this.error(409, 'APTO_NO_VIGENTE_APROBADO', 'Sin apto aprobado.');
+    }
+    const observation = (request.observacion ?? '').trim() || null;
+    current.historial.push({ estadoAnterior: current.estado, estadoNuevo: rule.to, ocurridoEn: '2026-12-11T13:00:00Z', observacion: observation });
+    current.estado = rule.to as typeof current.estado;
+    current.observacion = observation;
+    current.version += 1;
+    return { status: 200, body: this.presentationView(athleteId, seasonId) };
   }
 
   /** The id of the current transfer mark of a license (to address its annulment). */
@@ -2327,6 +2400,8 @@ export class FakeBackend {
     }
     if (method === 'get' && path === '/admin/temporadas') return { status: 200, body: this.seasonPage(params) };
     if (method === 'post' && path === '/admin/temporadas') return this.createSeason(body);
+    const apto = /^\/admin\/deportistas\/([^/]+)\/temporadas\/([^/]+)\/apto-presentacion(\/transicion)?$/.exec(path);
+    if (apto && (method === 'get' || method === 'post')) return this.aptoPresentationRoute(method, apto[1]!, apto[2]!, apto[3] ?? '', body);
     const transferSummary = /^\/admin\/temporadas\/([^/]+)\/transferencias-federacion$/.exec(path);
     if (transferSummary && method === 'get') {
       if (!this.seasons.some((s) => s.id === transferSummary[1])) return this.error(404, 'TEMPORADA_NO_ENCONTRADA', 'La temporada no existe.');
