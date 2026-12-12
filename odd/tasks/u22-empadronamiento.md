@@ -63,7 +63,7 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
 | T8-2a | S25 | inline | hecho (c3e7697) | perfiles 2026 y paquete de preparación (solo lectura) |
 | T8-2b | S26 | inline | hecho | ZIP privado y descargas |
 | T8-2c | S27 | inline | hecho | V40, envío y bloqueo de transiciones |
-| T8-3 | S28 | inline | hecho; CI pendiente | interfaz administrativa y E2E |
+| T8-3 | S28 | inline | hecho (#111, #112) | interfaz administrativa y E2E |
 | G1 | S24 | inline | pendiente | prueba sintética; se presenta antes de T8-4 |
 | T8-4, T8-5 | S24 | — | pendiente del resultado de G1 | extensión y validación |
 | T0b | S12 | inline | hecho en la rama de U22-1 | diseño actualizado con las reglas definitivas |
@@ -236,3 +236,4 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
 - **L59 (2026-12-12)** Verificación independiente de T8-2/T8-3 (S25 a S28). Bloqueante corregido: un caso de progenitor faltante eximía también los datos faltantes del progenitor vinculado. Corregidos además: tope de un ZIP a la vez, aviso si falla la relectura (sin copiar datos viejos), confirmación al anular y caché sin recrear. Límite aceptado y a informar: si el apto se reemplaza después de habilitar el envío, ese envío no puede confirmarse; se anula explicándolo y no se reenvía sin consultar a la federación. Los formularios solo tienen perfil 2026: para 2027 hay que cargarlos.
 - **L60 (2026-12-12)** T8-2 integrada (PR #110, main ffb12e4; CI verde). RDD aprobada en el primer corte; tres advertencias corregidas. El primer CI falló por una carrera previa en `portal-ficha.real.spec.ts` (sección de empadronamiento familiar de U22-6), corregida en el mismo PR. T8-3: riesgo medio, RDD sin revisión (`under_budget`). G1: banco sintético 7/7; Google Forms real no demostrado; G1 no superada y T8-4 sin iniciar (ver §11 del informe de viabilidad).
 
+- **L61 (2026-12-12)** T8-3 integrada (PR #111). El CI de main falló por una carrera del E2E nuevo, corregida en PR #112; main verde en 689dae4. En #112 falló una vez `vinculos-vinculacion.real.spec.ts` (navegación atrás, prueba previa) y pasó al reintentar.
