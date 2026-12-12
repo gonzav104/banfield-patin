@@ -293,6 +293,36 @@ La **aprobación médica** sigue siendo el estado del documento `APTO_FISICO` (�
   `estado_deportivo`. Decidido en U22-2 (2026-12-10): no se agregan restricciones por `estado_deportivo` sin una regla aprobada; el
   checklist exige deportista activo (`DEPORTISTA_ACTIVO`) y licencia competitiva vigente.
 
+### 10.2 Preparación asistida de la presentación (U22-8)
+
+Solo ADMIN, sin caché y auditada. `{tramite}` es `EMPADRONAMIENTO` o `APTO`. No envía nada a la federación ni guarda el
+paquete. Los formularios de cada año son datos del repositorio (`backend/src/main/resources/federacion/`).
+
+| Ruta | Respuesta | Errores propios |
+|---|---|---|
+| `GET /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/presentacion-federativa/{tramite}` | `200` con `secciones[].campos[]` (`codigo`, `rotulo`, `valor`, `obligatorio`, `archivo`), `requisitosIncumplidos`, `camposFaltantes`, `casos`, `responsables`, `avisos`, `huella` y `listo` | `404 DEPORTISTA_NO_ENCONTRADO`, `404 TEMPORADA_NO_ENCONTRADA`, `409 FORMULARIO_SIN_PERFIL` |
+| `GET …/presentacion-federativa/{tramite}/documentos.zip?huella=` | ZIP privado con los documentos aprobados del trámite, con nombres sin datos personales; misma protección que la descarga de un documento (MFA, CSRF por cabecera, sin `HEAD`) | los de la lectura, `409 PREPARACION_DESACTUALIZADA`, `409 PAQUETE_SIN_DOCUMENTOS`, `409 PAQUETE_DEMASIADO_GRANDE` y los de la descarga de documentos |
+
+- **Casos a resolver** (menores, solo en el empadronamiento): `PROGENITOR_UNICO` (no se repite en el otro campo mientras la
+  federación no lo acepte), `SOLO_TUTOR_LEGAL` (no se completan madre ni padre), `SIN_PROGENITORES` y `PROGENITOR_AMBIGUO`.
+- **Huella:** cambia si cambia un valor, un documento o su versión.
+
+| Ruta | Respuesta | Errores propios |
+|---|---|---|
+| `POST …/presentacion-federativa/{tramite}/envios` `{huella, observacion?}` | `200` con el paquete y el envío `EN_ENVIO` | los de la lectura, `409 TRAMITE_NO_LISTO`, `409 PREPARACION_DESACTUALIZADA`, `409 PREPARACION_INCOMPLETA`, `409 RESOLUCION_REQUERIDA`, `409 APTO_DISTINTO_DEL_PREPARADO`, `409 ENVIO_FEDERATIVO_PENDIENTE`, `503 EMPADRONAMIENTO_DESHABILITADO` |
+| `POST …/envios/{envioId}/resolucion` `{resultado, versionEsperada, observacion?}` | `200` con el paquete actualizado | `404 ENVIO_FEDERATIVO_NO_ENCONTRADO`, `409 EDICION_DESACTUALIZADA`, `409 TRANSICION_NO_PERMITIDA`, los de registrar la presentación y `503 EMPADRONAMIENTO_DESHABILITADO` |
+
+- **Estados del envío:** `EN_ENVIO` → `CONFIRMADO`, `INCIERTO` o `ANULADO`; `INCIERTO` → `CONFIRMADO` o `ANULADO`. Anular, y
+  resolver un incierto, exigen observación. Solo `CONFIRMADO` registra `PRESENTADO`, en la misma transacción.
+- **Envío abierto** (`EN_ENVIO` o `INCIERTO`): uno por deportista, temporada y trámite; bloquea otro envío y las transiciones
+  manuales del trámite (`409 ENVIO_FEDERATIVO_PENDIENTE`). No hay reintentos automáticos ni garantía de un solo envío del lado
+  de la federación.
+- **Si al confirmar ya no se cumplen las condiciones,** el envío sigue abierto: se corrige lo que falte y se confirma. Si no se
+  puede (p. ej., se reemplazó el apto preparado), ADMIN lo anula con la explicación y prepara el trámite de nuevo.
+- **Despliegue:** misma bandera (`EMPADRONAMIENTO_HABILITADO`). **Al desplegar V40** ejecutar
+  `backend/ops/postgresql/autorizar-runtime-u22-8.sql` como propietario del esquema; sin eso fallan también las transiciones de
+  empadronamiento y de apto.
+
 ## 11. Licencias competitivas por temporada (U22-3)
 
 Solo ADMIN registra la licencia que define el entrenador; diseño en [`U22-EMPADRONAMIENTO.md`](U22-EMPADRONAMIENTO.md) §3.2. Rutas

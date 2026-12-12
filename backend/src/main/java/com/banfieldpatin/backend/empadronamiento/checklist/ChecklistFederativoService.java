@@ -76,6 +76,16 @@ public class ChecklistFederativoService implements RequisitosEmpadronamiento {
 		return evaluar(escuelaId, deportistaId, temporadaId).requisitos();
 	}
 
+	/** Requisitos incumplidos y avisos, para preparar la presentación (U22-8) dentro de su transacción; NO autoriza. */
+	public Evaluacion requisitosDe(UUID escuelaId, UUID deportistaId, UUID temporadaId) {
+		var evaluacion = evaluar(escuelaId, deportistaId, temporadaId);
+		return new Evaluacion(evaluacion.requisitos().stream().filter(RequisitoFederativo::incumplido)
+				.map(r -> r.codigo().name()).toList(), evaluacion.avisos());
+	}
+
+	public record Evaluacion(List<String> incumplidos, List<String> avisos) {
+	}
+
 	@Override
 	public List<String> incumplidos(UUID escuelaId, UUID deportistaId, UUID temporadaId) {
 		return evaluar(escuelaId, deportistaId, temporadaId).requisitos().stream().filter(RequisitoFederativo::incumplido)

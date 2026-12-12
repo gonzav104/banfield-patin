@@ -655,6 +655,63 @@ class DescargaDocumentoHttpDbTest {
 		assertThat(arbol(TOMCAT)).isEqualTo(antes);
 	}
 
+	@Test
+	void elPaqueteDeUnTramiteEntregaLosDocumentosVerificadosConNombresNeutrosYNadaSiAlgoNoCoincide() throws Exception {
+		var d = new DatosDb(jdbc);
+		int anio = java.time.LocalDate.now().getYear();
+		PerfilesDePrueba.paraElAnio(anio);
+		UUID temporada = d.temporada(escuela, anio, true);
+		var frente = publicar(atleta, "DNI_DEPORTISTA_FRENTE", "image/jpeg", bytes("frente-sintetico", 3));
+		var dorso = publicar(atleta, "DNI_DEPORTISTA_DORSO", "image/jpeg", bytes("dorso-sintetico", 3));
+		for (var publicado : List.of(frente, dorso)) {
+			jdbc.sql("""
+					UPDATE gestion_patin.documento SET estado='APROBADO', revisado_por=:a, revisado_en=now(), version=version+1
+					WHERE id=:id
+					""").param("a", admin).param("id", publicado.id()).update();
+		}
+		String base = "/api/admin/deportistas/" + atleta + "/temporadas/" + temporada
+				+ "/presentacion-federativa/EMPADRONAMIENTO";
+		String huella = JsonPath.read(new String(pedir(base, sesion, false).body(), StandardCharsets.UTF_8), "$.huella");
+
+		var sinCsrf = pedir(base + "/documentos.zip?huella=" + huella, sesion, false);
+		assertThat(sinCsrf.statusCode()).isEqualTo(403);
+		var vieja = pedir(base + "/documentos.zip?huella=otra", sesion, true);
+		assertThat(vieja.statusCode()).isEqualTo(409);
+		assertThat(codigo(vieja)).isEqualTo("PREPARACION_DESACTUALIZADA");
+		assertThat(LECTURAS.get()).isZero();
+
+		var zip = pedir(base + "/documentos.zip?huella=" + huella, sesion, true);
+		assertThat(zip.statusCode()).isEqualTo(200);
+		assertThat(zip.headers().firstValue("Cache-Control")).hasValue("no-store");
+		assertThat(zip.headers().firstValue("Content-Disposition").orElseThrow())
+				.contains("documentos-empadronamiento.zip");
+		var entradas = new java.util.LinkedHashMap<String, byte[]>();
+		try (var lector = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(zip.body()))) {
+			for (var e = lector.getNextEntry(); e != null; e = lector.getNextEntry()) {
+				entradas.put(e.getName(), lector.readAllBytes());
+			}
+		}
+		assertThat(entradas.keySet()).containsExactly("01-dni-deportista-frente.jpg", "02-dni-deportista-dorso.jpg");
+		assertThat(entradas.get("01-dni-deportista-frente.jpg")).isEqualTo(bytes("frente-sintetico", 3));
+		assertThat(auditadas(frente.id())).containsExactly("DOCUMENTO_DESCARGADO");
+		assertThat(auditadas(atleta)).contains("PRESENTACION_FEDERATIVA_DESCARGADA");
+
+		// Un objeto alterado en Storage: no se entrega ningún documento del paquete.
+		OBJETOS.replaceAll((clave, contenido) -> java.util.Arrays.equals(contenido, bytes("dorso-sintetico", 3))
+				? bytes("alterado-sintetico", 3) : contenido);
+		var alterado = pedir(base + "/documentos.zip?huella=" + huella, sesion, true);
+		assertThat(alterado.statusCode()).isIn(502, 503);
+		assertThat(new String(alterado.body(), StandardCharsets.ISO_8859_1)).doesNotContain("frente-sintetico");
+	}
+
+	private HttpResponse<byte[]> pedir(String ruta, String token, boolean conCsrf) throws Exception {
+		String[] x = csrf();
+		var pedido = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + puerto + ruta)).timeout(Duration.ofSeconds(20))
+				.header("Cookie", x[0] + "; BP_SESION=" + token).GET();
+		if (conCsrf) pedido.header("X-XSRF-TOKEN", x[1]);
+		return http.send(pedido.build(), HttpResponse.BodyHandlers.ofByteArray());
+	}
+
 	private static List<String> arbol(Path raiz) throws IOException {
 		try (Stream<Path> archivos = Files.walk(raiz)) {
 			return archivos.map(raiz::relativize).map(Path::toString).sorted().toList();

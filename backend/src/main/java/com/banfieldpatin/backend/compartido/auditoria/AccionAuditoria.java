@@ -72,6 +72,10 @@ public enum AccionAuditoria {
 	/** Presentación federativa del apto (U22-4): ids, documento, acción y estados; nunca la observación ni datos del médico. */
 	APTO_PRESENTACION_ABIERTA,
 	APTO_PRESENTACION_TRANSICIONADA,
+	PRESENTACION_FEDERATIVA_CONSULTADA,
+	PRESENTACION_FEDERATIVA_DESCARGADA,
+	ENVIO_FEDERATIVO_INICIADO,
+	ENVIO_FEDERATIVO_RESUELTO,
 	/** Licencias competitivas (U22-3): el detalle lleva ids, tipo, acción y estados; nunca la observación. */
 	LICENCIA_REGISTRADA,
 	LICENCIA_TRANSICIONADA,

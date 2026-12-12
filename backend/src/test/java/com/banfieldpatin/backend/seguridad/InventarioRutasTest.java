@@ -37,6 +37,8 @@ class InventarioRutasTest {
 			// U22-4: presentación federativa del apto (solo ADMIN).
 			"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/apto-presentacion",
 			"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/apto-presentacion/transicion",
+			"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/presentacion-federativa/{tramite}/envios",
+			"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/presentacion-federativa/{tramite}/envios/{envioId}/resolucion",
 			// U22-7b: transferencias a la federación (solo ADMIN, sin borrado; la anulación conserva la marca).
 			"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/transferencia-federacion", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/transferencia-federacion/{transferenciaId}/anulacion",
 			// U22-3: licencias competitivas (solo ADMIN).
@@ -184,7 +186,7 @@ class InventarioRutasTest {
 				// U22-1: abrir y transicionar el empadronamiento federativo (solo ADMIN, sin borrado).
 				"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento/transicion",
 				// U22-4: abrir y transicionar la presentación del apto (solo ADMIN, sin borrado).
-				"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/apto-presentacion", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/apto-presentacion/transicion",
+				"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/apto-presentacion", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/apto-presentacion/transicion", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/presentacion-federativa/{tramite}/envios", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/presentacion-federativa/{tramite}/envios/{envioId}/resolucion",
 				// U22-3: registrar, cambiar, transicionar y hacer efectivo el cambio de licencia (solo ADMIN, sin borrado).
 				"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/cambio",
 				"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/licencias/{licenciaId}/transicion",
@@ -304,7 +306,7 @@ class InventarioRutasTest {
 	@Test
 	void losDatosDeportivosPorTemporadaSoloSeCreanYSeReemplazanSinBorradoNiPatch() throws Exception {
 		assertThat(rutas(true).stream().filter(r -> r.contains("/api/admin/") && r.contains("/temporadas") && r.contains("/deportistas")
-				&& !r.contains("/empadronamiento") && !r.contains("/licencias") && !r.contains("/apto-presentacion")))
+				&& !r.contains("/empadronamiento") && !r.contains("/licencias") && !r.contains("/apto-presentacion") && !r.contains("/presentacion-federativa")))
 				.containsExactlyInAnyOrder("POST /api/admin/deportistas/{deportistaId}/temporadas",
 						"PUT /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}");
 	}
@@ -332,6 +334,10 @@ class InventarioRutasTest {
 						"GET /api/admin/deportistas/{id}/temporadas/{temporadaId}/apto-fisico",
 						// Presentación federativa del apto (U22-4): se abre y se transiciona, sin borrado ni PATCH.
 						"GET /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/apto-presentacion", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/apto-presentacion", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/apto-presentacion/transicion",
+						// Preparación asistida (U22-8): lectura.
+						"GET /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/presentacion-federativa/{tramite}",
+						"GET /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/presentacion-federativa/{tramite}/documentos.zip",
+						"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/presentacion-federativa/{tramite}/envios", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/presentacion-federativa/{tramite}/envios/{envioId}/resolucion",
 						// Checklist federativo (U22-2): lectura calculada, sin escritura.
 						"GET /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/checklist-federativo",
 						"POST /api/admin/deportistas/{deportistaId}/temporadas",
