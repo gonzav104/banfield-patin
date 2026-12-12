@@ -55,8 +55,10 @@ async function familyPage(family: SeededFamily): Promise<{ context: BrowserConte
   const page = await context.newPage();
   page.on('pageerror', (error) => pageErrors.push(error.message));
   page.on('request', (request) => {
-    const isEnrollment = /\/empadronamiento(\?|$)/.test(request.url());
-    if ((request.method() !== 'GET' && isEnrollment) || /comprobantes?-pago|transferencia/.test(request.url())) forbiddenRequests.push(`${request.method()} ${request.url()}`);
+    const url = new URL(request.url());
+    if (!url.pathname.startsWith('/api/')) return; // the dev server's own module requests are not the API
+    const writesEnrollment = request.method() !== 'GET' && /\/empadronamiento|\/licencias|\/pago/.test(url.pathname);
+    if (writesEnrollment || /comprobantes?-pago|transferencia/.test(url.pathname)) forbiddenRequests.push(`${request.method()} ${url.pathname}`);
   });
   page.on('response', async (response) => {
     if (response.url().endsWith(`/empadronamiento`) && response.request().method() === 'GET') enrollmentBodies.push(await response.text().catch(() => ''));
@@ -118,7 +120,7 @@ test('mobile 375 px: the family reads the state, the checklist and both licenses
   await openSheet(page);
   const section = region(page);
 
-  await expect(section.getByText('En preparación', { exact: true })).toBeVisible();
+  await expect(section.getByText(/Estado del trámite: En preparación/)).toBeVisible();
   await expect(section.getByText(/\d+ de \d+ requisitos? cumplidos?/)).toBeVisible();
   await expect(row(page, 'Licencia competitiva vigente')).toContainText('Cumplido');
   await expect(row(page, 'Pago de la licencia')).toContainText('Cumplido');
