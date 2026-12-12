@@ -150,3 +150,21 @@ siguen siendo humanos.
   archivos, navegación condicional, detección de cambios, revisión humana y comportamiento ante fallos. Su resultado se presenta antes
   de iniciar T8-4.
 
+## 11. Resultado de G1 (2026-12-12)
+
+**Alcance ejecutado:** solo el banco local con formularios sintéticos y datos ficticios (`tools/federacion-spike/viabilidad/`): 7 de 7 escenarios.
+
+| Demostración pedida | Banco sintético | Google Forms real |
+| --- | --- | --- |
+| Carga de archivos | Sí: 9 archivos en un selector alojado en otro origen | **No demostrado** |
+| Navegación condicional | Sí: menor con certificado y WADA (6 secciones) y mayor sin ellos | **No demostrado** |
+| Detección de cambios | Sí: ante formulario cambiado o sesión vencida se detiene sin escribir | **No demostrado** |
+| Revisión humana | Sí: no envía sin confirmación explícita; la extensión no avanza ni envía | **No demostrado** |
+| Comportamiento ante fallos | Sí: respuesta perdida queda incierta y no se reintenta | **No demostrado** |
+
+**Conclusión:** G1 **no está superada**. El banco prueba que la lógica de control funciona contra un formulario que escribimos nosotros; no prueba el selector de archivos, el inicio de sesión, los borradores ni las defensas contra automatización de Google.
+
+**Para completarla hace falta:** dos copias de los formularios bajo control del club (no del entorno de la federación) y la autorización para usar una cuenta de prueba en ellas. El criterio sigue siendo 5 de 5 corridas.
+
+**T8-4 no se inicia** hasta que se decida con este resultado. La preparación asistida (T8-2 y T8-3) funciona sin extensión.
+
