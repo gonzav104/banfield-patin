@@ -71,7 +71,7 @@ import tools.jackson.databind.json.JsonMapper;
 		MfaAdminController.class, FamiliaAdminController.class, FamiliaGestionAdminController.class,
 		InvitacionAdminController.class, RegistroController.class, TutorAdminController.class,
 		DeportistaAdminController.class, VinculoAdminController.class, FamiliaPortalController.class, TemporadaAdminController.class, DeportistaTemporadaAdminController.class,
-		FamiliaPortalTemporadasController.class, FamiliaPortalFichaController.class, com.banfieldpatin.backend.familias.portal.FamiliaPortalResponsablesController.class, DocumentoAdminController.class, DocumentoPendienteAdminController.class, ChecklistDocumentalController.class, com.banfieldpatin.backend.documentos.apto.AptoFisicoController.class, DocumentoFamiliaController.class, com.banfieldpatin.backend.documentos.carga.CargaDocumentalController.class, com.banfieldpatin.backend.documentos.carga.ComprobantePagoAdminController.class,
+		FamiliaPortalTemporadasController.class, com.banfieldpatin.backend.familias.portal.empadronamiento.FamiliaPortalEmpadronamientoController.class, FamiliaPortalFichaController.class, com.banfieldpatin.backend.familias.portal.FamiliaPortalResponsablesController.class, DocumentoAdminController.class, DocumentoPendienteAdminController.class, ChecklistDocumentalController.class, com.banfieldpatin.backend.documentos.apto.AptoFisicoController.class, DocumentoFamiliaController.class, com.banfieldpatin.backend.documentos.carga.CargaDocumentalController.class, com.banfieldpatin.backend.documentos.carga.ComprobantePagoAdminController.class,
 		com.banfieldpatin.backend.documentos.carga.CargaTutorDocumentalController.class,
 		com.banfieldpatin.backend.documentos.carga.DisponibilidadCargaController.class,
 		com.banfieldpatin.backend.documentos.descarga.DescargaDocumentoController.class,
@@ -151,6 +151,8 @@ abstract class BaseOpenApiWebMvc {
 	protected DeportistaTemporadaAdminService deportistaTemporadaAdminService;
 	@MockitoBean
 	protected FamiliaPortalTemporadasService familiaPortalTemporadasService;
+	@MockitoBean
+	protected com.banfieldpatin.backend.familias.portal.empadronamiento.FamiliaPortalEmpadronamientoService familiaPortalEmpadronamientoService;
 	@MockitoBean
 	protected FamiliaPortalFichaService familiaPortalFichaService;
 

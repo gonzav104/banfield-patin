@@ -168,6 +168,23 @@ pago** (licencia, importe y si está pagada). No ve información de otras famili
 observaciones internas de ADMIN que no le correspondan y **no** ejecuta transiciones federativas, **no** carga comprobantes ni confirma
 pagos.
 
+- **Implementación (U22-6):** `GET /api/familia/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento`, solo lectura. El
+  alcance es el de la familia (vínculo `ACTIVO`, familia activa, temporada **visible**, misma regla que `GET …/temporadas/{id}`) y toda
+  causa de rechazo es el mismo `404 DEPORTISTA_TEMPORADA_NO_ENCONTRADA`. Con la bandera de empadronamiento apagada responde `200` con
+  `habilitado: false` y ningún otro dato (después del `404` uniforme: un deportista ajeno nunca se distingue) y la pantalla no muestra la
+  sección. Con la bandera encendida devuelve una **lista cerrada**: el estado del trámite (`SIN_INICIAR` cuando el club todavía no lo abrió,
+  más los del club) con sus fechas de presentación y confirmación; el checklist federativo reducido a **código y estado** de cada
+  requisito (`CUMPLIDO`, `FALTA`, `VENCIDO`, `OBSERVADO`, `EN_REVISION`, `NO_APLICA`); y las licencias de la temporada con `tipo`, `estado`,
+  `situacion`, el **importe congelado al registrarla** y si está pagada con su fecha.
+- **Qué no viaja nunca:** la observación del trámite ni de la licencia, el historial, los ids internos, el comprobante de pago ni quién lo
+  registró, el detalle y los avisos del checklist (campos faltantes, configuración del correo institucional, motivos de observación), la
+  versión y cualquier total del club (recaudado, transferido, pendiente de cobro). El portal tampoco suma las licencias de la familia:
+  cada importe se muestra tal como se registró, y la solicitud de cambio a Nacional figura aparte con su propio importe.
+- **Sin acciones:** la familia no transiciona, no gestiona licencias, no carga comprobantes ni confirma pagos. Los únicos accesos son
+  enlaces a circuitos que ya existen: documentos del DNI, apto físico, datos de contacto y pedido de corrección de datos.
+- **Consultas:** una por sentencia fija (alcance, trámite, checklist de un solo deportista y una sola temporada, y licencias con el pago
+  unido): ninguna por fila. Corre en una transacción de solo lectura `REPEATABLE_READ`. No audita lecturas ni escribe.
+
 ## 8. Aranceles y pagos (U22-7)
 
 **U22-7a implementado** (V34): aranceles por temporada y tipo, importe congelado en la licencia y pago único con comprobante

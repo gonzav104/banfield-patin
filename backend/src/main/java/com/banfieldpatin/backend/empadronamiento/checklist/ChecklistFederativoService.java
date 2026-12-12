@@ -66,6 +66,16 @@ public class ChecklistFederativoService implements RequisitosEmpadronamiento {
 		return evaluar(admin.escuelaId(), deportistaId, temporadaId);
 	}
 
+	/**
+	 * Los requisitos de un deportista y una temporada para el portal de la FAMILIA. NO autoriza: quien lo llama debe haber
+	 * probado el alcance de la familia (vínculo ACTIVO y temporada visible) en la misma transacción. Devuelve la evaluación
+	 * completa; el portal la reduce a código y estado y descarta el detalle y los avisos del club.
+	 */
+	@Transactional(readOnly = true)
+	public List<RequisitoFederativo> requisitosParaFamilia(UUID escuelaId, UUID deportistaId, UUID temporadaId) {
+		return evaluar(escuelaId, deportistaId, temporadaId).requisitos();
+	}
+
 	@Override
 	public List<String> incumplidos(UUID escuelaId, UUID deportistaId, UUID temporadaId) {
 		return evaluar(escuelaId, deportistaId, temporadaId).requisitos().stream().filter(RequisitoFederativo::incumplido)

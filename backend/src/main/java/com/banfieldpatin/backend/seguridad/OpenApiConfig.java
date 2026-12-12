@@ -366,6 +366,8 @@ public class OpenApiConfig {
 			entry("GET /api/familia/deportistas/{deportistaId}/temporadas", ruta(200, "404 DEPORTISTA_NO_ENCONTRADO")),
 			entry("GET /api/familia/deportistas/{deportistaId}/temporadas/{temporadaId}",
 					ruta(200, "404 DEPORTISTA_TEMPORADA_NO_ENCONTRADA")),
+			entry("GET /api/familia/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento",
+					ruta(200, "404 DEPORTISTA_TEMPORADA_NO_ENCONTRADA")),
 			entry("GET /api/familia/deportistas/{deportistaId}/ficha", ruta(200, "404 DEPORTISTA_NO_ENCONTRADO")),
 			entry("GET /api/familia/deportistas/{deportistaId}/responsables", ruta(200, "404 DEPORTISTA_NO_ENCONTRADO")));
 
