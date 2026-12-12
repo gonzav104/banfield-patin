@@ -1,0 +1,113 @@
+import { cleanup, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { FakeBackend } from '@/test/fakeBackend';
+import { createBackend, renderApp } from '@/test/render';
+
+// MOCK backend. The rules themselves (guardians, one open submission, PRESENTADO only on confirmation) are covered against the
+// real backend by PresentacionFederativaDbTest and by the real E2E.
+let backend: FakeBackend;
+
+beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+  backend = createBackend();
+  Object.defineProperty(HTMLDialogElement.prototype, 'showModal', { configurable: true, value: function (this: HTMLDialogElement) { this.setAttribute('open', ''); } });
+  Object.defineProperty(HTMLDialogElement.prototype, 'close', { configurable: true, value: function (this: HTMLDialogElement) { this.removeAttribute('open'); } });
+});
+afterEach(() => {
+  cleanup();
+  Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal');
+  Reflect.deleteProperty(HTMLDialogElement.prototype, 'close');
+});
+
+const PACKAGE = {
+  tramite: 'EMPADRONAMIENTO',
+  anio: 2026,
+  formulario: 'AG_Padron_2026',
+  url: 'https://forms.gle/sintetico',
+  estadoTramite: 'LISTO_PARA_PRESENTAR',
+  secciones: [{ titulo: 'Datos del federado', campos: [{ codigo: 'deportista.apellidos', rotulo: 'APELLIDOS', valor: 'Alfa', obligatorio: true }] }],
+  requisitosIncumplidos: [],
+  camposFaltantes: [],
+  casos: [],
+  responsables: [],
+  avisos: [],
+  huella: 'a'.repeat(64),
+  listo: true,
+};
+
+async function open(overrides: Record<string, unknown> = {}) {
+  const season = backend.addSeason(2026, true);
+  const athlete = backend.addAdminAthlete({ nombre: 'Ana', apellido: 'Alfa', dni: '41999001' });
+  backend.setPreparation(athlete.id, season.id, 'EMPADRONAMIENTO', structuredClone({ ...PACKAGE, ...overrides }));
+  backend.signIn('marcos@example.com');
+  renderApp(`/admin/deportistas/${athlete.id}/temporadas/${season.id}/presentacion-federativa/EMPADRONAMIENTO`);
+  await screen.findByRole('heading', { name: 'Alfa, Ana' });
+  await screen.findByRole('heading', { name: 'Datos del formulario' });
+}
+
+const writes = () => backend.requests.filter((r) => r.method === 'post' && /presentacion-federativa/.test(r.url));
+const formLink = () => screen.queryByRole('link', { name: 'Abrir el formulario oficial' });
+const copyButton = () => screen.queryByRole('button', { name: 'Copiar: APELLIDOS' });
+
+describe('assisted federation submission', () => {
+  it('requires the review before offering copy and the official form, and registers only an explicit confirmation', async () => {
+    const user = userEvent.setup();
+    await open();
+    expect(formLink()).not.toBeInTheDocument();
+    expect(copyButton()).not.toBeInTheDocument();
+    const start = screen.getByRole('button', { name: 'Habilitar el envío' });
+    expect(start).toBeDisabled();
+    await user.click(screen.getByRole('checkbox', { name: 'Revisé los datos y los documentos' }));
+    await user.click(start);
+
+    expect(await screen.findByRole('heading', { name: 'Envío: En envío' })).toBeInTheDocument();
+    expect(formLink()).toHaveAttribute('href', 'https://forms.gle/sintetico');
+    expect(formLink()).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(copyButton()).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'La federación recibió el formulario' }));
+    expect(writes()).toHaveLength(1);
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Registrar como presentado' }));
+    expect(await screen.findByText('El trámite ya figura como presentado.')).toBeInTheDocument();
+    expect(writes()).toHaveLength(2);
+  });
+
+  it('keeps an uncertain result without any way to resend, and resolves it only with an explanation', async () => {
+    const user = userEvent.setup();
+    await open();
+    await user.click(screen.getByRole('checkbox', { name: 'Revisé los datos y los documentos' }));
+    await user.click(screen.getByRole('button', { name: 'Habilitar el envío' }));
+    await user.click(await screen.findByRole('button', { name: 'No sé si se envió' }));
+
+    expect(await screen.findByRole('heading', { name: 'Envío: Resultado incierto' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Habilitar el envío' })).not.toBeInTheDocument();
+    expect(formLink()).not.toBeInTheDocument();
+    expect(copyButton()).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Anular el envío' }));
+    expect(screen.getByText('Indicá en la observación cómo verificaste el resultado.')).toBeInTheDocument();
+    expect(writes()).toHaveLength(2);
+    await user.type(screen.getByRole('textbox', { name: 'Cómo verificaste el resultado (obligatorio)' }), 'La federación no lo recibió');
+    await user.click(screen.getByRole('button', { name: 'Anular el envío' }));
+    expect(writes()).toHaveLength(2);
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Anular el envío' }));
+    expect(await screen.findByRole('button', { name: 'Habilitar el envío' })).toBeInTheDocument();
+  });
+
+  it('asks for the resolution of a flagged guardian case and blocks what is incomplete', async () => {
+    const user = userEvent.setup();
+    await open({ casos: ['SOLO_TUTOR_LEGAL'] });
+    expect(screen.getByText(/Solo hay un tutor legal/)).toBeInTheDocument();
+    await user.click(screen.getByRole('checkbox', { name: 'Revisé los datos y los documentos' }));
+    expect(screen.getByRole('button', { name: 'Habilitar el envío' })).toBeDisabled();
+    await user.type(screen.getByRole('textbox', { name: 'Cómo se resolvieron los casos (obligatorio)' }), 'Resuelto con la federación');
+    expect(screen.getByRole('button', { name: 'Habilitar el envío' })).toBeEnabled();
+    cleanup();
+    backend = createBackend();
+    await open({ listo: false, requisitosIncumplidos: ['PAGO_LICENCIA'] });
+    expect(screen.queryByRole('button', { name: 'Habilitar el envío' })).not.toBeInTheDocument();
+    expect(screen.getByText(/Requisitos incumplidos/)).toBeInTheDocument();
+  });
+});

@@ -23,7 +23,7 @@ const navItems = [
  */
 const ENROLLMENT_SUBPAGES = [
   /^\/admin\/temporadas\/[^/]+\/(aranceles|transferencias)\/?$/,
-  /^\/admin\/deportistas\/[^/]+\/temporadas\/[^/]+\/(empadronamiento|licencias)\/?$/,
+  /^\/admin\/deportistas\/[^/]+\/temporadas\/[^/]+\/(empadronamiento|licencias|presentacion-federativa\/[A-Z]+)\/?$/,
 ];
 
 function inEnrollmentArea(pathname: string): boolean {
