@@ -92,8 +92,13 @@ test('respuesta perdida: queda INCIERTO, el proveedor ya la registró y el reint
   const p = await preparar(page, url('formulario=apto&fallo=respuesta-perdida'), 'apto', respuestas, archivos);
   assert.equal(await confirmar(page, registro, 'dep2|2026|apto', p, p.resumen), 'INCIERTO');
   await assert.rejects(confirmar(page, registro, 'dep2|2026|apto', p, p.resumen), { codigo: 'ENVIO_INCIERTO' });
-  console.log(`# envios registrados tras perder la respuesta: ${sitio.recibidas.length - antes}`);
-  assert.ok(sitio.recibidas.length - antes >= 1);
+  // Comportamiento observado de Chromium: en una conexión reutilizada reenvía solo el POST cortado sin respuesta.
+  assert.equal(sitio.recibidas.length - antes, 2);
+  const otra = await nueva();
+  const desde = sitio.recibidas.length;
+  const p2 = await preparar(otra, url('formulario=apto&fallo=respuesta-perdida&conexion=nueva'), 'apto', respuestas, archivos);
+  assert.equal(await confirmar(otra, registro, 'dep3|2026|apto', p2, p2.resumen), 'INCIERTO');
+  assert.equal(sitio.recibidas.length - desde, 1); // con conexión nueva llega una sola vez
 });
 
 test('extensión local: completa campos y adjunta dentro del iframe de otro origen, sin enviar ni avanzar', async () => {
@@ -108,16 +113,23 @@ test('extensión local: completa campos y adjunta dentro del iframe de otro orig
     const { respuestas, archivos } = datos('padron');
     const enBase64 = Object.fromEntries(Object.entries(archivos).map(([k, a]) => [k, { name: a.name, mimeType: a.mimeType, base64: a.buffer.toString('base64') }]));
     const antes = sitio.recibidas.length;
-    await fondo.evaluate((paquete) => globalThis.completar(paquete), { respuestas, archivos: enBase64 });
+    assert.deepEqual(await fondo.evaluate((paquete) => globalThis.completar(paquete), { respuestas, archivos: enBase64 }), []);
     const visibles = await page.locator('main fieldset').all();
+    let adjuntos = 0;
     for (const campo of visibles) {
       const entry = await campo.getAttribute('data-entry');
       const tipo = await campo.getAttribute('data-tipo');
-      if (tipo === 'archivo' && archivos[entry]) await campo.getByText(`Archivo adjunto: ${entry}.pdf`).waitFor();
+      if (tipo === 'archivo' && archivos[entry]) { await campo.getByText(`Archivo adjunto: ${entry}.pdf`).waitFor(); adjuntos += 1; }
       else if (tipo === 'opcion') assert.equal(await campo.locator('input:checked').getAttribute('value'), respuestas[entry]);
       else if (tipo !== 'archivo') assert.equal(await campo.locator('input, select').inputValue(), respuestas[entry]);
     }
     assert.ok(visibles.length > 15);
+    assert.ok(adjuntos >= 2, 'la primera sección tiene archivos y se adjuntaron en el iframe de otro origen');
+    // Una respuesta que el formulario no admite se informa y no impide completar el resto.
+    const opcion = String(contrato('padron').preguntas['13000283'].entry);
+    const lista = await page.locator('main fieldset[data-tipo=lista]').first().getAttribute('data-entry');
+    const sinAplicar = await fondo.evaluate((paquete) => globalThis.completar(paquete), { respuestas: { ...respuestas, [opcion]: 'Quizás', [lista]: 'No existe' }, archivos: {} });
+    assert.deepEqual(sinAplicar.sort(), [opcion, lista].sort());
     assert.equal(sitio.recibidas.length, antes);
   } finally {
     await contexto.close();

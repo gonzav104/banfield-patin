@@ -5,7 +5,10 @@ import { readFileSync } from 'node:fs';
 import { normalizar } from '../src/esquema/normalizar.mjs';
 
 const leer = (ruta) => JSON.parse(readFileSync(new URL(ruta, import.meta.url), 'utf8'));
-export const esquemaDe = (formulario) => leer(`../fixtures/${formulario}-2026.esquema.json`);
+export const esquemaDe = (formulario) => {
+  if (!['padron', 'apto'].includes(formulario)) throw new Error('Formulario desconocido');
+  return leer(`../fixtures/${formulario}-2026.esquema.json`);
+};
 
 const escuchar = (servidor) => new Promise((listo) => servidor.listen(0, '127.0.0.1', () => listo(`http://127.0.0.1:${servidor.address().port}`)));
 const html = (res, cuerpo) => { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(cuerpo); };
@@ -61,7 +64,7 @@ export async function levantar() {
       let cuerpo = '';
       req.on('data', (t) => { cuerpo += t; });
       req.on('end', () => {
-        recibidas.push(JSON.parse(cuerpo));
+        try { recibidas.push(JSON.parse(cuerpo)); } catch { res.writeHead(400); return res.end(); }
         if (url.searchParams.get('fallo') === 'respuesta-perdida') return req.socket.destroy(); // registrado, pero sin respuesta
         res.writeHead(200); res.end();
       });
@@ -70,6 +73,7 @@ export async function levantar() {
     if (url.searchParams.get('sesion') === 'vencida') return html(res, '<title>Acceso</title><h1>Iniciar sesión</h1><input type="email" aria-label="Correo">');
     const crudo = esquemaDe(url.searchParams.get('formulario') ?? 'padron');
     if (url.searchParams.get('variante') === 'cambiada') crudo.items.push([1, 'PREGUNTA NUEVA', '', 0, [[999, null, 1]]]);
+    if (url.searchParams.get('conexion') === 'nueva') res.setHeader('connection', 'close');
     return html(res, pagina(crudo, origenSelector));
   });
   const origen = await escuchar(formulario);

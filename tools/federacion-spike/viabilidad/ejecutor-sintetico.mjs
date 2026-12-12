@@ -48,12 +48,15 @@ export async function preparar(page, url, formulario, respuestas, archivos) {
     }
     const boton = page.locator('main button');
     if ((await boton.textContent()) === 'Enviar') {
-      // Lo que ADMIN revisa queda atado a una huella: si algo cambia antes de confirmar, la confirmación no vale.
+      // La huella ata la confirmación al PAQUETE preparado, no a la pantalla: una edición posterior en el formulario no se detecta.
+      // En la arquitectura propuesta quien envía es ADMIN, mirando el formulario.
       return { huellaFormulario: huella(base), resumen: createHash('sha256').update(JSON.stringify(Object.entries(completado).sort())).digest('hex'), completado };
     }
     let faltan = null;
-    page.once('dialog', async (d) => { faltan = d.message(); await d.dismiss(); });
+    const aviso = async (d) => { faltan = d.message(); await d.dismiss(); };
+    page.on('dialog', aviso);
     await boton.click();
+    page.off('dialog', aviso);
     if (faltan) throw new Detenido('CAMPOS_OBLIGATORIOS_SIN_DATO');
   }
   throw new Detenido('RUTA_NO_TERMINA');

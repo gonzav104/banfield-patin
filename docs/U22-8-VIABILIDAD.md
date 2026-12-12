@@ -42,7 +42,7 @@ Las 80 pruebas previas del spike siguen en verde.
 | Cambio de formulario (pregunta nueva) | Se detiene antes de escribir (reutiliza `normalizar` y `comparar`) |
 | Sesión vencida | Se detiene; no intenta iniciar sesión |
 | Dato obligatorio ausente | Se detiene |
-| Confirmación de ADMIN | Atada a una huella de lo revisado; un segundo envío del mismo trámite se rechaza |
+| Confirmación de ADMIN | Atada a la huella del paquete preparado (no detecta ediciones hechas luego en pantalla: por eso envía ADMIN mirando el formulario); un segundo envío del mismo trámite se rechaza |
 | Respuesta perdida al enviar | Queda `INCIERTO` y no se reintenta; **pero el servidor recibió 2 envíos** (§4) |
 
 ### 3.2 De la Fase 2 (formularios reales, vigente)
