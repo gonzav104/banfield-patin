@@ -85,6 +85,12 @@ public class PreparacionFederativaService {
 	public PaqueteFederativo preparar(UsuarioAutenticado admin, UUID deportistaId, UUID temporadaId,
 			TramiteFederativo tramite, DatosSolicitud datos) {
 		exigirAdmin(admin);
+		return consultado(admin, deportistaId, temporadaId, tramite, datos);
+	}
+
+	/** Arma el paquete y deja registrada la lectura de sus datos; toda respuesta que los entrega pasa por acá. */
+	PaqueteFederativo consultado(UsuarioAutenticado admin, UUID deportistaId, UUID temporadaId, TramiteFederativo tramite,
+			DatosSolicitud datos) {
 		PaqueteFederativo paquete = armar(admin.escuelaId(), deportistaId, temporadaId, tramite);
 		auditoria.registrar(new EventoAuditoria(admin.escuelaId(), admin.id(),
 				AccionAuditoria.PRESENTACION_FEDERATIVA_CONSULTADA, "DEPORTISTA", deportistaId,
@@ -278,7 +284,7 @@ public class PreparacionFederativaService {
 		if (ambiguo) {
 			casos.add(PROGENITOR_AMBIGUO);
 		}
-		if (presentes.size() == 1) {
+		if (presentes.size() == 1 && !ambiguo) {
 			casos.add(PROGENITOR_UNICO);
 		} else if (presentes.isEmpty() && !ambiguo) {
 			casos.add(verificados.stream().anyMatch(r -> "TUTOR_LEGAL".equals(r.tipo())) ? SOLO_TUTOR_LEGAL

@@ -101,7 +101,7 @@ public class EnvioFederativoService {
 		}
 		auditar(admin, AccionAuditoria.ENVIO_FEDERATIVO_INICIADO, creado.get(0), deportistaId, temporadaId, tramite,
 				"EN_ENVIO", datos);
-		return preparacion.armar(escuela, deportistaId, temporadaId, tramite);
+		return preparacion.consultado(admin, deportistaId, temporadaId, tramite, datos);
 	}
 
 	@Transactional
@@ -146,7 +146,7 @@ public class EnvioFederativoService {
 		if (pedido.resultado() == ResolucionEnvioSolicitud.Resultado.CONFIRMADO) {
 			registrarPresentacion(admin, deportistaId, temporadaId, tramite, versionTramite, datos);
 		}
-		return preparacion.armar(escuela, deportistaId, temporadaId, tramite);
+		return preparacion.consultado(admin, deportistaId, temporadaId, tramite, datos);
 	}
 
 	/** Con las mismas condiciones que la acción manual; si ya no se cumplen, el envío sigue abierto. */

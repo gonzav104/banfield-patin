@@ -365,6 +365,11 @@ class PresentacionFederativaDbTest extends BaseDbTest {
 				SELECT count(*) FROM gestion_patin.auditoria
 				WHERE escuela_id = :e AND accion IN ('ENVIO_FEDERATIVO_INICIADO', 'ENVIO_FEDERATIVO_RESUELTO')
 				""").param("e", escuela).query(Long.class).single()).isEqualTo(3);
+		// Cada respuesta que entrega los datos deja su lectura: la consulta, el inicio y las dos resoluciones.
+		assertThat(jdbc.sql("""
+				SELECT count(*) FROM gestion_patin.auditoria
+				WHERE escuela_id = :e AND accion = 'PRESENTACION_FEDERATIVA_CONSULTADA'
+				""").param("e", escuela).query(Long.class).single()).isEqualTo(4);
 	}
 
 	@Test
@@ -401,6 +406,53 @@ class PresentacionFederativaDbTest extends BaseDbTest {
 				.hasMessageContaining("uq_envio_abierto");
 		assertThatThrownBy(() -> jdbc.sql("DELETE FROM gestion_patin.envio_federativo WHERE deportista_id = :d")
 				.param("d", deportista).update()).hasMessageContaining("U22_ENVIO_INMUTABLE");
+	}
+
+	@Test
+	void elAptoSeEnviaSoloSiEsElPreparadoYAlConfirmarseQuedaPresentado() throws Exception {
+		todoAprobadoYPagado("2000-05-01");
+		String huellaEmpadronamiento = listoParaPresentar();
+		String envio = leer(iniciar(huellaEmpadronamiento, null), "$.envio.id");
+		resolver(envio, "CONFIRMADO", 0, null).andExpect(status().isOk());
+		transicion("REGISTRAR_CONFIRMACION", 2).andExpect(status().isOk());
+
+		apto("", null).andExpect(status().isCreated());
+		apto("/transicion", "{\"accion\":\"MARCAR_LISTO\",\"versionEsperada\":\"0\"}").andExpect(status().isOk());
+
+		// El documento cambia después de preparado: aunque se relean los datos, no se puede enviar.
+		jdbc.sql("UPDATE gestion_patin.documento SET version = version + 1 WHERE deportista_id = :d AND tipo = 'APTO_FISICO'")
+				.param("d", deportista).update();
+		enviar("APTO", "/envios", "{\"huella\":\"" + leer(paquete("APTO"), "$.huella") + "\"}")
+				.andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("APTO_DISTINTO_DEL_PREPARADO"));
+
+		apto("/transicion", "{\"accion\":\"VOLVER_A_PENDIENTE\",\"versionEsperada\":\"1\"}").andExpect(status().isOk());
+		apto("/transicion", "{\"accion\":\"MARCAR_LISTO\",\"versionEsperada\":\"2\"}").andExpect(status().isOk());
+		var iniciado = enviar("APTO", "/envios", "{\"huella\":\"" + leer(paquete("APTO"), "$.huella") + "\"}")
+				.andExpect(status().isOk()).andExpect(jsonPath("$.envio.estado").value("EN_ENVIO"));
+		String id = leer(iniciado, "$.envio.id");
+		apto("/transicion", "{\"accion\":\"REGISTRAR_PRESENTACION\",\"versionEsperada\":\"3\"}")
+				.andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("ENVIO_FEDERATIVO_PENDIENTE"));
+		enviar("APTO", "/envios/" + id + "/resolucion", "{\"resultado\":\"CONFIRMADO\",\"versionEsperada\":\"0\"}")
+				.andExpect(status().isOk()).andExpect(jsonPath("$.estadoTramite").value("PRESENTADO"));
+	}
+
+	@Test
+	void dosMadresYUnPadreSeInformanSoloComoAmbiguo() throws Exception {
+		todoAprobadoYPagado((anio - 10) + "-03-01");
+		UUID familia = familiaVinculada();
+		progenitorVerificado(familia, "Madre", "MADRE");
+		progenitorVerificado(familia, "Otra", "MADRE");
+		progenitorVerificado(familia, "Padre", "PADRE");
+
+		paquete("EMPADRONAMIENTO").andExpect(jsonPath("$.casos")
+				.value(org.hamcrest.Matchers.contains("PROGENITOR_AMBIGUO")));
+	}
+
+	private ResultActions apto(String sufijo, String json) throws Exception {
+		Cookie xsrf = mvc.perform(get("/api/auth/csrf")).andReturn().getResponse().getCookie("XSRF-TOKEN");
+		var pedido = post("/api/admin/deportistas/" + deportista + "/temporadas/" + temporada + "/apto-presentacion" + sufijo)
+				.cookie(xsrf, sesion()).header("X-XSRF-TOKEN", xsrf.getValue());
+		return mvc.perform(json == null ? pedido : pedido.contentType(MediaType.APPLICATION_JSON).content(json));
 	}
 
 	private void responsable(UUID familia, UUID tutor, String tipo) {
