@@ -322,6 +322,8 @@ class InventarioRutasTest {
 		assertThat(rutas(false).stream().filter(r -> r.contains("/empadronamiento"))).containsExactlyInAnyOrder(
 				// Panel de la temporada (U22-5): lectura.
 				"GET /api/admin/temporadas/{temporadaId}/empadronamientos",
+				// Portal familiar (U22-6): solo lectura, la FAMILIA nunca abre ni transiciona.
+				"GET /api/familia/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento",
 				"GET /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento/transicion");
 		assertThat(rutas(false).stream().filter(r -> r.contains("/api/admin/") && r.contains("/temporadas") && r.contains("/deportistas")
 				&& !r.contains("/empadronamiento") && !r.contains("/licencias")))
@@ -363,6 +365,8 @@ class InventarioRutasTest {
 				// Datos deportivos anuales (temp-3): historial y detalle de un deportista propio.
 				"GET /api/familia/deportistas/{deportistaId}/temporadas",
 				"GET /api/familia/deportistas/{deportistaId}/temporadas/{temporadaId}",
+				// Empadronamiento federativo de un deportista propio (U22-6): solo lectura.
+				"GET /api/familia/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento",
 				// Disponibilidad de la carga documental (U15): lectura de configuración, no escribe.
 				"GET /api/familia/documentos/disponibilidad",
 				// Ficha minima de un deportista propio (FE-04): datos generales y temporada vigente, sin datos sensibles.
