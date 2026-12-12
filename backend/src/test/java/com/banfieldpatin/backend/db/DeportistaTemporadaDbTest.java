@@ -106,7 +106,9 @@ class DeportistaTemporadaDbTest extends BaseTemporadasDb {
 				.satisfies(e -> assertError(e, HttpStatus.NOT_FOUND, "DEPORTISTA_NO_ENCONTRADO"));
 		assertThatThrownBy(() -> dts.plantel(admin, tB, null, PageRequest.of(0, 20)))
 				.satisfies(e -> assertError(e, HttpStatus.NOT_FOUND, "TEMPORADA_NO_ENCONTRADA"));
-		assertThat(jdbc.sql("SELECT count(*) FROM gestion_patin.deportista_temporada").query(Long.class).single()).isZero();
+		// Scoped to this test's two schools: other DB tests keep their append-only rows (licenses forbid deleting a sports row).
+		assertThat(jdbc.sql("SELECT count(*) FROM gestion_patin.deportista_temporada dt JOIN gestion_patin.temporada t ON t.id = dt.temporada_id WHERE t.escuela_id IN (:a, :b)")
+				.param("a", escuelaA).param("b", escuelaB).query(Long.class).single()).isZero();
 	}
 
 	@Test
