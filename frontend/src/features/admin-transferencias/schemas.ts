@@ -27,6 +27,8 @@ export const summarySchema = z.object({
   temporadaId: z.string(),
   recaudado: amount,
   pendienteCobro: amount,
+  /** The amount of the unpaid change requests (a Nacional still replacing the current license): apart, never added to `pendienteCobro`. */
+  pendienteCambio: amount,
   transferido: amount,
   pendienteTransferir: amount,
   licencias: z.array(licenseRowSchema),

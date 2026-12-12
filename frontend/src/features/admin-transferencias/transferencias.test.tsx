@@ -57,14 +57,17 @@ describe('economic summary and transfers (mock backend)', () => {
     expect(screen.getByText('Cobro pendiente', { selector: 'span' })).toBeInTheDocument();
   });
 
-  it('does not add an unpaid pending replacement to what is owed, but lists it', async () => {
+  it('shows the amount of an unpaid change request apart: not added to what is owed and not hidden', async () => {
     const season = backend.addSeason(2027, true);
     const bruno = athleteIn(season.id, 'Bruno', 'Beta');
     const current = backend.addLicense({ deportistaId: bruno.id, temporadaId: season.id, tipo: 'FEDERATIVA' });
     backend.addLicense({ deportistaId: bruno.id, temporadaId: season.id, tipo: 'NACIONAL', situacion: 'PENDIENTE_REEMPLAZO', reemplazaA: current.id });
     await open(season.id);
     const totals = await screen.findByLabelText('Totales de la temporada');
-    expect(within(totals).getByText('Pendiente de cobro').nextSibling).toHaveTextContent(/15\.000,00/);
+    expect(within(totals).getByText('Pendiente de cobro').nextSibling).toHaveTextContent(/15\.000,00/); // the current license only
+    const change = screen.getByLabelText('Cambios de licencia pendientes de cobro');
+    expect(within(change).getByText('Cambio a Nacional pendiente de cobro').nextSibling).toHaveTextContent(/42\.000,50/); // the change, apart
+    expect(within(change).getByText(/No se suma a «Pendiente de cobro»/)).toBeInTheDocument();
     expect(screen.getByText('2 licencias')).toBeInTheDocument();
     expect(screen.getAllByText('Cobro pendiente', { selector: 'span' })).toHaveLength(2);
   });

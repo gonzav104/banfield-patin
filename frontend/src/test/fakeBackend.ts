@@ -1352,7 +1352,7 @@ export class FakeBackend {
 
   /**
    * Mirrors GET …/transferencias-federacion: one row per license that was paid or is current/pending replacement, totals counted
-   * once; an unpaid license in a pending replacement is listed but not added to «pendienteCobro» (it only counts once effective).
+   * once; an unpaid license in a pending replacement is listed but not added to «pendienteCobro»: its amount is «pendienteCambio».
    */
   private transferSummary(seasonId: string) {
     const money = (n: number) => n.toFixed(2);
@@ -1374,6 +1374,7 @@ export class FakeBackend {
     const transferred = sum((r) => r.estado === 'TRANSFERIDA');
     return {
       temporadaId: seasonId, recaudado: money(paid), pendienteCobro: money(sum((r) => r.estado === 'COBRO_PENDIENTE' && r.situacion !== 'PENDIENTE_REEMPLAZO')),
+      pendienteCambio: money(sum((r) => r.estado === 'COBRO_PENDIENTE' && r.situacion === 'PENDIENTE_REEMPLAZO')),
       transferido: money(transferred), pendienteTransferir: money(paid - transferred), licencias: rows.map((row) => ({ ...row, amount: undefined })),
     };
   }

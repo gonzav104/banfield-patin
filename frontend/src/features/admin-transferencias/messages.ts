@@ -4,6 +4,8 @@ import type { TransferState } from './schemas';
 
 export const PAGE_TITLE = 'Transferencias a la federación';
 export const PAGE_INTRO = 'Lo cobrado por licencia en la temporada y lo que ya se transfirió a la federación. El importe de cada marca es el del pago registrado.';
+export const CHANGE_PENDING_LABEL = 'Cambio a Nacional pendiente de cobro';
+export const CHANGE_PENDING_NOTE = 'Es el importe de las solicitudes de cambio todavía sin pago. No se suma a «Pendiente de cobro»: si el cambio se hace efectivo, la licencia que reemplaza deja de cobrarse.';
 export const NOT_FOUND_TITLE = 'No encontramos esta temporada';
 export const NOT_FOUND_TEXT = 'Puede que no exista o que el enlace no sea correcto. Volvé al panel para elegir otra.';
 export const EMPTY_TITLE = 'Todavía no hay licencias registradas en esta temporada';

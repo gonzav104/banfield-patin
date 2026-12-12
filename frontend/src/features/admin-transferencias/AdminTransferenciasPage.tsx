@@ -12,7 +12,7 @@ import { ApiError } from '@/lib/api-error';
 import { cn } from '@/lib/utils';
 import { useAnnulTransfer, useRegisterTransfer, useSummary } from './hooks';
 import {
-  ANNUL_ACTION, ANNUL_TEXT, ANNUL_TITLE, DATE_LABEL, EMPTY_TEXT, EMPTY_TITLE, FUTURE_DATE, NEEDS_DATE, NEEDS_REASON, NO_MATCH_TEXT, NOT_FOUND_TEXT, NOT_FOUND_TITLE,
+  ANNUL_ACTION, ANNUL_TEXT, ANNUL_TITLE, CHANGE_PENDING_LABEL, CHANGE_PENDING_NOTE, DATE_LABEL, EMPTY_TEXT, EMPTY_TITLE, FUTURE_DATE, NEEDS_DATE, NEEDS_REASON, NO_MATCH_TEXT, NOT_FOUND_TEXT, NOT_FOUND_TITLE,
   NOTE_HINT, NOTE_LABEL, PAGE_INTRO, PAGE_TITLE, readErrorMessage, REASON_LABEL, REGISTER_ACTION, REGISTER_TEXT, REGISTER_TITLE, SITUATION_LABELS, STATE_LABELS,
   TYPE_LABELS, writeErrorMessage,
 } from './messages';
@@ -38,14 +38,21 @@ function Totals({ summary }: { summary: Summary }) {
     ['Pendiente de transferir', summary.pendienteTransferir],
   ];
   return (
-    <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Totales de la temporada">
-      {items.map(([label, value]) => (
-        <div key={label} className="rounded-2xl border border-line bg-white p-4">
-          <dt className="text-sm text-muted">{label}</dt>
-          <dd className="mt-1 text-xl font-extrabold">{formatMoney(value)}</dd>
-        </div>
-      ))}
-    </dl>
+    <div className="space-y-3">
+      <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Totales de la temporada">
+        {items.map(([label, value]) => (
+          <div key={label} className="rounded-2xl border border-line bg-white p-4">
+            <dt className="text-sm text-muted">{label}</dt>
+            <dd className="mt-1 text-xl font-extrabold">{formatMoney(value)}</dd>
+          </div>
+        ))}
+      </dl>
+      <dl aria-label="Cambios de licencia pendientes de cobro" className="rounded-2xl border border-line bg-white p-4">
+        <dt className="text-sm text-muted">{CHANGE_PENDING_LABEL}</dt>
+        <dd className="mt-1 text-xl font-extrabold">{formatMoney(summary.pendienteCambio)}</dd>
+        <dd className="mt-1 text-sm leading-relaxed text-muted">{CHANGE_PENDING_NOTE}</dd>
+      </dl>
+    </div>
   );
 }
 

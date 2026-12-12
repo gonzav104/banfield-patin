@@ -377,8 +377,10 @@ Marca administrativa de que el importe cobrado de una licencia se transfirió a 
 - **Anulación:** con motivo obligatorio y la versión de la marca (CAS). La anulada se conserva como historial y la licencia admite
   una marca nueva. Nada se borra; la marca vigente solo cambia al anularse.
 - **Totales por temporada**, cada licencia una sola vez: `recaudado` (pagos registrados), `pendienteCobro` (licencias `VIGENTE`
-  sin pago: una `PENDIENTE_REEMPLAZO` sin pago figura en el detalle como `COBRO_PENDIENTE`, pero no suma hasta hacerse efectiva,
-  porque entonces la Federativa que reemplaza deja de cobrarse y contar las dos duplicaría lo adeudado), `transferido` (marcas vigentes) y `pendienteTransferir` (recaudado menos transferido). Cada
+  sin pago: una `PENDIENTE_REEMPLAZO` sin pago figura en el detalle como `COBRO_PENDIENTE`, pero no suma acá,
+  porque si el cambio se hace efectivo la Federativa que reemplaza deja de cobrarse y contar las dos duplicaría lo adeudado),
+  `pendienteCambio` (el importe de esas solicitudes de cambio sin pago, **aparte**: no se suma a `pendienteCobro` ni se oculta),
+  `transferido` (marcas vigentes) y `pendienteTransferir` (recaudado menos transferido). Cada
   licencia del detalle lleva su estado: `COBRO_PENDIENTE`, `TRANSFERENCIA_PENDIENTE` o `TRANSFERIDA`. Las canceladas no figuran.
 - **No es requisito del checklist federativo** (§10.1) ni condiciona el empadronamiento. U22-7a (aranceles y pagos) no cambia.
 - **Concurrencia:** dos registros simultáneos los resuelve el índice único parcial de V39 (el segundo recibe
@@ -415,6 +417,7 @@ Lectura solo ADMIN, sin bandera (como el resto de las lecturas); la pantalla es 
 - **Registrar:** solo para una licencia pagada y sin marca vigente; pide la fecha (no futura ni anterior al pago) y una nota opcional. No se sube ningún archivo.
 - **Anular:** solo para una marca vigente; envía la versión que se está viendo y un motivo obligatorio. La anulada se conserva en el historial y la licencia admite una marca nueva.
 - **Corrección de `pendienteCobro`:** durante un cambio de Federativa a Nacional, una Nacional pendiente sin pago ya no suma al adeudado (antes se contaban las dos licencias y el total duplicaba lo que realmente se cobra si el cambio se hace efectivo). Sigue figurando en el detalle como `COBRO_PENDIENTE` y entra en el total cuando rige.
+- **Importe del cambio por separado (U22-6, decisión 2026-12-12):** el resumen agrega `pendienteCambio`, la suma de las solicitudes de cambio a Nacional todavía en `PENDIENTE_REEMPLAZO` y sin pago. Se identifica aparte, sin duplicar la deuda de la licencia vigente y sin ocultar el importe del cambio; al pagarse deja de ser pendiente y pasa a `recaudado`. La pantalla de transferencias lo muestra en su propia tarjeta con una nota. Es un campo agregado: no cambia ni quita ninguno de los existentes.
 
 **Presentación del apto físico (T5-6):** la ficha de empadronamiento incluye la sección «Presentación del apto físico» sobre las rutas de §12 (`…/apto-presentacion`). Se muestra solo cuando el trámite existe. Permite abrir la presentación (exige empadronamiento confirmado y un apto vigente y aprobado), marcarla como lista (fija el apto preparado), volver a pendiente y registrar la presentación, con confirmación porque `PRESENTADO` es terminal. Cada escritura envía la versión que se está viendo y después se vuelve a leer del servidor. La sección muestra los datos del profesional que ya guardó el servidor (solo ADMIN) y nunca ofrece el documento. La aprobación médica del apto sigue siendo del documento, no de este paso.
 

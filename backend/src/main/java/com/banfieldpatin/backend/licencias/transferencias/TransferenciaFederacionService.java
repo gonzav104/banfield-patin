@@ -195,15 +195,17 @@ public class TransferenciaFederacionService {
 				.query(TransferenciaFederacionService::filaResumen).list();
 		BigDecimal recaudado = BigDecimal.ZERO;
 		BigDecimal pendienteCobro = BigDecimal.ZERO;
+		BigDecimal pendienteCambio = BigDecimal.ZERO;
 		BigDecimal transferido = BigDecimal.ZERO;
 		for (LicenciaTransferencia l : licencias) {
 			BigDecimal importe = new BigDecimal(l.importe());
 			switch (l.estado()) {
 				// Una Nacional en cambio pendiente aún no rige: si se hace efectiva, la Federativa que reemplaza deja de cobrarse
 				// (queda REEMPLAZADA sin pago). Contar las dos a la vez duplicaría lo adeudado, así que solo cuenta la que rige;
-				// la pendiente sigue en el detalle como COBRO_PENDIENTE y entra en el total al hacerse efectiva.
+				// la pendiente sigue en el detalle como COBRO_PENDIENTE y su importe se informa aparte en pendienteCambio.
 				case "COBRO_PENDIENTE" -> {
-					if (!"PENDIENTE_REEMPLAZO".equals(l.situacion())) pendienteCobro = pendienteCobro.add(importe);
+					if ("PENDIENTE_REEMPLAZO".equals(l.situacion())) pendienteCambio = pendienteCambio.add(importe);
+					else pendienteCobro = pendienteCobro.add(importe);
 				}
 				case "TRANSFERIDA" -> {
 					recaudado = recaudado.add(importe);
@@ -212,7 +214,7 @@ public class TransferenciaFederacionService {
 				default -> recaudado = recaudado.add(importe);
 			}
 		}
-		return new ResumenTransferencias(temporadaId, importe(recaudado), importe(pendienteCobro), importe(transferido),
+		return new ResumenTransferencias(temporadaId, importe(recaudado), importe(pendienteCobro), importe(pendienteCambio), importe(transferido),
 				importe(recaudado.subtract(transferido)), licencias);
 	}
 

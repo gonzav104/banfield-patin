@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from 'react-router-dom';
+import { Link, Outlet, useLocation } from 'react-router-dom';
 import { BrandMark, BrandName } from '@/components/brand';
 import { Alert } from '@/components/ui/alert';
 import { useSession } from '@/features/auth/session';
@@ -17,9 +17,29 @@ const navItems = [
   { to: '/admin/invitaciones', label: 'Invitaciones', end: false },
 ];
 
+/**
+ * The enrollment screens that live under another section's path: the tariffs and transfers of a season (under «Temporadas») and the
+ * procedure and licenses of an athlete (under «Deportistas»). They belong to «Empadronamiento», so only that entry is highlighted there.
+ */
+const ENROLLMENT_SUBPAGES = [
+  /^\/admin\/temporadas\/[^/]+\/(aranceles|transferencias)\/?$/,
+  /^\/admin\/deportistas\/[^/]+\/temporadas\/[^/]+\/(empadronamiento|licencias)\/?$/,
+];
+
+function inEnrollmentArea(pathname: string): boolean {
+  return pathname === '/admin/empadronamiento' || pathname.startsWith('/admin/empadronamiento/') || ENROLLMENT_SUBPAGES.some((pattern) => pattern.test(pathname));
+}
+
+function isCurrent(item: (typeof navItems)[number], pathname: string): boolean {
+  if (item.to === '/admin/empadronamiento') return inEnrollmentArea(pathname);
+  if (inEnrollmentArea(pathname)) return false; // the section it sits under is not the current one
+  return item.end ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`);
+}
+
 /** Administration shell: sidebar on desktop, stacked header on small screens. */
 export function AdminLayout() {
   const session = useSession();
+  const { pathname } = useLocation();
   if (session.status !== 'authenticated') return null;
   const { user } = session;
 
@@ -31,21 +51,22 @@ export function AdminLayout() {
           <BrandName />
         </div>
         <nav aria-label="Principal" className="flex flex-wrap gap-1 lg:flex-col">
-          {navItems.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              className={({ isActive }) =>
-                cn(
+          {navItems.map((item) => {
+            const current = isCurrent(item, pathname);
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                aria-current={current ? 'page' : undefined}
+                className={cn(
                   'flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold',
-                  isActive ? 'bg-brand-700 text-white' : 'text-white/80 hover:bg-white/10',
-                )
-              }
-            >
-              {item.label}
-            </NavLink>
-          ))}
+                  current ? 'bg-brand-700 text-white' : 'text-white/80 hover:bg-white/10',
+                )}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
         </nav>
         <div className="mt-auto space-y-3 border-t border-white/15 pt-4">
           <div className="text-sm">

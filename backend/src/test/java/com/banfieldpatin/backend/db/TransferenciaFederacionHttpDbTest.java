@@ -153,6 +153,8 @@ class TransferenciaFederacionHttpDbTest extends BaseDbTest {
 		UUID nacional = id(enviar(licencias(bruno) + "/cambio", "{\"tipo\":\"NACIONAL\"}"), "$.id");
 		mvc.perform(get(resumen()).cookie(sesion())).andExpect(status().isOk())
 				.andExpect(jsonPath("$.pendienteCobro").value("15000.00")).andExpect(jsonPath("$.recaudado").value("0.00"))
+				// El importe del cambio se informa aparte: ni se suma a lo adeudado por la Federativa ni se oculta.
+				.andExpect(jsonPath("$.pendienteCambio").value("42000.50"))
 				.andExpect(jsonPath("$.licencias.length()").value(2))
 				.andExpect(jsonPath("$.licencias[?(@.situacion=='PENDIENTE_REEMPLAZO')].estado")
 						.value(org.hamcrest.Matchers.contains("COBRO_PENDIENTE")))
@@ -162,6 +164,7 @@ class TransferenciaFederacionHttpDbTest extends BaseDbTest {
 		enviar(licencias(bruno) + "/" + nacional + "/transicion", "{\"accion\":\"APROBAR\",\"versionEsperada\":\"1\"}").andExpect(status().isOk());
 		pagar(bruno, nacional);
 		mvc.perform(get(resumen()).cookie(sesion())).andExpect(jsonPath("$.pendienteCobro").value("15000.00"))
+				.andExpect(jsonPath("$.pendienteCambio").value("0.00")) // pagado el cambio, ya no queda nada pendiente de él
 				.andExpect(jsonPath("$.recaudado").value("42000.50")).andExpect(jsonPath("$.licencias.length()").value(2));
 		assertThat(federativa).isNotEqualTo(nacional);
 	}
