@@ -209,6 +209,39 @@ class FamiliaPortalEmpadronamientoHttpDbTest extends BaseDbTest {
 	}
 
 	@Test
+	void losRequisitosReflejanLosDatosRealesDelDeportista() throws Exception {
+		UUID licencia = abrirTramite();
+
+		JsonNode antes = leer(pedir(ruta(dPropio, t26), sesionFa1()));
+		assertThat(estado(antes, "DEPORTISTA_ACTIVO")).isEqualTo("CUMPLIDO");
+		assertThat(estado(antes, "LICENCIA_COMPETITIVA")).isEqualTo("CUMPLIDO");
+		assertThat(estado(antes, "PAGO_LICENCIA")).isEqualTo("FALTA");
+		assertThat(estado(antes, "DATOS_PERSONALES")).isEqualTo("FALTA"); // el deportista del fixture no tiene sus datos completos
+
+		pagar(licencia, "2026-03-01");
+
+		assertThat(estado(leer(pedir(ruta(dPropio, t26), sesionFa1())), "PAGO_LICENCIA")).isEqualTo("CUMPLIDO");
+	}
+
+	private static String estado(JsonNode respuesta, String codigo) {
+		for (JsonNode r : respuesta.get("requisitos")) {
+			if (codigo.equals(r.get("codigo").asText())) {
+				return r.get("estado").asText();
+			}
+		}
+		throw new AssertionError("falta el requisito " + codigo);
+	}
+
+	@Test
+	void unaCuentaAdminNoPuedeUsarLaRutaDeLaFamilia() throws Exception {
+		long version = jdbc.sql("SELECT version_sesion FROM gestion_patin.usuario WHERE id = :u").param("u", adminId)
+				.query(Long.class).single();
+
+		mvc.perform(get(ruta(dPropio, t26)).cookie(new Cookie(COOKIE, tokens.emitir(adminId, Rol.ADMIN, escuelaA, null, version))))
+				.andExpect(status().isForbidden());
+	}
+
+	@Test
 	void todasLasCausasDeRechazoSonElMismoCuerpo404() throws Exception {
 		abrirTramite();
 		List<MockHttpServletResponse> rechazos = new ArrayList<>();
