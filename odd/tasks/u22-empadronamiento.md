@@ -81,9 +81,9 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
 | T8-4a | S29, S32 | inline | PR #114 | 00cb8f0, f751e31, 57b2e37 |
 | T8-4b | S30-S33 | inline | PR #115 | extensión productiva y sus pruebas en CI |
 | T8-4c | S34, S31, S32 | inline | PR #116 | panel administrativo y E2E real |
-| T8-5a | S37 | inline | en curso | un solo punto de clic, Enter bloqueado y pruebas adversarias |
-| T8-5b | S35, S36 | inline | en curso | entorno local, sembrado y comandos |
-| T8-5c | S38, S36 | inline | en curso | guía y requisito 2027 |
+| T8-5a | S37 | inline | hecho | b46129f |
+| T8-5b | S35, S36 | inline | hecho | 2f04218 |
+| T8-5c | S38, S36 | inline | hecho | guía y requisito 2027 |
 
 ## Log
 - L1 (2026-12-10, pedido del usuario, verbatim en la conversación; resumido en S1–S10): «Quedan aprobadas las decisiones funcionales de U22 — Empadronamiento federativo. [...] Al finalizar U22-1, presentá un informe breve y el siguiente paso.» Plan: U22-0 diseño; U22-1 empadronamiento e historial; U22-2 checklist; U22-3 licencias y seguros; U22-4 presentación del apto; U22-5 panel ADMIN; U22-6 portal familiar; U22-7 aranceles, pagos y comprobantes; U22-8 automatización; U22-9 validación y cierre. «Podés ajustar las dependencias y subdividir las unidades cuando resulte necesario, sin ampliar el alcance.»
@@ -267,3 +267,4 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
 - **L72 (2026-12-13)** PR #114 (T8-4a) integrado (`b2ac2e1`, CI 8/8). T8-4b en PR #115: revisión nativa aprobada tras corregir los desplegables. T8-4c: panel y E2E real con la extensión (5/5).
 - **L73 (2026-12-13)** T8-4b integrada (`8c5f2f6`, CI 9/9). T8-4c: verificador independiente con 2 bloqueantes (datos entregados fuera de la pantalla; aviso perdido con datos cambiados), corregidos y re-verificados; revisión nativa aprobada sin bloqueantes; 10 pruebas del panel, 15 de la extensión y E2E real 5/5.
 - **L74 (2026-12-13)** T8-4 aprobada por el responsable; T8-5 autorizada (pedido textual en S35-S38). Antes de la prueba en Google real se verificó que las copias `TEST_` del generador de G1 y los perfiles 2026 coinciden en preguntas y tipos (37/37 y 9/9).
+- **L75** RED: 3 pruebas fallaban (la extensión pulsaba un «Siguiente» que envía; Enter en un campo enviaba). GREEN: 19/19. Entorno ejecutado completo: sembrado, recorrido de ambos formularios con Google simulado (9/9 y 1/1 adjuntos distintos), limpieza con Ctrl+C y acceso desde Windows por `127.0.0.1`.
