@@ -127,7 +127,10 @@ async function atender(mensaje, remitente) {
   if (mensaje.tipo === 'estado') {
     return { entrega: registro.entrega, corriendo: registro.corriendo, avances: registro.avances };
   }
-  if (mensaje.tipo === 'marcha') return tocar(pestana, registro, { corriendo: mensaje.corriendo && Boolean(registro.entrega) });
+  if (mensaje.tipo === 'marcha') {
+    const corriendo = mensaje.corriendo && Boolean(registro.entrega);
+    return tocar(pestana, registro, mensaje.reiniciar ? { corriendo, avances: {} } : { corriendo });
+  }
   if (mensaje.tipo === 'avance') {
     const avances = { ...registro.avances, [mensaje.pagina]: (registro.avances[mensaje.pagina] ?? 0) + 1 };
     return tocar(pestana, registro, { avances });
@@ -140,7 +143,10 @@ async function atender(mensaje, remitente) {
   if (mensaje.tipo === 'envio-iniciado') {
     // Se pulsó «Enviar»: desde acá el resultado es incierto hasta que ADMIN lo confirme, y no se vuelve a completar.
     await recordarEnviado(registro.envioId);
-    await guardar(pestana, sinDatos(registro));
+    // Ninguna pestaña de ese envío conserva datos, para que no se pueda completar y enviar otra vez.
+    for (const [k, otro] of await registros()) {
+      if (otro.envioId === registro.envioId) await chrome.storage.session.set({ [k]: sinDatos(otro) });
+    }
     try {
       await chrome.tabs.sendMessage(registro.panel, { tipo: 'envio-iniciado', envioId: registro.envioId });
     } catch { /* el panel se cerró: se le informa cuando intente abrirlo otra vez */ }

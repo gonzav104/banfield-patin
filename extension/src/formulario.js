@@ -94,11 +94,16 @@
   document.body.append(caja);
 
   let detenido = false;
+  // Preguntas sin dato que ya se le pidieron a la persona: desde ahí, lo que ella ponga se respeta.
+  const pedidas = new Set();
   let trabajando = false;
   const parar = async (texto) => { decir(texto); await enviar({ tipo: 'marcha', corriendo: false }); };
   // El documento se reconoce por su nombre, que Google muestra junto al archivo adjunto.
   const nombreDe = (documentoId) => `banfield-${documentoId.slice(0, 8)}`;
+  // Exactamente un archivo, y el de este envío: otro junto al propio también es ajeno.
   const contiene = (el, documentoId) => Boolean(documentoId) && el.querySelector(ADJUNTO) !== null
+    && el.querySelectorAll('a[href*="drive.google.com"]').length <= 1
+    && el.querySelectorAll('[aria-label*="Quitar archivo"], [aria-label*="Remove file"]').length <= 1
     && el.textContent.includes(nombreDe(documentoId));
   const vigente = async () => Boolean((await enviar({ tipo: 'estado' }))?.entrega);
 
@@ -160,12 +165,17 @@
         const resultado = await adjuntar(p, pregunta);
         if (resultado !== true) return parar(`«${p.titulo}»: ${resultado}. Podés reintentar o usar la preparación asistida.`);
       } else if (pregunta.valor === null || pregunta.valor === undefined) {
-        // Sin dato en el sistema no se conserva lo que hubiera: podría venir de un borrador de otra persona.
-        if (tieneValor(p)) {
-          if (p.tipo === 'opcion' || p.tipo === 'lista') pendientes.push(`${p.titulo} (revisá lo marcado)`);
-          else await aplicar(p, '');
+        // Sin dato en el sistema, al principio no se conserva lo que hubiera: podría venir de un borrador de otra persona.
+        const primera = !pedidas.has(p.titulo);
+        pedidas.add(p.titulo);
+        if (primera && tieneValor(p)) {
+          if (p.tipo === 'opcion' || p.tipo === 'lista') {
+            pendientes.push(`${p.titulo} (revisá lo marcado)`);
+            continue;
+          }
+          await aplicar(p, '');
         }
-        if (pregunta.obligatoria) pendientes.push(p.titulo);
+        if (pregunta.obligatoria && !tieneValor(p)) pendientes.push(p.titulo);
       } else if (!(await aplicar(p, pregunta.valor))) {
         pendientes.push(p.titulo);
       }
@@ -192,15 +202,18 @@
     return parar('Google no avanzó de página: revisá lo marcado y volvé a pulsar «Completar formulario».');
   }
 
+  // Un desplegable sin elegir marca como seleccionada su opción inicial, que no tiene valor.
   const tieneValor = (p) => Boolean(p.el.querySelector('input:not([type="hidden"]), textarea')?.value
-    || p.el.querySelector('[role="radio"][aria-checked="true"]'));
+    || p.el.querySelector('[role="radio"][aria-checked="true"]')
+    || p.el.querySelector('[role="option"][aria-selected="true"]')?.getAttribute('data-value'));
 
-  async function arrancar() {
+  async function arrancar(pedido = false) {
     if (trabajando) return;
     trabajando = true;
     detenido = false;
     try {
-      await enviar({ tipo: 'marcha', corriendo: true });
+      // Al pedirlo la persona se vuelve a contar; al retomar tras una recarga, no.
+      await enviar({ tipo: 'marcha', corriendo: true, reiniciar: pedido });
       await completarPagina();
     } catch {
       decir('No se pudo completar. Recargá la página o usá la preparación asistida.');
@@ -209,7 +222,7 @@
     }
   }
 
-  raiz.querySelector('[data-accion="completar"]').addEventListener('click', (e) => { if (e.isTrusted) arrancar(); });
+  raiz.querySelector('[data-accion="completar"]').addEventListener('click', (e) => { if (e.isTrusted) arrancar(true); });
   raiz.querySelector('[data-accion="detener"]').addEventListener('click', () => { detenido = true; parar('Detenido.'); });
   if (estado.corriendo) await arrancar();
 })();

@@ -154,6 +154,13 @@ test('un archivo adjunto que no es el del envío detiene el proceso', async () =
   await estadoDe(pagina).filter({ hasText: 'no es el de este envío' }).waitFor({ timeout: 20000 });
 });
 
+test('un archivo ajeno junto al propio también detiene el proceso', async () => {
+  extra = `if (location.search.includes('p=2')) { ${conAdjunto('banfield-00000000.pdf')}${conAdjunto('otro.pdf')} }`;
+  const pagina = await enDocumentos();
+  await completar(pagina);
+  await estadoDe(pagina).filter({ hasText: 'no es el de este envío' }).waitFor({ timeout: 20000 });
+});
+
 test('con un selector ya abierto no adjunta nada', async () => {
   extra = `if (location.search.includes('p=2')) { document.querySelector('.agregar').click(); }`;
   const pagina = await enDocumentos();
@@ -169,6 +176,31 @@ test('enviar con el teclado también avisa, aun con la pestaña reemplazada por 
   await primera.locator('#enviar').evaluate((b) => b.setAttribute('tabindex', '0'));
   await primera.locator('#enviar').press('Enter');
   assert.equal((await recibido('envio-iniciado')).envioId, `envio-${envio}`);
+});
+
+test('después de «Enviar», ninguna otra pestaña de ese envío conserva datos', async () => {
+  const primera = await enDocumentos();
+  const segunda = await abrir(entrega());
+  await primera.locator('#enviar').click();
+  await recibido('envio-iniciado');
+  await segunda.reload();
+  await segunda.waitForTimeout(500);
+  assert.equal(await segunda.locator('#banfield-federacion').count(), 0);
+});
+
+test('un desplegable sin dato no conserva lo ajeno y avanza cuando la persona elige', async () => {
+  const opcion = (valor, elegida) => `<div role="option" data-value="${valor}" aria-selected="${elegida}" onclick="for (const o of this.parentElement.children) o.setAttribute('aria-selected', o === this)">${valor || 'Elegir'}</div>`;
+  extra = `if (!location.search.includes('p=2')) document.querySelector('[role=button]').insertAdjacentHTML('beforebegin',
+    '<div role="listitem"><div role="heading">CLUB *</div><div role="listbox">' + ${JSON.stringify(opcion('', false) + opcion('Ajeno', true) + opcion('Propio', false))} + '</div></div>');`;
+  const datos = entrega();
+  datos.paginas[0].preguntas.push({ titulo: 'CLUB', tipo: 'lista', valor: null, obligatoria: true, documentoId: null });
+  const pagina = await abrir(datos);
+  await completar(pagina);
+  await estadoDe(pagina).filter({ hasText: 'CLUB (revisá lo marcado)' }).waitFor({ timeout: 20000 });
+
+  await pagina.locator('[role="option"][data-value="Propio"]').click();
+  await completar(pagina);
+  await estadoDe(pagina).filter({ hasText: 'pulsá «Enviar» vos' }).waitFor({ timeout: 20000 });
 });
 
 test('si Google devuelve la misma página no insiste indefinidamente', async () => {
@@ -203,6 +235,11 @@ test('un dato obligatorio sin valor se deja para completar a mano y no avanza', 
   await estadoDe(pagina).filter({ hasText: 'Completá a mano' }).waitFor({ timeout: 20000 });
   assert.match(await estadoDe(pagina).textContent(), /APELLIDOS/);
   assert.doesNotMatch(pagina.url(), /p=2/);
+
+  // Lo que la persona completa a mano se respeta y el proceso sigue.
+  await pagina.locator('input[type="text"]').fill('Cargado a mano');
+  await completar(pagina);
+  await estadoDe(pagina).filter({ hasText: 'pulsá «Enviar» vos' }).waitFor({ timeout: 20000 });
 });
 
 test('una pestaña que no abrió el panel no recibe nada', async () => {
