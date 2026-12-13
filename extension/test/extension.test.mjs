@@ -181,6 +181,21 @@ test('después de «Enviar», ninguna otra pestaña de ese envío conserva datos
   assert.equal(await segunda.locator('#banfield-federacion').count(), 0);
 });
 
+test('un desplegable sin dato no conserva lo ajeno y avanza cuando la persona elige', async () => {
+  const opcion = (valor, elegida) => `<div role="option" data-value="${valor}" aria-selected="${elegida}" onclick="for (const o of this.parentElement.children) o.setAttribute('aria-selected', o === this)">${valor || 'Elegir'}</div>`;
+  extra = `if (!location.search.includes('p=2')) document.querySelector('[role=button]').insertAdjacentHTML('beforebegin',
+    '<div role="listitem"><div role="heading">CLUB *</div><div role="listbox">' + ${JSON.stringify(opcion('', false) + opcion('Ajeno', true) + opcion('Propio', false))} + '</div></div>');`;
+  const datos = entrega();
+  datos.paginas[0].preguntas.push({ titulo: 'CLUB', tipo: 'lista', valor: null, obligatoria: true, documentoId: null });
+  const pagina = await abrir(datos);
+  await completar(pagina);
+  await estadoDe(pagina).filter({ hasText: 'CLUB (revisá lo marcado)' }).waitFor({ timeout: 20000 });
+
+  await pagina.locator('[role="option"][data-value="Propio"]').click();
+  await completar(pagina);
+  await estadoDe(pagina).filter({ hasText: 'pulsá «Enviar» vos' }).waitFor({ timeout: 20000 });
+});
+
 test('si Google devuelve la misma página no insiste indefinidamente', async () => {
   extra = `for (const b of document.querySelectorAll('[role=button]')) if (b.textContent === 'Siguiente') b.onclick = () => location.reload();`;
   const pagina = await abrir(entrega());

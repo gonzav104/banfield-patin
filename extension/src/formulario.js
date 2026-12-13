@@ -199,8 +199,10 @@
     return parar('Google no avanzó de página: revisá lo marcado y volvé a pulsar «Completar formulario».');
   }
 
+  // Un desplegable sin elegir marca como seleccionada su opción inicial, que no tiene valor.
   const tieneValor = (p) => Boolean(p.el.querySelector('input:not([type="hidden"]), textarea')?.value
-    || p.el.querySelector('[role="radio"][aria-checked="true"]'));
+    || p.el.querySelector('[role="radio"][aria-checked="true"]')
+    || p.el.querySelector('[role="option"][aria-selected="true"]')?.getAttribute('data-value'));
 
   async function arrancar() {
     if (trabajando) return;
