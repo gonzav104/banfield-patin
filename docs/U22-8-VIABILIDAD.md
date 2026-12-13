@@ -168,3 +168,20 @@ siguen siendo humanos.
 
 **T8-4 no se inicia** hasta que se decida con este resultado. La preparación asistida (T8-2 y T8-3) funciona sin extensión.
 
+Preparación de las copias y casos de prueba: `tools/federacion-spike/g1/README.md`.
+
+## 12. G1 sobre copias reales de Google Forms
+
+**2026-12-13, extensión experimental 0.0.2, copias de prueba propias, datos ficticios.** Reportado por quien ejecutó la prueba.
+
+| Demostrado en Google Forms real | Pendiente |
+| --- | --- |
+| Precarga de la primera página del padrón (21 preguntas reconocidas con su tipo) | Resto de las páginas y el formulario de apto |
+| Carga automática de PDF: DNI frente y dorso, mediante el campo de archivo del selector | Las otras 8 cargas |
+| El adjunto llegó al selector activo aun habiendo marcos ocultos de cargas anteriores (versión 0.0.2) | Saltos condicionales, fallos y 5 de 5 corridas |
+
+El primer intento de carga falló por un permiso mal acotado de la extensión (corregido). El rechazo posterior del PDF fue la configuración de la copia: la pregunta admitía solo imágenes.
+
+Esto valida **técnicamente** que la carga automática es posible hoy. G1 sigue **sin superarse** hasta completar el plan de `tools/federacion-spike/g1/README.md`, y no anticipa el comportamiento de los formularios de 2027.
+
+**Estado: G1 sigue abierta. T8-4 no está autorizada**; requiere completar las pruebas funcionales y de estabilidad y una decisión expresa posterior.
