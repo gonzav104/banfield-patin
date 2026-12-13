@@ -70,7 +70,7 @@ cleanup() {
   for pid in "$STORAGE_PID" "$CLAMD_PID"; do
     if [ -n "$pid" ]; then kill "$pid" 2>/dev/null || true; fi
   done
-  docker rm -f "$PG_NAME" >/dev/null 2>&1 || true
+  docker rm -fv "$PG_NAME" >/dev/null 2>&1 || true
   rm -f "$STATE_FILE" # secreto TOTP de la base descartable
   rm -rf "$WORK"
   exit "$status"
@@ -244,6 +244,12 @@ for _ in $(seq 1 120); do
   sleep 2
 done
 [ "$up" = 1 ] || { echo "El backend no respondió a tiempo." >&2; exit 1; }
+# Entorno manual (tools/entorno-prueba/iniciar.sh): en lugar de la suite, se siembran datos sintéticos y se deja todo servido.
+if [ "${E2E_ENTORNO_MANUAL:-false}" = true ]; then
+  E2E_ADMIN_EMAIL="$ADMIN_EMAIL" E2E_ADMIN_PASSWORD="$ADMIN_PASSWORD" E2E_BACKEND_URL="http://127.0.0.1:${BACKEND_PORT}" \
+    bash "$ROOT/tools/entorno-prueba/servir.sh"
+  exit 0
+fi
 echo "Backend listo. Ejecutando Playwright..."
 
 cd "$ROOT/frontend"

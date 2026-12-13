@@ -218,3 +218,12 @@ La compatibilidad con los formularios oficiales de 2027 se validará cuando exis
 
 **Límites:** el aviso de «Enviar» necesita abierta la pestaña del panel; desde otra computadora no se sabe si ya se envió, por eso el panel pide confirmarlo antes de completar. Activar en producción requiere la bandera de empadronamiento y `autorizar-runtime-u22-8.sql`; no se activó ni desplegó nada.
 
+## 15. T8-5: prueba integrada en entorno local
+
+- Entorno descartable para probar la extensión desde el panel real contra las copias `TEST_`: `tools/entorno-prueba/`.
+- Las copias generadas en G1 y los perfiles 2026 coinciden en preguntas y tipos (37/37 y 9/9).
+- La extensión no puede enviar el formulario; además anula Enter y Ctrl/⌘+Enter con «Enviar» a la vista.
+- Pendiente de la prueba del responsable en Google real: navegación automática, apertura del selector, reconocimiento de
+  adjuntos, correspondencia documental y confirmación del envío.
+- Los formularios de 2027 son requisito previo a producción (`extension/README.md`).
+

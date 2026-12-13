@@ -296,7 +296,7 @@ La **aprobación médica** sigue siendo el estado del documento `APTO_FISICO` (�
 ### 10.2 Preparación asistida de la presentación (U22-8)
 
 Solo ADMIN, sin caché y auditada. `{tramite}` es `EMPADRONAMIENTO` o `APTO`. No envía nada a la federación ni guarda el
-paquete. Los formularios de cada año son datos del repositorio (`backend/src/main/resources/federacion/`).
+paquete. Los formularios de cada año son datos del repositorio (`backend/src/main/resources/federacion/`). Antes de usar en producción una temporada nueva (2027 en adelante), su perfil y sus formularios se validan sobre copias de prueba: ver «Compatibilidad con 2027» en `extension/README.md`.
 
 | Ruta | Respuesta | Errores propios |
 |---|---|---|
