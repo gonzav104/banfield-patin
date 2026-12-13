@@ -9,30 +9,55 @@ const marcos = new Map();
 
 const clave = (pestana) => `formulario-${pestana}`;
 const pausa = (ms) => new Promise((listo) => setTimeout(listo, ms));
-const olvidar = (pestana) => chrome.storage.session.remove(clave(pestana));
 const guardar = (pestana, registro) => chrome.storage.session.set({ [clave(pestana)]: registro });
+const olvidar = (pestana) => chrome.storage.session.remove(clave(pestana));
+const registros = async () => Object.entries(await chrome.storage.session.get(null)).filter(([k]) => k.startsWith('formulario-'));
+// Sin datos personales: queda la relación con el panel, para poder avisar un «Enviar» aunque los datos ya se hayan borrado.
+const sinDatos = (registro) => ({ ...registro, entrega: null, corriendo: false });
 
-/** El registro de la pestaña, solo si sigue en el formulario que abrió el panel y no venció. */
+// Envíos en los que ya se pulsó «Enviar» desde este navegador (solo sus identificadores): no se vuelven a completar.
+const enviados = async () => (await chrome.storage.local.get('enviados')).enviados ?? [];
+const recordarEnviado = async (envioId) => chrome.storage.local.set({ enviados: [...new Set([...await enviados(), envioId])].slice(-200) });
+
+/** Borra los datos vencidos aunque la pestaña no vuelva a hablar. */
+async function vencer() {
+  for (const [k, registro] of await registros()) {
+    if (registro.entrega && Date.now() > registro.vence) await chrome.storage.session.set({ [k]: sinDatos(registro) });
+  }
+}
+
+/** El registro de la pestaña, solo si sigue en el formulario que abrió el panel. */
 async function registroDe(remitente) {
   const pestana = remitente.tab?.id;
   if (pestana === undefined) return null;
+  await vencer();
   const registro = (await chrome.storage.session.get(clave(pestana)))[clave(pestana)];
   if (!registro) return null;
-  if (Date.now() > registro.vence) {
-    await olvidar(pestana);
-    return null;
-  }
-  return (remitente.url ?? '').includes(`/forms/d/e/${registro.entrega.formulario.id}/`) ? registro : null;
+  let ruta = '';
+  try { ruta = new URL(remitente.url ?? '').pathname; } catch { return null; }
+  return new RegExp(`^/forms/(u/\\d+/)?d/e/${registro.formId}/`).test(ruta) ? registro : null;
+}
+
+/** La actividad mantiene vivos los datos; la inactividad los borra. */
+async function tocar(pestana, registro, cambios = {}) {
+  await guardar(pestana, { ...registro, ...cambios, vence: registro.entrega ? Date.now() + VIGENCIA_MS : 0 });
 }
 
 async function abrir(entrega, panel) {
   const id = ENLACE.exec(entrega?.formulario?.enlace ?? '')?.[1];
   if (!id || id !== entrega.formulario.id || !Array.isArray(entrega.paginas)) return { ok: false, mensaje: 'Entrega no válida.' };
-  // Un envío se completa en una sola pestaña: abrirlo de nuevo descarta la anterior.
-  const previos = Object.entries(await chrome.storage.session.get(null)).filter(([, r]) => r.entrega?.envioId === entrega.envioId);
-  await chrome.storage.session.remove(previos.map(([k]) => k));
+  if ((await enviados()).includes(entrega.envioId)) {
+    return { ok: false, enviado: true, mensaje: 'En este navegador ya se pulsó «Enviar» para este envío: no se vuelve a completar.' };
+  }
+  // Un envío se completa en una sola pestaña: las anteriores pierden los datos.
+  for (const [k, previo] of await registros()) {
+    if (previo.envioId === entrega.envioId) await chrome.storage.session.set({ [k]: sinDatos(previo) });
+  }
   const pestana = await chrome.tabs.create({ url: 'about:blank' });
-  await guardar(pestana.id, { panel, entrega, corriendo: false, vence: Date.now() + VIGENCIA_MS });
+  await guardar(pestana.id, {
+    panel, envioId: entrega.envioId, formId: id, entrega, corriendo: false, avances: {}, vence: Date.now() + VIGENCIA_MS,
+  });
+  await chrome.alarms.create('vencer', { periodInMinutes: 1 });
   await chrome.tabs.update(pestana.id, { url: entrega.formulario.enlace });
   return { ok: true };
 }
@@ -67,23 +92,28 @@ async function selectorAbierto(pestana) {
   return candidatos.length === 1 ? candidatos[0] : null;
 }
 
-async function adjuntar(remitente, documentoId) {
+async function adjuntar(remitente, documentoId, intento) {
   const pestana = remitente.tab.id;
   const registro = await registroDe(remitente);
   // Solo documentos que figuran en la entrega de esta pestaña.
-  if (!registro?.entrega.paginas.some((p) => p.preguntas.some((q) => q.documentoId === documentoId))) {
-    return { ok: false, mensaje: 'Este documento no es parte del envío.' };
+  if (!registro?.entrega?.paginas.some((p) => p.preguntas.some((q) => q.documentoId === documentoId))) {
+    return { ok: false, mensaje: 'Este documento no es parte del envío' };
   }
   const selector = await selectorAbierto(pestana);
-  if (!selector) return { ok: false, sinSelector: true };
+  // Un selector recién abierto puede no tener todavía su campo de archivo: se le da tiempo antes de usar el arrastre.
+  if (!selector || (selector.camposDeArchivo === 0 && intento < 4)) return { ok: false, sinSelector: true };
   const documento = await documentoDelPanel(registro, documentoId);
   if (documento.error) return { ok: false, mensaje: documento.error };
+  const extension = { 'application/pdf': 'pdf', 'image/png': 'png', 'image/jpeg': 'jpg' }[documento.mime];
+  if (!extension) return { ok: false, mensaje: 'Tipo de archivo no admitido' };
   try {
+    // El nombre identifica el documento: así se comprueba qué quedó adjunto en cada pregunta.
     return await chrome.tabs.sendMessage(pestana, {
-      tipo: 'adjuntar', documento: { nombre: documento.nombre, mime: documento.mime, base64: documento.base64 },
+      tipo: 'adjuntar',
+      documento: { nombre: `banfield-${documentoId.slice(0, 8)}.${extension}`, mime: documento.mime, base64: documento.base64 },
     }, { frameId: selector.frameId });
   } catch {
-    return { ok: false, mensaje: 'El selector de archivos se cerró.' };
+    return { ok: false, mensaje: 'El selector de archivos se cerró' };
   }
 }
 
@@ -93,22 +123,35 @@ async function atender(mensaje, remitente) {
   if (mensaje.tipo === 'marco') return marcos.get(remitente.tab.id)?.push({ frameId: remitente.frameId, ...mensaje.informe }) ?? null;
   const registro = await registroDe(remitente);
   if (!registro) return null;
-  if (mensaje.tipo === 'estado') return { entrega: registro.entrega, corriendo: registro.corriendo };
-  if (mensaje.tipo === 'marcha') return guardar(remitente.tab.id, { ...registro, corriendo: mensaje.corriendo });
-  if (mensaje.tipo === 'adjuntar') return adjuntar(remitente, mensaje.documentoId);
+  const pestana = remitente.tab.id;
+  if (mensaje.tipo === 'estado') {
+    return { entrega: registro.entrega, corriendo: registro.corriendo, avances: registro.avances };
+  }
+  if (mensaje.tipo === 'marcha') return tocar(pestana, registro, { corriendo: mensaje.corriendo && Boolean(registro.entrega) });
+  if (mensaje.tipo === 'avance') {
+    const avances = { ...registro.avances, [mensaje.pagina]: (registro.avances[mensaje.pagina] ?? 0) + 1 };
+    return tocar(pestana, registro, { avances });
+  }
+  if (mensaje.tipo === 'selector-abierto') return { abierto: Boolean(await selectorAbierto(pestana)) };
+  if (mensaje.tipo === 'adjuntar') {
+    await tocar(pestana, registro);
+    return adjuntar(remitente, mensaje.documentoId, mensaje.intento);
+  }
   if (mensaje.tipo === 'envio-iniciado') {
     // Se pulsó «Enviar»: desde acá el resultado es incierto hasta que ADMIN lo confirme, y no se vuelve a completar.
+    await recordarEnviado(registro.envioId);
+    await guardar(pestana, sinDatos(registro));
     try {
-      await chrome.tabs.sendMessage(registro.panel, { tipo: 'envio-iniciado', envioId: registro.entrega.envioId });
-    } catch { /* el panel se cerró: el envío queda en curso y se resuelve desde el sistema */ }
-    await olvidar(remitente.tab.id);
+      await chrome.tabs.sendMessage(registro.panel, { tipo: 'envio-iniciado', envioId: registro.envioId });
+    } catch { /* el panel se cerró: se le informa cuando intente abrirlo otra vez */ }
   }
   return null;
 }
 
 chrome.runtime.onMessage.addListener((mensaje, remitente, responder) => {
   if (remitente.id !== chrome.runtime.id) return false;
-  atender(mensaje, remitente).then(responder, () => responder({ ok: false, mensaje: 'La extensión no pudo completar la acción.' }));
+  atender(mensaje, remitente).then(responder, () => responder({ ok: false, mensaje: 'La extensión no pudo completar la acción' }));
   return true;
 });
 chrome.tabs.onRemoved.addListener(olvidar);
+chrome.alarms.onAlarm.addListener(vencer);

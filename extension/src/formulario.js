@@ -16,6 +16,17 @@
   if (!estado) return;
   const { entrega } = estado;
 
+  // «Enviar» lo pulsa la persona (con el ratón o el teclado); solo se avisa para que el resultado quede por confirmar.
+  const alEnviar = (e) => {
+    if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+    const pulsado = e.target.closest?.('[role="button"], button');
+    if (e.isTrusted && pulsado && ENVIAR.test(limpio(pulsado.textContent))) chrome.runtime.sendMessage({ tipo: 'envio-iniciado' });
+  };
+  document.addEventListener('click', alEnviar, true);
+  document.addEventListener('keydown', alEnviar, true);
+  // Sin datos (vencidos, reemplazados o ya enviados) solo queda el aviso de «Enviar».
+  if (!entrega) return;
+
   const botonAgregar = (el) => [...el.querySelectorAll('[role="button"], button')]
     .find((b) => AGREGAR.test(`${b.getAttribute('aria-label') ?? ''} ${b.textContent}`));
 
@@ -85,17 +96,24 @@
   let detenido = false;
   let trabajando = false;
   const parar = async (texto) => { decir(texto); await enviar({ tipo: 'marcha', corriendo: false }); };
+  // El documento se reconoce por su nombre, que Google muestra junto al archivo adjunto.
+  const nombreDe = (documentoId) => `banfield-${documentoId.slice(0, 8)}`;
+  const contiene = (el, documentoId) => Boolean(documentoId) && el.querySelector(ADJUNTO) !== null
+    && el.textContent.includes(nombreDe(documentoId));
+  const vigente = async () => Boolean((await enviar({ tipo: 'estado' }))?.entrega);
 
   async function adjuntar(p, pregunta) {
+    // Con otro selector abierto no se sabe a qué pregunta iría el archivo.
+    if ((await enviar({ tipo: 'selector-abierto' }))?.abierto) return 'Cerrá el selector de archivos que está abierto';
     botonAgregar(p.el)?.click();
     for (let intento = 0; intento < INTENTOS_SELECTOR && !detenido; intento += 1) {
-      const r = await enviar({ tipo: 'adjuntar', documentoId: pregunta.documentoId });
+      const r = await enviar({ tipo: 'adjuntar', documentoId: pregunta.documentoId, intento });
       if (r?.ok) {
         for (let espera = 0; espera < 120 && !detenido; espera += 1) {
-          if (p.el.querySelector(ADJUNTO)) return true;
+          if (contiene(p.el, pregunta.documentoId)) return true;
           await pausa(500);
         }
-        return 'El archivo no quedó adjunto';
+        return 'El archivo no quedó adjunto en esta pregunta: revisá en cuál se cargó';
       }
       if (!r?.sinSelector) return r?.mensaje ?? 'No se pudo adjuntar';
       if (intento === 5) decir(`Pulsá «Agregar archivo» en «${p.titulo}»: el documento se adjunta solo.`);
@@ -119,6 +137,7 @@
     if (!document.title.includes(entrega.formulario.titulo)) {
       return parar('Este no es el formulario esperado: no se escribió nada.');
     }
+    if (!(await vigente())) return parar('Los datos de este envío ya no están disponibles: volvé a abrirlo desde el panel.');
     const hallada = await paginaEsperada();
     if (!hallada) {
       return parar('El formulario cambió o esta página no corresponde: no se escribió nada. Usá la preparación asistida del sistema.');
@@ -129,7 +148,11 @@
       const p = hallada.visibles[n];
       decir(`Completando «${p.titulo}»…`);
       if (p.tipo === 'archivo') {
-        if (p.el.querySelector(ADJUNTO)) continue;
+        if (contiene(p.el, pregunta.documentoId)) continue;
+        // Un archivo que no puso este envío (un borrador, uno elegido a mano) puede ser de otra persona.
+        if (p.el.querySelector(ADJUNTO)) {
+          return parar(`«${p.titulo}» tiene un archivo que no es el de este envío: quitalo y volvé a pulsar «Completar formulario».`);
+        }
         if (!pregunta.documentoId) {
           if (pregunta.obligatoria) pendientes.push(p.titulo);
           continue;
@@ -137,16 +160,28 @@
         const resultado = await adjuntar(p, pregunta);
         if (resultado !== true) return parar(`«${p.titulo}»: ${resultado}. Podés reintentar o usar la preparación asistida.`);
       } else if (pregunta.valor === null || pregunta.valor === undefined) {
-        if (pregunta.obligatoria && !tieneValor(p)) pendientes.push(p.titulo);
+        // Sin dato en el sistema no se conserva lo que hubiera: podría venir de un borrador de otra persona.
+        if (tieneValor(p)) {
+          if (p.tipo === 'opcion' || p.tipo === 'lista') pendientes.push(`${p.titulo} (revisá lo marcado)`);
+          else await aplicar(p, '');
+        }
+        if (pregunta.obligatoria) pendientes.push(p.titulo);
       } else if (!(await aplicar(p, pregunta.valor))) {
         pendientes.push(p.titulo);
       }
     }
     if (pendientes.length) return parar(`Completá a mano y volvé a pulsar «Completar formulario»: ${pendientes.join(', ')}.`);
+    if (detenido) return parar('Detenido.');
     const siguiente = boton(SIGUIENTE);
     if (!siguiente) {
       return parar(boton(ENVIAR) ? 'Formulario completo. Revisalo y pulsá «Enviar» vos.' : 'No se encontró cómo seguir: continuá a mano.');
     }
+    const indice = entrega.paginas.indexOf(hallada.pagina);
+    // Si ya se intentó avanzar dos veces desde esta página, Google la está devolviendo: no se insiste.
+    if (((await enviar({ tipo: 'estado' }))?.avances?.[indice] ?? 0) >= 2) {
+      return parar('Google no avanza desde esta página: revisá lo marcado y seguí a mano.');
+    }
+    await enviar({ tipo: 'avance', pagina: indice });
     const antes = location.href + JSON.stringify(preguntas().map((p) => p.titulo));
     siguiente.click();
     // Google puede recargar la página o redibujarla: si se recarga, este guion vuelve a empezar y sigue solo.
@@ -176,11 +211,5 @@
 
   raiz.querySelector('[data-accion="completar"]').addEventListener('click', (e) => { if (e.isTrusted) arrancar(); });
   raiz.querySelector('[data-accion="detener"]').addEventListener('click', () => { detenido = true; parar('Detenido.'); });
-  // «Enviar» lo pulsa la persona; solo se avisa al panel para que el resultado quede pendiente de confirmación.
-  document.addEventListener('click', (e) => {
-    const pulsado = e.target.closest?.('[role="button"], button');
-    if (e.isTrusted && pulsado && ENVIAR.test(limpio(pulsado.textContent))) enviar({ tipo: 'envio-iniciado' });
-  }, true);
-
   if (estado.corriendo) await arrancar();
 })();

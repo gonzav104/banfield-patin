@@ -20,7 +20,8 @@ export function manifiesto(panel) {
   const url = new URL(panel);
   // Los patrones de Chrome no admiten puerto; el puente comprueba además el origen exacto.
   const paginaPanel = `${url.protocol}//${url.hostname}/*`;
-  const formularios = 'https://docs.google.com/forms/d/e/*';
+  // Incluye «/forms/u/N/d/e/…», la forma que usa Google con varias cuentas abiertas.
+  const formularios = 'https://docs.google.com/forms/*';
   // Sin barra antes del asterisco: el selector real está en «/picker?…», que «/picker/*» no alcanza.
   const selectores = ['https://docs.google.com/picker*', 'https://drive.google.com/picker*'];
   return {
@@ -29,7 +30,7 @@ export function manifiesto(panel) {
     version: VERSION,
     description: 'Completa los formularios de la federación con los datos revisados en el sistema Banfield. No envía.',
     minimum_chrome_version: '116',
-    permissions: ['storage'],
+    permissions: ['alarms', 'storage'],
     host_permissions: [paginaPanel, formularios, ...selectores],
     background: { service_worker: 'fondo.js' },
     content_scripts: [

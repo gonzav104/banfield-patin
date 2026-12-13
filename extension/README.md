@@ -34,9 +34,13 @@ Si la página no coincide con lo esperado, no escribe nada: usá la preparación
 ## Qué protege
 
 - Actúa solo en la pestaña que abrió el panel y solo en ese formulario.
-- Los datos quedan en memoria del navegador hasta que pulsás «Enviar», cerrás la pestaña o pasan 30 minutos. Los documentos
-  no se guardan.
-- No lee contraseñas, cookies ni la cuenta de Google. Permisos: `storage`, el panel, Google Forms y el selector de archivos.
+- Los datos quedan en memoria del navegador hasta que pulsás «Enviar», cerrás la pestaña o pasan 30 minutos sin actividad.
+  Los documentos no se guardan. En disco queda solo el identificador de los envíos en los que ya pulsaste «Enviar», para no
+  completarlos otra vez.
+- Un archivo ya adjunto que no sea el de este envío detiene el proceso: hay que quitarlo.
+- El aviso de «Enviar» necesita la pestaña del panel abierta; si se cerró, se informa al volver a intentar desde el mismo
+  navegador. Desde otra computadora, verificá antes si ya se envió.
+- No lee contraseñas, cookies ni la cuenta de Google. Permisos: `alarms`, `storage`, el panel, Google Forms y el selector de archivos.
 - Los archivos adjuntados viajan a Google al instante, aunque después no envíes el formulario: quedan en el Drive de la
   cuenta usada. Revisá antes de completar.
 

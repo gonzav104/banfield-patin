@@ -23,7 +23,7 @@ const PAGINAS = {
       <div role="button" onclick="location.href='viewform?p=2'">Siguiente</div>`,
   2: `${archivo('FOTO FRENTE DEL DNI')}<div role="button" id="enviar">Enviar</div>`,
 };
-const formulario = (p, titulo) => `<!doctype html><meta charset="utf-8"><title>${titulo}</title><body>${PAGINAS[p]}<div id="marcos"></div>
+const formulario = (p, titulo, extra) => `<!doctype html><meta charset="utf-8"><title>${titulo}</title><body>${PAGINAS[p]}<div id="marcos"></div>
 <script>
   window.enviados = 0;
   document.querySelector('#enviar')?.addEventListener('click', () => { window.enviados += 1; });
@@ -35,6 +35,7 @@ const formulario = (p, titulo) => `<!doctype html><meta charset="utf-8"><title>$
     document.querySelector('[role=listitem]').insertAdjacentHTML('beforeend', '<a href="https://drive.google.com/x">' + e.data.recibido + '</a>');
     document.querySelector('.agregar')?.remove();
   });
+  ${extra}
 </script>`;
 const SELECTOR = `<!doctype html><meta charset="utf-8"><input type="file"><script>
 document.querySelector('input').onchange = async (e) => {
@@ -43,7 +44,7 @@ document.querySelector('input').onchange = async (e) => {
 };</script>`;
 
 const entrega = (cambios = {}) => ({
-  envioId: 'envio-1', deportista: 'Sintética, Persona', tramite: 'EMPADRONAMIENTO',
+  envioId: `envio-${envio}`, deportista: 'Sintética, Persona', tramite: 'EMPADRONAMIENTO',
   formulario: { id: ID, titulo: 'AG_Padron_2026', enlace: ENLACE },
   paginas: [
     { titulo: 'Datos', preguntas: [
@@ -55,7 +56,8 @@ const entrega = (cambios = {}) => ({
   ...cambios,
 });
 
-let carpeta, contexto, panel, titulo = 'TEST_AG_Padron_2026';
+let carpeta, contexto, panel, titulo = 'TEST_AG_Padron_2026', extra = '';
+let envio = 0;
 
 before(async () => {
   carpeta = mkdtempSync(join(tmpdir(), 'banfield-ext-'));
@@ -69,13 +71,15 @@ before(async () => {
     const url = new URL(ruta.request().url());
     if (url.protocol === 'chrome-extension:') return ruta.continue();
     const body = url.origin === PANEL ? '<!doctype html><meta charset="utf-8"><title>Panel</title>'
-      : url.pathname === '/picker' ? SELECTOR : formulario(url.searchParams.get('p') ?? '1', titulo);
+      : url.pathname === '/picker' ? SELECTOR : formulario(url.searchParams.get('p') ?? '1', titulo, extra);
     return ruta.fulfill({ contentType: 'text/html', body });
   });
 });
 
 beforeEach(async () => {
   titulo = 'TEST_AG_Padron_2026';
+  extra = '';
+  envio += 1;
   for (const pagina of contexto.pages()) await pagina.close().catch(() => {});
   panel = await contexto.newPage();
   await panel.goto(`${PANEL}/presentacion`);
@@ -115,16 +119,63 @@ test('completa las dos páginas, adjunta el documento pedido al panel y no pulsa
   const pagina = await abrir(entrega());
   await completar(pagina);
   await estadoDe(pagina).filter({ hasText: 'pulsá «Enviar» vos' }).waitFor({ timeout: 20000 });
-  assert.match(await pagina.locator('[role="listitem"] a').textContent(), /^dni\.pdf\|application\/pdf\|contenido$/);
+  assert.match(await pagina.locator('[role="listitem"] a').textContent(), /^banfield-00000000\.pdf\|application\/pdf\|contenido$/);
   assert.equal(await pagina.evaluate(() => window.enviados), 0);
   assert.equal((await panel.evaluate(() => window.recibidos.filter((m) => m.tipo === 'envio-iniciado'))).length, 0);
 
   // Solo cuando la persona pulsa «Enviar» se avisa al panel, y la pestaña deja de tener datos.
   await pagina.locator('#enviar').click();
-  assert.equal((await recibido('envio-iniciado')).envioId, 'envio-1');
+  assert.equal((await recibido('envio-iniciado')).envioId, `envio-${envio}`);
   await pagina.reload();
   await pagina.waitForTimeout(500);
   assert.equal(await pagina.locator('#banfield-federacion').count(), 0);
+  // Y ese envío no se vuelve a abrir desde este navegador.
+  await panel.evaluate((e) => { window.recibidos = []; postMessage({ canal: 'banfield-federacion', de: 'panel', tipo: 'abrir', entrega: e }, location.origin); }, entrega());
+  const rechazo = await recibido('abierto');
+  assert.equal(rechazo.ok, false);
+  assert.equal(rechazo.enviado, true);
+});
+
+const EN_DOCUMENTOS = ENLACE + '?p=2';
+const conAdjunto = (nombre) => `document.querySelector('[role=listitem]').insertAdjacentHTML('beforeend', '<a href="https://drive.google.com/x">${nombre}</a>');`;
+
+/** Abre el formulario y lo deja en la página de documentos. */
+async function enDocumentos() {
+  const pagina = await abrir(entrega());
+  await pagina.goto(EN_DOCUMENTOS);
+  await pagina.locator('#banfield-federacion').waitFor({ state: 'attached' });
+  return pagina;
+}
+
+test('un archivo adjunto que no es el del envío detiene el proceso', async () => {
+  extra = `if (location.search.includes('p=2')) { ${conAdjunto('dni-de-otra-persona.pdf')} }`;
+  const pagina = await enDocumentos();
+  await completar(pagina);
+  await estadoDe(pagina).filter({ hasText: 'no es el de este envío' }).waitFor({ timeout: 20000 });
+});
+
+test('con un selector ya abierto no adjunta nada', async () => {
+  extra = `if (location.search.includes('p=2')) { document.querySelector('.agregar').click(); }`;
+  const pagina = await enDocumentos();
+  await pagina.frameLocator('iframe').locator('input').waitFor();
+  await completar(pagina);
+  await estadoDe(pagina).filter({ hasText: 'Cerrá el selector' }).waitFor({ timeout: 20000 });
+  assert.equal(await pagina.locator('[role="listitem"] a').count(), 0);
+});
+
+test('enviar con el teclado también avisa, aun con la pestaña reemplazada por otra', async () => {
+  const primera = await enDocumentos();
+  await abrir(entrega());
+  await primera.locator('#enviar').evaluate((b) => b.setAttribute('tabindex', '0'));
+  await primera.locator('#enviar').press('Enter');
+  assert.equal((await recibido('envio-iniciado')).envioId, `envio-${envio}`);
+});
+
+test('si Google devuelve la misma página no insiste indefinidamente', async () => {
+  extra = `for (const b of document.querySelectorAll('[role=button]')) if (b.textContent === 'Siguiente') b.onclick = () => location.reload();`;
+  const pagina = await abrir(entrega());
+  await completar(pagina);
+  await estadoDe(pagina).filter({ hasText: 'Google no avanza' }).waitFor({ timeout: 30000 });
 });
 
 test('ante un formulario que cambió no escribe nada', async () => {
@@ -171,7 +222,7 @@ test('el panel admitido es HTTPS y el manifiesto no pide más que lo necesario',
   assert.equal(origenDe('http://localhost:5173'), 'http://localhost:5173');
   assert.throws(() => origenDe('http://panel.example'));
   assert.throws(() => origenDe('https://panel.example/ruta'));
-  assert.deepEqual(manifiesto(PANEL).permissions, ['storage']);
+  assert.deepEqual(manifiesto(PANEL).permissions, ['alarms', 'storage']);
   // La extensión no tiene forma de pulsar «Enviar»: el único clic sobre un botón de avance es «Siguiente».
   assert.doesNotMatch(readFileSync(new URL('../src/formulario.js', import.meta.url), 'utf8'), /boton\(ENVIAR\)[\s.]*\??\.click/);
 });
