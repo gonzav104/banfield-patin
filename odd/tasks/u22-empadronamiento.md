@@ -32,6 +32,13 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
 - S27 (envío, 2026-12-12): ADMIN revisa antes de habilitar la transmisión e inicia el envío con la huella revisada (si cambió, se rechaza); con casos a resolver exige observación. Estados `EN_ENVIO`, `CONFIRMADO`, `INCIERTO`, `ANULADO`; un solo envío abierto por deportista, temporada y trámite; `EN_ENVIO` e `INCIERTO` bloquean otro envío y las transiciones manuales del trámite hasta que ADMIN resuelva. Solo `CONFIRMADO` registra `PRESENTADO` (nunca `EMPADRONADO`).
 - S28 (interfaz, 2026-12-12): en el panel existente, datos por secciones, copiar campo a campo, descargar documentos, abrir el formulario oficial sin parámetros, y revisión, confirmación, errores, resultado incierto y recuperación manual. Funciona sin extensión.
 
+- S29 (T8-4, entrega a la extensión, 2026-12-13): «Obtener los datos y documentos desde nuestro backend, con autorización y revalidación.» Solo ADMIN, con el envío `EN_ENVIO`, la misma huella y el trámite listo; cada entrega de datos o documento vuelve a validarlo y queda auditada. El contrato del formulario (identificador, páginas, preguntas y tipos) sale del perfil del año.
+- S30 (T8-4, extensión): «Automatizar los campos, las secciones y los archivos adjuntos.» «Detectar cambios incompatibles en los formularios.» «Eliminar la dependencia de los datos sintéticos del prototipo en el flujo productivo.»
+- S31 (T8-4, control humano): «Mantener la revisión humana antes de transmitir documentación y el envío manual.» La extensión nunca pulsa «Enviar».
+- S32 (T8-4, duplicados): «Prevenir duplicados y gestionar resultados inciertos.» «Conservar la preparación asistida como alternativa.»
+- S33 (T8-4, protección y uso): «Proteger los datos personales y las sesiones de Google.» «Permitir su utilización desde cualquier computadora de un ADMIN autorizado que tenga instalada la extensión.»
+- S34 (T8-4, panel): «que ADMIN pueda seleccionar un deportista desde el panel administrativo, preparar su presentación y completar automáticamente el formulario federativo con sus datos y documentos.»
+
 ## Tasks
 | ID | Specs | Ruta | Estado | Evidencia |
 |---|---|---|---|---|
@@ -67,6 +74,9 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
 | G1 | S24 | inline | pendiente | prueba sintética; se presenta antes de T8-4 |
 | T8-4, T8-5 | S24 | — | pendiente del resultado de G1 | extensión y validación |
 | T0b | S12 | inline | hecho en la rama de U22-1 | diseño actualizado con las reglas definitivas |
+| T8-4a | S29, S32 | inline | en curso | perfil con contrato del formulario y entrega revalidada |
+| T8-4b | S30-S33 | inline | en curso | extensión productiva y sus pruebas en CI |
+| T8-4c | S34, S31, S32 | inline | pendiente | panel administrativo y E2E real |
 
 ## Log
 - L1 (2026-12-10, pedido del usuario, verbatim en la conversación; resumido en S1–S10): «Quedan aprobadas las decisiones funcionales de U22 — Empadronamiento federativo. [...] Al finalizar U22-1, presentá un informe breve y el siguiente paso.» Plan: U22-0 diseño; U22-1 empadronamiento e historial; U22-2 checklist; U22-3 licencias y seguros; U22-4 presentación del apto; U22-5 panel ADMIN; U22-6 portal familiar; U22-7 aranceles, pagos y comprobantes; U22-8 automatización; U22-9 validación y cierre. «Podés ajustar las dependencias y subdividir las unidades cuando resulte necesario, sin ampliar el alcance.»
@@ -243,3 +253,6 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
 - **L65 (2026-12-13)** Evidencia real de G1 (extensión 0.0.2, copias propias): precarga de la primera página y carga automática de DNI frente y dorso confirmadas en Google Forms; el rechazo previo del PDF era la configuración de la copia (solo imágenes). Pendientes: resto de cargas, apto, saltos, fallos y 5 de 5 (plan en `g1/README.md` §11). G1 no superada; T8-4 sin iniciar.
 - **L66 (2026-12-13)** El usuario autorizó commitear, publicar e integrar el kit de G1, la extensión 0.0.2 y la evidencia, sujeto a los controles habituales y sin enlaces de sus copias, credenciales, sesiones, cuentas ni datos reales. G1 sigue abierta; T8-4 no está autorizada. El usuario completa las pruebas funcionales y de estabilidad.
 - **L67 (2026-12-13)** Verificación independiente antes de publicar: sin datos privados. Corregido: «Adjuntar» no exigía una copia `TEST_` (riesgo ante un enlace equivocado), selección por teclado, promesa del diagnóstico y una fila de evidencia que decía más de lo probado. Extensión 0.0.3; pruebas 85/85 y 7/7. La 0.0.3 aún no se probó en Google real.
+- **L68 (2026-12-13)** «Confirmo que la extensión 0.0.3 funciona correctamente en ambos formularios de prueba de Google Forms, incluyendo la precarga de datos y la carga de archivos. Doy por aprobada la viabilidad técnica de G1. No quiero repetir las pruebas manuales. Documentá los resultados confirmados y cualquier criterio formal cuya evidencia no esté registrada, sin inventar resultados. Autorizo iniciar y completar T8-4: extensión integrada con el sistema Banfield.» «La compatibilidad definitiva con los formularios oficiales de 2027 se validará cuando estén disponibles.» «Autorizo commits, publicación e integración cuando pasen los controles obligatorios. No actives banderas ni despliegues.»
+- **L69 (2026-12-13)** Arquitectura de T8-4: el backend entrega datos, contrato del formulario y documentos revalidados; la pantalla abierta de presentación los pasa a la extensión (sin credenciales ni datos guardados en ella); la extensión completa y avanza, y se detiene antes de «Enviar»; al pulsarse «Enviar» el envío pasa a `INCIERTO` hasta que ADMIN confirme. Tres PRs: backend, extensión, panel con E2E.
+- **L70 (2026-12-13)** T8-4a: unitarias y base en verde. Verificador independiente (`00cb8f0`): S29 y S32 (servidor) PASS, sin bloqueantes; corregidas la concurrencia de la entrega, el reemplazo de formulario silencioso, el enlace manual y `HEAD`. Sin cubrir aún: entrega real de bytes por HTTP (va en el E2E de T8-4c). Se mantiene la ventana mínima entre validar y leer, igual que en el ZIP.

@@ -185,3 +185,22 @@ El primer intento de carga falló por un permiso mal acotado de la extensión (c
 Esto valida **técnicamente** que la carga automática es posible hoy. G1 sigue **sin superarse** hasta completar el plan de `tools/federacion-spike/g1/README.md`, y no anticipa el comportamiento de los formularios de 2027.
 
 **Estado: G1 sigue abierta. T8-4 no está autorizada**; requiere completar las pruebas funcionales y de estabilidad y una decisión expresa posterior.
+
+## 13. Cierre de G1 (2026-12-13)
+
+**G1 fue aprobada por decisión del usuario** como viabilidad técnica. Autoriza T8-4.
+
+**Confirmado por quien ejecutó las pruebas, en copias propias con datos ficticios:** la extensión 0.0.3 funciona en los dos formularios de prueba, con precarga de datos y carga de archivos.
+
+**Criterios del plan sin evidencia registrada** (no se repiten, por decisión del usuario; no se dan por cumplidos):
+
+| Criterio | Estado |
+| --- | --- |
+| 5 de 5 corridas completas de P1 y A1 | Sin registro |
+| Recorridos P2 a P5 y A2 | Sin registro |
+| Fallos N1 a N4, sin sesión (F1) y respuesta perdida (F2) en Google real | Sin registro |
+| Revisión hacia atrás (R1) y borradores (R2) | Sin registro |
+| Detección de cambios (C1) en Google real | Sin registro; cubierta solo por pruebas locales |
+
+La compatibilidad con los formularios oficiales de 2027 se validará cuando existan.
+

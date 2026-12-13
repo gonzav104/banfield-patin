@@ -14,13 +14,13 @@ import tools.jackson.databind.json.JsonMapper;
  * Formulario federativo de un año, como dato versionado ({@code resources/federacion/<trámite>-<año>.json}): rótulos,
  * secciones y constantes. Un año sin perfil no se prepara: el formulario cambia de un año a otro.
  */
-record PerfilFormulario(String formulario, String url, Map<String, String> constantes, Map<String, String> licencias,
+record PerfilFormulario(String formulario, String url, String idFormulario, Map<String, String> constantes, Map<String, String> licencias,
 		List<Seccion> secciones) {
 
 	record Seccion(String titulo, String cuando, List<Campo> campos) {
 	}
 
-	record Campo(String clave, String rotulo, Boolean opcional) {
+	record Campo(String clave, String rotulo, Boolean opcional, String tipo) {
 		boolean obligatorio() {
 			return !Boolean.TRUE.equals(opcional);
 		}

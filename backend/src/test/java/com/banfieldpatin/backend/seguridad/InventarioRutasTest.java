@@ -337,6 +337,9 @@ class InventarioRutasTest {
 						// Preparación asistida (U22-8): lectura.
 						"GET /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/presentacion-federativa/{tramite}",
 						"GET /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/presentacion-federativa/{tramite}/documentos.zip",
+						// Entrega a la extensión (T8-4): lectura condicionada a un envío habilitado.
+						"GET /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/presentacion-federativa/{tramite}/envios/{envioId}/entrega",
+						"GET /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/presentacion-federativa/{tramite}/envios/{envioId}/documentos/{documentoId}",
 						"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/presentacion-federativa/{tramite}/envios", "POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/presentacion-federativa/{tramite}/envios/{envioId}/resolucion",
 						// Checklist federativo (U22-2): lectura calculada, sin escritura.
 						"GET /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/checklist-federativo",

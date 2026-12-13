@@ -309,8 +309,12 @@ paquete. Los formularios de cada año son datos del repositorio (`backend/src/ma
 
 | Ruta | Respuesta | Errores propios |
 |---|---|---|
+| `GET …/envios/{envioId}/entrega` | `200` con `formulario` (`id`, `titulo`, `enlace`), `huella` y `paginas[].preguntas[]` (`titulo`, `tipo`, `valor`, `obligatoria`, `documentoId`) para la extensión | los de la lectura, `409 ENVIO_NO_HABILITADO`, `409 PREPARACION_DESACTUALIZADA`, `409 PREPARACION_INCOMPLETA`, `503 EMPADRONAMIENTO_DESHABILITADO` |
+| `GET …/envios/{envioId}/documentos/{documentoId}` | Un documento del envío, con la protección de una descarga (MFA, CSRF por cabecera, sin `HEAD`) | los de la entrega, `404 DOCUMENTO_NO_ENCONTRADO` y los de la descarga de documentos |
 | `POST …/presentacion-federativa/{tramite}/envios` `{huella, observacion?}` | `200` con el paquete y el envío `EN_ENVIO` | los de la lectura, `409 TRAMITE_NO_LISTO`, `409 PREPARACION_DESACTUALIZADA`, `409 PREPARACION_INCOMPLETA`, `409 RESOLUCION_REQUERIDA`, `409 APTO_DISTINTO_DEL_PREPARADO`, `409 ENVIO_FEDERATIVO_PENDIENTE`, `503 EMPADRONAMIENTO_DESHABILITADO` |
 | `POST …/envios/{envioId}/resolucion` `{resultado, versionEsperada, observacion?}` | `200` con el paquete actualizado | `404 ENVIO_FEDERATIVO_NO_ENCONTRADO`, `409 EDICION_DESACTUALIZADA`, `409 TRANSICION_NO_PERMITIDA`, los de registrar la presentación y `503 EMPADRONAMIENTO_DESHABILITADO` |
+
+La entrega a la extensión solo existe con el envío `EN_ENVIO`, la misma `huella` revisada y el trámite listo: se vuelve a validar en cada dato y cada archivo, y queda auditada (`PRESENTACION_FEDERATIVA_ENTREGADA`). Un resultado `INCIERTO`, `CONFIRMADO` o `ANULADO` no entrega nada. El formulario de destino sale del perfil del año; `FEDERACION_FORMULARIO_EMPADRONAMIENTO_ID` y `FEDERACION_FORMULARIO_APTO_ID` lo reemplazan solo para probar con una copia. Con un reemplazo, el enlace manual también lleva a la copia, la entrega lo marca (`formulario.copiaDePrueba`) y la auditoría lo registra. La entrega de documentos admite uno por vez (`429 DESCARGA_OCUPADA`).
 
 - **Estados del envío:** `EN_ENVIO` → `CONFIRMADO`, `INCIERTO` o `ANULADO`; `INCIERTO` → `CONFIRMADO` o `ANULADO`. Anular, y
   resolver un incierto, exigen observación. Solo `CONFIRMADO` registra `PRESENTADO`, en la misma transacción.

@@ -133,6 +133,10 @@ banfield:
   # U22 (S19): correo institucional del club para el formulario federativo; el valor real va en el entorno, nunca aquí.
   federacion:
     correo-institucional: ${FEDERACION_CORREO_INSTITUCIONAL:}
+    # U22-8 T8-4: solo para probar con una copia; vacío usa el formulario del perfil del año.
+    formulario:
+      empadronamiento-id: ${FEDERACION_FORMULARIO_EMPADRONAMIENTO_ID:}
+      apto-id: ${FEDERACION_FORMULARIO_APTO_ID:}
 
   cuentas:
     # U21-BIS C0: desactivar/reactivar cuentas familiares desde el panel ADMIN (apagado por defecto).
