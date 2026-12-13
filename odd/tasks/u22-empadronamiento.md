@@ -74,7 +74,7 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
 | G1 | S24 | inline | pendiente | prueba sintética; se presenta antes de T8-4 |
 | T8-4, T8-5 | S24 | — | pendiente del resultado de G1 | extensión y validación |
 | T0b | S12 | inline | hecho en la rama de U22-1 | diseño actualizado con las reglas definitivas |
-| T8-4a | S29, S32 | inline | en curso | perfil con contrato del formulario y entrega revalidada |
+| T8-4a | S29, S32 | inline | PR #114 | 00cb8f0, f751e31, 57b2e37 |
 | T8-4b | S30-S33 | inline | en curso | extensión productiva y sus pruebas en CI |
 | T8-4c | S34, S31, S32 | inline | pendiente | panel administrativo y E2E real |
 

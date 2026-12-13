@@ -1,0 +1,11 @@
+{
+  "name": "banfield-extension",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Extensión de Chrome que completa los formularios federativos con los datos del sistema Banfield.",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}
