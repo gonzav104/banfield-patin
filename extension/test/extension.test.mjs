@@ -248,6 +248,22 @@ test('con «Enviar» a la vista, Enter en un campo no envía el formulario', asy
   assert.equal(await pagina.evaluate(() => window.envios), 0);
 });
 
+test('Enter tampoco envía si «Enviar» se reconoce solo por su etiqueta, por su valor o con más texto', async () => {
+  for (const control of ['<button type="submit" aria-label="Enviar">▶</button>', '<input type="submit" value="Enviar">',
+    '<button type="submit">Enviar formulario</button>']) {
+    envio += 1;
+    extra = `if (location.search.includes('p=2')) {
+      window.envios = 0;
+      document.querySelector('#enviar').remove();
+      document.body.insertAdjacentHTML('beforeend', '<form id="nativo"><input type="text" id="suelto">' + ${JSON.stringify(control)} + '</form>');
+      document.querySelector('#nativo').addEventListener('submit', (e) => { e.preventDefault(); window.envios += 1; });
+    }`;
+    const pagina = await enDocumentos();
+    await pagina.locator('#suelto').press('Enter');
+    assert.equal(await pagina.evaluate(() => window.envios), 0, control);
+  }
+});
+
 test('usar el aviso de la extensión con el teclado no envía el formulario', async () => {
   extra = FINAL_NATIVA;
   const pagina = await enDocumentos();

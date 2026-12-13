@@ -15,11 +15,16 @@
   const boton = (texto) => [...document.querySelectorAll('[role="button"], button')]
     .find((b) => visible(b) && texto.test(limpio(b.textContent)));
 
+  // Más amplio que ENVIAR a propósito: ante la duda, no se pulsa ni se deja enviar con Enter.
+  const DICE_ENVIAR = /^(enviar|submit)\b/i;
+  const diceEnviar = (el) => [el.textContent, el.value, el.getAttribute('aria-label')].some((t) => DICE_ENVIAR.test(limpio(t)));
+  const hayEnviar = () => [...document.querySelectorAll('[role="button"], button, input[type="submit"], input[type="image"]')]
+    .some((b) => visible(b) && diceEnviar(b));
+
   /** Único punto de clic: nunca sobre «Enviar» ni sobre un botón que envíe un <form>. */
   function pulsar(el) {
     const control = el?.closest('[role="button"], button, input');
-    const envia = control && ((control.form && ['submit', 'image'].includes(control.type))
-      || [control.textContent, control.value, control.getAttribute('aria-label')].some((t) => ENVIAR.test(limpio(t))));
+    const envia = control && ((control.form && ['submit', 'image'].includes(control.type)) || diceEnviar(control));
     if (!el || envia) return false;
     el.click();
     return true;
@@ -39,7 +44,7 @@
   document.addEventListener('keydown', alEnviar, true);
   // Enter en un campo (o Ctrl/⌘+Enter) puede enviar sin pasar por el botón: con «Enviar» a la vista se anula.
   addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey || e.target.matches?.('input')) || !boton(ENVIAR)) return;
+    if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey || e.target.matches?.('input')) || !hayEnviar()) return;
     e.preventDefault();
     e.stopImmediatePropagation();
   }, true);

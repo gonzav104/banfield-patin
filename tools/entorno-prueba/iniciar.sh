@@ -10,13 +10,14 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 ENLACE='^(https://docs\.google\.com/forms/d/e/)?([A-Za-z0-9_-]{40,100})(/viewform.*)?$'
 
-identificador() { # variable, perfil
+identificador() { # variable
   local valor="${!1:-}"
   [[ "$valor" =~ $ENLACE ]] || {
     echo "Falta $1 o no es el enlace de respuesta de Google Forms (https://docs.google.com/forms/d/e/…/viewform)." >&2
     exit 1
   }
-  if grep -qF "\"${BASH_REMATCH[2]}\"" "$ROOT/backend/src/main/resources/federacion/$2-2026.json"; then
+  # Contra todos los perfiles: un enlace oficial pegado en la otra variable también se rechaza.
+  if grep -qF "\"${BASH_REMATCH[2]}\"" "$ROOT"/backend/src/main/resources/federacion/*.json; then
     echo "$1 es el formulario OFICIAL: las pruebas solo admiten tus copias TEST_." >&2
     exit 1
   fi
@@ -24,8 +25,11 @@ identificador() { # variable, perfil
 }
 
 # Sin ambos identificadores, el panel apuntaría al formulario oficial: no se inicia.
-EMPADRONAMIENTO_ID="$(identificador FORM_EMPADRONAMIENTO empadronamiento)"
-APTO_ID="$(identificador FORM_APTO apto)"
+EMPADRONAMIENTO_ID="$(identificador FORM_EMPADRONAMIENTO)"
+APTO_ID="$(identificador FORM_APTO)"
+
+# Nada heredado de la terminal puede apuntar el entorno a otra base, otro Storage u otro backend.
+for variable in $(compgen -e | grep -E '^(SPRING_|SUPABASE_|DB_|BANFIELD_|BACKEND_URL$)' || true); do unset "$variable"; done
 
 E2E_ENTORNO_MANUAL=true E2E_SHARD= \
   E2E_GESTION_CUENTAS=false E2E_PERFIL_FAMILIAR=false E2E_ADULTOS_FAMILIA=false E2E_CONTACTO_FAMILIA=false \

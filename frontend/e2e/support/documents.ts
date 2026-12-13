@@ -8,7 +8,7 @@ export const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).
 /** A minimal, valid one-page PDF (exact xref offsets). `comment` goes into its content stream as a PDF comment line. */
 export function syntheticPdf(comment: Uint8Array | null = null, label = ''): Buffer {
   // `label` is shown on the page, so a person can tell which document a file is (ASCII, without parentheses).
-  const text = Buffer.from(`BT /F1 ${label ? 18 : 24} Tf 40 720 Td (Documento sintetico${label ? ` - ${label}` : ''}) Tj ET\n`, 'latin1');
+  const text = Buffer.from(`BT /F1 ${label ? 18 : 24} Tf ${label ? 40 : 72} 720 Td (Documento sintetico${label ? ` - ${label}` : ''}) Tj ET\n`, 'latin1');
   const content = comment ? Buffer.concat([Buffer.from('% ', 'latin1'), Buffer.from(comment), Buffer.from('\n', 'latin1'), text]) : text;
   const objects = [
     Buffer.from('<< /Type /Catalog /Pages 2 0 R >>', 'latin1'),

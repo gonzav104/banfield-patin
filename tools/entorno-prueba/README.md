@@ -6,7 +6,7 @@ Storage simulado y el antivirus es un doble: este entorno no prueba ni Supabase 
 
 ## Requisitos
 
-- Docker, Java 21 y Node, con `npm ci` hecho en `frontend/` y `npx playwright install chromium`.
+- Docker, Java 21, Node 24, `curl` y `openssl`, con `npm ci` hecho en `frontend/` y `npx playwright install chromium`.
 - Puertos libres: `5173`, `8080` y `55432` (no se puede usar a la vez que los E2E).
 - Chrome, con sesión en una cuenta de Google que pueda responder tus copias `TEST_`.
 

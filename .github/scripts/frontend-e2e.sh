@@ -70,7 +70,7 @@ cleanup() {
   for pid in "$STORAGE_PID" "$CLAMD_PID"; do
     if [ -n "$pid" ]; then kill "$pid" 2>/dev/null || true; fi
   done
-  docker rm -f "$PG_NAME" >/dev/null 2>&1 || true
+  docker rm -fv "$PG_NAME" >/dev/null 2>&1 || true
   rm -f "$STATE_FILE" # secreto TOTP de la base descartable
   rm -rf "$WORK"
   exit "$status"
