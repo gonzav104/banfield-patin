@@ -140,7 +140,10 @@ async function atender(mensaje, remitente) {
   if (mensaje.tipo === 'envio-iniciado') {
     // Se pulsó «Enviar»: desde acá el resultado es incierto hasta que ADMIN lo confirme, y no se vuelve a completar.
     await recordarEnviado(registro.envioId);
-    await guardar(pestana, sinDatos(registro));
+    // Ninguna pestaña de ese envío conserva datos, para que no se pueda completar y enviar otra vez.
+    for (const [k, otro] of await registros()) {
+      if (otro.envioId === registro.envioId) await chrome.storage.session.set({ [k]: sinDatos(otro) });
+    }
     try {
       await chrome.tabs.sendMessage(registro.panel, { tipo: 'envio-iniciado', envioId: registro.envioId });
     } catch { /* el panel se cerró: se le informa cuando intente abrirlo otra vez */ }

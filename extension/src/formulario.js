@@ -94,6 +94,8 @@
   document.body.append(caja);
 
   let detenido = false;
+  // Preguntas sin dato que ya se le pidieron a la persona: desde ahí, lo que ella ponga se respeta.
+  const pedidas = new Set();
   let trabajando = false;
   const parar = async (texto) => { decir(texto); await enviar({ tipo: 'marcha', corriendo: false }); };
   // El documento se reconoce por su nombre, que Google muestra junto al archivo adjunto.
@@ -160,12 +162,17 @@
         const resultado = await adjuntar(p, pregunta);
         if (resultado !== true) return parar(`«${p.titulo}»: ${resultado}. Podés reintentar o usar la preparación asistida.`);
       } else if (pregunta.valor === null || pregunta.valor === undefined) {
-        // Sin dato en el sistema no se conserva lo que hubiera: podría venir de un borrador de otra persona.
-        if (tieneValor(p)) {
-          if (p.tipo === 'opcion' || p.tipo === 'lista') pendientes.push(`${p.titulo} (revisá lo marcado)`);
-          else await aplicar(p, '');
+        // Sin dato en el sistema, al principio no se conserva lo que hubiera: podría venir de un borrador de otra persona.
+        const primera = !pedidas.has(p.titulo);
+        pedidas.add(p.titulo);
+        if (primera && tieneValor(p)) {
+          if (p.tipo === 'opcion' || p.tipo === 'lista') {
+            pendientes.push(`${p.titulo} (revisá lo marcado)`);
+            continue;
+          }
+          await aplicar(p, '');
         }
-        if (pregunta.obligatoria) pendientes.push(p.titulo);
+        if (pregunta.obligatoria && !tieneValor(p)) pendientes.push(p.titulo);
       } else if (!(await aplicar(p, pregunta.valor))) {
         pendientes.push(p.titulo);
       }

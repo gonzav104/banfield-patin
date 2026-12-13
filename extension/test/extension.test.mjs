@@ -171,6 +171,16 @@ test('enviar con el teclado también avisa, aun con la pestaña reemplazada por 
   assert.equal((await recibido('envio-iniciado')).envioId, `envio-${envio}`);
 });
 
+test('después de «Enviar», ninguna otra pestaña de ese envío conserva datos', async () => {
+  const primera = await enDocumentos();
+  const segunda = await abrir(entrega());
+  await primera.locator('#enviar').click();
+  await recibido('envio-iniciado');
+  await segunda.reload();
+  await segunda.waitForTimeout(500);
+  assert.equal(await segunda.locator('#banfield-federacion').count(), 0);
+});
+
 test('si Google devuelve la misma página no insiste indefinidamente', async () => {
   extra = `for (const b of document.querySelectorAll('[role=button]')) if (b.textContent === 'Siguiente') b.onclick = () => location.reload();`;
   const pagina = await abrir(entrega());
@@ -203,6 +213,11 @@ test('un dato obligatorio sin valor se deja para completar a mano y no avanza', 
   await estadoDe(pagina).filter({ hasText: 'Completá a mano' }).waitFor({ timeout: 20000 });
   assert.match(await estadoDe(pagina).textContent(), /APELLIDOS/);
   assert.doesNotMatch(pagina.url(), /p=2/);
+
+  // Lo que la persona completa a mano se respeta y el proceso sigue.
+  await pagina.locator('input[type="text"]').fill('Cargado a mano');
+  await completar(pagina);
+  await estadoDe(pagina).filter({ hasText: 'pulsá «Enviar» vos' }).waitFor({ timeout: 20000 });
 });
 
 test('una pestaña que no abrió el panel no recibe nada', async () => {
