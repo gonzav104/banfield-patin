@@ -176,7 +176,7 @@ export class AdminSeed {
   }
 
   /** The revision of a tutor as the backend stores it right now (FE-05/U4): a decimal string, read just before the write that carries it. */
-  private async tutorVersion(tutorId: string): Promise<string> {
+  async tutorVersion(tutorId: string): Promise<string> {
     const tutor = await expectOk<{ version?: unknown }>(await this.admin.get(`/api/admin/tutores/${tutorId}`), `read tutor ${tutorId}`);
     expect(typeof tutor.version === 'string' && /^[0-9]{1,19}$/.test(tutor.version), `tutor ${tutorId}: version must be a decimal string`).toBe(true);
     return tutor.version as string;
