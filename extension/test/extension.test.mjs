@@ -248,6 +248,19 @@ test('con «Enviar» a la vista, Enter en un campo no envía el formulario', asy
   assert.equal(await pagina.evaluate(() => window.envios), 0);
 });
 
+test('un «Siguiente» que envíe un formulario tampoco se pulsa', async () => {
+  extra = `if (!location.search.includes('p=2')) {
+    window.envios = 0;
+    document.querySelector('div[onclick^="location"]').remove();
+    document.body.insertAdjacentHTML('beforeend', '<form id="nativo"><button type="submit">Siguiente</button></form>');
+    document.querySelector('#nativo').addEventListener('submit', (e) => { e.preventDefault(); window.envios += 1; });
+  }`;
+  const pagina = await abrir(entrega());
+  await completar(pagina);
+  await estadoDe(pagina).filter({ hasText: 'No se encontró cómo seguir' }).waitFor({ timeout: 20000 });
+  assert.equal(await pagina.evaluate(() => window.envios), 0);
+});
+
 test('Enter tampoco envía si «Enviar» se reconoce solo por su etiqueta, por su valor o con más texto', async () => {
   for (const control of ['<button type="submit" aria-label="Enviar">▶</button>', '<input type="submit" value="Enviar">',
     '<button type="submit">Enviar formulario</button>']) {
