@@ -46,6 +46,31 @@ jobs:
       - name: Build de producción
         run: npm run build
 
+  # Extensión de Chrome (U22-8): se carga en Chromium con panel y formularios simulados; no toca Google.
+  extension:
+    name: Extensión de formularios federativos
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Configurar Node
+        uses: actions/setup-node@v5
+        with:
+          node-version-file: frontend/.node-version
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # Solo se usa el Playwright ya fijado por el frontend; la extensión no tiene dependencias propias.
+      - name: Instalar Playwright y Chromium
+        working-directory: frontend
+        run: npm ci && npx playwright install --with-deps chromium
+
+      - name: Pruebas de la extensión
+        working-directory: extension
+        run: npm test
+
   # Aparte de la verificación: un aviso nuevo del registro de npm falla este job sin que el código haya cambiado,
   # y así se distingue de una regresión real.
   auditoria:
