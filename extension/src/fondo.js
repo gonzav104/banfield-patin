@@ -121,6 +121,8 @@ async function atender(mensaje, remitente) {
   if (mensaje.tipo === 'abrir') return abrir(mensaje.entrega, remitente.tab.id);
   if (mensaje.tipo === 'documento') return esperas.get(mensaje.documento.pedido)?.(mensaje.documento) ?? null;
   if (mensaje.tipo === 'marco') return marcos.get(remitente.tab.id)?.push({ frameId: remitente.frameId, ...mensaje.informe }) ?? null;
+  // Solo identificadores: el panel los usa para recuperar un aviso perdido.
+  if (mensaje.tipo === 'enviados') return enviados();
   const registro = await registroDe(remitente);
   if (!registro) return null;
   const pestana = remitente.tab.id;

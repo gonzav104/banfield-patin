@@ -41,6 +41,7 @@ export const NO_EXTENSION = 'La extensión de Banfield no está instalada en est
 export const TEST_COPY = 'Atención: se abrió una COPIA DE PRUEBA, no el formulario oficial. No registres este envío como presentado.';
 export const COMPLETE_WARNING =
   'Los documentos viajan a Google al adjuntarse. Si ya pulsaste «Enviar» para este trámite, no lo completes de nuevo: registrá el resultado.';
+export const SENT_NOTICE = 'En Google Forms se pulsó «Enviar». No lo vuelvas a completar: registrá el resultado.';
 export const COPY_FAILED = 'No se pudo copiar. Seleccioná el texto y copialo manualmente.';
 
 export const STALE_DATA = 'No pudimos volver a leer los datos. Lo que ves puede estar desactualizado: no lo copies hasta leerlos de nuevo.';

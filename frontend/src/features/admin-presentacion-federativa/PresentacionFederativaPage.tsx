@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -14,7 +14,7 @@ import { AutomaticCompletion } from './AutomaticCompletion';
 import { usePreparation, useResolveSubmission, useStartSubmission } from './hooks';
 import {
   ANNUL_TEXT, CASE_TEXTS, CHANGED_DATA, COPY_FAILED, downloadErrorMessage, INCOMPLETE_LABELS, NOT_READY_TEXT, OBSERVATION_NEEDED, PROCEDURE_TITLES,
-  readErrorMessage, REVIEW_LABEL, STALE_DATA, START_HELP, SUBMISSION_LABELS, UNCERTAIN_SUBMISSION, writeErrorMessage,
+  readErrorMessage, REVIEW_LABEL, SENT_NOTICE, STALE_DATA, START_HELP, SUBMISSION_LABELS, UNCERTAIN_SUBMISSION, writeErrorMessage,
 } from './messages';
 import { PROCEDURES, type Field, type Preparation, type Procedure, type Result, type Submission } from './schemas';
 
@@ -129,9 +129,18 @@ function OpenSubmission({ target, preparation, submission }: { target: Target; p
   const sending = useRef(false);
   const uncertain = submission.estado === 'INCIERTO';
 
-  function submit(result: Result) {
+  const [sent, setSent] = useState(false);
+  const recorded = useRef(false);
+
+  // «Enviar» was pressed in Google: recorded as uncertain once, after any change already being saved.
+  useEffect(() => {
+    if (!sent || uncertain || recorded.current || sending.current || resolve.isPending) return;
+    recorded.current = true;
+    submit('INCIERTO', '');
+  });
+
+  function submit(result: Result, text = observation.trim()) {
     if (sending.current) return;
-    const text = observation.trim();
     if (text === '' && (result === 'ANULADO' || uncertain)) {
       setMessage(OBSERVATION_NEEDED);
       setConfirming(null);
@@ -165,8 +174,15 @@ function OpenSubmission({ target, preparation, submission }: { target: Target; p
           <li>Enviá el formulario vos y volvé a registrar el resultado.</li>
         </ol>
       )}
-      {uncertain || submission.datosCambiados ? null : (
-        <AutomaticCompletion target={target} submissionId={submission.id} disabled={resolve.isPending} onSent={() => submit('INCIERTO')} />
+      {sent && !uncertain ? <Alert tone="error">{SENT_NOTICE}</Alert> : null}
+      {uncertain ? null : (
+        <AutomaticCompletion
+          target={target}
+          submissionId={submission.id}
+          disabled={resolve.isPending}
+          offer={!sent && !submission.datosCambiados}
+          onSent={() => setSent(true)}
+        />
       )}
       {message ? <Alert tone="error">{message}</Alert> : null}
       <Observation

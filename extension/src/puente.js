@@ -8,8 +8,13 @@
   window.addEventListener('message', async (evento) => {
     const mensaje = evento.data;
     if (evento.source !== window || evento.origin !== BANFIELD.panel || mensaje?.canal !== CANAL || mensaje.de !== 'panel') return;
-    if (mensaje.tipo === 'hola') return alPanel({ tipo: 'presente', version: chrome.runtime.getManifest().version });
-    if (mensaje.tipo === 'abrir') alPanel({ tipo: 'abierto', ...(await chrome.runtime.sendMessage({ tipo: 'abrir', entrega: mensaje.entrega })) });
+    if (mensaje.tipo === 'hola') {
+      alPanel({ tipo: 'presente', version: chrome.runtime.getManifest().version });
+      // Un aviso de «Enviar» que no llegó (panel cerrado o en otra pantalla) se repite; el panel toma solo el suyo.
+      for (const envioId of (await chrome.runtime.sendMessage({ tipo: 'enviados' })) ?? []) alPanel({ tipo: 'envio-iniciado', envioId });
+      return undefined;
+    }
+    if (mensaje.tipo === 'abrir') alPanel({ tipo: 'abierto', envioId: mensaje.entrega?.envioId, ...(await chrome.runtime.sendMessage({ tipo: 'abrir', entrega: mensaje.entrega })) });
     if (mensaje.tipo === 'documento') chrome.runtime.sendMessage({ tipo: 'documento', documento: mensaje });
     return undefined;
   });

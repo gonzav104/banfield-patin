@@ -11,10 +11,12 @@ import { AUTOMATIC_HELP, AUTOMATIC_OPENED, COMPLETE_WARNING, downloadErrorMessag
  * Completes the form through the extension while the submission is open. The page stays the only one talking to the backend;
  * when ADMIN presses «Enviar» in Google, the submission becomes uncertain until ADMIN records the result.
  */
-export function AutomaticCompletion({ target, submissionId, disabled, onSent }: {
+export function AutomaticCompletion({ target, submissionId, disabled, offer, onSent }: {
   target: Target;
   submissionId: string;
   disabled: boolean;
+  /** Whether completing can be offered; the listening goes on either way, so a press of «Enviar» is never missed. */
+  offer: boolean;
   onSent: () => void;
 }) {
   const [available, setAvailable] = useState(false);
@@ -27,11 +29,19 @@ export function AutomaticCompletion({ target, submissionId, disabled, onSent }: 
   // The listener lives as long as the section; it always calls the latest callback.
   const sent = useRef(onSent);
   sent.current = onSent;
+  // Nothing is handed over once the screen is gone (navigation, another athlete, a session that ended).
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     const stop = onExtensionMessage((incoming) => {
       if (incoming.tipo === 'presente') setAvailable(true);
-      if (incoming.tipo === 'abierto') {
+      if (incoming.tipo === 'abierto' && incoming.envioId === submissionId) {
         setBusy(false);
         if (incoming.ok) setOpened({ testCopy: testCopy.current });
         else {
@@ -44,8 +54,11 @@ export function AutomaticCompletion({ target, submissionId, disabled, onSent }: 
       if (incoming.tipo === 'pedir-documento' && incoming.envioId === submissionId && incoming.documentoId) {
         const request = incoming.pedido;
         getSubmissionDocument(target, submissionId, incoming.documentoId).then(
-          (file) => tellExtension({ tipo: 'documento', pedido: request, ...file }),
+          (file) => {
+            if (mounted.current) tellExtension({ tipo: 'documento', pedido: request, ...file });
+          },
           (error) => {
+            if (!mounted.current) return;
             const text = downloadErrorMessage(ApiError.from(error));
             setMessage(text);
             tellExtension({ tipo: 'documento', pedido: request, error: text });
@@ -63,14 +76,17 @@ export function AutomaticCompletion({ target, submissionId, disabled, onSent }: 
     setMessage(null);
     try {
       const delivery = await getDelivery(target, submissionId);
+      if (!mounted.current) return;
       testCopy.current = delivery.formulario.copiaDePrueba;
       tellExtension({ tipo: 'abrir', entrega: delivery });
     } catch (error) {
+      if (!mounted.current) return;
       setBusy(false);
       setMessage(downloadErrorMessage(ApiError.from(error)));
     }
   }
 
+  if (!offer) return null;
   if (!available) return <p className="text-sm text-muted">{NO_EXTENSION}</p>;
   return (
     <div className="space-y-2">

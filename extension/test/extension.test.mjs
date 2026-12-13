@@ -101,6 +101,9 @@ after(async () => { await contexto?.close(); if (carpeta) rmSync(carpeta, { recu
 
 const recibido = (tipo) => panel.waitForFunction((t) => window.recibidos.find((m) => m.tipo === t), tipo).then((h) => h.jsonValue());
 
+/** El aviso de «Enviar» del envío de esta prueba (al presentarse se repiten los de envíos anteriores). */
+const avisado = () => panel.waitForFunction((id) => window.recibidos.some((m) => m.tipo === 'envio-iniciado' && m.envioId === id), `envio-${envio}`);
+
 async function abrir(datos) {
   await panel.evaluate(() => postMessage({ canal: 'banfield-federacion', de: 'panel', tipo: 'hola' }, location.origin));
   await recibido('presente');
@@ -121,11 +124,11 @@ test('completa las dos páginas, adjunta el documento pedido al panel y no pulsa
   await estadoDe(pagina).filter({ hasText: 'pulsá «Enviar» vos' }).waitFor({ timeout: 20000 });
   assert.match(await pagina.locator('[role="listitem"] a').textContent(), /^banfield-00000000\.pdf\|application\/pdf\|contenido$/);
   assert.equal(await pagina.evaluate(() => window.enviados), 0);
-  assert.equal((await panel.evaluate(() => window.recibidos.filter((m) => m.tipo === 'envio-iniciado'))).length, 0);
+  assert.equal((await panel.evaluate((id) => window.recibidos.filter((m) => m.tipo === 'envio-iniciado' && m.envioId === id), `envio-${envio}`)).length, 0);
 
   // Solo cuando la persona pulsa «Enviar» se avisa al panel, y la pestaña deja de tener datos.
   await pagina.locator('#enviar').click();
-  assert.equal((await recibido('envio-iniciado')).envioId, `envio-${envio}`);
+  await avisado();
   await pagina.reload();
   await pagina.waitForTimeout(500);
   assert.equal(await pagina.locator('#banfield-federacion').count(), 0);
@@ -134,6 +137,14 @@ test('completa las dos páginas, adjunta el documento pedido al panel y no pulsa
   const rechazo = await recibido('abierto');
   assert.equal(rechazo.ok, false);
   assert.equal(rechazo.enviado, true);
+});
+
+test('un aviso de «Enviar» perdido se repite cuando el panel vuelve a presentarse', async () => {
+  const pagina = await enDocumentos();
+  await pagina.locator('#enviar').click();
+  await avisado();
+  await panel.evaluate(() => { window.recibidos = []; postMessage({ canal: 'banfield-federacion', de: 'panel', tipo: 'hola' }, location.origin); });
+  await panel.waitForFunction((id) => window.recibidos.some((m) => m.tipo === 'envio-iniciado' && m.envioId === id), `envio-${envio}`);
 });
 
 const EN_DOCUMENTOS = ENLACE + '?p=2';
@@ -175,14 +186,14 @@ test('enviar con el teclado también avisa, aun con la pestaña reemplazada por 
   await abrir(entrega());
   await primera.locator('#enviar').evaluate((b) => b.setAttribute('tabindex', '0'));
   await primera.locator('#enviar').press('Enter');
-  assert.equal((await recibido('envio-iniciado')).envioId, `envio-${envio}`);
+  await avisado();
 });
 
 test('después de «Enviar», ninguna otra pestaña de ese envío conserva datos', async () => {
   const primera = await enDocumentos();
   const segunda = await abrir(entrega());
   await primera.locator('#enviar').click();
-  await recibido('envio-iniciado');
+  await avisado();
   await segunda.reload();
   await segunda.waitForTimeout(500);
   assert.equal(await segunda.locator('#banfield-federacion').count(), 0);

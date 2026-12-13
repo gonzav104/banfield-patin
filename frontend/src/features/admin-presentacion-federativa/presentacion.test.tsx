@@ -1,8 +1,9 @@
 import { act, cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FakeBackend } from '@/test/fakeBackend';
 import { createBackend, renderApp } from '@/test/render';
+import * as extension from './extension';
 
 // MOCK backend. The rules themselves (guardians, one open submission, PRESENTADO only on confirmation) are covered against the
 // real backend by PresentacionFederativaDbTest and by the real E2E.
@@ -139,10 +140,35 @@ describe('assisted federation submission', () => {
       expect(complete()).not.toBeInTheDocument();
     });
 
+    it('still records that «Enviar» was pressed after the data changed, without offering to complete again', async () => {
+      await open({ envio: { id: 'envio-1', estado: 'EN_ENVIO', version: '0', iniciadoEn: '2026-01-01T00:00:00Z', actualizadoEn: '2026-01-01T00:00:00Z', datosCambiados: true } });
+      fromExtension({ tipo: 'presente', version: '1.0.0' });
+      expect(complete()).not.toBeInTheDocument();
+      fromExtension({ tipo: 'envio-iniciado', envioId: 'envio-1' });
+      expect(await screen.findByRole('heading', { name: 'Envío: Resultado incierto' })).toBeInTheDocument();
+    });
+
+    it('hands nothing to the extension when the screen is left before the delivery arrives', async () => {
+      const user = userEvent.setup();
+      await enable(user);
+      let deliver: (delivery: extension.Delivery) => void = () => {};
+      vi.spyOn(extension, 'getDelivery').mockReturnValue(new Promise((resolve) => (deliver = resolve)));
+      const told = vi.spyOn(extension, 'tellExtension');
+      fromExtension({ tipo: 'presente', version: '1.0.0' });
+      await user.click(complete()!);
+      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Abrir y completar' }));
+      cleanup();
+      await act(() => Promise.resolve(deliver({ formulario: { copiaDePrueba: false } } as extension.Delivery)));
+      expect(told).not.toHaveBeenCalledWith(expect.objectContaining({ tipo: 'abrir' }));
+      vi.restoreAllMocks();
+    });
+
     it('records the result as uncertain when the extension says it had already been sent', async () => {
       await enable(userEvent.setup());
       fromExtension({ tipo: 'presente', version: '1.0.0' });
-      fromExtension({ tipo: 'abierto', ok: false, enviado: true, mensaje: 'Ya se pulsó «Enviar».' });
+      fromExtension({ tipo: 'abierto', envioId: 'otro', ok: false, enviado: true });
+      expect(writes()).toHaveLength(1);
+      fromExtension({ tipo: 'abierto', envioId: 'envio-1', ok: false, enviado: true, mensaje: 'Ya se pulsó «Enviar».' });
       expect(await screen.findByRole('heading', { name: 'Envío: Resultado incierto' })).toBeInTheDocument();
     });
 
