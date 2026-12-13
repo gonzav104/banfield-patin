@@ -97,10 +97,13 @@
 
   // Recuerda en qué pregunta se pulsó «Agregar archivo», para saber qué documento adjuntar en el selector.
   let ultima = null;
-  document.addEventListener('click', (e) => {
+  // El foco cubre además a quien abre el selector con el teclado, para no quedarse con la pregunta anterior.
+  const recordar = (e) => {
     const pregunta = preguntas().find((p) => p.tipo === 'archivo' && p.el.contains(e.target));
     if (pregunta) ultima = pregunta.titulo;
-  }, true);
+  };
+  document.addEventListener('click', recordar, true);
+  document.addEventListener('focusin', recordar, true);
 
   /** Solo estructura: nunca valores escritos, cuenta, ni parámetros de las direcciones. */
   function diagnosticar() {
@@ -118,7 +121,8 @@
     if (mensaje.accion === 'completar') return completar(mensaje.caso);
     if (mensaje.accion === 'diagnosticar') return Promise.resolve({ ok: true, diagnostico: diagnosticar() });
     if (mensaje.accion === 'archivo-pendiente') {
-      return Promise.resolve({ titulo: ultima, documento: G1.documentos[ultima] ?? null });
+      // Fuera de una copia TEST_ no se entrega ningún documento, aunque la extensión se hubiera construido con otro enlace.
+      return Promise.resolve({ titulo: ultima, documento: formulario() ? G1.documentos[ultima] ?? null : null });
     }
     return null;
   }

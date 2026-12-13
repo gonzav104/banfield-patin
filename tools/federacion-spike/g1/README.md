@@ -144,7 +144,9 @@ Despublicá los formularios, borrá las respuestas y la carpeta de archivos subi
 
 Completa la página visible y entrega los PDF sintéticos al selector. **No inicia sesión, no avanza, no envía.** No es la solución productiva (T8-4 sigue sin iniciar).
 
-**Límite importante:** la estructura de página y del selector de Google que usa es una **suposición**, probada solo contra una página local que la imita. La primera corrida es exploratoria.
+**Límite importante:** la estructura de Google que usa no está documentada. En copias reales solo se confirmaron la precarga de la primera página y la carga del DNI frente y dorso (versión 0.0.2); el resto se probó contra páginas locales que la imitan.
+
+Las corridas de estabilidad se hacen con la **0.0.3**, que además impide adjuntar fuera de un formulario `TEST_`.
 
 ### Construir (en WSL, fuera del repositorio)
 
@@ -166,7 +168,7 @@ Los enlaces son los de **respuesta** (`https://docs.google.com/forms/d/e/…/vie
 - En cada página: elegí el caso → **Completar esta página**. Revisá y pulsá «Siguiente» vos.
 - Para cada archivo: pulsá **Agregar archivo** en la pregunta → con el selector abierto, abrí la extensión → **Adjuntar en el selector abierto**.
 - No pulses «Enviar» salvo que quieras probar la confirmación de la copia.
-- Si algo falla, **Diagnosticar página** (también con el selector abierto) y copiá el resultado: contiene solo estructura (títulos, tipos, marcos, botones del selector y direcciones sin parámetros), sin valores ni cuenta.
+- Si algo falla, **Diagnosticar página** (también con el selector abierto) y copiá el resultado: contiene solo estructura (títulos, tipos, marcos, botones del selector y direcciones sin parámetros), sin valores escritos. Los textos de los botones del selector podrían incluir un nombre de cuenta o de archivo: **revisalo antes de pegarlo**.
 - Tras reconstruir la extensión: **recargarla** en `chrome://extensions` y **recargar la página** del formulario. El resultado muestra `"version"` para confirmarlo.
 
 Si Google no permite entregar el archivo al selector, ese es el resultado de G1: no se intentan rodeos.

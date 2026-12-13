@@ -87,6 +87,14 @@ test('recuerda la carga pulsada y adjunta el documento sintético en el campo de
   assert.equal(await marco.evaluate(() => window.soltado), 'PRUEBA-dni-madre-frente.pdf');
 });
 
+test('en un formulario que no es TEST_ no entrega documentos ni completa', async () => {
+  const tab = await abrir(pagina(corte(0)).replace('TEST_AG_Padron_2026', 'AG_Padron_2026'));
+  await tab.locator('[role="listitem"]', { hasText: 'FOTO FRENTE DEL DNI' }).locator('[role="button"]').click();
+  assert.equal((await atender(tab, { accion: 'archivo-pendiente' })).documento, null);
+  assert.equal((await atender(tab, { accion: 'completar', caso: 'P1 menor con todo' })).ok, false);
+  await tab.close();
+});
+
 test('solo admite enlaces de copias y queda limitada a ellas', () => {
   const id = '1FAIpQLSeCopiaDePrueba_000000000000';
   assert.equal(idDe(`https://docs.google.com/forms/d/e/${id}/viewform?usp=header`), id);

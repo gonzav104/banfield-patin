@@ -178,7 +178,7 @@ Preparación de las copias y casos de prueba: `tools/federacion-spike/g1/README.
 | --- | --- |
 | Precarga de la primera página del padrón (21 preguntas reconocidas con su tipo) | Resto de las páginas y el formulario de apto |
 | Carga automática de PDF: DNI frente y dorso, mediante el campo de archivo del selector | Las otras 8 cargas |
-| Elección del selector visible frente a selectores ocultos de cargas anteriores | Saltos condicionales, fallos y 5 de 5 corridas |
+| El adjunto llegó al selector activo aun habiendo marcos ocultos de cargas anteriores (versión 0.0.2) | Saltos condicionales, fallos y 5 de 5 corridas |
 
 El primer intento de carga falló por un permiso mal acotado de la extensión (corregido). El rechazo posterior del PDF fue la configuración de la copia: la pregunta admitía solo imágenes.
 

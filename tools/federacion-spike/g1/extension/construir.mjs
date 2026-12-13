@@ -68,7 +68,7 @@ export function manifiesto(ids) {
   return {
     manifest_version: 3,
     name: 'Prototipo G1 (copias de prueba)',
-    version: '0.0.2',
+    version: '0.0.3',
     host_permissions: [...paginas, ...selectores],
     content_scripts: [
       { matches: paginas, js: ['datos.js', 'contenido.js'] },
