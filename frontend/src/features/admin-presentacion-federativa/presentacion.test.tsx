@@ -1,4 +1,4 @@
-import { act, cleanup, screen, within } from '@testing-library/react';
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FakeBackend } from '@/test/fakeBackend';
@@ -160,6 +160,15 @@ describe('assisted federation submission', () => {
       cleanup();
       await act(() => Promise.resolve(deliver({ formulario: { copiaDePrueba: false } } as extension.Delivery)));
       expect(told).not.toHaveBeenCalledWith(expect.objectContaining({ tipo: 'abrir' }));
+      vi.restoreAllMocks();
+    });
+
+    it('answers a document request that fails with an error for that same request', async () => {
+      await enable(userEvent.setup());
+      vi.spyOn(extension, 'getSubmissionDocument').mockRejectedValue(new Error('sin acceso'));
+      const told = vi.spyOn(extension, 'tellExtension');
+      await act(() => Promise.resolve(fromExtension({ tipo: 'pedir-documento', envioId: 'envio-1', pedido: 'p1', documentoId: 'd1' })));
+      await waitFor(() => expect(told).toHaveBeenCalledWith(expect.objectContaining({ tipo: 'documento', pedido: 'p1', error: expect.any(String) as string })));
       vi.restoreAllMocks();
     });
 

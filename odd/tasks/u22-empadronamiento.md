@@ -75,8 +75,8 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
 | T8-4, T8-5 | S24 | — | pendiente del resultado de G1 | extensión y validación |
 | T0b | S12 | inline | hecho en la rama de U22-1 | diseño actualizado con las reglas definitivas |
 | T8-4a | S29, S32 | inline | PR #114 | 00cb8f0, f751e31, 57b2e37 |
-| T8-4b | S30-S33 | inline | en curso | extensión productiva y sus pruebas en CI |
-| T8-4c | S34, S31, S32 | inline | pendiente | panel administrativo y E2E real |
+| T8-4b | S30-S33 | inline | PR #115 | extensión productiva y sus pruebas en CI |
+| T8-4c | S34, S31, S32 | inline | en publicación | panel administrativo y E2E real |
 
 ## Log
 - L1 (2026-12-10, pedido del usuario, verbatim en la conversación; resumido en S1–S10): «Quedan aprobadas las decisiones funcionales de U22 — Empadronamiento federativo. [...] Al finalizar U22-1, presentá un informe breve y el siguiente paso.» Plan: U22-0 diseño; U22-1 empadronamiento e historial; U22-2 checklist; U22-3 licencias y seguros; U22-4 presentación del apto; U22-5 panel ADMIN; U22-6 portal familiar; U22-7 aranceles, pagos y comprobantes; U22-8 automatización; U22-9 validación y cierre. «Podés ajustar las dependencias y subdividir las unidades cuando resulte necesario, sin ampliar el alcance.»
@@ -258,3 +258,4 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
 - **L70 (2026-12-13)** T8-4a: unitarias y base en verde. Verificador independiente (`00cb8f0`): S29 y S32 (servidor) PASS, sin bloqueantes; corregidas la concurrencia de la entrega, el reemplazo de formulario silencioso, el enlace manual y `HEAD`. Sin cubrir aún: entrega real de bytes por HTTP (va en el E2E de T8-4c). Se mantiene la ventana mínima entre validar y leer, igual que en el ZIP.
 - **L71 (2026-12-13)** T8-4b: 12 pruebas en Chromium con panel y formulario simulados. Verificador independiente sobre `985ebd3`: 4 bloqueantes reproducidos (archivo ajeno aceptado, selector equivocado, aviso de «Enviar» perdido, envío por teclado); corregidos en `1527939` y re-verificados. La regresión que señaló (dato cargado a mano borrado) y la segunda pestaña, corregidas en `68a683d`. En Google real siguen sin probar: clics automáticos en «Siguiente»/«Agregar archivo», nombre visible del adjunto y «Enviar» por teclado.
 - **L72 (2026-12-13)** PR #114 (T8-4a) integrado (`b2ac2e1`, CI 8/8). T8-4b en PR #115: revisión nativa aprobada tras corregir los desplegables. T8-4c: panel y E2E real con la extensión (5/5).
+- **L73 (2026-12-13)** T8-4b integrada (`8c5f2f6`, CI 9/9). T8-4c: verificador independiente con 2 bloqueantes (datos entregados fuera de la pantalla; aviso perdido con datos cambiados), corregidos y re-verificados; revisión nativa aprobada sin bloqueantes; 10 pruebas del panel, 15 de la extensión y E2E real 5/5.

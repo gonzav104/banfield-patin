@@ -15,7 +15,16 @@
       for (const envioId of Array.isArray(enviados) ? enviados : []) alPanel({ tipo: 'envio-iniciado', envioId });
       return undefined;
     }
-    if (mensaje.tipo === 'abrir') alPanel({ tipo: 'abierto', envioId: mensaje.entrega?.envioId, ...(await chrome.runtime.sendMessage({ tipo: 'abrir', entrega: mensaje.entrega })) });
+    if (mensaje.tipo === 'abrir') {
+      let resultado;
+      try {
+        resultado = await chrome.runtime.sendMessage({ tipo: 'abrir', entrega: mensaje.entrega });
+      } catch {
+        // La extensión se recargó o actualizó con el panel abierto.
+        resultado = { ok: false, mensaje: 'La extensión se actualizó: recargá esta página.' };
+      }
+      alPanel({ tipo: 'abierto', envioId: mensaje.entrega?.envioId, ...resultado });
+    }
     if (mensaje.tipo === 'documento') chrome.runtime.sendMessage({ tipo: 'documento', documento: mensaje });
     return undefined;
   });

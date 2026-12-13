@@ -1,6 +1,7 @@
 // Coordina las pestañas. No guarda nada en disco: la entrega vive en memoria (storage.session) mientras dura el envío, y los
 // documentos no se guardan nunca: se piden al panel abierto cada vez, y el sistema vuelve a validar y auditar cada pedido.
-/* global chrome */
+/* global BANFIELD, chrome */
+importScripts('config.js');
 const ENLACE = /^https:\/\/docs\.google\.com\/forms\/d\/e\/([\w-]{20,100})\/viewform$/;
 const VIGENCIA_MS = 30 * 60 * 1000;
 const PLAZO_DOCUMENTO_MS = 60_000;
@@ -122,7 +123,7 @@ async function atender(mensaje, remitente) {
   if (mensaje.tipo === 'documento') return esperas.get(mensaje.documento.pedido)?.(mensaje.documento) ?? null;
   if (mensaje.tipo === 'marco') return marcos.get(remitente.tab.id)?.push({ frameId: remitente.frameId, ...mensaje.informe }) ?? null;
   // Solo identificadores: el panel los usa para recuperar un aviso perdido.
-  if (mensaje.tipo === 'enviados') return enviados();
+  if (mensaje.tipo === 'enviados') return new URL(remitente.url).origin === BANFIELD.panel ? enviados() : [];
   const registro = await registroDe(remitente);
   if (!registro) return null;
   const pestana = remitente.tab.id;
