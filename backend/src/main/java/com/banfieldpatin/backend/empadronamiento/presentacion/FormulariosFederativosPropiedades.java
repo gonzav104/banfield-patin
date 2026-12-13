@@ -17,8 +17,20 @@ public record FormulariosFederativosPropiedades(@DefaultValue("") String empadro
 	}
 
 	String id(TramiteFederativo tramite, String delPerfil) {
-		String propio = tramite == TramiteFederativo.EMPADRONAMIENTO ? empadronamientoId : aptoId;
-		return propio.isEmpty() ? delPerfil : propio;
+		return reemplazado(tramite) ? propio(tramite) : delPerfil;
+	}
+
+	/** Hay un formulario de prueba configurado en lugar del oficial: se muestra y queda auditado. */
+	boolean reemplazado(TramiteFederativo tramite) {
+		return !propio(tramite).isEmpty();
+	}
+
+	static String enlace(String id) {
+		return "https://docs.google.com/forms/d/e/" + id + "/viewform";
+	}
+
+	private String propio(TramiteFederativo tramite) {
+		return tramite == TramiteFederativo.EMPADRONAMIENTO ? empadronamientoId : aptoId;
 	}
 
 	private static String validado(String id) {

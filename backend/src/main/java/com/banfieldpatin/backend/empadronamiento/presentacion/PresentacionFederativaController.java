@@ -97,7 +97,11 @@ public class PresentacionFederativaController {
 	@GetMapping("/envios/{envioId}/entrega")
 	public ResponseEntity<EntregaExtension> entrega(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID deportistaId,
 			@PathVariable UUID temporadaId, @PathVariable TramiteFederativo tramite, @PathVariable UUID envioId,
-			HttpServletRequest solicitud) {
+			HttpServletRequest solicitud) throws HttpRequestMethodNotSupportedException {
+		// Un HEAD no entrega nada y no debe quedar auditado como entrega.
+		if ("HEAD".equalsIgnoreCase(solicitud.getMethod())) {
+			throw new HttpRequestMethodNotSupportedException("HEAD", Set.of("GET"));
+		}
 		return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(entregas.datos(UsuarioAutenticado.desde(jwt),
 				deportistaId, temporadaId, tramite, envioId, DatosSolicitud.de(solicitud)));
 	}
@@ -112,14 +116,18 @@ public class PresentacionFederativaController {
 			throw new HttpRequestMethodNotSupportedException("HEAD", Set.of("GET"));
 		}
 		CsrfDescarga.exigir(solicitud, csrf);
-		var documento = entregas.documento(UsuarioAutenticado.desde(jwt), deportistaId, temporadaId, tramite, envioId,
-				documentoId, DatosSolicitud.de(solicitud));
-		String nombre = documento.nombreArchivo();
-		respuesta.setContentType(nombre.endsWith(".pdf") ? "application/pdf" : nombre.endsWith(".png") ? "image/png" : "image/jpeg");
-		respuesta.setContentLengthLong(documento.contenido().length);
-		respuesta.setHeader("Content-Disposition", ContentDisposition.attachment().filename(nombre).build().toString());
-		respuesta.setHeader("X-Content-Type-Options", "nosniff");
-		respuesta.setHeader("Cache-Control", "no-store");
-		respuesta.getOutputStream().write(documento.contenido());
+		entregas.entregarDocumento(UsuarioAutenticado.desde(jwt), deportistaId, temporadaId, tramite, envioId, documentoId,
+				DatosSolicitud.de(solicitud), documento -> {
+					String nombre = documento.nombreArchivo();
+					respuesta.setContentType(nombre.endsWith(".pdf") ? "application/pdf"
+							: nombre.endsWith(".png") ? "image/png" : "image/jpeg");
+					respuesta.setContentLengthLong(documento.contenido().length);
+					respuesta.setHeader("Content-Disposition",
+							ContentDisposition.attachment().filename(nombre).build().toString());
+					respuesta.setHeader("X-Content-Type-Options", "nosniff");
+					respuesta.setHeader("Cache-Control", "no-store");
+					respuesta.setHeader("Content-Security-Policy", "sandbox; default-src 'none'");
+					respuesta.getOutputStream().write(documento.contenido());
+				});
 	}
 }

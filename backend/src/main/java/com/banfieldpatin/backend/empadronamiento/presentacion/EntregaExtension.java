@@ -10,8 +10,8 @@ import java.util.UUID;
 public record EntregaExtension(UUID envioId, String huella, TramiteFederativo tramite, String deportista,
 		Formulario formulario, List<Pagina> paginas) {
 
-	/** {@code titulo} es el nombre del formulario; una copia de prueba lo lleva dentro del suyo. */
-	public record Formulario(String id, String titulo, String enlace) {
+	/** {@code titulo} es el nombre del formulario; una copia de prueba lo lleva dentro del suyo y se marca como tal. */
+	public record Formulario(String id, String titulo, String enlace, boolean copiaDePrueba) {
 	}
 
 	public record Pagina(String titulo, List<Pregunta> preguntas) {

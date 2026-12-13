@@ -54,7 +54,25 @@ class EntregaExtensionServiceTest {
 	}
 
 	private Verificado pedir() {
-		return servicio.documento(admin, deportista, temporada, TramiteFederativo.EMPADRONAMIENTO, envio, documento, null);
+		var entregado = new java.util.concurrent.atomic.AtomicReference<Verificado>();
+		try {
+			servicio.entregarDocumento(admin, deportista, temporada, TramiteFederativo.EMPADRONAMIENTO, envio, documento,
+					null, entregado::set);
+		} catch (java.io.IOException ex) {
+			throw new java.io.UncheckedIOException(ex);
+		}
+		return entregado.get();
+	}
+
+	@Test
+	void mientrasSeEscribeUnDocumentoNoSeEntregaOtro() throws Exception {
+		paquete("EN_ENVIO", true);
+		when(descargas.leerVerificados(any(), any(), anyLong(), any()))
+				.thenReturn(List.of(new Verificado(documento, "dni.jpg", new byte[] { 1 })));
+
+		servicio.entregarDocumento(admin, deportista, temporada, TramiteFederativo.EMPADRONAMIENTO, envio, documento, null,
+				v -> assertThatThrownBy(this::pedir).hasMessageContaining("descargas en curso"));
+		assertThat(pedir()).isNotNull();
 	}
 
 	@Test

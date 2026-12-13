@@ -75,7 +75,7 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
 | T8-4, T8-5 | S24 | — | pendiente del resultado de G1 | extensión y validación |
 | T0b | S12 | inline | hecho en la rama de U22-1 | diseño actualizado con las reglas definitivas |
 | T8-4a | S29, S32 | inline | en curso | perfil con contrato del formulario y entrega revalidada |
-| T8-4b | S30-S33 | inline | pendiente | extensión productiva y sus pruebas en CI |
+| T8-4b | S30-S33 | inline | en curso | extensión productiva y sus pruebas en CI |
 | T8-4c | S34, S31, S32 | inline | pendiente | panel administrativo y E2E real |
 
 ## Log
@@ -255,4 +255,4 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
 - **L67 (2026-12-13)** Verificación independiente antes de publicar: sin datos privados. Corregido: «Adjuntar» no exigía una copia `TEST_` (riesgo ante un enlace equivocado), selección por teclado, promesa del diagnóstico y una fila de evidencia que decía más de lo probado. Extensión 0.0.3; pruebas 85/85 y 7/7. La 0.0.3 aún no se probó en Google real.
 - **L68 (2026-12-13)** «Confirmo que la extensión 0.0.3 funciona correctamente en ambos formularios de prueba de Google Forms, incluyendo la precarga de datos y la carga de archivos. Doy por aprobada la viabilidad técnica de G1. No quiero repetir las pruebas manuales. Documentá los resultados confirmados y cualquier criterio formal cuya evidencia no esté registrada, sin inventar resultados. Autorizo iniciar y completar T8-4: extensión integrada con el sistema Banfield.» «La compatibilidad definitiva con los formularios oficiales de 2027 se validará cuando estén disponibles.» «Autorizo commits, publicación e integración cuando pasen los controles obligatorios. No actives banderas ni despliegues.»
 - **L69 (2026-12-13)** Arquitectura de T8-4: el backend entrega datos, contrato del formulario y documentos revalidados; la pantalla abierta de presentación los pasa a la extensión (sin credenciales ni datos guardados en ella); la extensión completa y avanza, y se detiene antes de «Enviar»; al pulsarse «Enviar» el envío pasa a `INCIERTO` hasta que ADMIN confirme. Tres PRs: backend, extensión, panel con E2E.
-
+- **L70 (2026-12-13)** T8-4a: unitarias y base en verde. Verificador independiente (`00cb8f0`): S29 y S32 (servidor) PASS, sin bloqueantes; corregidas la concurrencia de la entrega, el reemplazo de formulario silencioso, el enlace manual y `HEAD`. Sin cubrir aún: entrega real de bytes por HTTP (va en el E2E de T8-4c). Se mantiene la ventana mínima entre validar y leer, igual que en el ZIP.

@@ -12,10 +12,12 @@ import com.banfieldpatin.backend.empadronamiento.EmpadronamientoAdminService;
 import com.banfieldpatin.backend.empadronamiento.EmpadronamientoPropiedades;
 import com.banfieldpatin.backend.usuarios.Rol;
 import com.banfieldpatin.backend.seguridad.UsuarioAutenticado;
+import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.Semaphore;
 import java.util.stream.Collectors;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.http.HttpStatus;
@@ -39,6 +41,13 @@ public class EntregaExtensionService {
 	private final FormulariosFederativosPropiedades formularios;
 	private final TransactionTemplate lectura;
 	private final TransactionTemplate auditada;
+	private final Semaphore unoPorVez = new Semaphore(1);
+
+	/** Destino de un documento; lo provee la capa HTTP. */
+	@FunctionalInterface
+	public interface Destino {
+		void escribir(Verificado documento) throws IOException;
+	}
 
 	public EntregaExtensionService(PreparacionFederativaService preparacion, DescargaDocumentoService descargas,
 			AuditoriaService auditoria, EmpadronamientoPropiedades propiedades,
@@ -74,13 +83,29 @@ public class EntregaExtensionService {
 		auditar(admin, envioId, deportistaId, temporadaId, tramite, null, solicitud);
 		return new EntregaExtension(envioId, paquete.huella(), tramite,
 				valores.getOrDefault("deportista.apellidos", "") + ", " + valores.getOrDefault("deportista.nombres", ""),
-				new EntregaExtension.Formulario(id, perfil.formulario(),
-						"https://docs.google.com/forms/d/e/" + id + "/viewform"),
+				new EntregaExtension.Formulario(id, perfil.formulario(), FormulariosFederativosPropiedades.enlace(id),
+						formularios.reemplazado(tramite)),
 				paginas);
 	}
 
-	/** Un documento del envío, con las mismas verificaciones de su descarga. */
-	public Verificado documento(UsuarioAutenticado admin, UUID deportistaId, UUID temporadaId, TramiteFederativo tramite,
+	/**
+	 * Entrega un documento del envío con las verificaciones de su descarga. Uno por vez hasta terminar de escribirlo: acota
+	 * la memoria, que guarda el archivo completo.
+	 */
+	public void entregarDocumento(UsuarioAutenticado admin, UUID deportistaId, UUID temporadaId, TramiteFederativo tramite,
+			UUID envioId, UUID documentoId, DatosSolicitud solicitud, Destino destino) throws IOException {
+		if (!unoPorVez.tryAcquire()) {
+			throw new ExcepcionNegocio(HttpStatus.TOO_MANY_REQUESTS, "DESCARGA_OCUPADA",
+					"Hay otras descargas en curso. Reintentá en unos segundos.");
+		}
+		try {
+			destino.escribir(documento(admin, deportistaId, temporadaId, tramite, envioId, documentoId, solicitud));
+		} finally {
+			unoPorVez.release();
+		}
+	}
+
+	private Verificado documento(UsuarioAutenticado admin, UUID deportistaId, UUID temporadaId, TramiteFederativo tramite,
 			UUID envioId, UUID documentoId, DatosSolicitud solicitud) {
 		PaqueteFederativo paquete = habilitado(admin, deportistaId, temporadaId, tramite, envioId);
 		var archivo = paquete.secciones().stream().flatMap(s -> s.campos().stream()).map(PaqueteFederativo.Campo::archivo)
@@ -127,6 +152,7 @@ public class EntregaExtensionService {
 		detalle.put("deportistaId", deportistaId.toString());
 		detalle.put("temporadaId", temporadaId.toString());
 		detalle.put("tramite", tramite.name());
+		detalle.put("copiaDePrueba", formularios.reemplazado(tramite));
 		if (documentoId != null) {
 			detalle.put("documentoId", documentoId.toString());
 		}

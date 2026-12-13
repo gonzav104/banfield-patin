@@ -61,9 +61,12 @@ public class PreparacionFederativaService {
 	private final CorreoFederativoPropiedades correo;
 	private final ChecklistFederativoService checklist;
 	private final AuditoriaService auditoria;
+	private final FormulariosFederativosPropiedades formularios;
 
 	public PreparacionFederativaService(JdbcClient jdbc, Clock reloj, CorreoFederativoPropiedades correo,
-			ChecklistFederativoService checklist, AuditoriaService auditoria) {
+			ChecklistFederativoService checklist, AuditoriaService auditoria,
+			FormulariosFederativosPropiedades formularios) {
+		this.formularios = formularios;
 		this.jdbc = jdbc;
 		this.reloj = reloj;
 		this.correo = correo;
@@ -185,7 +188,10 @@ public class PreparacionFederativaService {
 		boolean listo = "LISTO_PARA_PRESENTAR".equals(estado) && incumplidos.isEmpty() && !bloqueado;
 
 		String huella = huella(tramite, anio, perfil, secciones, casos);
-		return new PaqueteFederativo(tramite, anio, perfil.formulario(), perfil.url(), estado, secciones, incumplidos,
+		// Con un formulario de prueba configurado, el enlace manual lleva a la copia y nunca al oficial.
+		String enlace = formularios.reemplazado(tramite)
+				? FormulariosFederativosPropiedades.enlace(formularios.id(tramite, perfil.idFormulario())) : perfil.url();
+		return new PaqueteFederativo(tramite, anio, perfil.formulario(), enlace, estado, secciones, incumplidos,
 				faltantes, casos, responsables, evaluacion.avisos(),
 				huella, listo, ultimoEnvio(escuela, deportistaId, temporadaId, tramite, huella));
 	}
