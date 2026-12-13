@@ -10,6 +10,7 @@ import { useSession } from '@/features/auth/session';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
 import { ApiError } from '@/lib/api-error';
 import { downloadDocument, downloadPackage, type Target } from './api';
+import { AutomaticCompletion } from './AutomaticCompletion';
 import { usePreparation, useResolveSubmission, useStartSubmission } from './hooks';
 import {
   ANNUL_TEXT, CASE_TEXTS, CHANGED_DATA, COPY_FAILED, downloadErrorMessage, INCOMPLETE_LABELS, NOT_READY_TEXT, OBSERVATION_NEEDED, PROCEDURE_TITLES,
@@ -163,6 +164,9 @@ function OpenSubmission({ target, preparation, submission }: { target: Target; p
           <li>Completalo copiando cada campo y adjuntá los documentos descargados.</li>
           <li>Enviá el formulario vos y volvé a registrar el resultado.</li>
         </ol>
+      )}
+      {uncertain || submission.datosCambiados ? null : (
+        <AutomaticCompletion target={target} submissionId={submission.id} disabled={resolve.isPending} onSent={() => submit('INCIERTO')} />
       )}
       {message ? <Alert tone="error">{message}</Alert> : null}
       <Observation

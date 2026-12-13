@@ -1,6 +1,9 @@
-import { randomBytes, randomUUID } from 'node:crypto';
-import { mkdirSync } from 'node:fs';
-import { expect, test, type APIRequestContext, type BrowserContext, type Page } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { chromium, expect, test, type APIRequestContext, type BrowserContext, type Page } from '@playwright/test';
 import { syntheticPdf } from './support/documents';
 import { expectAccessibleBasics, expectNoHorizontalScroll } from './support/basics';
 import { AdminSeed, csrfHeaders, loginAdminUi, schoolToday, syntheticDni } from './support/seed';
@@ -8,8 +11,9 @@ import { AdminSeed, csrfHeaders, loginAdminUi, schoolToday, syntheticDni } from 
 /**
  * REAL assisted federation submission of U22-8 (browser -> Vite proxy -> Spring backend -> PostgreSQL -> Storage double): an adult
  * athlete gets every requirement through the real APIs, ADMIN reviews the package, downloads the documents, enables the
- * submission, leaves it uncertain and finally registers it. Synthetic data only. The official form is never opened: its link is
- * only inspected, and every request outside the local origin fails the test.
+ * submission, completes a simulated Google form through the real extension, and registers the uncertain result. Synthetic data
+ * only. Google is never reached: its pages are served by the test from the delivery the backend gave, and any other request
+ * outside the local origin fails the test.
  */
 test.describe.configure({ mode: 'serial' });
 
@@ -28,6 +32,8 @@ let page: Page;
 let athleteId = '';
 let seasonId = '';
 const outside: string[] = [];
+/** SHA-256 of the documents uploaded and approved for the athlete. */
+const approved: string[] = [];
 const pageErrors: string[] = [];
 
 const fichaUrl = () => `/admin/deportistas/${athleteId}/temporadas/${seasonId}/empadronamiento`;
@@ -38,11 +44,76 @@ async function ok<T>(response: Awaited<ReturnType<APIRequestContext['get']>>, wh
   return (await response.json()) as T;
 }
 
+/** What the backend delivered to the screen; the simulated Google form is built from it. */
+interface Delivery {
+  formulario: { id: string; titulo: string };
+  paginas: { preguntas: { titulo: string; tipo: string; valor: string | null; documentoId: string | null }[] }[];
+}
+let delivery: Delivery;
+let temporary = '';
+/** SHA-256 of every document the simulated file picker received. */
+const picked: string[] = [];
+
+const attribute = (text: string) => text.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
+
+function question({ titulo, tipo, valor }: Delivery['paginas'][number]['preguntas'][number]): string {
+  const value = attribute(valor ?? 'Otra');
+  const control = tipo === 'archivo' ? '<div role="button" class="add">Agregar archivo</div>'
+    : tipo === 'opcion' ? `<div role="radio" data-value="${value}" aria-checked="false" onclick="this.setAttribute('aria-checked','true')">${value}</div>`
+    : tipo === 'lista' ? `<div role="listbox"><div role="option" data-value="${value}" aria-selected="false" onclick="this.setAttribute('aria-selected','true')">${value}</div></div>`
+    : tipo === 'fecha' ? '<input type="date">' : tipo === 'parrafo' ? '<textarea></textarea>' : '<input type="text">';
+  return `<div role="listitem"><div role="heading">${attribute(titulo)}</div>${control}</div>`;
+}
+
+function formPage(number: number): string {
+  const pages = delivery.paginas;
+  const next = number < pages.length - 1
+    ? `<div role="button" onclick="location.href='viewform?p=${number + 1}'">Siguiente</div>`
+    : '<div role="button" id="submit">Enviar</div>';
+  return `<!doctype html><meta charset="utf-8"><title>TEST_${delivery.formulario.titulo}</title><body>${pages[number]!.preguntas.map(question).join('')}${next}<div id="picker"></div>
+<script>
+  let waiting;
+  for (const button of document.querySelectorAll('.add')) button.onclick = () => {
+    waiting = button.parentElement;
+    document.querySelector('#picker').innerHTML = '<iframe width="500" height="150" src="https://docs.google.com/picker?protocol=gadgets"></iframe>';
+  };
+  addEventListener('message', (event) => {
+    if (!event.data?.received) return;
+    waiting.querySelector('.add').remove();
+    waiting.insertAdjacentHTML('beforeend', '<a href="https://drive.google.com/file">' + event.data.received + '</a>');
+    document.querySelector('#picker').innerHTML = '';
+  });
+</script>`;
+}
+
+const PICKER = `<!doctype html><meta charset="utf-8"><input type="file"><script>
+  document.querySelector('input').onchange = async (event) => {
+    const digest = await crypto.subtle.digest('SHA-256', await event.target.files[0].arrayBuffer());
+    await fetch('/received?sha=' + [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join(''));
+    parent.postMessage({ received: event.target.files[0].name }, '*');
+  };
+</script>`;
+
 test.beforeAll(async ({ browser }) => {
-  context = await browser.newContext({ baseURL: 'http://127.0.0.1:5173', viewport: { width: 1100, height: 900 } });
+  temporary = mkdtempSync(join(tmpdir(), 'banfield-e2e-ext-'));
+  const extension = join(temporary, 'extension');
+  execFileSync(process.execPath, [resolve('../extension/construir.mjs'), extension, 'http://127.0.0.1:5173']);
+  context = await chromium.launchPersistentContext(join(temporary, 'profile'), {
+    channel: 'chromium', baseURL: 'http://127.0.0.1:5173', viewport: { width: 1100, height: 900 }, acceptDownloads: true,
+    // Nothing but the local application can be reached: Google is served by the routes below.
+    args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`, '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'],
+  });
+  await context.route('https://docs.google.com/**', (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname === '/received') {
+      picked.push(url.searchParams.get('sha')!);
+      return route.fulfill({ body: '' });
+    }
+    return route.fulfill({ contentType: 'text/html', body: url.pathname === '/picker' ? PICKER : formPage(Number(url.searchParams.get('p') ?? 0)) });
+  });
   context.on('request', (request) => {
     const url = new URL(request.url());
-    if (url.protocol.startsWith('http') && url.hostname !== '127.0.0.1') outside.push(url.hostname);
+    if (url.protocol.startsWith('http') && !['127.0.0.1', 'docs.google.com', 'drive.google.com'].includes(url.hostname)) outside.push(url.hostname);
   });
   page = await context.newPage();
   page.on('pageerror', (error) => pageErrors.push(error.message));
@@ -72,8 +143,10 @@ test.beforeAll(async ({ browser }) => {
     { tipo: 'CERTIFICADO_WADA', review: { fechaEmision: `${YEAR}-01-10`, fechaVencimiento: `${YEAR + 1}-12-31` } },
   ];
   for (const doc of documents) {
+    const bytes = syntheticPdf(Buffer.from(randomUUID()));
+    approved.push(createHash('sha256').update(bytes).digest('hex'));
     const uploaded = await ok<{ id: string }>(await family.request.post(`/api/familia/deportistas/${athleteId}/documentos`, {
-      multipart: { tipo: doc.tipo, ...doc.extra, archivo: { name: 'sintetico.pdf', mimeType: 'application/pdf', buffer: syntheticPdf(Buffer.from(randomUUID())) } },
+      multipart: { tipo: doc.tipo, ...doc.extra, archivo: { name: 'sintetico.pdf', mimeType: 'application/pdf', buffer: bytes } },
       headers: { ...(await csrfHeaders(family.request)), 'Idempotency-Key': randomUUID() },
     }), `upload ${doc.tipo}`);
     const listed = await ok<{ contenido: { id: string; version: string }[] }>(await context.request.get(`/api/admin/deportistas/${athleteId}/documentos?page=0&size=50`), 'list documents');
@@ -92,6 +165,7 @@ test.beforeAll(async ({ browser }) => {
 
 test.afterAll(async () => {
   await context?.close();
+  if (temporary) rmSync(temporary, { recursive: true, force: true });
 });
 
 test('before the procedure is ready the screen shows the data but cannot enable the submission', async () => {
@@ -132,11 +206,33 @@ test('ADMIN reviews, downloads one document and the private ZIP, and enables the
   await page.screenshot({ path: `${ARTIFACTS}/u22-8-envio-desktop.png`, fullPage: true });
 });
 
-test('an uncertain result blocks the manual transitions and is only resolved with an explanation', async () => {
-  await page.getByRole('button', { name: 'No sé si se envió' }).click();
+test('the extension completes the form with the backend data and documents, and only ADMIN presses «Enviar»', async () => {
+  const received = page.waitForResponse((response) => /\/envios\/[^/]+\/entrega$/.test(response.url()));
+  const opened = context.waitForEvent('page');
+  await page.getByRole('button', { name: 'Completar en Google Forms' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Abrir y completar' }).click();
+  delivery = (await (await received).json()) as Delivery;
+  const form = await opened;
+  // The tab is created before its address is set: load it once the simulated form can be built.
+  await form.waitForURL(new RegExp(`/forms/d/e/${delivery.formulario.id}/viewform`));
+  await form.locator('#banfield-federacion [data-accion="completar"]').click();
+  await expect(form.locator('#banfield-federacion [role="status"]')).toContainText('pulsá «Enviar» vos', { timeout: 90_000 });
+
+  // Every document of the procedure arrived, byte for byte the approved ones.
+  const expected = delivery.paginas.flatMap((p) => p.preguntas).filter((q) => q.documentoId).length;
+  expect(picked).toHaveLength(expected);
+  expect(picked.slice().sort()).toEqual(approved.slice().sort());
+  await expect(page.getByRole('heading', { level: 2, name: 'Envío: En envío' })).toBeVisible();
+
+  await form.locator('#submit').click();
   await expect(page.getByRole('heading', { level: 2, name: 'Envío: Resultado incierto' })).toBeVisible();
+  await form.close();
+});
+
+test('an uncertain result blocks the manual transitions and is only resolved with an explanation', async () => {
   await expect(page.getByRole('link', { name: 'Abrir el formulario oficial' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Habilitar el envío' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Completar en Google Forms' })).toHaveCount(0);
 
   await page.goto(fichaUrl());
   await page.getByRole('button', { name: 'Registrar presentación' }).click();

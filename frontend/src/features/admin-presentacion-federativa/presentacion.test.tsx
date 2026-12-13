@@ -1,4 +1,4 @@
-import { cleanup, screen, within } from '@testing-library/react';
+import { act, cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FakeBackend } from '@/test/fakeBackend';
@@ -110,4 +110,55 @@ describe('assisted federation submission', () => {
     expect(screen.queryByRole('button', { name: 'Habilitar el envío' })).not.toBeInTheDocument();
     expect(screen.getByText(/Requisitos incumplidos/)).toBeInTheDocument();
   });
+
+  describe('with the browser extension', () => {
+    const fromExtension = (data: Record<string, unknown>) =>
+      act(() => {
+        window.dispatchEvent(new MessageEvent('message', { source: window, origin: window.location.origin, data: { canal: 'banfield-federacion', de: 'extension', ...data } }));
+      });
+    const enable = async (user: ReturnType<typeof userEvent.setup>) => {
+      await open();
+      await user.click(screen.getByRole('checkbox', { name: 'Revisé los datos y los documentos' }));
+      await user.click(screen.getByRole('button', { name: 'Habilitar el envío' }));
+      await screen.findByRole('heading', { name: 'Envío: En envío' });
+    };
+    const complete = () => screen.queryByRole('button', { name: 'Completar en Google Forms' });
+
+    it('keeps the manual route and offers nothing automatic without the extension', async () => {
+      await enable(userEvent.setup());
+      expect(complete()).not.toBeInTheDocument();
+      expect(screen.getByText(/no está instalada en este navegador/)).toBeInTheDocument();
+      expect(formLink()).toBeInTheDocument();
+    });
+
+    it('ignores messages that do not come from this same page', async () => {
+      await enable(userEvent.setup());
+      act(() => {
+        window.dispatchEvent(new MessageEvent('message', { origin: 'https://otro.invalid', data: { canal: 'banfield-federacion', de: 'extension', tipo: 'presente' } }));
+      });
+      expect(complete()).not.toBeInTheDocument();
+    });
+
+    it('records the result as uncertain when the extension says it had already been sent', async () => {
+      await enable(userEvent.setup());
+      fromExtension({ tipo: 'presente', version: '1.0.0' });
+      fromExtension({ tipo: 'abierto', ok: false, enviado: true, mensaje: 'Ya se pulsó «Enviar».' });
+      expect(await screen.findByRole('heading', { name: 'Envío: Resultado incierto' })).toBeInTheDocument();
+    });
+
+    it('records the result as uncertain when the extension reports that «Enviar» was pressed', async () => {
+      const user = userEvent.setup();
+      await enable(user);
+      fromExtension({ tipo: 'presente', version: '1.0.0' });
+      expect(complete()).toBeInTheDocument();
+      fromExtension({ tipo: 'envio-iniciado', envioId: 'otro' });
+      expect(writes()).toHaveLength(1);
+      const submissionId = 'envio-1';
+      fromExtension({ tipo: 'envio-iniciado', envioId: submissionId });
+      expect(await screen.findByRole('heading', { name: 'Envío: Resultado incierto' })).toBeInTheDocument();
+      expect(writes()).toHaveLength(2);
+      expect(complete()).not.toBeInTheDocument();
+    });
+  });
 });
+
