@@ -38,6 +38,10 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
 - S32 (T8-4, duplicados): «Prevenir duplicados y gestionar resultados inciertos.» «Conservar la preparación asistida como alternativa.»
 - S33 (T8-4, protección y uso): «Proteger los datos personales y las sesiones de Google.» «Permitir su utilización desde cualquier computadora de un ADMIN autorizado que tenga instalada la extensión.»
 - S34 (T8-4, panel): «que ADMIN pueda seleccionar un deportista desde el panel administrativo, preparar su presentación y completar automáticamente el formulario federativo con sus datos y documentos.»
+- S35 (T8-5, entorno): «Quiero probar la extensión integrada desde el panel administrativo real de Banfield contra nuestras copias TEST_ de Google Forms.» «Autorizo configurar un entorno local aislado con datos y documentos sintéticos, las banderas necesarias habilitadas exclusivamente para las pruebas y los identificadores de los formularios de prueba.» Preparar: «Backend, frontend y base de datos local de pruebas. Una cuenta ADMIN de prueba. Un deportista ficticio con todos los requisitos cumplidos. Documentación sintética aprobada. Un trámite listo para presentar. Los comandos necesarios para iniciar el sistema y probar la extensión.»
+- S36 (T8-5, límites): «No utilizar datos personales reales, bases compartidas ni formularios oficiales.» «No repetir las pruebas de G1 ya realizadas. Concentrarse en las capacidades nuevas de T8-4: navegación automática, apertura del selector, reconocimiento de adjuntos, correspondencia documental y confirmación humana del envío.» «No avances sobre U22-9, no despliegues ni habilites banderas en producción.»
+- S37 (T8-5, envío): «Verificá que la extensión nunca pueda enviar el formulario por sí sola, incluyendo mediante el teclado.»
+- S38 (T8-5, guía): «Completá la guía de instalación, actualización, operación y recuperación ante errores.» «Documentá la compatibilidad con los formularios de 2027 como requisito previo a producción.»
 
 ## Tasks
 | ID | Specs | Ruta | Estado | Evidencia |
@@ -76,7 +80,10 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
 | T0b | S12 | inline | hecho en la rama de U22-1 | diseño actualizado con las reglas definitivas |
 | T8-4a | S29, S32 | inline | PR #114 | 00cb8f0, f751e31, 57b2e37 |
 | T8-4b | S30-S33 | inline | PR #115 | extensión productiva y sus pruebas en CI |
-| T8-4c | S34, S31, S32 | inline | en publicación | panel administrativo y E2E real |
+| T8-4c | S34, S31, S32 | inline | PR #116 | panel administrativo y E2E real |
+| T8-5a | S37 | inline | en curso | un solo punto de clic, Enter bloqueado y pruebas adversarias |
+| T8-5b | S35, S36 | inline | en curso | entorno local, sembrado y comandos |
+| T8-5c | S38, S36 | inline | en curso | guía y requisito 2027 |
 
 ## Log
 - L1 (2026-12-10, pedido del usuario, verbatim en la conversación; resumido en S1–S10): «Quedan aprobadas las decisiones funcionales de U22 — Empadronamiento federativo. [...] Al finalizar U22-1, presentá un informe breve y el siguiente paso.» Plan: U22-0 diseño; U22-1 empadronamiento e historial; U22-2 checklist; U22-3 licencias y seguros; U22-4 presentación del apto; U22-5 panel ADMIN; U22-6 portal familiar; U22-7 aranceles, pagos y comprobantes; U22-8 automatización; U22-9 validación y cierre. «Podés ajustar las dependencias y subdividir las unidades cuando resulte necesario, sin ampliar el alcance.»
@@ -259,3 +266,4 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
 - **L71 (2026-12-13)** T8-4b: 12 pruebas en Chromium con panel y formulario simulados. Verificador independiente sobre `985ebd3`: 4 bloqueantes reproducidos (archivo ajeno aceptado, selector equivocado, aviso de «Enviar» perdido, envío por teclado); corregidos en `1527939` y re-verificados. La regresión que señaló (dato cargado a mano borrado) y la segunda pestaña, corregidas en `68a683d`. En Google real siguen sin probar: clics automáticos en «Siguiente»/«Agregar archivo», nombre visible del adjunto y «Enviar» por teclado.
 - **L72 (2026-12-13)** PR #114 (T8-4a) integrado (`b2ac2e1`, CI 8/8). T8-4b en PR #115: revisión nativa aprobada tras corregir los desplegables. T8-4c: panel y E2E real con la extensión (5/5).
 - **L73 (2026-12-13)** T8-4b integrada (`8c5f2f6`, CI 9/9). T8-4c: verificador independiente con 2 bloqueantes (datos entregados fuera de la pantalla; aviso perdido con datos cambiados), corregidos y re-verificados; revisión nativa aprobada sin bloqueantes; 10 pruebas del panel, 15 de la extensión y E2E real 5/5.
+- **L74 (2026-12-13)** T8-4 aprobada por el responsable; T8-5 autorizada (pedido textual en S35-S38). Antes de la prueba en Google real se verificó que las copias `TEST_` del generador de G1 y los perfiles 2026 coinciden en preguntas y tipos (37/37 y 9/9).

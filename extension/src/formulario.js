@@ -1,5 +1,6 @@
 // Completa el formulario abierto desde el panel, página por página. Los únicos clics son sobre opciones, «Agregar archivo» y
-// «Siguiente»: nunca sobre «Enviar». Si una página no coincide exactamente con lo esperado, no escribe nada.
+// «Siguiente», y pasan todos por «pulsar», que nunca actúa sobre algo que envíe. No genera teclas ni llama a «submit».
+// Si una página no coincide exactamente con lo esperado, no escribe nada.
 /* global chrome */
 (async () => {
   const limpio = (t) => (t ?? '').replace(/\s+/g, ' ').replace(/\s*\*\s*$/, '').trim();
@@ -11,6 +12,18 @@
   const ENVIAR = /^(enviar|submit)$/i;
   const INTENTOS_SELECTOR = 45;
   const enviar = (mensaje) => chrome.runtime.sendMessage(mensaje);
+  const boton = (texto) => [...document.querySelectorAll('[role="button"], button')]
+    .find((b) => visible(b) && texto.test(limpio(b.textContent)));
+
+  /** Único punto de clic: nunca sobre «Enviar» ni sobre un botón que envíe un <form>. */
+  function pulsar(el) {
+    const control = el?.closest('[role="button"], button, input');
+    const envia = control && ((control.form && ['submit', 'image'].includes(control.type))
+      || [control.textContent, control.value, control.getAttribute('aria-label')].some((t) => ENVIAR.test(limpio(t))));
+    if (!el || envia) return false;
+    el.click();
+    return true;
+  }
 
   const estado = await enviar({ tipo: 'estado' });
   if (!estado) return;
@@ -24,6 +37,12 @@
   };
   document.addEventListener('click', alEnviar, true);
   document.addEventListener('keydown', alEnviar, true);
+  // Enter en un campo (o Ctrl/⌘+Enter) puede enviar sin pasar por el botón: con «Enviar» a la vista se anula.
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey || e.target.matches?.('input')) || !boton(ENVIAR)) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, true);
   // Sin datos (vencidos, reemplazados o ya enviados) solo queda el aviso de «Enviar».
   if (!entrega) return;
 
@@ -45,9 +64,6 @@
     .map((el) => ({ el, titulo: limpio(el.querySelector('[role="heading"]')?.textContent), tipo: tipoDe(el) }))
     .filter((p) => p.titulo && p.tipo);
 
-  const boton = (texto) => [...document.querySelectorAll('[role="button"], button')]
-    .find((b) => visible(b) && texto.test(limpio(b.textContent)));
-
   function escribir(el, valor) {
     const prototipo = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
     el.focus();
@@ -62,15 +78,15 @@
     if (tipo === 'opcion') {
       const radio = [...el.querySelectorAll('[role="radio"]')]
         .find((o) => (o.getAttribute('data-value') ?? limpio(o.getAttribute('aria-label') ?? o.textContent)) === valor);
-      radio?.click();
+      pulsar(radio);
       await pausa(300);
       return radio?.getAttribute('aria-checked') === 'true';
     }
     if (tipo === 'lista') {
-      el.querySelector('[role="listbox"]').click();
+      pulsar(el.querySelector('[role="listbox"]'));
       await pausa(400);
       // Al abrirse, Google puede mostrar las opciones fuera del elemento de la pregunta: se toma la visible.
-      [...document.querySelectorAll('[role="option"]')].filter(visible).find((o) => o.getAttribute('data-value') === valor)?.click();
+      pulsar([...document.querySelectorAll('[role="option"]')].filter(visible).find((o) => o.getAttribute('data-value') === valor));
       await pausa(400);
       return el.querySelector('[role="option"][aria-selected="true"]')?.getAttribute('data-value') === valor;
     }
@@ -110,7 +126,7 @@
   async function adjuntar(p, pregunta) {
     // Con otro selector abierto no se sabe a qué pregunta iría el archivo.
     if ((await enviar({ tipo: 'selector-abierto' }))?.abierto) return 'Cerrá el selector de archivos que está abierto';
-    botonAgregar(p.el)?.click();
+    pulsar(botonAgregar(p.el));
     for (let intento = 0; intento < INTENTOS_SELECTOR && !detenido; intento += 1) {
       const r = await enviar({ tipo: 'adjuntar', documentoId: pregunta.documentoId, intento });
       if (r?.ok) {
@@ -182,10 +198,10 @@
     }
     if (pendientes.length) return parar(`Completá a mano y volvé a pulsar «Completar formulario»: ${pendientes.join(', ')}.`);
     if (detenido) return parar('Detenido.');
+    // En la página de «Enviar» no se pulsa nada más, aunque haya otro botón.
+    if (boton(ENVIAR)) return parar('Formulario completo. Revisalo y pulsá «Enviar» vos.');
     const siguiente = boton(SIGUIENTE);
-    if (!siguiente) {
-      return parar(boton(ENVIAR) ? 'Formulario completo. Revisalo y pulsá «Enviar» vos.' : 'No se encontró cómo seguir: continuá a mano.');
-    }
+    if (!siguiente) return parar('No se encontró cómo seguir: continuá a mano.');
     const indice = entrega.paginas.indexOf(hallada.pagina);
     // Si ya se intentó avanzar dos veces desde esta página, Google la está devolviendo: no se insiste.
     if (((await enviar({ tipo: 'estado' }))?.avances?.[indice] ?? 0) >= 2) {
@@ -193,7 +209,7 @@
     }
     await enviar({ tipo: 'avance', pagina: indice });
     const antes = location.href + JSON.stringify(preguntas().map((p) => p.titulo));
-    siguiente.click();
+    if (!pulsar(siguiente)) return parar('No se encontró cómo seguir: continuá a mano.');
     // Google puede recargar la página o redibujarla: si se recarga, este guion vuelve a empezar y sigue solo.
     for (let espera = 0; espera < 20; espera += 1) {
       await pausa(500);

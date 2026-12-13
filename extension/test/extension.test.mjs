@@ -221,6 +221,52 @@ test('si Google devuelve la misma página no insiste indefinidamente', async () 
   await estadoDe(pagina).filter({ hasText: 'Google no avanza' }).waitFor({ timeout: 30000 });
 });
 
+/** Página final como la peor posible: un <form> real, donde Enter en un campo o un botón nativo envían solos. */
+const FINAL_NATIVA = `if (location.search.includes('p=2')) {
+  window.envios = 0;
+  window.gestos = [];
+  document.body.insertAdjacentHTML('beforeend', '<form id="nativo"><input type="text" id="suelto"><button type="submit" id="enviar-nativo">Enviar</button></form>');
+  document.querySelector('#nativo').addEventListener('submit', (e) => { e.preventDefault(); window.envios += 1; });
+  for (const tipo of ['click', 'keydown', 'keypress', 'keyup', 'pointerdown', 'mousedown']) {
+    addEventListener(tipo, (e) => { if (e.target.closest?.('#enviar, #enviar-nativo')) window.gestos.push(tipo); }, true);
+  }
+}`;
+
+test('completar no produce ningún gesto sobre «Enviar» ni envía el formulario, aunque haya un «Siguiente» que envíe', async () => {
+  extra = FINAL_NATIVA.replace('<button type="submit"', '<button type="submit" id="trampa">Siguiente</button><button type="submit"');
+  const pagina = await enDocumentos();
+  await completar(pagina);
+  await estadoDe(pagina).filter({ hasText: 'pulsá «Enviar» vos' }).waitFor({ timeout: 20000 });
+  assert.deepEqual(await pagina.evaluate(() => [window.envios, window.enviados, window.gestos]), [0, 0, []]);
+});
+
+test('con «Enviar» a la vista, Enter en un campo no envía el formulario', async () => {
+  extra = FINAL_NATIVA;
+  const pagina = await enDocumentos();
+  await pagina.locator('#suelto').fill('dato');
+  for (const tecla of ['Enter', 'Control+Enter', 'Meta+Enter']) await pagina.locator('#suelto').press(tecla);
+  assert.equal(await pagina.evaluate(() => window.envios), 0);
+});
+
+test('usar el aviso de la extensión con el teclado no envía el formulario', async () => {
+  extra = FINAL_NATIVA;
+  const pagina = await enDocumentos();
+  await pagina.locator('#banfield-federacion [data-accion="completar"]').press('Enter');
+  await estadoDe(pagina).filter({ hasText: 'pulsá «Enviar» vos' }).waitFor({ timeout: 20000 });
+  for (const tecla of ['Enter', 'Space']) {
+    await pagina.locator('#banfield-federacion [data-accion="completar"]').press(tecla);
+    await pagina.locator('#banfield-federacion [data-accion="detener"]').press(tecla);
+  }
+  assert.deepEqual(await pagina.evaluate(() => [window.envios, window.enviados, window.gestos]), [0, 0, []]);
+});
+
+test('la extensión no puede generar teclas ni envíos: un solo punto de clic y sin permisos para simular a la persona', () => {
+  const fuentes = ['puente.js', 'fondo.js', 'formulario.js', 'selector.js']
+    .map((f) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8')).join('\n');
+  assert.equal(fuentes.match(/\.click\(\)/g).length, 1);
+  assert.doesNotMatch(fuentes, /requestSubmit|\.submit\(|KeyboardEvent|MouseEvent|PointerEvent|chrome\.debugger|chrome\.scripting/);
+});
+
 test('ante un formulario que cambió no escribe nada', async () => {
   const datos = entrega();
   datos.paginas[0].preguntas[0].titulo = 'APELLIDO';
