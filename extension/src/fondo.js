@@ -127,7 +127,10 @@ async function atender(mensaje, remitente) {
   if (mensaje.tipo === 'estado') {
     return { entrega: registro.entrega, corriendo: registro.corriendo, avances: registro.avances };
   }
-  if (mensaje.tipo === 'marcha') return tocar(pestana, registro, { corriendo: mensaje.corriendo && Boolean(registro.entrega) });
+  if (mensaje.tipo === 'marcha') {
+    const corriendo = mensaje.corriendo && Boolean(registro.entrega);
+    return tocar(pestana, registro, mensaje.reiniciar ? { corriendo, avances: {} } : { corriendo });
+  }
   if (mensaje.tipo === 'avance') {
     const avances = { ...registro.avances, [mensaje.pagina]: (registro.avances[mensaje.pagina] ?? 0) + 1 };
     return tocar(pestana, registro, { avances });

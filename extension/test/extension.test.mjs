@@ -154,6 +154,13 @@ test('un archivo adjunto que no es el del envío detiene el proceso', async () =
   await estadoDe(pagina).filter({ hasText: 'no es el de este envío' }).waitFor({ timeout: 20000 });
 });
 
+test('un archivo ajeno junto al propio también detiene el proceso', async () => {
+  extra = `if (location.search.includes('p=2')) { ${conAdjunto('banfield-00000000.pdf')}${conAdjunto('otro.pdf')} }`;
+  const pagina = await enDocumentos();
+  await completar(pagina);
+  await estadoDe(pagina).filter({ hasText: 'no es el de este envío' }).waitFor({ timeout: 20000 });
+});
+
 test('con un selector ya abierto no adjunta nada', async () => {
   extra = `if (location.search.includes('p=2')) { document.querySelector('.agregar').click(); }`;
   const pagina = await enDocumentos();

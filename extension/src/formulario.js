@@ -100,7 +100,10 @@
   const parar = async (texto) => { decir(texto); await enviar({ tipo: 'marcha', corriendo: false }); };
   // El documento se reconoce por su nombre, que Google muestra junto al archivo adjunto.
   const nombreDe = (documentoId) => `banfield-${documentoId.slice(0, 8)}`;
+  // Exactamente un archivo, y el de este envío: otro junto al propio también es ajeno.
   const contiene = (el, documentoId) => Boolean(documentoId) && el.querySelector(ADJUNTO) !== null
+    && el.querySelectorAll('a[href*="drive.google.com"]').length <= 1
+    && el.querySelectorAll('[aria-label*="Quitar archivo"], [aria-label*="Remove file"]').length <= 1
     && el.textContent.includes(nombreDe(documentoId));
   const vigente = async () => Boolean((await enviar({ tipo: 'estado' }))?.entrega);
 
@@ -204,12 +207,13 @@
     || p.el.querySelector('[role="radio"][aria-checked="true"]')
     || p.el.querySelector('[role="option"][aria-selected="true"]')?.getAttribute('data-value'));
 
-  async function arrancar() {
+  async function arrancar(pedido = false) {
     if (trabajando) return;
     trabajando = true;
     detenido = false;
     try {
-      await enviar({ tipo: 'marcha', corriendo: true });
+      // Al pedirlo la persona se vuelve a contar; al retomar tras una recarga, no.
+      await enviar({ tipo: 'marcha', corriendo: true, reiniciar: pedido });
       await completarPagina();
     } catch {
       decir('No se pudo completar. Recargá la página o usá la preparación asistida.');
@@ -218,7 +222,7 @@
     }
   }
 
-  raiz.querySelector('[data-accion="completar"]').addEventListener('click', (e) => { if (e.isTrusted) arrancar(); });
+  raiz.querySelector('[data-accion="completar"]').addEventListener('click', (e) => { if (e.isTrusted) arrancar(true); });
   raiz.querySelector('[data-accion="detener"]').addEventListener('click', () => { detenido = true; parar('Detenido.'); });
   if (estado.corriendo) await arrancar();
 })();

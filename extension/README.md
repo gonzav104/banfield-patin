@@ -37,6 +37,8 @@ Si la página no coincide con lo esperado, no escribe nada: usá la preparación
 - Los datos quedan en memoria del navegador hasta que pulsás «Enviar», cerrás la pestaña o pasan 30 minutos sin actividad.
   Los documentos no se guardan. En disco queda solo el identificador de los envíos en los que ya pulsaste «Enviar», para no
   completarlos otra vez.
+- Si Google rechaza un «Enviar» (por ejemplo, una respuesta obligatoria vacía), el envío igual queda como incierto en
+  este navegador: completá lo que falte en esa pestaña y volvé a enviar, o anulalo en el panel y habilitá otro.
 - Un archivo ya adjunto que no sea el de este envío detiene el proceso: hay que quitarlo.
 - El aviso de «Enviar» necesita la pestaña del panel abierta; si se cerró, se informa al volver a intentar desde el mismo
   navegador. Desde otra computadora, verificá antes si ya se envió.
