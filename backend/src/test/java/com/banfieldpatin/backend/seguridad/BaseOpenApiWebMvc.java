@@ -133,6 +133,9 @@ abstract class BaseOpenApiWebMvc {
 	private com.banfieldpatin.backend.empadronamiento.presentacion.EnvioFederativoService envioFederativo;
 
 	@MockitoBean
+	private com.banfieldpatin.backend.empadronamiento.presentacion.EntregaExtensionService entregaExtension;
+
+	@MockitoBean
 	protected AutenticacionService autenticacionService;
 	@MockitoBean
 	protected MfaService mfaService;

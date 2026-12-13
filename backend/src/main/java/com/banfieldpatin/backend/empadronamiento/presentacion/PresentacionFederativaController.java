@@ -36,9 +36,11 @@ public class PresentacionFederativaController {
 	private final PaqueteZipService zip;
 	private final CsrfTokenRepository csrf;
 	private final EnvioFederativoService envios;
+	private final EntregaExtensionService entregas;
 
 	public PresentacionFederativaController(PreparacionFederativaService preparacion, PaqueteZipService zip,
-			CsrfTokenRepository csrf, EnvioFederativoService envios) {
+			CsrfTokenRepository csrf, EnvioFederativoService envios, EntregaExtensionService entregas) {
+		this.entregas = entregas;
 		this.envios = envios;
 		this.preparacion = preparacion;
 		this.zip = zip;
@@ -89,5 +91,35 @@ public class PresentacionFederativaController {
 			@Valid @RequestBody ResolucionEnvioSolicitud pedido, HttpServletRequest solicitud) {
 		return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(envios.resolver(UsuarioAutenticado.desde(jwt),
 				deportistaId, temporadaId, tramite, envioId, pedido, DatosSolicitud.de(solicitud)));
+	}
+
+	/** Datos para la extensión: solo con el envío habilitado y los datos revisados todavía vigentes. */
+	@GetMapping("/envios/{envioId}/entrega")
+	public ResponseEntity<EntregaExtension> entrega(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID deportistaId,
+			@PathVariable UUID temporadaId, @PathVariable TramiteFederativo tramite, @PathVariable UUID envioId,
+			HttpServletRequest solicitud) {
+		return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(entregas.datos(UsuarioAutenticado.desde(jwt),
+				deportistaId, temporadaId, tramite, envioId, DatosSolicitud.de(solicitud)));
+	}
+
+	/** Un documento del envío para la extensión, con las reglas de una descarga (CSRF por cabecera, sin HEAD, sin caché). */
+	@GetMapping("/envios/{envioId}/documentos/{documentoId}")
+	public void documentoDeEnvio(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID deportistaId,
+			@PathVariable UUID temporadaId, @PathVariable TramiteFederativo tramite, @PathVariable UUID envioId,
+			@PathVariable UUID documentoId, HttpServletRequest solicitud, HttpServletResponse respuesta)
+			throws HttpRequestMethodNotSupportedException, IOException {
+		if ("HEAD".equalsIgnoreCase(solicitud.getMethod())) {
+			throw new HttpRequestMethodNotSupportedException("HEAD", Set.of("GET"));
+		}
+		CsrfDescarga.exigir(solicitud, csrf);
+		var documento = entregas.documento(UsuarioAutenticado.desde(jwt), deportistaId, temporadaId, tramite, envioId,
+				documentoId, DatosSolicitud.de(solicitud));
+		String nombre = documento.nombreArchivo();
+		respuesta.setContentType(nombre.endsWith(".pdf") ? "application/pdf" : nombre.endsWith(".png") ? "image/png" : "image/jpeg");
+		respuesta.setContentLengthLong(documento.contenido().length);
+		respuesta.setHeader("Content-Disposition", ContentDisposition.attachment().filename(nombre).build().toString());
+		respuesta.setHeader("X-Content-Type-Options", "nosniff");
+		respuesta.setHeader("Cache-Control", "no-store");
+		respuesta.getOutputStream().write(documento.contenido());
 	}
 }

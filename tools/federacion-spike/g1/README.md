@@ -1,6 +1,6 @@
 # G1: copias de prueba en Google Forms (U22-8)
 
-> **Estado al 2026-12-13: G1 sigue ABIERTA y T8-4 NO está autorizada.** Todo lo de este directorio es experimental.
+> **Estado al 2026-12-13: G1 aprobada como viabilidad técnica** (criterios sin registro en `docs/U22-8-VIABILIDAD.md` §13). Todo lo de este directorio es experimental: la extensión productiva está en `extension/`.
 
 Recrea `TEST_AG_Padron_2026` y `TEST_AG_AptosFisicos2026` para probar la presentación contra Google Forms reales, con datos ficticios. **No son formularios oficiales ni están vinculados a ninguna federación.**
 

@@ -332,6 +332,62 @@ class PresentacionFederativaDbTest extends BaseDbTest {
 		return leer(paquete("EMPADRONAMIENTO"), "$.huella");
 	}
 
+	private ResultActions entrega(String envio, String sufijo) throws Exception {
+		return mvc.perform(get("/api/admin/deportistas/" + deportista + "/temporadas/" + temporada
+				+ "/presentacion-federativa/EMPADRONAMIENTO/envios/" + envio + sufijo).cookie(sesion()));
+	}
+
+	private long entregas() {
+		return jdbc.sql("""
+				SELECT count(*) FROM gestion_patin.auditoria
+				WHERE escuela_id = :e AND accion = 'PRESENTACION_FEDERATIVA_ENTREGADA' AND usuario_id = :a
+				""").param("e", escuela).param("a", admin).query(Long.class).single();
+	}
+
+	@Test
+	void laExtensionSoloRecibeDatosDeUnEnvioHabilitadoYCadaEntregaQuedaAuditada() throws Exception {
+		todoAprobadoYPagado("2000-05-01");
+		String huella = listoParaPresentar();
+		entrega(UUID.randomUUID().toString(), "/entrega").andExpect(status().isConflict())
+				.andExpect(jsonPath("$.codigo").value("ENVIO_NO_HABILITADO"));
+		String id = leer(iniciar(huella, null), "$.envio.id");
+
+		var datosEntregados = entrega(id, "/entrega").andExpect(status().isOk())
+				.andExpect(header().string("Cache-Control", "no-store")).andExpect(jsonPath("$.envioId").value(id))
+				.andExpect(jsonPath("$.huella").value(huella)).andExpect(jsonPath("$.deportista").value("Sintética, Persona"))
+				.andExpect(jsonPath("$.formulario.titulo").value("AG_Padron_2026"))
+				.andExpect(jsonPath("$.formulario.enlace").value(org.hamcrest.Matchers.startsWith(
+						"https://docs.google.com/forms/d/e/")))
+				.andExpect(jsonPath("$.paginas[0].titulo").value("Datos del federado"));
+		assertThat((java.util.List<String>) leer(datosEntregados, "$.paginas[*].preguntas[?(@.titulo=='DNI')].tipo"))
+				.containsExactly("texto");
+		assertThat((java.util.List<String>) leer(datosEntregados,
+				"$.paginas[*].preguntas[?(@.titulo=='FOTO FRENTE DEL DNI')].documentoId")).hasSize(1).doesNotContainNull();
+		assertThat(entregas()).isEqualTo(1);
+
+		// Un documento ajeno al envío no se entrega.
+		Cookie xsrf = mvc.perform(get("/api/auth/csrf")).andReturn().getResponse().getCookie("XSRF-TOKEN");
+		mvc.perform(get("/api/admin/deportistas/" + deportista + "/temporadas/" + temporada
+				+ "/presentacion-federativa/EMPADRONAMIENTO/envios/" + id + "/documentos/" + UUID.randomUUID())
+				.cookie(xsrf, sesion()).header("X-XSRF-TOKEN", xsrf.getValue())).andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.codigo").value("DOCUMENTO_NO_ENCONTRADO"));
+		entrega(id, "/documentos/" + UUID.randomUUID()).andExpect(status().isForbidden());
+
+		// Si cambian los datos revisados, no se entrega nada más.
+		jdbc.sql("UPDATE gestion_patin.deportista SET domicilio = 'Calle Cambiada 1' WHERE id = :d").param("d", deportista)
+				.update();
+		entrega(id, "/entrega").andExpect(status().isConflict())
+				.andExpect(jsonPath("$.codigo").value("PREPARACION_DESACTUALIZADA"));
+		jdbc.sql("UPDATE gestion_patin.deportista SET domicilio = 'Calle Sintética 123' WHERE id = :d").param("d", deportista)
+				.update();
+
+		// Un resultado incierto deja de habilitar la entrega: no se completa dos veces el mismo trámite.
+		resolver(id, "INCIERTO", 0, null).andExpect(status().isOk());
+		entrega(id, "/entrega").andExpect(status().isConflict())
+				.andExpect(jsonPath("$.codigo").value("ENVIO_NO_HABILITADO"));
+		assertThat(entregas()).isEqualTo(1);
+	}
+
 	@Test
 	void unResultadoInciertoBloqueaReintentosYTransicionesHastaQueAdminLoResuelve() throws Exception {
 		todoAprobadoYPagado("2000-05-01");
