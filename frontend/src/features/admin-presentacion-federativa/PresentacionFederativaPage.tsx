@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -10,10 +10,11 @@ import { useSession } from '@/features/auth/session';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
 import { ApiError } from '@/lib/api-error';
 import { downloadDocument, downloadPackage, type Target } from './api';
+import { AutomaticCompletion } from './AutomaticCompletion';
 import { usePreparation, useResolveSubmission, useStartSubmission } from './hooks';
 import {
   ANNUL_TEXT, CASE_TEXTS, CHANGED_DATA, COPY_FAILED, downloadErrorMessage, INCOMPLETE_LABELS, NOT_READY_TEXT, OBSERVATION_NEEDED, PROCEDURE_TITLES,
-  readErrorMessage, REVIEW_LABEL, STALE_DATA, START_HELP, SUBMISSION_LABELS, UNCERTAIN_SUBMISSION, writeErrorMessage,
+  readErrorMessage, REVIEW_LABEL, SENT_BUT_ANNULLED, SENT_NOTICE, STALE_DATA, START_HELP, SUBMISSION_LABELS, UNCERTAIN_SUBMISSION, writeErrorMessage,
 } from './messages';
 import { PROCEDURES, type Field, type Preparation, type Procedure, type Result, type Submission } from './schemas';
 
@@ -119,7 +120,12 @@ function StartSection({ target, preparation }: { target: Target; preparation: Pr
   );
 }
 
-function OpenSubmission({ target, preparation, submission }: { target: Target; preparation: Preparation; submission: Submission }) {
+function OpenSubmission({ target, preparation, submission, onPressed }: {
+  target: Target;
+  preparation: Preparation;
+  submission: Submission;
+  onPressed: (submissionId: string) => void;
+}) {
   const resolve = useResolveSubmission(target);
   const [observation, setObservation] = useState('');
   const [message, setMessage] = useState<string | null>(null);
@@ -128,9 +134,18 @@ function OpenSubmission({ target, preparation, submission }: { target: Target; p
   const sending = useRef(false);
   const uncertain = submission.estado === 'INCIERTO';
 
-  function submit(result: Result) {
+  const [sent, setSent] = useState(false);
+  const recorded = useRef(false);
+
+  // «Enviar» was pressed in Google: recorded as uncertain once, after any change already being saved.
+  useEffect(() => {
+    if (!sent || uncertain || recorded.current || sending.current || resolve.isPending) return;
+    recorded.current = true;
+    submit('INCIERTO', '');
+  });
+
+  function submit(result: Result, text = observation.trim()) {
     if (sending.current) return;
-    const text = observation.trim();
     if (text === '' && (result === 'ANULADO' || uncertain)) {
       setMessage(OBSERVATION_NEEDED);
       setConfirming(null);
@@ -163,6 +178,19 @@ function OpenSubmission({ target, preparation, submission }: { target: Target; p
           <li>Completalo copiando cada campo y adjuntá los documentos descargados.</li>
           <li>Enviá el formulario vos y volvé a registrar el resultado.</li>
         </ol>
+      )}
+      {sent && !uncertain ? <Alert tone="error">{SENT_NOTICE}</Alert> : null}
+      {uncertain ? null : (
+        <AutomaticCompletion
+          target={target}
+          submissionId={submission.id}
+          disabled={resolve.isPending}
+          offer={!sent && !submission.datosCambiados}
+          onSent={() => {
+            setSent(true);
+            onPressed(submission.id);
+          }}
+        />
       )}
       {message ? <Alert tone="error">{message}</Alert> : null}
       <Observation
@@ -318,6 +346,8 @@ function Screen({ target }: { target: Target }) {
   const back = `/admin/deportistas/${encodeURIComponent(target.athleteId)}/temporadas/${encodeURIComponent(target.seasonId)}/empadronamiento`;
   const preparation = query.data;
   const submission = preparation?.envio;
+  // Kept here because the open submission is unmounted once it closes, and the notice must not be lost with it.
+  const [pressed, setPressed] = useState<string | null>(null);
 
   return (
     <div className="max-w-4xl space-y-6">
@@ -345,8 +375,9 @@ function Screen({ target }: { target: Target }) {
               {submission.observacionResolucion ? ` ${submission.observacionResolucion}` : ''}
             </p>
           ) : null}
+          {submission?.estado === 'ANULADO' && submission.id === pressed ? <Alert tone="error">{SENT_BUT_ANNULLED}</Alert> : null}
           {submission && isOpen(submission) ? (
-            <OpenSubmission key={`${submission.id}:${submission.version}`} target={target} preparation={preparation} submission={submission} />
+            <OpenSubmission key={`${submission.id}:${submission.version}`} target={target} preparation={preparation} submission={submission} onPressed={setPressed} />
           ) : preparation.estadoTramite === 'PRESENTADO' || preparation.estadoTramite === 'EMPADRONADO' ? (
             <p className="text-sm text-muted">El trámite ya figura como presentado.</p>
           ) : (

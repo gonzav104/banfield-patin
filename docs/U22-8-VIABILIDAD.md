@@ -204,3 +204,17 @@ Esto valida **técnicamente** que la carga automática es posible hoy. G1 sigue 
 
 La compatibilidad con los formularios oficiales de 2027 se validará cuando existan.
 
+## 14. T8-4: extensión integrada (2026-12-13)
+
+| Entrega | Contenido |
+| --- | --- |
+| T8-4a | Entrega de datos y documentos desde el backend, revalidada y auditada (`docs/TEMPORADAS.md`) |
+| T8-4b | Extensión de Chrome (`extension/README.md`: instalación, uso y límites) |
+| T8-4c | Botón «Completar en Google Forms» en el panel, con la preparación asistida como alternativa |
+
+**Probado de punta a punta** con backend y base reales, la extensión cargada en Chromium y Google simulado: los documentos llegan idénticos a los aprobados y el envío queda incierto al pulsar «Enviar».
+
+**Sin probar en Google real:** los clics automáticos en «Siguiente» y «Agregar archivo», que el nombre `banfield-xxxxxxxx` se vea en el adjunto (si no, la extensión se detiene) y «Enviar» por teclado.
+
+**Límites:** el aviso de «Enviar» necesita abierta la pestaña del panel; desde otra computadora no se sabe si ya se envió, por eso el panel pide confirmarlo antes de completar. Activar en producción requiere la bandera de empadronamiento y `autorizar-runtime-u22-8.sql`; no se activó ni desplegó nada.
+

@@ -34,6 +34,16 @@ export const UNCERTAIN_SUBMISSION =
   'No se sabe si la federación recibió el formulario. No lo vuelvas a enviar: verificá con la federación y registrá el resultado.';
 export const CHANGED_DATA = 'Los datos o documentos cambiaron desde que habilitaste el envío. Lo que hayas cargado puede estar desactualizado.';
 export const OBSERVATION_NEEDED = 'Indicá en la observación cómo verificaste el resultado.';
+export const AUTOMATIC_HELP =
+  'La extensión completa los campos y adjunta los documentos en Google Forms; los archivos viajan a Google al adjuntarse. No cierres esta pestaña. Vos revisás y pulsás «Enviar».';
+export const AUTOMATIC_OPENED = 'Formulario abierto en otra pestaña. Iniciá sesión en Google si hace falta y usá el aviso «Banfield».';
+export const NO_EXTENSION = 'La extensión de Banfield no está instalada en este navegador: completá el formulario a mano.';
+export const TEST_COPY = 'Atención: se abrió una COPIA DE PRUEBA, no el formulario oficial. No registres este envío como presentado.';
+export const COMPLETE_WARNING =
+  'Los documentos viajan a Google al adjuntarse. Si ya pulsaste «Enviar» para este trámite, no lo completes de nuevo: registrá el resultado.';
+export const SENT_NOTICE = 'En Google Forms se pulsó «Enviar». No lo vuelvas a completar: registrá el resultado.';
+export const SENT_BUT_ANNULLED =
+  'El envío quedó anulado, pero en Google Forms se había pulsado «Enviar». Verificá con la federación antes de habilitar otro.';
 export const COPY_FAILED = 'No se pudo copiar. Seleccioná el texto y copialo manualmente.';
 
 export const STALE_DATA = 'No pudimos volver a leer los datos. Lo que ves puede estar desactualizado: no lo copies hasta leerlos de nuevo.';
