@@ -11,7 +11,8 @@
     if (mensaje.tipo === 'hola') {
       alPanel({ tipo: 'presente', version: chrome.runtime.getManifest().version });
       // Un aviso de «Enviar» que no llegó (panel cerrado o en otra pantalla) se repite; el panel toma solo el suyo.
-      for (const envioId of (await chrome.runtime.sendMessage({ tipo: 'enviados' })) ?? []) alPanel({ tipo: 'envio-iniciado', envioId });
+      const enviados = await chrome.runtime.sendMessage({ tipo: 'enviados' });
+      for (const envioId of Array.isArray(enviados) ? enviados : []) alPanel({ tipo: 'envio-iniciado', envioId });
       return undefined;
     }
     if (mensaje.tipo === 'abrir') alPanel({ tipo: 'abierto', envioId: mensaje.entrega?.envioId, ...(await chrome.runtime.sendMessage({ tipo: 'abrir', entrega: mensaje.entrega })) });

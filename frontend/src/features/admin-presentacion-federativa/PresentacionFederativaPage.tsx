@@ -14,7 +14,7 @@ import { AutomaticCompletion } from './AutomaticCompletion';
 import { usePreparation, useResolveSubmission, useStartSubmission } from './hooks';
 import {
   ANNUL_TEXT, CASE_TEXTS, CHANGED_DATA, COPY_FAILED, downloadErrorMessage, INCOMPLETE_LABELS, NOT_READY_TEXT, OBSERVATION_NEEDED, PROCEDURE_TITLES,
-  readErrorMessage, REVIEW_LABEL, SENT_NOTICE, STALE_DATA, START_HELP, SUBMISSION_LABELS, UNCERTAIN_SUBMISSION, writeErrorMessage,
+  readErrorMessage, REVIEW_LABEL, SENT_BUT_ANNULLED, SENT_NOTICE, STALE_DATA, START_HELP, SUBMISSION_LABELS, UNCERTAIN_SUBMISSION, writeErrorMessage,
 } from './messages';
 import { PROCEDURES, type Field, type Preparation, type Procedure, type Result, type Submission } from './schemas';
 
@@ -120,7 +120,12 @@ function StartSection({ target, preparation }: { target: Target; preparation: Pr
   );
 }
 
-function OpenSubmission({ target, preparation, submission }: { target: Target; preparation: Preparation; submission: Submission }) {
+function OpenSubmission({ target, preparation, submission, onPressed }: {
+  target: Target;
+  preparation: Preparation;
+  submission: Submission;
+  onPressed: (submissionId: string) => void;
+}) {
   const resolve = useResolveSubmission(target);
   const [observation, setObservation] = useState('');
   const [message, setMessage] = useState<string | null>(null);
@@ -181,7 +186,10 @@ function OpenSubmission({ target, preparation, submission }: { target: Target; p
           submissionId={submission.id}
           disabled={resolve.isPending}
           offer={!sent && !submission.datosCambiados}
-          onSent={() => setSent(true)}
+          onSent={() => {
+            setSent(true);
+            onPressed(submission.id);
+          }}
         />
       )}
       {message ? <Alert tone="error">{message}</Alert> : null}
@@ -338,6 +346,8 @@ function Screen({ target }: { target: Target }) {
   const back = `/admin/deportistas/${encodeURIComponent(target.athleteId)}/temporadas/${encodeURIComponent(target.seasonId)}/empadronamiento`;
   const preparation = query.data;
   const submission = preparation?.envio;
+  // Kept here because the open submission is unmounted once it closes, and the notice must not be lost with it.
+  const [pressed, setPressed] = useState<string | null>(null);
 
   return (
     <div className="max-w-4xl space-y-6">
@@ -365,8 +375,9 @@ function Screen({ target }: { target: Target }) {
               {submission.observacionResolucion ? ` ${submission.observacionResolucion}` : ''}
             </p>
           ) : null}
+          {submission?.estado === 'ANULADO' && submission.id === pressed ? <Alert tone="error">{SENT_BUT_ANNULLED}</Alert> : null}
           {submission && isOpen(submission) ? (
-            <OpenSubmission key={`${submission.id}:${submission.version}`} target={target} preparation={preparation} submission={submission} />
+            <OpenSubmission key={`${submission.id}:${submission.version}`} target={target} preparation={preparation} submission={submission} onPressed={setPressed} />
           ) : preparation.estadoTramite === 'PRESENTADO' || preparation.estadoTramite === 'EMPADRONADO' ? (
             <p className="text-sm text-muted">El trámite ya figura como presentado.</p>
           ) : (
