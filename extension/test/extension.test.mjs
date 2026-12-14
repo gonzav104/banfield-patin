@@ -214,6 +214,82 @@ test('un desplegable sin dato no conserva lo ajeno y avanza cuando la persona el
   await estadoDe(pagina).filter({ hasText: 'pulsá «Enviar» vos' }).waitFor({ timeout: 20000 });
 });
 
+/**
+ * Desplegable como se observó en Google Forms real: cerrado, todas las opciones tienen caja aunque no se vean; un clic sobre
+ * el elemento «listbox» no hace nada; el clic sobre una opción de la copia cerrada solo abre; el menú abierto es otro
+ * contenedor y, mientras se despliega, ignora los clics.
+ */
+const desplegable = (titulo, valores, elegido = '') => {
+  const opcion = (v) => `<div role="option" data-value="${v}" aria-selected="${v === elegido}" style="${v === elegido ? '' : 'visibility:hidden'}">${v || 'Elegir'}</div>`;
+  return `<div role="listitem"><div role="heading">${titulo} *</div>
+    <div role="listbox" class="google" aria-expanded="false" style="min-height:20px"><div class="cerrada">${['', ...valores].map(opcion).join('')}</div><div class="menu"></div></div></div>`;
+};
+const GOOGLE = `for (const lista of document.querySelectorAll('.google')) {
+  const cerrada = lista.querySelector('.cerrada'), menu = lista.querySelector('.menu');
+  cerrada.addEventListener('click', (e) => {
+    if (!e.target.closest('[role=option]')) return;
+    setTimeout(() => {
+      for (const o of cerrada.children) { const copia = o.cloneNode(true); copia.style.visibility = ''; menu.append(copia); }
+      lista.setAttribute('aria-expanded', 'true');
+      const abierta = Date.now();
+      menu.onclick = (ev) => {
+        const elegida = ev.target.closest('[role=option]');
+        if (!elegida || Date.now() - abierta < (window.demora ?? 350)) return;
+        for (const o of cerrada.children) {
+          const si = o.dataset.value === elegida.dataset.value;
+          o.setAttribute('aria-selected', si); o.style.visibility = si ? '' : 'hidden';
+        }
+        menu.replaceChildren();
+        lista.setAttribute('aria-expanded', 'false');
+      };
+    }, 120);
+  });
+}`;
+/** Página 1 con estos desplegables antes de «Siguiente», en el mismo orden que en la entrega. */
+const conDesplegables = (listas, script = '') => `if (!location.search.includes('p=2')) {
+  document.querySelector('div[onclick^="location"]').insertAdjacentHTML('beforebegin', ${JSON.stringify(listas)});
+  ${GOOGLE}
+  ${script}
+}`;
+const preguntaLista = (titulo, valor) => ({ titulo, tipo: 'lista', valor, obligatoria: true, documentoId: null });
+const elegidas = (pagina) => pagina.locator('.google').evaluateAll((ls) => ls.map((l) => [
+  l.querySelector('.cerrada [aria-selected="true"]').dataset.value, l.getAttribute('aria-expanded'), l.querySelector('.menu').children.length]));
+
+test('desplegables de Google seguidos: los abre, elige en el menú abierto y comprueba la selección antes de seguir', async () => {
+  extra = conDesplegables(desplegable('CLUB', ['Otro club', 'Banfield']) + desplegable('FUNCION', ['Atleta', 'Juez']) + desplegable('DEPORTE', ['Velocidad', 'Otro']),
+    `document.querySelector('div[onclick^="location"]').onclick = () => { sessionStorage.elegidas = JSON.stringify([...document.querySelectorAll('.cerrada [aria-selected=true]')].map((o) => o.dataset.value)); location.href = 'viewform?p=2'; };`);
+  const datos = entrega();
+  datos.paginas[0].preguntas.push(preguntaLista('CLUB', 'Banfield'), preguntaLista('FUNCION', 'Atleta'), preguntaLista('DEPORTE', 'Velocidad'));
+  const pagina = await abrir(datos);
+  await completar(pagina);
+  await estadoDe(pagina).filter({ hasText: 'pulsá «Enviar» vos' }).waitFor({ timeout: 30000 });
+  assert.equal(await pagina.evaluate(() => sessionStorage.elegidas), JSON.stringify(['Banfield', 'Atleta', 'Velocidad']));
+});
+
+test('un desplegable ya elegido no se vuelve a tocar y uno elegido mal se corrige', async () => {
+  extra = conDesplegables(desplegable('CLUB', ['Otro club', 'Banfield'], 'Banfield') + desplegable('FUNCION', ['Atleta', 'Juez'], 'Juez'),
+    `window.clics = 0; document.querySelector('.google').addEventListener('click', () => { window.clics += 1; });
+     document.querySelector('div[onclick^="location"]').removeAttribute('onclick');`);
+  const datos = entrega();
+  datos.paginas[0].preguntas.push(preguntaLista('CLUB', 'Banfield'), preguntaLista('FUNCION', 'Atleta'));
+  const pagina = await abrir(datos);
+  await completar(pagina);
+  await estadoDe(pagina).filter({ hasText: 'no avanzó de página' }).waitFor({ timeout: 30000 });
+  assert.deepEqual(await elegidas(pagina), [['Banfield', 'false', 0], ['Atleta', 'false', 0]]);
+  assert.equal(await pagina.evaluate(() => window.clics), 0);
+});
+
+test('si el menú no permite elegir, no avanza y deja el desplegable para la persona', async () => {
+  extra = conDesplegables(desplegable('CLUB', ['Banfield']), 'window.demora = 1e9;');
+  const datos = entrega();
+  datos.paginas[0].preguntas.push(preguntaLista('CLUB', 'Banfield'));
+  const pagina = await abrir(datos);
+  await completar(pagina);
+  await estadoDe(pagina).filter({ hasText: 'Completá a mano' }).waitFor({ timeout: 30000 });
+  assert.match(await estadoDe(pagina).textContent(), /CLUB/);
+  assert.doesNotMatch(pagina.url(), /p=2/);
+});
+
 test('si Google devuelve la misma página no insiste indefinidamente', async () => {
   extra = `for (const b of document.querySelectorAll('[role=button]')) if (b.textContent === 'Siguiente') b.onclick = () => location.reload();`;
   const pagina = await abrir(entrega());

@@ -79,6 +79,44 @@
     return el.value === valor;
   }
 
+  /** Espera a que se cumpla la condición (no un tiempo fijo) y devuelve lo que dio, o nulo si vence el plazo. */
+  async function hasta(condicion, plazo = 3000) {
+    for (const fin = Date.now() + plazo; Date.now() < fin; await pausa(100)) {
+      const resultado = condicion();
+      if (resultado) return resultado;
+    }
+    return condicion() || null;
+  }
+
+  const valorElegido = (el) => el.querySelector('[role="option"][aria-selected="true"]')?.getAttribute('data-value') ?? '';
+
+  // En Google, una lista cerrada ya tiene todas sus opciones con caja, y el clic sobre el «listbox» no hace nada: se abre
+  // con un clic sobre su opción marcada y se elige en el menú abierto, que es otro contenedor.
+  async function elegirDeLista(el, valor) {
+    const lista = el.querySelector('[role="listbox"]');
+    const abierta = () => lista.getAttribute('aria-expanded') === 'true';
+    const listo = () => !abierta() && valorElegido(el) === valor;
+    if (listo()) return true;
+    const marcada = lista.querySelector('[role="option"][aria-selected="true"]') ?? lista.querySelector('[role="option"]');
+    const cerrado = marcada?.parentElement;
+    if (!abierta()) {
+      pulsar(marcada);
+      await hasta(() => abierta() || listo());
+    }
+    // Una opción de esta pregunta (o fuera de toda pregunta), prefiriendo la del menú abierto.
+    const opcion = () => {
+      const candidatas = [...document.querySelectorAll('[role="option"]')].filter((o) => visible(o)
+        && o.getAttribute('data-value') === valor && (el.contains(o) || !o.closest('[role="listitem"]')));
+      return candidatas.find((o) => o.parentElement !== cerrado) ?? candidatas[0];
+    };
+    // Mientras el menú se despliega Google puede ignorar el clic: se reintenta solo si sigue abierto y sin elegir.
+    for (let intento = 0; intento < 3 && abierta(); intento += 1) {
+      pulsar(await hasta(opcion));
+      await hasta(listo, 1000);
+    }
+    return Boolean(await hasta(listo, 500));
+  }
+
   async function aplicar({ el, tipo }, valor) {
     if (tipo === 'opcion') {
       const radio = [...el.querySelectorAll('[role="radio"]')]
@@ -87,14 +125,7 @@
       await pausa(300);
       return radio?.getAttribute('aria-checked') === 'true';
     }
-    if (tipo === 'lista') {
-      pulsar(el.querySelector('[role="listbox"]'));
-      await pausa(400);
-      // Al abrirse, Google puede mostrar las opciones fuera del elemento de la pregunta: se toma la visible.
-      pulsar([...document.querySelectorAll('[role="option"]')].filter(visible).find((o) => o.getAttribute('data-value') === valor));
-      await pausa(400);
-      return el.querySelector('[role="option"][aria-selected="true"]')?.getAttribute('data-value') === valor;
-    }
+    if (tipo === 'lista') return elegirDeLista(el, valor);
     return escribir(el.querySelector('textarea, input:not([type="hidden"])'), valor);
   }
 

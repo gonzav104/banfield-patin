@@ -226,4 +226,29 @@ La compatibilidad con los formularios oficiales de 2027 se validará cuando exis
 - Pendiente de la prueba del responsable en Google real: navegación automática, apertura del selector, reconocimiento de
   adjuntos, correspondencia documental y confirmación del envío.
 - Los formularios de 2027 son requisito previo a producción (`extension/README.md`).
+- Primera prueba real (2026-12-13): los desplegables no se elegían. En Google, una lista cerrada ya tiene todas sus
+  opciones con caja y el clic sobre el `listbox` no hace nada. La versión 1.0.2 abre desde la opción marcada, comprueba
+  `aria-expanded`, elige en el menú abierto y confirma la selección. Pendiente de confirmar en Google real.
+
+## 16. Cierre de T8-5 y U22-8 (2026-12-13)
+
+**Evidencia real**, reportada por el responsable con la extensión 1.0.2, desde el panel administrativo y sobre la copia
+`TEST_AG_Padron_2026`: la extensión funciona, el formulario se completó y Google mostró la confirmación «PRUEBA registrada.
+No se envió nada a ninguna federación».
+
+**No reportado individualmente** (no se da por cumplido; no se piden pruebas nuevas por ahora):
+
+| Comprobación en Google real con la extensión integrada | Cubierta por |
+| --- | --- |
+| Formulario de apto físico (`TEST_AG_AptosFisicos2026`) | E2E y recorrido local con Google simulado |
+| Correspondencia de cada adjunto con su pregunta | Pruebas locales y recorrido local |
+| Apertura automática del selector y avance automático, sin intervención manual | Pruebas locales |
+| Estado «incierto» en el panel después de «Enviar» | E2E real con Google simulado |
+| Enter en un campo de la última página | Pruebas locales |
+
+**Validaciones pendientes antes de producción (formularios oficiales 2027):** publicarlos; cargar los perfiles 2027
+(identificador, título, preguntas, tipos y opciones); probarlos sobre copias `TEST_` incluidos desplegables, adjuntos, ambos
+trámites y las comprobaciones de la tabla; aprobación registrada. No hay compatibilidad acreditada con 2027.
+
+U22-8 queda cerrada como funcionalidad sobre copias 2026, con las banderas apagadas y sin despliegue.
 
