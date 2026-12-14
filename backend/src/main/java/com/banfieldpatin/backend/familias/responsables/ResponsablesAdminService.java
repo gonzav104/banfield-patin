@@ -126,6 +126,7 @@ public class ResponsablesAdminService {
 		CierreVigenciasTutor.exigirAdmin(admin);
 		lockTimeout.aplicar();
 		exigirDelDeportista(admin.escuelaId(), deportistaId, vigenciaId);
+		bloquearDeportista(admin.escuelaId(), deportistaId);
 		escritura.actualizarTipo(admin, vigenciaId, pedido.versionEsperada(), pedido.tipo());
 		return leer(admin.escuelaId(), deportistaId, vigenciaId);
 	}
@@ -136,6 +137,7 @@ public class ResponsablesAdminService {
 		CierreVigenciasTutor.exigirAdmin(admin);
 		lockTimeout.aplicar();
 		exigirDelDeportista(admin.escuelaId(), deportistaId, vigenciaId);
+		bloquearDeportista(admin.escuelaId(), deportistaId);
 		escritura.revocar(admin, vigenciaId, pedido.versionEsperada());
 		return leer(admin.escuelaId(), deportistaId, vigenciaId);
 	}
@@ -144,6 +146,11 @@ public class ResponsablesAdminService {
 		if (!vigencias.existeDelDeportista(escuelaId, deportistaId, vigenciaId)) {
 			throw responsableNoEncontrado();
 		}
+	}
+
+	/** El mismo orden que el alta. Espera a quien esté leyendo a los responsables para presentar al deportista (U22). */
+	private void bloquearDeportista(UUID escuelaId, UUID deportistaId) {
+		deportistas.bloquearParaVincular(escuelaId, List.of(deportistaId));
 	}
 
 	private VinculoTutorRespuesta leer(UUID escuelaId, UUID deportistaId, UUID vigenciaId) {
