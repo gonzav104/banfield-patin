@@ -238,7 +238,7 @@ public class EmpadronamientoAdminService {
 				"""
 						SELECT t.id FROM gestion_patin.tutor_deportista td
 						JOIN gestion_patin.tutor t ON t.id = td.tutor_id AND t.escuela_id = td.escuela_id
-						WHERE td.escuela_id = :e AND td.deportista_id = :d AND td.cerrado_en IS NULL ORDER BY t.id FOR SHARE
+						WHERE td.escuela_id = :e AND td.deportista_id = :d AND td.cerrado_en IS NULL ORDER BY t.id FOR SHARE OF t
 						""")) {
 			var sql = jdbc.sql(consulta).param("e", escuela).param("d", deportistaId);
 			(consulta.contains(":t") ? sql.param("t", temporadaId) : sql).query(UUID.class).list();
