@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium, expect, test, type APIRequestContext, type BrowserContext, type Page } from '@playwright/test';
 import { syntheticPdf } from './support/documents';
+import { expectNoAxeViolations } from './support/axe';
 import { expectAccessibleBasics, expectNoHorizontalScroll } from './support/basics';
 import { AdminSeed, csrfHeaders, loginAdminUi, schoolToday, syntheticDni } from './support/seed';
 
@@ -243,6 +244,7 @@ test('an uncertain result blocks the manual transitions and is only resolved wit
   await expect(page.getByRole('heading', { level: 2, name: 'Envío: Resultado incierto' })).toBeVisible();
   await expectNoHorizontalScroll(page);
   await expectAccessibleBasics(page);
+  await expectNoAxeViolations(page, 'presentación federativa');
   await page.screenshot({ path: `${ARTIFACTS}/u22-8-incierto-mobile.png`, fullPage: true });
 
   await page.getByRole('button', { name: 'La federación recibió el formulario' }).click();
