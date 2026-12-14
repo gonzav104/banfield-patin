@@ -208,6 +208,7 @@ public class EmpadronamientoAdminService {
 		}
 		// Revalidación con datos actuales, dentro de la transacción y con el trámite bloqueado (U22-2).
 		if (accion.exigeRequisitos()) {
+			fijarRequisitos(escuela, deportistaId, temporadaId);
 			var incumplidos = requisitos.incumplidos(escuela, deportistaId, temporadaId);
 			if (!incumplidos.isEmpty()) {
 				throw requisitosIncompletos(incumplidos);
@@ -222,6 +223,26 @@ public class EmpadronamientoAdminService {
 		auditar(admin, AccionAuditoria.EMPADRONAMIENTO_TRANSICIONADO, actual.id(), deportistaId, temporadaId, accion,
 				actual.estado(), accion.destino(), datos);
 		return detalle(escuela, deportistaId, temporadaId);
+	}
+
+	/**
+	 * Bloquea {@code FOR SHARE} lo que el checklist va a leer (deportista, sus documentos, sus licencias de la temporada y sus
+	 * responsables), para que una baja, una observación o una anulación concurrentes no queden sin ver. Si otra operación ya
+	 * los está cambiando, se espera hasta el plazo de bloqueo y se responde 409.
+	 */
+	private void fijarRequisitos(UUID escuela, UUID deportistaId, UUID temporadaId) {
+		for (String consulta : List.of(
+				"SELECT id FROM gestion_patin.deportista WHERE escuela_id = :e AND id = :d FOR SHARE",
+				"SELECT id FROM gestion_patin.documento WHERE escuela_id = :e AND deportista_id = :d AND vigente ORDER BY id FOR SHARE",
+				"SELECT id FROM gestion_patin.licencia WHERE escuela_id = :e AND deportista_id = :d AND temporada_id = :t ORDER BY id FOR SHARE",
+				"""
+						SELECT t.id FROM gestion_patin.tutor_deportista td
+						JOIN gestion_patin.tutor t ON t.id = td.tutor_id AND t.escuela_id = td.escuela_id
+						WHERE td.escuela_id = :e AND td.deportista_id = :d AND td.cerrado_en IS NULL ORDER BY t.id FOR SHARE
+						""")) {
+			var sql = jdbc.sql(consulta).param("e", escuela).param("d", deportistaId);
+			(consulta.contains(":t") ? sql.param("t", temporadaId) : sql).query(UUID.class).list();
+		}
 	}
 
 	/**
