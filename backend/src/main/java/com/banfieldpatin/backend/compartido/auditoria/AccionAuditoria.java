@@ -87,5 +87,8 @@ public enum AccionAuditoria {
 	PAGO_LICENCIA_REGISTRADO,
 	/** Transferencias a la federación (U22-7b): ids, importe, fecha y estado; nunca la nota ni el motivo de anulación. */
 	TRANSFERENCIA_FEDERACION_REGISTRADA,
-	TRANSFERENCIA_FEDERACION_ANULADA
+	TRANSFERENCIA_FEDERACION_ANULADA,
+	/** Competencias (F6): ids, tipo y estado; nunca textos ni datos personales. */
+	COMPETENCIA_CREADA,
+	COMPETENCIA_ACTUALIZADA
 }

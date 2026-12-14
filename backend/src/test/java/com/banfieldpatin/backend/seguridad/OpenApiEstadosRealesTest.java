@@ -212,11 +212,24 @@ class OpenApiEstadosRealesTest extends BaseOpenApiWebMvc {
 	}
 
 	@Test
+	void crearUnaCompetenciaResponde201ConLocation() throws Exception {
+		when(competencias.crear(any(), any(), any())).thenReturn(
+				new com.banfieldpatin.backend.competencias.dto.CompetenciaRespuesta(ID, ID, 2027, "Copa",
+						com.banfieldpatin.backend.competencias.TipoCompetencia.APM, "San Pedro", java.time.LocalDate.parse("2027-05-10"),
+						java.time.Instant.parse("2027-05-01T12:00:00Z"), null,
+						com.banfieldpatin.backend.competencias.EstadoCompetencia.BORRADOR, "0"));
+		mvc.perform(conCsrf(json(post("/api/admin/competencias"), "{\"temporadaId\":\"" + ID + "\",\"nombre\":\"Copa\","
+				+ "\"tipo\":\"APM\",\"lugar\":\"San Pedro\",\"fecha\":\"2027-05-10\","
+				+ "\"fechaLimiteConfirmacion\":\"2027-05-01T12:00:00Z\"}"), sesion(Rol.ADMIN)))
+				.andExpect(status().isCreated()).andExpect(header().string("Location", "/api/admin/competencias/" + ID));
+	}
+
+	@Test
 	void lasRutasProbadasSonExactamenteLasQueLaEspecificacionDeclaraComo201Y204() {
 		// Cada 201/204 tiene cobertura: MVC para servicios simulados; carga real aislada en PostgreSQL para el motor documental.
 		assertThat(OpenApiRutasTest.CREAN).containsExactlyInAnyOrder("POST /api/familia/deportistas/{id}/documentos", "POST /api/admin/deportistas/{id}/comprobantes-pago", "POST /api/familia/deportistas/{id}/documentos/{documentoId}/reemplazo", "POST /api/familia/tutores/{id}/documentos", "POST /api/familia/tutores/{id}/documentos/{documentoId}/reemplazo", "POST /api/admin/familias",
 				"POST /api/admin/familias/{familiaId}/tutores", "POST /api/admin/deportistas", "POST /api/admin/invitaciones",
-				"POST /api/auth/registro/invitacion", "POST /api/admin/temporadas",
+				"POST /api/auth/registro/invitacion", "POST /api/admin/temporadas", "POST /api/admin/competencias",
 				"POST /api/admin/deportistas/{deportistaId}/temporadas",
 				"POST /api/admin/deportistas/{deportistaId}/vinculos-tutores", "POST /api/familia/tutores", "POST /api/familia/solicitudes/deportistas", "POST /api/familia/solicitudes/responsabilidades", "POST /api/familia/solicitudes/correcciones",
 				"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento",

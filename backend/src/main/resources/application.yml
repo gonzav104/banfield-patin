@@ -130,6 +130,10 @@ banfield:
   empadronamiento:
     habilitado: ${EMPADRONAMIENTO_HABILITADO:false}
 
+  # F6: escrituras de competencias (apagado por defecto). Las lecturas ADMIN no dependen de la bandera.
+  competencias:
+    habilitado: ${COMPETENCIAS_HABILITADAS:false}
+
   # U22 (S19): correo institucional del club para el formulario federativo; el valor real va en el entorno, nunca aquí.
   federacion:
     correo-institucional: ${FEDERACION_CORREO_INSTITUCIONAL:}

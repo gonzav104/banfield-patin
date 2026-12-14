@@ -1,0 +1,190 @@
+package com.banfieldpatin.backend.competencias;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+import com.banfieldpatin.backend.competencias.dto.CompetenciaActualizacion;
+import com.banfieldpatin.backend.competencias.dto.CompetenciaRespuesta;
+import com.banfieldpatin.backend.competencias.dto.CompetenciaSolicitud;
+import com.banfieldpatin.backend.compartido.RelojConfig;
+import com.banfieldpatin.backend.compartido.error.ExcepcionNegocio;
+import com.banfieldpatin.backend.compartido.error.ManejadorGlobalErrores;
+import com.banfieldpatin.backend.compartido.web.Pagina;
+import com.banfieldpatin.backend.seguridad.CookieBearerTokenResolver;
+import com.banfieldpatin.backend.seguridad.CookieSesion;
+import com.banfieldpatin.backend.seguridad.JwtConfig;
+import com.banfieldpatin.backend.seguridad.ManejadorAccesoDenegadoJson;
+import com.banfieldpatin.backend.seguridad.PuntoEntradaJson;
+import com.banfieldpatin.backend.seguridad.SeguridadConfig;
+import com.banfieldpatin.backend.seguridad.ServicioTokens;
+import com.banfieldpatin.backend.seguridad.SesionVigenteDePrueba;
+import com.banfieldpatin.backend.seguridad.UsuarioAutenticado;
+import com.banfieldpatin.backend.usuarios.Rol;
+
+import jakarta.servlet.http.Cookie;
+
+@WebMvcTest(controllers = CompetenciaAdminController.class)
+@Import({ SeguridadConfig.class, JwtConfig.class, CookieSesion.class, CookieBearerTokenResolver.class,
+		PuntoEntradaJson.class, ManejadorAccesoDenegadoJson.class, ManejadorGlobalErrores.class,
+		ServicioTokens.class, RelojConfig.class, SesionVigenteDePrueba.class })
+@ActiveProfiles("test")
+class CompetenciaAdminControllerWebMvcTest {
+
+	private static final String BASE = "/api/admin/competencias";
+
+	@Autowired
+	MockMvc mvc;
+	@Autowired
+	ServicioTokens tokens;
+	@MockitoBean
+	CompetenciaAdminService servicio;
+
+	private final UUID escuelaId = UUID.randomUUID();
+	private final UUID adminId = UUID.randomUUID();
+	private final UUID temporadaId = UUID.randomUUID();
+	private final UUID id = UUID.randomUUID();
+
+	private Cookie admin() {
+		return new Cookie("BP_SESION", tokens.emitir(adminId, Rol.ADMIN, escuelaId, null));
+	}
+
+	private Cookie familia() {
+		return new Cookie("BP_SESION", tokens.emitir(UUID.randomUUID(), Rol.FAMILIA, escuelaId, UUID.randomUUID()));
+	}
+
+	private MockHttpServletRequestBuilder conCsrf(MockHttpServletRequestBuilder req) throws Exception {
+		MockHttpServletResponse r = mvc.perform(get("/api/auth/csrf")).andReturn().getResponse();
+		Cookie x = r.getCookie("XSRF-TOKEN");
+		return req.cookie(x).header("X-XSRF-TOKEN", x.getValue());
+	}
+
+	private String cuerpo(String extra) {
+		return "{\"temporadaId\":\"" + temporadaId + "\",\"nombre\":\"  Copa Ciudad  \",\"tipo\":\"APM\",\"lugar\":\"San Pedro\","
+				+ "\"fecha\":\"2027-05-10\",\"fechaLimiteConfirmacion\":\"2027-05-10T23:59:00-03:00\"" + extra + "}";
+	}
+
+	private MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder req, String cuerpo) throws Exception {
+		return conCsrf(req.contentType(MediaType.APPLICATION_JSON).content(cuerpo));
+	}
+
+	private CompetenciaRespuesta respuesta() {
+		return new CompetenciaRespuesta(id, temporadaId, 2027, "Copa Ciudad", TipoCompetencia.APM, "San Pedro",
+				LocalDate.parse("2027-05-10"), Instant.parse("2027-05-11T02:59:00Z"), null, EstadoCompetencia.BORRADOR, "0");
+	}
+
+	@Test
+	void crearDa201ConLocationYUsaLaEscuelaYElActorDeLaSesion() throws Exception {
+		when(servicio.crear(any(), any(), any())).thenReturn(respuesta());
+		mvc.perform(json(post(BASE), cuerpo(",\"descripcion\":\"  \"")).cookie(admin())).andExpect(status().isCreated())
+				.andExpect(header().string("Location", BASE + "/" + id)).andExpect(jsonPath("$.estado").value("BORRADOR"))
+				.andExpect(jsonPath("$.version").value("0")).andExpect(jsonPath("$.temporadaAnio").value(2027));
+		ArgumentCaptor<UsuarioAutenticado> actor = ArgumentCaptor.forClass(UsuarioAutenticado.class);
+		ArgumentCaptor<CompetenciaSolicitud> pedido = ArgumentCaptor.forClass(CompetenciaSolicitud.class);
+		verify(servicio).crear(actor.capture(), pedido.capture(), any());
+		assertThat(actor.getValue().id()).isEqualTo(adminId);
+		assertThat(actor.getValue().escuelaId()).isEqualTo(escuelaId);
+		assertThat(pedido.getValue()).isEqualTo(new CompetenciaSolicitud(temporadaId, "Copa Ciudad", TipoCompetencia.APM,
+				"San Pedro", LocalDate.parse("2027-05-10"), Instant.parse("2027-05-11T02:59:00Z"), null));
+	}
+
+	@Test
+	void editarListarYConsultarPasanLosDatos() throws Exception {
+		when(servicio.actualizar(any(), eq(id), any(), any())).thenReturn(respuesta());
+		mvc.perform(json(put(BASE + "/" + id), cuerpo(",\"versionEsperada\":\"3\"")).cookie(admin()))
+				.andExpect(status().isOk());
+		ArgumentCaptor<CompetenciaActualizacion> pedido = ArgumentCaptor.forClass(CompetenciaActualizacion.class);
+		verify(servicio).actualizar(any(), eq(id), pedido.capture(), any());
+		assertThat(pedido.getValue().versionEsperada()).isEqualTo(3L);
+
+		when(servicio.listar(any(), eq(temporadaId), eq(EstadoCompetencia.BORRADOR), any()))
+				.thenReturn(new Pagina<>(List.of(respuesta()), 1, 100, 101));
+		mvc.perform(get(BASE).param("temporadaId", temporadaId.toString()).param("estado", "BORRADOR").param("page", "1")
+				.param("size", "500").cookie(admin())).andExpect(status().isOk())
+				.andExpect(jsonPath("$.contenido[0].nombre").value("Copa Ciudad"));
+		ArgumentCaptor<Pageable> pagina = ArgumentCaptor.forClass(Pageable.class);
+		verify(servicio).listar(any(), eq(temporadaId), eq(EstadoCompetencia.BORRADOR), pagina.capture());
+		assertThat(pagina.getValue().getPageSize()).isEqualTo(Pagina.TAMANIO_MAXIMO);
+		when(servicio.listar(any(), isNull(), isNull(), any())).thenReturn(new Pagina<>(List.of(), 0, 20, 0));
+		mvc.perform(get(BASE).cookie(admin())).andExpect(status().isOk());
+
+		when(servicio.obtener(any(), eq(id))).thenReturn(respuesta());
+		mvc.perform(get(BASE + "/" + id).cookie(admin())).andExpect(status().isOk());
+		mvc.perform(get(BASE).param("estado", "OTRO").cookie(admin())).andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.codigo").value("SOLICITUD_INVALIDA"));
+	}
+
+	@Test
+	void cuerposInvalidosDan400SinLlegarAlServicio() throws Exception {
+		String valido = cuerpo("");
+		for (String cuerpo : List.of("{}", cuerpo(",\"estado\":\"ABIERTA\""), cuerpo(",\"escuelaId\":\"x\""),
+				valido.replace("\"APM\"", "0"), valido.replace("\"APM\"", "\"REGIONAL\""),
+				valido.replace("\"San Pedro\"", "7"), valido.replace("\"San Pedro\"", "\"  \""),
+				valido.replace("\"2027-05-10\"", "[2027,5,10]"), valido.replace("\"2027-05-10\"", "\"10/05/2027\""),
+				valido.replace("\"2027-05-10T23:59:00-03:00\"", "1810000000"),
+				valido.replace("\"2027-05-10T23:59:00-03:00\"", "\"2027-05-10T23:59:00\""),
+				valido.replace("Copa Ciudad", "Copa\\u0000"), valido.replace("Copa Ciudad", "x".repeat(181)),
+				cuerpo(",\"descripcion\":\"" + "x".repeat(2001) + "\""))) {
+			mvc.perform(json(post(BASE), cuerpo).cookie(admin())).andExpect(status().isBadRequest());
+		}
+		for (String cuerpo : List.of(valido, cuerpo(",\"versionEsperada\":3"), cuerpo(",\"versionEsperada\":\"-1\""))) {
+			mvc.perform(json(put(BASE + "/" + id), cuerpo).cookie(admin())).andExpect(status().isBadRequest());
+		}
+		verifyNoInteractions(servicio);
+	}
+
+	@Test
+	void sinSesion401FamiliaYSinCsrf403() throws Exception {
+		for (MockHttpServletRequestBuilder req : List.of(get(BASE), get(BASE + "/" + id), json(post(BASE), cuerpo("")),
+				json(put(BASE + "/" + id), cuerpo(",\"versionEsperada\":\"0\"")))) {
+			mvc.perform(req).andExpect(status().isUnauthorized());
+		}
+		for (MockHttpServletRequestBuilder req : List.of(get(BASE), get(BASE + "/" + id), json(post(BASE), cuerpo("")),
+				json(put(BASE + "/" + id), cuerpo(",\"versionEsperada\":\"0\"")))) {
+			mvc.perform(req.cookie(familia())).andExpect(status().isForbidden())
+					.andExpect(jsonPath("$.codigo").value("ACCESO_DENEGADO"));
+		}
+		mvc.perform(post(BASE).contentType(MediaType.APPLICATION_JSON).content(cuerpo("")).cookie(admin()))
+				.andExpect(status().isForbidden()).andExpect(jsonPath("$.codigo").value("CSRF_INVALIDO"));
+		mvc.perform(put(BASE + "/" + id).contentType(MediaType.APPLICATION_JSON).content(cuerpo(",\"versionEsperada\":\"0\""))
+				.cookie(admin())).andExpect(status().isForbidden()).andExpect(jsonPath("$.codigo").value("CSRF_INVALIDO"));
+		verifyNoInteractions(servicio);
+	}
+
+	@Test
+	void losErroresDelServicioConservanSuCodigo() throws Exception {
+		when(servicio.crear(any(), any(), any())).thenThrow(new ExcepcionNegocio(HttpStatus.SERVICE_UNAVAILABLE,
+				"COMPETENCIAS_DESHABILITADAS", "Apagadas."));
+		mvc.perform(json(post(BASE), cuerpo("")).cookie(admin())).andExpect(status().isServiceUnavailable())
+				.andExpect(jsonPath("$.codigo").value("COMPETENCIAS_DESHABILITADAS"));
+	}
+}

@@ -1,6 +1,6 @@
 # Fase 6 — Competencias (descubrimiento y diseño)
 
-Estado: **PROPUESTA, sin aprobar.** No hay código ni migraciones de esta fase. Las reglas de §4 requieren respuesta del responsable antes de implementar. Alcance: exclusivamente Patín Carrera Banfield San Pedro.
+Estado: **reglas APROBADAS el 2026-12-14; en implementación.** `COMPETENCIAS_HABILITADAS=false` por defecto; sin despliegue. Alcance: exclusivamente Patín Carrera Banfield San Pedro. Fuera de esta fase: pagos por competencia, notificaciones externas, selección de distancias y generación de listas de buena fe.
 
 ## 1. Lo ya decidido
 
@@ -20,13 +20,13 @@ Estado: **PROPUESTA, sin aprobar.** No hay código ni migraciones de esta fase. 
 
 `competencia` (escuela, temporada, nombre, tipo, lugar, fecha, `fecha_limite_confirmacion`, descripción, estado, creador) e `inscripcion_competencia` (estado, `convocado_en`, `fecha_respuesta`, `respondido_por`, `observaciones`, única por competencia y deportista), con FK por escuela y disparadores de `actualizado_en`. `plantilla_lbf` y `exportacion_lbf` ya existen para la Fase 7.
 
-No hay entidades, servicios, endpoints ni pantallas de competencias.
+Al relevar (antes de F6-1) no había entidades, servicios, endpoints ni pantallas de competencias.
 
 Falta, en una migración nueva (`V41`):
 
 - `version` para concurrencia optimista en ambas tablas;
 - historial de respuestas y de estados (quién, cuándo, valor anterior y nuevo, observación);
-- marca de desconvocatoria con motivo, según R3;
+- marca de desconvocatoria con motivo (R3);
 - `backend/ops/postgresql/autorizar-runtime-f6.sql`: los scripts de `backend/ops/postgresql` no otorgan permisos al rol de ejecución sobre estas tablas.
 
 Atención: la restricción `ck_competencia_limite` compara `fecha_limite_confirmacion::date`, que depende de la zona horaria de la sesión. Un límite la noche del día de la carrera puede violarla en UTC. La validación debe hacerse en la zona de la escuela y la restricción probarse (o reemplazarse en `V41`).
@@ -46,35 +46,50 @@ Atención: la restricción `ck_competencia_limite` compara `fecha_limite_confirm
 
 Documentos y Storage no intervienen.
 
-## 3. Circuito propuesto
+## 3. Circuito
 
 1. **Crear.** ADMIN crea la competencia en una temporada. Queda en `BORRADOR`, invisible para las familias.
 2. **Convocar.** ADMIN elige deportistas o «todos los activos». La acción masiva informa a quién salteó y por qué (sin fila de temporada, inactivo, suspendido). Repetirla no duplica.
-3. **Publicar.** `BORRADOR` → `ABIERTA`, con al menos un convocado (supuesto). Las familias la ven.
-4. **Responder.** La familia ve sus deportistas convocados y responde por cada uno. El límite se valida en el servidor por hora, sin depender de que alguien cierre la competencia.
-5. **Consolidar.** ADMIN ve totales y detalle, y puede cargar o corregir respuestas con observación.
-6. **Cerrar.** `ABIERTA` → `CERRADA` (lista definitiva) → `FINALIZADA`. `CANCELADA` conserva todo; nada se borra.
+3. **Publicar.** `BORRADOR` → `ABIERTA`, con **al menos un convocado**. La ven las familias con convocados.
+4. **Responder.** La familia responde por cada deportista convocado hasta el límite, en hora de Argentina y validado en el servidor.
+5. **Consolidar.** ADMIN ve totales, detalle, advertencias de licencia y apto, y puede registrar respuestas mientras la competencia esté `ABIERTA`.
+6. **Cerrar.** `ABIERTA` → `CERRADA` (lista definitiva, sin cambios) → `FINALIZADA`. `CANCELADA` conserva todo; nada se borra.
 
 ### Integración futura con la lista de buena fe (no se implementa ahora)
 
 La Fase 7 leerá las inscripciones `PARTICIPA` de una competencia `CERRADA` y unirá `deportista` (nombre, DNI, nacimiento), `deportista_temporada` de la temporada de la competencia (número, categoría) y la licencia. La Fase 6 solo debe garantizar competencia ligada a temporada, tipo `APM`/`NACIONAL` y un estado que fije la lista. No se copian datos personales en la inscripción. La variante Federados/Intermedia y la columna «función» se definen en la Fase 7, con las plantillas a la vista.
 
-## 4. Decisiones pendientes del responsable
+## 4. Reglas aprobadas (2026-12-14)
 
-| ID | Pregunta | Recomendación |
-| --- | --- | --- |
-| R1 (O7) | ¿Quién puede ser convocado? | Deportista activo con fila `ACTIVO` en la temporada de la competencia |
-| R2 | ¿La falta de licencia o apto vigente impide convocar o confirmar? | No impide; se avisa solo a ADMIN. Bloquear sería una regla nueva |
-| R3 (O6) | ¿Se puede quitar un convocado? | En `BORRADOR`, libre. Publicada, «desconvocar» con motivo, sin borrar la respuesta |
-| R4 | ¿Quién ve la competencia? RF-15 dice «las familias vinculadas» | Solo las familias con convocados (coherente con D3) |
-| R5 | Pasado el límite, ¿qué se puede? | La familia no cambia nada; ADMIN sí, con observación obligatoria; el límite se puede extender |
-| R6 | ¿Qué se edita una vez publicada? | Nombre, lugar, fecha y límite, con auditoría; tipo y temporada no. Las respuestas se conservan |
-| R7 | ¿La familia elige pruebas, distancias o categoría? | No: solo participa o no |
-| R8 | ¿Hay costo de inscripción o pago por competencia? | Fuera de alcance |
-| R9 | ¿Hacen falta avisos (correo, WhatsApp) al convocar o al vencer? | No en el MVP; el portal muestra lo pendiente |
-| R10 | ¿La LBF incluye personas que no son deportistas (delegado, entrenador)? | Responder con las plantillas; si incluye, se resuelve en la Fase 7 sin tocar la inscripción |
+| ID | Regla |
+| --- | --- |
+| R1 | Se convoca a un deportista activo con fila `ACTIVO` en la temporada de la competencia |
+| R2 | La falta de licencia o apto vigente **no impide** convocar ni confirmar, pero muestra una advertencia a ADMIN. Confirmar participación no equivale a estar habilitado para competir |
+| R3 | En `BORRADOR` se quita libremente. Publicada, la desconvocatoria exige motivo, queda en el historial y conserva la respuesta |
+| R4 | Ven la competencia solo las familias con convocados (ajusta RF-15) |
+| R5 | Pasado el límite, solo ADMIN modifica respuestas, con observación obligatoria, mientras la competencia siga `ABIERTA`. El límite se puede extender |
+| R5-bis | Una competencia `CERRADA` conserva su listado definitivo: no admite modificaciones |
+| R6 | Publicada, se editan nombre, lugar, fecha y límite; no tipo ni temporada. Las respuestas se conservan y los cambios se muestran claramente |
+| R7 | La familia solo responde si participa; no elige pruebas, distancias ni categoría |
+| R8 | Sin costo ni pagos por competencia |
+| R9 | Sin notificaciones externas; el portal muestra lo pendiente |
+| R10 | Personas no deportistas en la LBF: se define en la Fase 7 con las plantillas |
+| R11 | El límite usa `America/Argentina/Buenos_Aires` y lo valida el servidor |
 
-## 5. Unidades ODD propuestas
+### Supuestos de implementación
+
+No son reglas pedidas; se pueden cambiar.
+
+- Publicar exige un límite futuro.
+- ADMIN puede registrar una respuesta antes o después del límite, y la observación es obligatoria en ambos casos. Dos respuestas seguidas de ADMIN no pueden repetir el mismo texto; la respuesta de la familia borra la observación vigente (queda en el historial).
+- Cancelar exige motivo; se cancela desde `BORRADOR`, `ABIERTA` o `CERRADA`. `FINALIZADA` solo desde `CERRADA`.
+- Cerrar es una acción manual de ADMIN, posible también antes del límite (la pantalla pide confirmación).
+- Una competencia `CERRADA`, `FINALIZADA` o `CANCELADA` no se edita ni se reabre.
+- La descripción se edita como el nombre y el lugar. La temporada no cambia si ya hay convocados.
+- Volver a convocar recupera la respuesta anterior, que queda visible en el historial.
+- La familia ve «ya no está convocado», sin el motivo interno.
+
+## 5. Unidades ODD
 
 Cada unidad se integra sola, con la bandera apagada, pruebas de autorización y OpenAPI.
 
@@ -87,3 +102,38 @@ Cada unidad se integra sola, con la bandera apagada, pruebas de autorización y 
 | `f6-5-panel-admin` | Pantallas ADMIN | E2E real |
 | `f6-6-portal-familia` | Pantalla familiar mobile-first | E2E a 360 px |
 | `f6-7-cierre` | E2E integral, accesibilidad, documentación, activación | Suites completas una vez |
+
+## 6. F6-1: contrato HTTP y V41
+
+Solo ADMIN; CSRF en las escrituras. Bandera `COMPETENCIAS_HABILITADAS` (`false`): apagada, las escrituras responden
+`503 COMPETENCIAS_DESHABILITADAS` y las lecturas siguen disponibles.
+
+| Ruta | Detalle |
+| --- | --- |
+| `GET /api/admin/competencias` | Filtros `temporadaId`, `estado`; `page`, `size`. Orden: fecha descendente, nombre |
+| `POST /api/admin/competencias` | `201` con `Location`; nace en `BORRADOR` |
+| `GET /api/admin/competencias/{id}` | Detalle |
+| `PUT /api/admin/competencias/{id}` | Reemplazo completo en `BORRADOR` con `versionEsperada` |
+
+Cuerpo: `temporadaId`, `nombre` (180), `tipo` (`APM`/`NACIONAL`), `lugar` (180), `fecha` (`AAAA-MM-DD`),
+`fechaLimiteConfirmacion` (ISO-8601 con desplazamiento; se guarda con microsegundos) y `descripcion` (opcional, 2000).
+Respuesta: esos campos más `id`, `temporadaAnio`, `estado` y `version` (cadena).
+
+Errores propios: `400 VALIDACION` (límite posterior a la fecha en hora de Argentina, o fechas fuera de 2020–2100),
+`404 COMPETENCIA_NO_ENCONTRADA`, `404 TEMPORADA_NO_ENCONTRADA`, `409 EDICION_DESACTUALIZADA`,
+`409 COMPETENCIA_NO_EDITABLE`, `409 COMPETENCIA_CON_CONVOCADOS` (cambio de temporada) y `409 CONFLICTO_CONCURRENCIA`.
+
+`V41` prepara toda la fase:
+
+- `version`, `actualizado_por` en `competencia` e `inscripcion_competencia`; `publicada_en`, `motivo_cancelacion`,
+  `motivo_cambio`; `desconvocado_en` y `motivo_desconvocatoria` (la fila y la respuesta se conservan).
+- `ck_competencia_limite` compara en `America/Argentina/Buenos_Aires`.
+- `competencia_historial` (una fila por campo cambiado) e `inscripcion_competencia_historial` (`CONVOCADA`,
+  `DESCONVOCADA`, `RECONVOCADA`, `RESPUESTA`), escritos por triggers e inmutables. Nada se borra.
+- La base exige: transiciones permitidas sin cambios de datos en la misma escritura, `version + 1`, al menos un convocado al
+  publicar, tipo y temporada fijos tras publicar, motivo al desconvocar publicada, respuestas solo en `ABIERTA` (familia
+  dentro del plazo; ADMIN con observación) y listado inmutable en `CERRADA`, `FINALIZADA` y `CANCELADA`.
+- Queda a cargo del servicio (unidades siguientes): elegibilidad R1, vínculo familiar, límite futuro al publicar y no dejar
+  una competencia publicada sin convocados.
+
+Permisos del runtime: `backend/ops/postgresql/autorizar-runtime-f6.sql`, después de `V41`.
