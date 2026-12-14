@@ -319,6 +319,8 @@ presenta.
 - **La revisión de documentos**, incluida la aprobación del WADA, se audita sin dirección IP ni agente de usuario.
 - **La búsqueda del panel** (que puede ser un DNI) viaja en la consulta de la API.
 - **«Detener» en la extensión** impide iniciar acciones nuevas; no cancela un archivo que Google ya esté cargando.
+- **Un desplegable que tarda más de unos 3 segundos en abrirse**, o sin ninguna opción marcada, puede quedar abierto; el
+  valor no cambia y la pregunta se informa como pendiente.
 - **Sin compatibilidad acreditada con los formularios 2027**, y con las comprobaciones reales pendientes de
   `docs/U22-8-VIABILIDAD.md`, §16.
 - **Retención y depuración** de documentos, pagos e historial: sin política definida (§10).
@@ -331,4 +333,4 @@ presenta.
 | Simulada | Formularios y selector de Google en las pruebas de la extensión y en los E2E; almacenamiento y antivirus con dobles |
 | Automatizada contra backend y PostgreSQL descartable | Suites `db` y E2E, incluidas las reglas de accesibilidad de axe (WCAG 2.1 A/AA) en las pantallas de U22 |
 
-La extensión 1.0.3 (cierre de desplegables y «Detener») se probó solo sobre páginas simuladas.
+La extensión 1.0.3 (cierre de desplegables, «Detener» y «Completar» posterior) se probó solo sobre páginas simuladas.
