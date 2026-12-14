@@ -12,6 +12,9 @@
   const ENVIAR = /^(enviar|submit)$/i;
   const INTENTOS_SELECTOR = 45;
   const enviar = (mensaje) => chrome.runtime.sendMessage(mensaje);
+  // «Detener»: desde ese momento no se inicia ningún clic, escritura, pedido de documento ni avance.
+  let detenido = false;
+  const DETENIDO = 'Detenido. No se inician más acciones; un archivo que ya se estaba cargando puede terminar: revisalo.';
   const boton = (texto) => [...document.querySelectorAll('[role="button"], button')]
     .find((b) => visible(b) && texto.test(limpio(b.textContent)));
 
@@ -25,7 +28,7 @@
   function pulsar(el) {
     const control = el?.closest('[role="button"], button, input');
     const envia = control && ((control.form && ['submit', 'image'].includes(control.type)) || diceEnviar(control));
-    if (!el || envia) return false;
+    if (detenido || !el || envia) return false;
     el.click();
     return true;
   }
@@ -70,6 +73,7 @@
     .filter((p) => p.titulo && p.tipo);
 
   function escribir(el, valor) {
+    if (detenido) return false;
     const prototipo = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
     el.focus();
     Object.getOwnPropertyDescriptor(prototipo, 'value').set.call(el, valor);
@@ -81,11 +85,11 @@
 
   /** Espera a que se cumpla la condición (no un tiempo fijo) y devuelve lo que dio, o nulo si vence el plazo. */
   async function hasta(condicion, plazo = 3000) {
-    for (const fin = Date.now() + plazo; Date.now() < fin; await pausa(100)) {
+    for (const fin = Date.now() + plazo; Date.now() < fin && !detenido; await pausa(100)) {
       const resultado = condicion();
       if (resultado) return resultado;
     }
-    return condicion() || null;
+    return detenido ? null : condicion() || null;
   }
 
   const valorElegido = (el) => el.querySelector('[role="option"][aria-selected="true"]')?.getAttribute('data-value') ?? '';
@@ -103,18 +107,26 @@
       pulsar(marcada);
       await hasta(() => abierta() || listo());
     }
-    // Una opción de esta pregunta (o fuera de toda pregunta), prefiriendo la del menú abierto.
-    const opcion = () => {
+    // Opciones de esta pregunta (o fuera de toda pregunta), prefiriendo las del menú abierto.
+    const opcion = (cumple) => {
       const candidatas = [...document.querySelectorAll('[role="option"]')].filter((o) => visible(o)
-        && o.getAttribute('data-value') === valor && (el.contains(o) || !o.closest('[role="listitem"]')));
+        && cumple(o) && (el.contains(o) || !o.closest('[role="listitem"]')));
       return candidatas.find((o) => o.parentElement !== cerrado) ?? candidatas[0];
     };
     // Mientras el menú se despliega Google puede ignorar el clic: se reintenta solo si sigue abierto y sin elegir.
-    for (let intento = 0; intento < 3 && abierta(); intento += 1) {
-      pulsar(await hasta(opcion));
+    for (let intento = 0; intento < 3 && abierta() && !detenido; intento += 1) {
+      const buscada = await hasta(() => opcion((o) => o.getAttribute('data-value') === valor));
+      if (!buscada) break;
+      pulsar(buscada);
       await hasta(listo, 1000);
     }
-    return Boolean(await hasta(listo, 500));
+    if (await hasta(listo, 500)) return true;
+    // Ante un fallo no se deja el menú abierto: pulsar lo que ya estaba marcado lo cierra sin cambiar el valor.
+    for (let intento = 0; intento < 3 && abierta() && !detenido; intento += 1) {
+      pulsar(opcion((o) => o.getAttribute('aria-selected') === 'true'));
+      await hasta(() => !abierta(), 1000);
+    }
+    return false;
   }
 
   async function aplicar({ el, tipo }, valor) {
@@ -141,11 +153,11 @@
   </style><div role="region" aria-label="Banfield"><strong></strong><p role="status"></p>
     <button type="button" data-accion="completar">Completar formulario</button><button type="button" data-accion="detener">Detener</button></div>`;
   raiz.querySelector('strong').textContent = `${entrega.formulario.copiaDePrueba ? 'COPIA DE PRUEBA · ' : ''}Banfield — ${entrega.deportista}`;
-  const decir = (texto) => { raiz.querySelector('[role="status"]').textContent = texto; };
+  // Detenido, ningún avance en curso pisa ese aviso.
+  const decir = (texto) => { raiz.querySelector('[role="status"]').textContent = detenido ? DETENIDO : texto; };
   decir('Al completar, los datos y documentos se cargan en este formulario de Google. Vos pulsás «Enviar».');
   document.body.append(caja);
 
-  let detenido = false;
   // Preguntas sin dato que ya se le pidieron a la persona: desde ahí, lo que ella ponga se respeta.
   const pedidas = new Set();
   let trabajando = false;
@@ -201,7 +213,7 @@
     }
     const pendientes = [];
     for (const [n, pregunta] of hallada.pagina.preguntas.entries()) {
-      if (detenido) return parar('Detenido.');
+      if (detenido) return parar(DETENIDO);
       const p = hallada.visibles[n];
       decir(`Completando «${p.titulo}»…`);
       if (p.tipo === 'archivo') {
@@ -215,6 +227,7 @@
           continue;
         }
         const resultado = await adjuntar(p, pregunta);
+        if (detenido) return parar(DETENIDO);
         if (resultado !== true) return parar(`«${p.titulo}»: ${resultado}. Podés reintentar o usar la preparación asistida.`);
       } else if (pregunta.valor === null || pregunta.valor === undefined) {
         // Sin dato en el sistema, al principio no se conserva lo que hubiera: podría venir de un borrador de otra persona.
@@ -233,7 +246,7 @@
       }
     }
     if (pendientes.length) return parar(`Completá a mano y volvé a pulsar «Completar formulario»: ${pendientes.join(', ')}.`);
-    if (detenido) return parar('Detenido.');
+    if (detenido) return parar(DETENIDO);
     // En la página de «Enviar» no se pulsa nada más, aunque haya otro botón.
     if (boton(ENVIAR)) return parar('Formulario completo. Revisalo y pulsá «Enviar» vos.');
     const siguiente = boton(SIGUIENTE);
@@ -275,6 +288,6 @@
   }
 
   raiz.querySelector('[data-accion="completar"]').addEventListener('click', (e) => { if (e.isTrusted) arrancar(true); });
-  raiz.querySelector('[data-accion="detener"]').addEventListener('click', () => { detenido = true; parar('Detenido.'); });
+  raiz.querySelector('[data-accion="detener"]').addEventListener('click', () => { detenido = true; parar(DETENIDO); });
   if (estado.corriendo) await arrancar();
 })();

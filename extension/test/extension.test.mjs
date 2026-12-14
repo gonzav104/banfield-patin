@@ -90,8 +90,8 @@ beforeEach(async () => {
       if (m?.canal !== 'banfield-federacion' || m.de !== 'extension') return;
       window.recibidos.push(m);
       if (m.tipo === 'pedir-documento') {
-        postMessage({ canal: 'banfield-federacion', de: 'panel', tipo: 'documento', pedido: m.pedido,
-          nombre: 'dni.pdf', mime: 'application/pdf', base64: btoa(m.documentoId === doc ? 'contenido' : 'otro') }, location.origin);
+        setTimeout(() => postMessage({ canal: 'banfield-federacion', de: 'panel', tipo: 'documento', pedido: m.pedido,
+          nombre: 'dni.pdf', mime: 'application/pdf', base64: btoa(m.documentoId === doc ? 'contenido' : 'otro') }, location.origin), window.demoraDocumento ?? 0);
       }
     });
   }, DOC);
@@ -288,6 +288,59 @@ test('si el menú no permite elegir, no avanza y deja el desplegable para la per
   await estadoDe(pagina).filter({ hasText: 'Completá a mano' }).waitFor({ timeout: 30000 });
   assert.match(await estadoDe(pagina).textContent(), /CLUB/);
   assert.doesNotMatch(pagina.url(), /p=2/);
+});
+
+const detener = (pagina) => pagina.locator('#banfield-federacion [data-accion="detener"]').click();
+
+test('si el valor no está en el desplegable, lo cierra sin cambiar nada y sigue con el resto', async () => {
+  extra = conDesplegables(desplegable('CLUB', ['Otro club']) + desplegable('FUNCION', ['Atleta']));
+  const datos = entrega();
+  datos.paginas[0].preguntas.push(preguntaLista('CLUB', 'Banfield'), preguntaLista('FUNCION', 'Atleta'));
+  const pagina = await abrir(datos);
+  await completar(pagina);
+  await estadoDe(pagina).filter({ hasText: 'Completá a mano' }).waitFor({ timeout: 12000 });
+  assert.match(await estadoDe(pagina).textContent(), /: CLUB\.$/);
+  assert.deepEqual(await elegidas(pagina), [['', 'false', 0], ['Atleta', 'false', 0]]);
+});
+
+test('«Detener» durante un desplegable no inicia más clics, escrituras ni avances', async () => {
+  extra = conDesplegables(desplegable('CLUB', ['Banfield']) + desplegable('FUNCION', ['Atleta']),
+    `window.demora = 1e9; window.clics = 0; addEventListener('click', (e) => { if (e.target.closest?.('[role=option]')) window.clics += 1; }, true);`);
+  const datos = entrega();
+  datos.paginas[0].preguntas.push(preguntaLista('CLUB', 'Banfield'), preguntaLista('FUNCION', 'Atleta'));
+  const pagina = await abrir(datos);
+  await completar(pagina);
+  await pagina.waitForFunction(() => window.clics >= 2);
+  await detener(pagina);
+  const clics = await pagina.evaluate(() => window.clics);
+  await pagina.waitForTimeout(6000);
+  assert.equal(await pagina.evaluate(() => window.clics), clics);
+  assert.doesNotMatch(pagina.url(), /p=2/);
+  assert.match(await estadoDe(pagina).textContent(), /^Detenido/);
+});
+
+test('«Detener» mientras el panel entrega un documento impide que llegue a Google', async () => {
+  const pagina = await enDocumentos();
+  await panel.evaluate(() => { window.demoraDocumento = 2500; });
+  await completar(pagina);
+  await recibido('pedir-documento');
+  await detener(pagina);
+  await pagina.waitForTimeout(5000);
+  assert.equal(await pagina.locator('[role="listitem"] a').count(), 0);
+  assert.match(await estadoDe(pagina).textContent(), /^Detenido/);
+  assert.match(await estadoDe(pagina).textContent(), /puede terminar/);
+});
+
+test('«Detener» antes de que haya selector no pide ningún documento', async () => {
+  extra = `if (location.search.includes('p=2')) document.querySelector('.agregar').onclick = null;`;
+  const pagina = await enDocumentos();
+  await completar(pagina);
+  await estadoDe(pagina).filter({ hasText: 'Pulsá «Agregar archivo»' }).waitFor({ timeout: 20000 });
+  await detener(pagina);
+  await pagina.evaluate(() => { document.querySelector('#marcos').innerHTML = '<iframe width="600" height="200" src="https://docs.google.com/picker?protocol=gadgets"></iframe>'; });
+  await pagina.waitForTimeout(4000);
+  assert.equal(await panel.evaluate(() => window.recibidos.filter((m) => m.tipo === 'pedir-documento').length), 0);
+  assert.match(await estadoDe(pagina).textContent(), /^Detenido/);
 });
 
 test('si Google devuelve la misma página no insiste indefinidamente', async () => {

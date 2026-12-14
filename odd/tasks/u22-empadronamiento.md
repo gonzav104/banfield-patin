@@ -91,7 +91,7 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
 | T8-5b | S35, S36 | inline | hecho | 2f04218 |
 | T8-5c | S38, S36 | inline | hecho | guía y requisito 2027 |
 | T8-5d | S39 | inline | hecho | c75803d; §16 |
-| T9-1 | S43 | inline | en curso | extensión: menú cerrado ante fallos y Detener |
+| T9-1 | S43 | inline | hecho | extensión 1.0.3; RED 4, verde 28/28 |
 | T9-2 | S42 | inline | pendiente | prueba inestable |
 | T9-3 | S41 | inline | pendiente | axe y T5-7 |
 | T9-4 | S40 | delegada (auditoría independiente) | en curso | validación integral |

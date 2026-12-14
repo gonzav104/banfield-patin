@@ -7,6 +7,8 @@ const VIGENCIA_MS = 30 * 60 * 1000;
 const PLAZO_DOCUMENTO_MS = 60_000;
 const esperas = new Map();
 const marcos = new Map();
+// Pestañas detenidas, anotadas al llegar el mensaje: un pedido en curso lo ve antes de seguir.
+const detenidas = new Set();
 
 const clave = (pestana) => `formulario-${pestana}`;
 const pausa = (ms) => new Promise((listo) => setTimeout(listo, ms));
@@ -100,11 +102,15 @@ async function adjuntar(remitente, documentoId, intento) {
   if (!registro?.entrega?.paginas.some((p) => p.preguntas.some((q) => q.documentoId === documentoId))) {
     return { ok: false, mensaje: 'Este documento no es parte del envío' };
   }
+  const detenido = { ok: false, mensaje: 'Detenido' };
   const selector = await selectorAbierto(pestana);
+  if (detenidas.has(pestana)) return detenido;
   // Un selector recién abierto puede no tener todavía su campo de archivo: se le da tiempo antes de usar el arrastre.
   if (!selector || (selector.camposDeArchivo === 0 && intento < 4)) return { ok: false, sinSelector: true };
   const documento = await documentoDelPanel(registro, documentoId);
   if (documento.error) return { ok: false, mensaje: documento.error };
+  // Ya descargado, pero si se detuvo entretanto no se entrega a Google.
+  if (detenidas.has(pestana)) return detenido;
   const extension = { 'application/pdf': 'pdf', 'image/png': 'png', 'image/jpeg': 'jpg' }[documento.mime];
   if (!extension) return { ok: false, mensaje: 'Tipo de archivo no admitido' };
   try {
@@ -119,6 +125,10 @@ async function adjuntar(remitente, documentoId, intento) {
 }
 
 async function atender(mensaje, remitente) {
+  if (mensaje.tipo === 'marcha') {
+    if (mensaje.corriendo) detenidas.delete(remitente.tab.id);
+    else detenidas.add(remitente.tab.id);
+  }
   if (mensaje.tipo === 'abrir') return abrir(mensaje.entrega, remitente.tab.id);
   if (mensaje.tipo === 'documento') return esperas.get(mensaje.documento.pedido)?.(mensaje.documento) ?? null;
   if (mensaje.tipo === 'marco') return marcos.get(remitente.tab.id)?.push({ frameId: remitente.frameId, ...mensaje.informe }) ?? null;
