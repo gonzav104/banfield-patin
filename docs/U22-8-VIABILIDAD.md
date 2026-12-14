@@ -226,4 +226,7 @@ La compatibilidad con los formularios oficiales de 2027 se validará cuando exis
 - Pendiente de la prueba del responsable en Google real: navegación automática, apertura del selector, reconocimiento de
   adjuntos, correspondencia documental y confirmación del envío.
 - Los formularios de 2027 son requisito previo a producción (`extension/README.md`).
+- Primera prueba real (2026-12-13): los desplegables no se elegían. En Google, una lista cerrada ya tiene todas sus
+  opciones con caja y el clic sobre el `listbox` no hace nada. La versión 1.0.2 abre desde la opción marcada, comprueba
+  `aria-expanded`, elige en el menú abierto y confirma la selección. Pendiente de confirmar en Google real.
 

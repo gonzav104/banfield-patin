@@ -42,6 +42,7 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
 - S36 (T8-5, límites): «No utilizar datos personales reales, bases compartidas ni formularios oficiales.» «No repetir las pruebas de G1 ya realizadas. Concentrarse en las capacidades nuevas de T8-4: navegación automática, apertura del selector, reconocimiento de adjuntos, correspondencia documental y confirmación humana del envío.» «No avances sobre U22-9, no despliegues ni habilites banderas en producción.»
 - S37 (T8-5, envío): «Verificá que la extensión nunca pueda enviar el formulario por sí sola, incluyendo mediante el teclado.»
 - S38 (T8-5, guía): «Completá la guía de instalación, actualización, operación y recuperación ante errores.» «Documentá la compatibilidad con los formularios de 2027 como requisito previo a producción.»
+- S39 (T8-5, desplegables): «Autorizo corregir el prototipo integrado y agregar pruebas de regresión que reproduzcan este comportamiento observado en Google Forms real.» «No te limites a aumentar las esperas arbitrariamente ni dependas exclusivamente de los identificadores internos jsname.» «Verificá que el desplegable realmente se abra antes de seleccionar y que el valor quede efectivamente seleccionado antes de continuar.»
 
 ## Tasks
 | ID | Specs | Ruta | Estado | Evidencia |
@@ -84,6 +85,7 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
 | T8-5a | S37 | inline | hecho | b46129f |
 | T8-5b | S35, S36 | inline | hecho | 2f04218 |
 | T8-5c | S38, S36 | inline | hecho | guía y requisito 2027 |
+| T8-5d | S39 | inline | en curso | desplegables de Google Forms |
 
 ## Log
 - L1 (2026-12-10, pedido del usuario, verbatim en la conversación; resumido en S1–S10): «Quedan aprobadas las decisiones funcionales de U22 — Empadronamiento federativo. [...] Al finalizar U22-1, presentá un informe breve y el siguiente paso.» Plan: U22-0 diseño; U22-1 empadronamiento e historial; U22-2 checklist; U22-3 licencias y seguros; U22-4 presentación del apto; U22-5 panel ADMIN; U22-6 portal familiar; U22-7 aranceles, pagos y comprobantes; U22-8 automatización; U22-9 validación y cierre. «Podés ajustar las dependencias y subdividir las unidades cuando resulte necesario, sin ampliar el alcance.»
@@ -269,3 +271,5 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
 - **L74 (2026-12-13)** T8-4 aprobada por el responsable; T8-5 autorizada (pedido textual en S35-S38). Antes de la prueba en Google real se verificó que las copias `TEST_` del generador de G1 y los perfiles 2026 coinciden en preguntas y tipos (37/37 y 9/9).
 - **L75** RED: 3 pruebas fallaban (la extensión pulsaba un «Siguiente» que envía; Enter en un campo enviaba). GREEN: 19/19. Entorno ejecutado completo: sembrado, recorrido de ambos formularios con Google simulado (9/9 y 1/1 adjuntos distintos), limpieza con Ctrl+C y acceso desde Windows por `127.0.0.1`.
 - **L76** Verificación independiente: un bloqueante (enlace oficial aceptado si se cruzaban las variables) corregido en `95df787` y re-verificado, con advertencias (volumen de Docker, barrera de Enter, variables heredadas). Revisión nativa aprobada; su advertencia (barrera de envío sin prueba) se cubrió después, comprobando que la prueba falla sin la barrera.
+- **L77** Prueba real de T8-5: quedaban pendientes CLUB, FUNCION y TIPO LICENCIA. Diagnóstico del responsable en Google real: cerrada, todas las opciones tienen caja; `lista.click()` no abre; el clic sobre la opción de la copia cerrada solo abre y no selecciona. Causa raíz: se abría y se «elegía» con el mismo clic. DEPORTE no figuraba en el aviso original aunque el diagnóstico lo muestra igual: sin explicación registrada.
+- **L78** RED: 2 pruebas fallaban con un desplegable simulado según lo observado. GREEN: 24/24. La selección en el menú abierto con `click()` todavía no está confirmada en Google real.
