@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { syntheticPdf } from './support/documents';
+import { expectNoAxeViolations } from './support/axe';
 import { expectAccessibleBasics, expectNoHorizontalScroll } from './support/basics';
 import { AdminSeed, loginAdminUi, schoolToday, type SeededFamily } from './support/seed';
 
@@ -147,6 +148,7 @@ test('mobile 375 px: the family reads the state, the checklist and both licenses
 
   await expectNoHorizontalScroll(page);
   await expectAccessibleBasics(page);
+  await expectNoAxeViolations(page, 'portal familiar');
   await section.scrollIntoViewIfNeeded();
   await shot(page, 'familia-empadronamiento-mobile');
   await context.close();

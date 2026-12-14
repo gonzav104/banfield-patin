@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
+import { expectNoAxeViolations } from './support/axe';
 import { syntheticPdf } from './support/documents';
 import { expectAccessibleBasics as expectAccessibleBasicsOf, expectNoHorizontalScroll as expectNoHorizontalScrollOf } from './support/basics';
 import { AdminSeed, loginAdminUi, schoolToday } from './support/seed';
@@ -145,7 +146,8 @@ test('the federation steps need the observation to observe, and keep the history
   await federativa.getByRole('button', { name: 'Registrar aprobación' }).click();
   await expect(federativa).toContainText('Aprobada');
   await federativa.getByText('Historial de la licencia').click();
-  await expect(federativa.getByRole('listitem')).toHaveCount(5);
+  // Every step, newest first: a count alone would accept a repeated or missing state.
+  await expect(federativa.getByRole('listitem')).toHaveText([/Solicitada → Aprobada/, /Observada → Solicitada/, /Solicitada → Observada/, /Pendiente → Solicitada/, /Alta/]);
 });
 
 test('the change to Nacional is requested, approved, paid and made effective, keeping the replaced license and its payment', async () => {
@@ -204,7 +206,8 @@ test('the ficha opens the procedure, gates progress on the checklist and explain
   const apto = page.getByRole('region', { name: 'Presentación del apto físico' });
   await expect(apto).toContainText('Todavía no se abrió la presentación del apto de esta temporada.');
   await apto.getByRole('button', { name: 'Abrir la presentación' }).click();
-  await expect(apto.getByRole('alert')).toContainText(/empadronamiento todavía no está confirmado|apto físico vigente y aprobado/);
+  // The confirmed enrollment is checked before the apto document, so this is the only reason that can show here.
+  await expect(apto.getByRole('alert')).toContainText(/empadronamiento todavía no está confirmado/);
   await shot('ficha-desktop');
 });
 
@@ -273,6 +276,7 @@ test('every screen has one h1, named controls and no horizontal scroll at 375 px
     await expect(page.getByText(/^Cargando/)).toHaveCount(0);
     await expectNoHorizontalScroll();
     await expectAccessibleBasics();
+    await expectNoAxeViolations(page, name);
     await shot(`${name}-mobile`);
   }
 
@@ -281,9 +285,23 @@ test('every screen has one h1, named controls and no horizontal scroll at 375 px
   await page.getByRole('button', { name: `Registrar transferencia: ${FULL_NAME}` }).first().click();
   const dialog = page.getByRole('dialog', { name: 'Registrar la transferencia a la federación' });
   await expect(dialog).toBeVisible();
-  for (let i = 0; i < 8; i += 1) {
-    await page.keyboard.press('Tab');
-    expect(await page.evaluate(() => document.activeElement?.closest('dialog') !== null)).toBe(true);
+  await expectNoAxeViolations(page, 'transfer dialog');
+  // Forwards and backwards, past a full turn: the focus never reaches the page behind and visits every control.
+  const controls = await dialog.locator('input, textarea, button').count();
+  for (const key of ['Tab', 'Shift+Tab']) {
+    const visited = new Set<number>();
+    for (let i = 0; i < controls * 3 + 3; i += 1) {
+      await page.keyboard.press(key);
+      const where = await dialog.evaluate((element) => {
+        const active = document.activeElement;
+        const all = Array.from(element.querySelectorAll('input, textarea, button'));
+        // Outside the dialog only the browser itself (body) is acceptable; a control behind it is not.
+        return { behind: Boolean(active && active !== document.body && !element.contains(active)), index: all.indexOf(active as Element) };
+      });
+      expect(where.behind, `${key} leaves the dialog`).toBe(false);
+      if (where.index >= 0) visited.add(where.index);
+    }
+    expect(visited.size, `${key} reaches every control`).toBe(controls);
   }
   await expectNoHorizontalScroll();
   await shot('transferencias-dialogo-mobile');
