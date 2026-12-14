@@ -98,12 +98,12 @@ class CompetenciaFamiliaControllerWebMvcTest {
 
 	@Test
 	void responderEntregaLaRespuestaYLaVersionAlServicio() throws Exception {
-		when(servicio.responder(any(), any(), any(), any(), any())).thenReturn(
+		when(servicio.responder(any(), org.mockito.ArgumentMatchers.anyLong(), any(), any(), any(), any())).thenReturn(
 				new DeportistaConvocado(deportista, "Ana", "Alvarez", EstadoInscripcion.PARTICIPA, true, true, "1"));
 		mvc.perform(responder("{\"respuesta\":\"PARTICIPA\",\"versionEsperada\":\"0\"}").cookie(familia()))
 				.andExpect(status().isOk()).andExpect(jsonPath("$.version").value("1"));
 		var pedido = ArgumentCaptor.forClass(RespuestaSolicitud.class);
-		verify(servicio).responder(any(), org.mockito.ArgumentMatchers.eq(id), org.mockito.ArgumentMatchers.eq(deportista),
+		verify(servicio).responder(any(), org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.eq(id), org.mockito.ArgumentMatchers.eq(deportista),
 				pedido.capture(), any());
 		assertThat(pedido.getValue()).isEqualTo(new RespuestaSolicitud(RespuestaFamilia.PARTICIPA, 0L));
 	}

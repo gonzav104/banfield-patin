@@ -1,5 +1,6 @@
 package com.banfieldpatin.backend.competencias;
 
+import com.banfieldpatin.backend.seguridad.ServicioTokens;
 import java.util.UUID;
 
 import org.springframework.http.CacheControl;
@@ -54,7 +55,7 @@ public class CompetenciaFamiliaController {
 	@PutMapping("/{id}/deportistas/{deportistaId}/respuesta")
 	public ResponseEntity<DeportistaConvocado> responder(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
 			@PathVariable UUID deportistaId, @Valid @RequestBody RespuestaSolicitud solicitud, HttpServletRequest request) {
-		return sinCache(servicio.responder(UsuarioAutenticado.desde(jwt), id, deportistaId, solicitud,
+		return sinCache(servicio.responder(UsuarioAutenticado.desde(jwt), ServicioTokens.versionSesion(jwt), id, deportistaId, solicitud,
 				DatosSolicitud.de(request)));
 	}
 

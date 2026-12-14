@@ -43,7 +43,7 @@ class CompetenciaFamiliaServiceTest {
 
 	@Test
 	void apagadoResponderDa503SinTocarLaBase() {
-		assertThatThrownBy(() -> apagado.responder(familia, UUID.randomUUID(), UUID.randomUUID(), pedido,
+		assertThatThrownBy(() -> apagado.responder(familia, 0L, UUID.randomUUID(), UUID.randomUUID(), pedido,
 				DatosSolicitud.NINGUNA)).isInstanceOfSatisfying(ExcepcionNegocio.class, e -> {
 					assertThat(e.getEstado().value()).isEqualTo(503);
 					assertThat(e.getCodigo()).isEqualTo("COMPETENCIAS_DESHABILITADAS");

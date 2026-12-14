@@ -152,14 +152,16 @@ public class CompetenciaFamiliaService {
 	}
 
 	@Transactional
-	public DeportistaConvocado responder(UsuarioAutenticado usuario, UUID competencia, UUID deportista,
-			RespuestaSolicitud pedido, DatosSolicitud datos) {
+	public DeportistaConvocado responder(UsuarioAutenticado usuario, long versionSesion, UUID competencia,
+			UUID deportista, RespuestaSolicitud pedido, DatosSolicitud datos) {
 		exigirFamilia(usuario);
 		if (!propiedades.habilitado()) {
 			throw CompetenciaAdminService.deshabilitadas();
 		}
 		lockTimeout.aplicar(propiedades.lockTimeout());
 		UUID escuela = usuario.escuelaId();
+		// El alcance se comprueba antes de esperar un bloqueo: lo ajeno responde 404 aunque la competencia esté retenida.
+		propio(usuario, competencia, deportista);
 		Bloqueada actual = jdbc.sql("""
 				SELECT temporada_id, tipo, estado, fecha_limite_confirmacion FROM gestion_patin.competencia
 				WHERE escuela_id = :escuela AND id = :id AND publicada_en IS NOT NULL
@@ -169,9 +171,7 @@ public class CompetenciaFamiliaService {
 						TipoCompetencia.valueOf(rs.getString("tipo")), EstadoCompetencia.valueOf(rs.getString("estado")),
 						rs.getObject("fecha_limite_confirmacion", OffsetDateTime.class)))
 				.optional().orElseThrow(CompetenciaAdminService::noEncontrada);
-		// Antes de bloquear nada de un deportista: una cuenta sin vínculo nunca bloquea al de otra familia.
-		propio(usuario, competencia, deportista);
-		bloquearVinculo(usuario, deportista);
+		bloquearVinculo(usuario, versionSesion, deportista);
 		// Se relee bajo los bloqueos: el vínculo, la convocatoria o la versión pudieron cambiar mientras esperaba.
 		Propio propio = propio(usuario, competencia, deportista);
 		DeportistaConvocado vigente = propio.deportista();
@@ -213,10 +213,20 @@ public class CompetenciaFamiliaService {
 	}
 
 	/**
-	 * Sesión y familia activas, deportista y vínculo, bloqueados hasta el commit: una revocación o una baja concurrente
+	 * Escuela, sesión y familia activas, deportista y vínculo, bloqueados hasta el commit: una revocación o una baja concurrente
 	 * espera, y la que llegó antes se ve.
 	 */
-	private void bloquearVinculo(UsuarioAutenticado usuario, UUID deportista) {
+	private void bloquearVinculo(UsuarioAutenticado usuario, long versionSesion, UUID deportista) {
+		// La sesión del token se vuelve a comprobar después de esperar: una revocación que llegó antes la anula.
+		if (jdbc.sql("SELECT id FROM gestion_patin.escuela WHERE id = :escuela AND activa FOR SHARE")
+				.param("escuela", usuario.escuelaId()).query(UUID.class).optional().isEmpty()
+				|| jdbc.sql("""
+						SELECT id FROM gestion_patin.usuario WHERE id = :usuario AND escuela_id = :escuela
+						AND version_sesion = :version FOR SHARE
+						""").param("usuario", usuario.id()).param("escuela", usuario.escuelaId())
+						.param("version", versionSesion).query(UUID.class).optional().isEmpty()) {
+			throw new ExcepcionNegocio(HttpStatus.UNAUTHORIZED, "SESION_NO_VIGENTE", "La sesión ya no está vigente.");
+		}
 		exigirBloqueado("""
 				SELECT id FROM gestion_patin.usuario
 				WHERE id = :usuario AND escuela_id = :escuela AND familia_id = :familia AND rol = 'FAMILIA' AND activo

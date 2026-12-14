@@ -115,11 +115,16 @@ class CompetenciaFamiliaRuntimeDbTest {
 		}
 
 		DeportistaConvocado responder(UsuarioAutenticado u, UUID id, UUID deportista, RespuestaFamilia r, long version) {
-			return en(() -> portal.responder(u, id, deportista, new RespuestaSolicitud(r, version), SIN_DATOS));
+			return en(() -> portal.responder(u, versionSesion(u), id, deportista, new RespuestaSolicitud(r, version), SIN_DATOS));
 		}
 
 		DeportistaConvocado participa(UUID id, long version) {
 			return responder(familia, id, e.dep(), RespuestaFamilia.PARTICIPA, version);
+		}
+
+		long versionSesion(UsuarioAutenticado u) {
+			return owner.sql("SELECT version_sesion FROM gestion_patin.usuario WHERE id = :id").param("id", u.id())
+					.query(Long.class).single();
 		}
 
 		long eventos(UUID id) {
@@ -360,6 +365,26 @@ class CompetenciaFamiliaRuntimeDbTest {
 				c.desconvocar(segundo, otra);
 				return null;
 			})).containsExactly("OK", "EDICION_DESACTUALIZADA");
+		});
+	}
+
+	@Test
+	void unaSesionRevocadaMientrasEsperaYaNoResponde() throws Exception {
+		conRuntime(c -> {
+			UUID id = c.publicada(c.e().dep());
+			long anterior = c.versionSesion(c.familia());
+			CompletableFuture<String> respuesta;
+			try (Connection retenedor = retener(c,
+					"SELECT 1 FROM gestion_patin.competencia WHERE id = '" + id + "' FOR NO KEY UPDATE")) {
+				respuesta = CompletableFuture.supplyAsync(() -> resultado(() -> c.en(() -> c.portal().responder(c.familia(),
+						anterior, id, c.e().dep(), new RespuestaSolicitud(RespuestaFamilia.PARTICIPA, 0L), SIN_DATOS))));
+				esperarBloqueadas(c.owner(), 1);
+				c.owner().sql("UPDATE gestion_patin.usuario SET version_sesion = version_sesion + 1 WHERE id = :id")
+						.param("id", c.familia().id()).update();
+				retenedor.commit();
+			}
+			assertThat(respuesta.get(30, TimeUnit.SECONDS)).isEqualTo("SESION_NO_VIGENTE");
+			assertThat(c.eventos(id)).isZero();
 		});
 	}
 
