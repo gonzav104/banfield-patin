@@ -11,11 +11,28 @@ final class TextoCompetencia {
 	private TextoCompetencia() {
 	}
 
+	/** Como {@code strip()}, pero también quita los espacios duros: un texto de solo espacios queda vacío. */
 	static String recortar(String valor) {
-		return valor == null ? null : valor.strip();
+		if (valor == null) {
+			return null;
+		}
+		int inicio = 0;
+		int fin = valor.length();
+		while (inicio < fin && espacio(valor.charAt(inicio))) {
+			inicio++;
+		}
+		while (fin > inicio && espacio(valor.charAt(fin - 1))) {
+			fin--;
+		}
+		return valor.substring(inicio, fin);
 	}
 
 	static String opcional(String valor) {
-		return valor == null || valor.isBlank() ? null : valor.strip();
+		String recortado = recortar(valor);
+		return recortado == null || recortado.isEmpty() ? null : recortado;
+	}
+
+	private static boolean espacio(char c) {
+		return Character.isWhitespace(c) || Character.isSpaceChar(c);
 	}
 }
