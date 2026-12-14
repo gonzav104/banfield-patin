@@ -572,6 +572,7 @@ contiene únicamente valores ficticios.
 | `AUTOSERVICIO_TUTORES_HABILITADO` | no | `false` por defecto: la familia carga y edita a otros adultos de su familia (U21-BIS C2) |
 | `AUTOSERVICIO_TOPE_TUTORES_POR_FAMILIA` | no | `10` (entre 1 y 100): adultos activos que una familia puede cargar sola, perfil propio incluido. Provisorio: validar con el club antes de producción |
 | `EMPADRONAMIENTO_HABILITADO` | no | `false` por defecto: escrituras de empadronamiento, licencias, pagos, transferencias y envíos (U22) |
+| `COMPETENCIAS_HABILITADAS` | no | `false` por defecto: las escrituras de competencias responden `503 COMPETENCIAS_DESHABILITADAS` (F6) |
 | `FEDERACION_CORREO_INSTITUCIONAL`, `FEDERACION_FORMULARIO_EMPADRONAMIENTO_ID`, `FEDERACION_FORMULARIO_APTO_ID` | no | Vacías por defecto (U22). El resto de las variables de U22 y el orden de despliegue: `docs/U22-EMPADRONAMIENTO.md`, §13 |
 | `CUENTAS_GESTION_HABILITADA` | no | `false` por defecto: desactivar/reactivar cuentas familiares desde el panel ADMIN (U21-BIS C0) |
 | `BOOTSTRAP_ADMIN_HABILITADO`, `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_NOMBRE`, `BOOTSTRAP_ADMIN_APELLIDO`, `BOOTSTRAP_ADMIN_PASSWORD` | no | Bootstrap del primer ADMIN (sección 8); desactivado por defecto |
@@ -695,3 +696,12 @@ incierto y bloquea las transiciones manuales. La extensión solo recibe los dato
 panel, y no los conserva después de enviar. Aplicar `autorizar-runtime-u22-8.sql` al desplegar V40. Orden completo, variables y
 limitaciones: `docs/U22-EMPADRONAMIENTO.md`, §13.
 
+### F6: competencias
+
+- **Alcance:** solo ADMIN con MFA (`/api/admin/competencias`), CSRF en las escrituras; la escuela y el actor salen de la sesión.
+  Una competencia o temporada de otra escuela responde el mismo `404` que una inexistente.
+- Bandera `COMPETENCIAS_HABILITADAS` (`false` por defecto): las escrituras responden `503 COMPETENCIAS_DESHABILITADAS`.
+- **Privilegio:** aplicar `backend/ops/postgresql/autorizar-runtime-f6.sql` al desplegar V41. El runtime escribe solo las
+  columnas necesarias de `competencia` e `inscripcion_competencia`, sin `DELETE`; los historiales los escriben triggers y el
+  runtime solo los lee.
+- La auditoría guarda ids, tipo y estado; nunca textos libres.

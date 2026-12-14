@@ -20,7 +20,7 @@ Estado: **reglas APROBADAS el 2026-12-14; en implementación.** `COMPETENCIAS_HA
 
 `competencia` (escuela, temporada, nombre, tipo, lugar, fecha, `fecha_limite_confirmacion`, descripción, estado, creador) e `inscripcion_competencia` (estado, `convocado_en`, `fecha_respuesta`, `respondido_por`, `observaciones`, única por competencia y deportista), con FK por escuela y disparadores de `actualizado_en`. `plantilla_lbf` y `exportacion_lbf` ya existen para la Fase 7.
 
-No hay entidades, servicios, endpoints ni pantallas de competencias.
+Al relevar (antes de F6-1) no había entidades, servicios, endpoints ni pantallas de competencias.
 
 Falta, en una migración nueva (`V41`):
 
@@ -102,3 +102,38 @@ Cada unidad se integra sola, con la bandera apagada, pruebas de autorización y 
 | `f6-5-panel-admin` | Pantallas ADMIN | E2E real |
 | `f6-6-portal-familia` | Pantalla familiar mobile-first | E2E a 360 px |
 | `f6-7-cierre` | E2E integral, accesibilidad, documentación, activación | Suites completas una vez |
+
+## 6. F6-1: contrato HTTP y V41
+
+Solo ADMIN; CSRF en las escrituras. Bandera `COMPETENCIAS_HABILITADAS` (`false`): apagada, las escrituras responden
+`503 COMPETENCIAS_DESHABILITADAS` y las lecturas siguen disponibles.
+
+| Ruta | Detalle |
+| --- | --- |
+| `GET /api/admin/competencias` | Filtros `temporadaId`, `estado`; `page`, `size`. Orden: fecha descendente, nombre |
+| `POST /api/admin/competencias` | `201` con `Location`; nace en `BORRADOR` |
+| `GET /api/admin/competencias/{id}` | Detalle |
+| `PUT /api/admin/competencias/{id}` | Reemplazo completo en `BORRADOR` con `versionEsperada` |
+
+Cuerpo: `temporadaId`, `nombre` (180), `tipo` (`APM`/`NACIONAL`), `lugar` (180), `fecha` (`AAAA-MM-DD`),
+`fechaLimiteConfirmacion` (ISO-8601 con desplazamiento; se guarda con microsegundos) y `descripcion` (opcional, 2000).
+Respuesta: esos campos más `id`, `temporadaAnio`, `estado` y `version` (cadena).
+
+Errores propios: `400 VALIDACION` (límite posterior a la fecha en hora de Argentina, o fechas fuera de 2020–2100),
+`404 COMPETENCIA_NO_ENCONTRADA`, `404 TEMPORADA_NO_ENCONTRADA`, `409 EDICION_DESACTUALIZADA`,
+`409 COMPETENCIA_NO_EDITABLE`, `409 COMPETENCIA_CON_CONVOCADOS` (cambio de temporada) y `409 CONFLICTO_CONCURRENCIA`.
+
+`V41` prepara toda la fase:
+
+- `version`, `actualizado_por` en `competencia` e `inscripcion_competencia`; `publicada_en`, `motivo_cancelacion`,
+  `motivo_cambio`; `desconvocado_en` y `motivo_desconvocatoria` (la fila y la respuesta se conservan).
+- `ck_competencia_limite` compara en `America/Argentina/Buenos_Aires`.
+- `competencia_historial` (una fila por campo cambiado) e `inscripcion_competencia_historial` (`CONVOCADA`,
+  `DESCONVOCADA`, `RECONVOCADA`, `RESPUESTA`), escritos por triggers e inmutables. Nada se borra.
+- La base exige: transiciones permitidas sin cambios de datos en la misma escritura, `version + 1`, al menos un convocado al
+  publicar, tipo y temporada fijos tras publicar, motivo al desconvocar publicada, respuestas solo en `ABIERTA` (familia
+  dentro del plazo; ADMIN con observación) y listado inmutable en `CERRADA`, `FINALIZADA` y `CANCELADA`.
+- Queda a cargo del servicio (unidades siguientes): elegibilidad R1, vínculo familiar, límite futuro al publicar y no dejar
+  una competencia publicada sin convocados.
+
+Permisos del runtime: `backend/ops/postgresql/autorizar-runtime-f6.sql`, después de `V41`.

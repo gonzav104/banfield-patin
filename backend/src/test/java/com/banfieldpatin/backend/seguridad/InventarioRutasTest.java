@@ -88,7 +88,9 @@ class InventarioRutasTest {
 			"POST /api/admin/temporadas", "POST /api/admin/temporadas/{id}/activar",
 			// Datos deportivos por temporada (temp-2): alta y reemplazo completo; sin DELETE ni PATCH.
 			"POST /api/admin/deportistas/{deportistaId}/temporadas",
-			"PUT /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}");
+			"PUT /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}",
+			// Competencias (F6-1): alta y reemplazo en borrador; sin DELETE ni PATCH.
+			"POST /api/admin/competencias", "PUT /api/admin/competencias/{id}");
 
 	private static final Set<RequestMethod> MUTANTES = Set.of(RequestMethod.POST, RequestMethod.PUT,
 			RequestMethod.PATCH, RequestMethod.DELETE);
@@ -159,6 +161,7 @@ class InventarioRutasTest {
 		// tutores, deportistas y vinculos (lista ampliada A PROPOSITO en los slices 2 a 5; cada slice siguiente la amplia de
 		// forma consciente).
 		assertThat(mutantes.stream().filter(r -> r.contains("/api/admin/"))).containsExactlyInAnyOrder(
+				"POST /api/admin/competencias", "PUT /api/admin/competencias/{id}",
 				"POST /api/admin/invitaciones", "POST /api/admin/invitaciones/{id}/revocar",
 				"POST /api/admin/solicitudes-familiares/{id}/resolucion",
 				"POST /api/admin/usuarios/{id}/mfa/reiniciar",

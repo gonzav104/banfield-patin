@@ -27,7 +27,7 @@ class OpenApiRutasTest extends BaseOpenApiWebMvc {
 	/** Rutas que responden 201 (se verifican contra los controladores en OpenApiEstadosRealesTest). */
 	static final Set<String> CREAN = Set.of("POST /api/familia/deportistas/{id}/documentos", "POST /api/admin/deportistas/{id}/comprobantes-pago", "POST /api/familia/deportistas/{id}/documentos/{documentoId}/reemplazo", "POST /api/familia/tutores/{id}/documentos", "POST /api/familia/tutores/{id}/documentos/{documentoId}/reemplazo", "POST /api/admin/invitaciones", "POST /api/auth/registro/invitacion",
 			"POST /api/admin/familias", "POST /api/admin/familias/{familiaId}/tutores", "POST /api/admin/deportistas",
-			"POST /api/admin/temporadas", "POST /api/admin/deportistas/{deportistaId}/temporadas",
+			"POST /api/admin/temporadas", "POST /api/admin/competencias", "POST /api/admin/deportistas/{deportistaId}/temporadas",
 			"POST /api/admin/deportistas/{deportistaId}/vinculos-tutores", "POST /api/familia/tutores", "POST /api/familia/solicitudes/deportistas", "POST /api/familia/solicitudes/responsabilidades", "POST /api/familia/solicitudes/correcciones",
 			"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/empadronamiento",
 			"POST /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}/apto-presentacion",
