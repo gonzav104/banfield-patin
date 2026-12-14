@@ -331,6 +331,20 @@ test('«Detener» mientras el panel entrega un documento impide que llegue a Goo
   assert.match(await estadoDe(pagina).textContent(), /puede terminar/);
 });
 
+test('«Completar» pulsado mientras todavía se está deteniendo se atiende cuando termina', async () => {
+  const pagina = await enDocumentos();
+  await panel.evaluate(() => { window.demoraDocumento = 2500; });
+  await completar(pagina);
+  await recibido('pedir-documento');
+  await detener(pagina);
+  // El selector que quedó abierto se cierra a mano antes de volver a pedir.
+  await pagina.evaluate(() => { document.querySelector('#marcos').innerHTML = ''; });
+  await completar(pagina);
+  await panel.evaluate(() => { window.demoraDocumento = 0; });
+  await estadoDe(pagina).filter({ hasText: 'Formulario completo' }).waitFor({ timeout: 20000 });
+  assert.equal(await pagina.locator('[role="listitem"] a').count(), 1);
+});
+
 test('«Detener» antes de que haya selector no pide ningún documento', async () => {
   extra = `if (location.search.includes('p=2')) document.querySelector('.agregar').onclick = null;`;
   const pagina = await enDocumentos();

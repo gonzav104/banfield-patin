@@ -272,8 +272,13 @@
     || p.el.querySelector('[role="radio"][aria-checked="true"]')
     || p.el.querySelector('[role="option"][aria-selected="true"]')?.getAttribute('data-value'));
 
+  let reanudar = false;
   async function arrancar(pedido = false) {
-    if (trabajando) return;
+    // Lo pedido mientras la corrida detenida termina se atiende al final, nunca en paralelo.
+    if (trabajando) {
+      reanudar = pedido && detenido;
+      return;
+    }
     trabajando = true;
     detenido = false;
     try {
@@ -284,10 +289,14 @@
       decir('No se pudo completar. Recargá la página o usá la preparación asistida.');
     } finally {
       trabajando = false;
+      if (reanudar) {
+        reanudar = false;
+        arrancar(true);
+      }
     }
   }
 
   raiz.querySelector('[data-accion="completar"]').addEventListener('click', (e) => { if (e.isTrusted) arrancar(true); });
-  raiz.querySelector('[data-accion="detener"]').addEventListener('click', () => { detenido = true; parar(DETENIDO); });
+  raiz.querySelector('[data-accion="detener"]').addEventListener('click', () => { detenido = true; reanudar = false; parar(DETENIDO); });
   if (estado.corriendo) await arrancar();
 })();
