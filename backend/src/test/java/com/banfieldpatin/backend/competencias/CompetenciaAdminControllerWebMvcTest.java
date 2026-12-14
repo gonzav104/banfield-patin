@@ -166,6 +166,17 @@ class CompetenciaAdminControllerWebMvcTest {
 	}
 
 	@Test
+	void unBloqueoVencidoHablaDeLaCompetenciaYNoDeUnDeportista() throws Exception {
+		var id = UUID.randomUUID();
+		when(servicio.obtener(any(), eq(id)))
+				.thenThrow(new org.springframework.dao.CannotAcquireLockException("bloqueo"));
+		mvc.perform(get(BASE + "/" + id).cookie(admin())).andExpect(status().isConflict())
+				.andExpect(jsonPath("$.codigo").value("CONFLICTO_CONCURRENCIA"))
+				.andExpect(jsonPath("$.mensaje")
+						.value("Otro cambio sobre la misma competencia esta en curso. Reintentá en unos segundos."));
+	}
+
+	@Test
 	void sinSesion401FamiliaYSinCsrf403() throws Exception {
 		for (MockHttpServletRequestBuilder req : List.of(get(BASE), get(BASE + "/" + id), json(post(BASE), cuerpo("")),
 				json(put(BASE + "/" + id), cuerpo(",\"versionEsperada\":\"0\"")))) {
