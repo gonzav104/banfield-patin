@@ -156,6 +156,10 @@ BEGIN
         END IF;
         NEW.publicada_en := OLD.publicada_en;
     END IF;
+    -- El motivo pertenece a una sola escritura: uno que no cambió no se arrastra al historial de la siguiente.
+    IF TG_OP = 'UPDATE' AND NEW.motivo_cambio IS NOT DISTINCT FROM OLD.motivo_cambio THEN
+        NEW.motivo_cambio := NULL;
+    END IF;
     NEW.actualizado_en := now();
     RETURN NEW;
 END;
@@ -271,13 +275,17 @@ BEGIN
             RAISE EXCEPTION 'F6_RESPUESTA_NO_PERMITIDA' USING ERRCODE = '23514';
         END IF;
         IF rol_actor = 'ADMIN' THEN
-            IF coalesce(btrim(NEW.observaciones), '') = '' THEN
+            -- Cada respuesta de ADMIN trae su propia observación; la anterior no cuenta.
+            IF coalesce(btrim(NEW.observaciones), '') = '' OR NEW.observaciones IS NOT DISTINCT FROM OLD.observaciones THEN
                 RAISE EXCEPTION 'F6_OBSERVACION_REQUERIDA' USING ERRCODE = '23514';
             END IF;
         ELSIF rol_actor = 'FAMILIA' THEN
-            IF now() > limite THEN
+            -- La hora real de la escritura: una transacción abierta antes del límite no lo estira.
+            IF clock_timestamp() > limite THEN
                 RAISE EXCEPTION 'F6_FUERA_DE_PLAZO' USING ERRCODE = '23514';
             END IF;
+            -- Las observaciones son de ADMIN: la respuesta de la familia no las conserva ni las firma.
+            NEW.observaciones := NULL;
         ELSE
             RAISE EXCEPTION 'F6_ACTOR_NO_PERMITIDO' USING ERRCODE = '23514';
         END IF;

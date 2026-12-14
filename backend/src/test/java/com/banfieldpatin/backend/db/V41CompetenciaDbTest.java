@@ -200,6 +200,36 @@ class V41CompetenciaDbTest {
 		});
 	}
 
+	@Test
+	void unaObservacionOUnMotivoAnterioresNoSeArrastranAOtroCambio() throws Exception {
+		enBase((url, owner, runtime, e) -> {
+			var id = crear(runtime, e, e.admin());
+			var insc = convocar(runtime, e, id, e.dep());
+			editar(runtime, id, "estado = 'ABIERTA'", 1, e.admin());
+
+			// S4: cada respuesta de ADMIN trae su propia observación y la familia nunca hereda la de ADMIN.
+			responder(runtime, insc, "NO_PARTICIPA", 1, e.admin(), "Nota interna");
+			assertThatThrownBy(() -> inscripcion(runtime, "estado = 'PARTICIPA'", insc, 2, e.admin(), null))
+					.hasMessageContaining("F6_OBSERVACION_REQUERIDA");
+			inscripcion(runtime, "estado = 'PARTICIPA'", insc, 2, e.cuenta(), null);
+			assertThat(runtime.sql("""
+					SELECT observacion FROM gestion_patin.inscripcion_competencia_historial
+					WHERE inscripcion_id = :id ORDER BY secuencia DESC LIMIT 1
+					""").param("id", insc).query((rs, n) -> String.valueOf(rs.getString(1))).single()).isEqualTo("null");
+			assertThat(runtime.sql("SELECT observaciones IS NULL FROM gestion_patin.inscripcion_competencia WHERE id = :id")
+					.param("id", insc).query(Boolean.class).single()).isTrue();
+
+			// S6: el motivo de un cambio no se repite en los siguientes.
+			editar(runtime, id, "nombre = 'Copa Ciudad', motivo_cambio = 'Nombre corregido'", 2, e.admin());
+			editar(runtime, id, "lugar = 'Baradero'", 3, e.admin());
+			assertThat(runtime.sql("""
+					SELECT campo || ':' || coalesce(motivo, '-') FROM gestion_patin.competencia_historial
+					WHERE competencia_id = :id AND campo IN ('nombre', 'lugar') AND version > 1 ORDER BY secuencia
+					""").param("id", id).query(String.class).list())
+					.containsExactly("nombre:Nombre corregido", "lugar:-");
+		});
+	}
+
 	/**
 	 * El servicio real conectado como runtime: ejercita sus sentencias (incluido el bloqueo de fila) y la auditoría con los
 	 * permisos efectivos, que la suite con superusuario no comprueba.

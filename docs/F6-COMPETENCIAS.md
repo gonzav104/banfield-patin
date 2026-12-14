@@ -81,7 +81,7 @@ La Fase 7 leerá las inscripciones `PARTICIPA` de una competencia `CERRADA` y un
 No son reglas pedidas; se pueden cambiar.
 
 - Publicar exige un límite futuro.
-- ADMIN puede registrar una respuesta antes o después del límite, y la observación es obligatoria en ambos casos.
+- ADMIN puede registrar una respuesta antes o después del límite, y la observación es obligatoria en ambos casos. Dos respuestas seguidas de ADMIN no pueden repetir el mismo texto; la respuesta de la familia borra la observación vigente (queda en el historial).
 - Cancelar exige motivo; se cancela desde `BORRADOR`, `ABIERTA` o `CERRADA`. `FINALIZADA` solo desde `CERRADA`.
 - Cerrar es una acción manual de ADMIN, posible también antes del límite (la pantalla pide confirmación).
 - Una competencia `CERRADA`, `FINALIZADA` o `CANCELADA` no se edita ni se reabre.
