@@ -1,5 +1,7 @@
 package com.banfieldpatin.backend.db;
 
+import java.util.List;
+import java.util.concurrent.Callable;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -60,6 +62,27 @@ class ResponsablesServiciosDbTest extends BaseDbTest {
 	}
 
 	// ---------- alta, revisiones e idempotencia ----------
+
+	@Test
+	void revocarOCambiarElTipoEsperanAQuienRetieneAlDeportista() {
+		var a = caso();
+		var creada = responsables.crear(a.admin(), a.deportista(), UUID.randomUUID(), alta(a, tutor(a), null)).respuesta();
+		long version = Long.parseLong(creada.version());
+		// Como una transición de empadronamiento que ya leyó a los responsables y todavía no confirmó.
+		new TransactionTemplate(manager).executeWithoutResult(estado -> {
+			jdbc.sql("SELECT id FROM gestion_patin.deportista WHERE id = :d FOR SHARE").param("d", a.deportista())
+					.query(UUID.class).single();
+			for (Callable<?> escritura : List.<Callable<?>>of(
+					() -> responsables.revocar(a.admin(), a.deportista(), creada.id(), new ResponsableRevision(version)),
+					() -> responsables.actualizarTipo(a.admin(), a.deportista(), creada.id(),
+							new ResponsableTipo(TipoVinculoTutor.MADRE, version)))) {
+				assertThatThrownBy(() -> HILOS.submit(escritura).get(30, TimeUnit.SECONDS))
+						.hasCauseInstanceOf(PessimisticLockingFailureException.class);
+			}
+		});
+		assertThat(responsables.revocar(a.admin(), a.deportista(), creada.id(), new ResponsableRevision(version))
+				.cerradoEn()).isNotNull();
+	}
 
 	@Test
 	void altaCreaConAuditoriaYNoMueveLaRevisionDeVinculos() {

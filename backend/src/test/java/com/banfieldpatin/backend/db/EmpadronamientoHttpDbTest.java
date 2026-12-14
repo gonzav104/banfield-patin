@@ -6,9 +6,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.sql.Connection;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
+
+import javax.sql.DataSource;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -63,6 +66,9 @@ class EmpadronamientoHttpDbTest extends BaseDbTest {
 	JdbcClient jdbc;
 	@Autowired
 	ServicioTokens tokens;
+
+	@Autowired
+	DataSource dataSource;
 
 	private DatosDb datos;
 	private UUID escuela;
@@ -141,6 +147,44 @@ class EmpadronamientoHttpDbTest extends BaseDbTest {
 	private long eventos(String accion) {
 		return jdbc.sql("SELECT count(*) FROM gestion_patin.auditoria WHERE escuela_id=:e AND accion=:a")
 				.param("e", escuela).param("a", accion).query(Long.class).single();
+	}
+
+	/** Otra transacción retiene la fila: la transición no puede decidir sobre datos que se están cambiando. */
+	private void conFilaTomada(String consulta, UUID id, Accion accion) throws Exception {
+		try (Connection otra = dataSource.getConnection()) {
+			otra.setAutoCommit(false);
+			try (var toma = otra.prepareStatement(consulta)) {
+				toma.setObject(1, id);
+				assertThat(toma.executeQuery().next()).isTrue();
+				accion.ejecutar();
+			} finally {
+				otra.rollback();
+			}
+		}
+	}
+
+	private interface Accion {
+		void ejecutar() throws Exception;
+	}
+
+	@Test
+	void unaFilaTomadaPorOtraOperacionEsConflictoDeConcurrenciaYNoCambiaNada() throws Exception {
+		Requisitos.COMPLETOS.set(true);
+		abrir().andExpect(status().isCreated());
+		UUID tramite = jdbc.sql("SELECT id FROM gestion_patin.empadronamiento WHERE deportista_id=:d")
+				.param("d", deportista).query(UUID.class).single();
+		UUID licencia = jdbc.sql("SELECT id FROM gestion_patin.licencia WHERE deportista_id=:d")
+				.param("d", deportista).query(UUID.class).single();
+		UUID documento = datos.comprobante(escuela, deportista, admin);
+		String antes = estado();
+		// El propio trámite, el deportista (una baja), un documento (una observación) y la licencia (una anulación).
+		for (var fila : List.of(java.util.Map.entry("empadronamiento", tramite), java.util.Map.entry("deportista", deportista),
+				java.util.Map.entry("documento", documento), java.util.Map.entry("licencia", licencia))) {
+			conFilaTomada("SELECT id FROM gestion_patin." + fila.getKey() + " WHERE id = ? FOR NO KEY UPDATE",
+					fila.getValue(), () -> conflicto(transicion("MARCAR_LISTO", "0", null), "CONFLICTO_CONCURRENCIA"));
+			assertThat(estado()).as(fila.getKey()).isEqualTo(antes);
+		}
+		transicion("MARCAR_LISTO", "0", null).andExpect(status().isOk());
 	}
 
 	@Test

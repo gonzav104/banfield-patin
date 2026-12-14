@@ -12,8 +12,8 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  * {@code JpaTransactionManager} expone su conexion JDBC al {@code JdbcClient}). {@code SET LOCAL} vale hasta el
  * COMMIT/ROLLBACK de esa transaccion y se descarta solo: nunca se filtra a otra transaccion ni a la conexion que vuelve
  * al pool, y no cambia nada de Hikari, de la sesion ni de otros servicios. Si el plazo vence, PostgreSQL responde 55P03
- * (lock_not_available) y Spring lo traduce a {@code CannotAcquireLockException}, que el manejador global convierte en 409
- * CONFLICTO_CONCURRENCIA. No es un bean: cada modulo la instancia con su propio {@code JdbcClient} y aplica su propio plazo.
+ * (lock_not_available), que el manejador global convierte en 409 CONFLICTO_CONCURRENCIA, llegue traducido
+ * ({@code CannotAcquireLockException}) o sin clasificar ({@code UncategorizedSQLException}, lo habitual con {@code JdbcClient}). No es un bean: cada modulo la instancia con su propio {@code JdbcClient} y aplica su propio plazo.
  */
 public class LockTimeoutTransaccion {
 
