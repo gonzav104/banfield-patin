@@ -571,6 +571,8 @@ contiene únicamente valores ficticios.
 | `AUTOSERVICIO_TOPE_CORRECCIONES_ABIERTAS`, `AUTOSERVICIO_CORRECCIONES_TOPE_CLAVES`, `AUTOSERVICIO_CORRECCIONES_PROTECCION_IDEMPOTENTE_DIAS` | no | 5 abiertas, 100 claves protegidas y 30 días por familia. Validar con el club antes de producción |
 | `AUTOSERVICIO_TUTORES_HABILITADO` | no | `false` por defecto: la familia carga y edita a otros adultos de su familia (U21-BIS C2) |
 | `AUTOSERVICIO_TOPE_TUTORES_POR_FAMILIA` | no | `10` (entre 1 y 100): adultos activos que una familia puede cargar sola, perfil propio incluido. Provisorio: validar con el club antes de producción |
+| `EMPADRONAMIENTO_HABILITADO` | no | `false` por defecto: escrituras de empadronamiento, licencias, pagos, transferencias y envíos (U22) |
+| `FEDERACION_CORREO_INSTITUCIONAL`, `FEDERACION_FORMULARIO_EMPADRONAMIENTO_ID`, `FEDERACION_FORMULARIO_APTO_ID` | no | Vacías por defecto (U22). El resto de las variables de U22 y el orden de despliegue: `docs/U22-EMPADRONAMIENTO.md`, §13 |
 | `CUENTAS_GESTION_HABILITADA` | no | `false` por defecto: desactivar/reactivar cuentas familiares desde el panel ADMIN (U21-BIS C0) |
 | `BOOTSTRAP_ADMIN_HABILITADO`, `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_NOMBRE`, `BOOTSTRAP_ADMIN_APELLIDO`, `BOOTSTRAP_ADMIN_PASSWORD` | no | Bootstrap del primer ADMIN (sección 8); desactivado por defecto |
 
@@ -680,4 +682,16 @@ contiene únicamente valores ficticios.
   operaciones; el importe, las fechas de registro y anulación y las validaciones los fija la base (actor ADMIN activo, pago
   existente, fecha no futura ni anterior al pago, una vigente por licencia, anulación terminal con motivo y CAS). Nada se borra.
   Sin comprobantes ni integración con Drive. La auditoría no guarda la nota ni el motivo.
+
+### U22-6: portal familiar de empadronamiento
+
+Solo lectura. La familia ve el estado, los requisitos (código y estado) y sus licencias de un deportista con vínculo activo;
+cualquier otra causa responde el mismo `404`. No viajan observaciones internas, comprobantes, identificadores ni DNI.
+
+### U22-8: envío asistido a la federación
+
+Solo ADMIN con MFA. El ADMIN revisa, habilita y pulsa «Enviar»; el sistema no envía. Un resultado sin confirmar queda
+incierto y bloquea las transiciones manuales. La extensión solo recibe los datos de un envío habilitado, desde el origen del
+panel, y no los conserva después de enviar. Aplicar `autorizar-runtime-u22-8.sql` al desplegar V40. Orden completo, variables y
+limitaciones: `docs/U22-EMPADRONAMIENTO.md`, §13.
 

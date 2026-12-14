@@ -54,7 +54,7 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
 | ID | Specs | Ruta | Estado | Evidencia |
 |---|---|---|---|---|
 | T0 | S1–S10 | inline | hecho (PR #86, 64e984f) | `docs/U22-EMPADRONAMIENTO.md`, DECISIONES O4/O5, ROADMAP |
-| T1 | S2, S3 (historial), S11 | inline (sin disparador de escritor: una unidad, sin paralelismo) | verificado; RDD aprobado (review-c3108fec4b75c523, acusado); PR pendiente | rama `feat/u22-1-empadronamiento`; V31, `autorizar-runtime-u22-1.sql`, módulo `empadronamiento`, pruebas |
+| T1 | S2, S3 (historial), S11 | inline (sin disparador de escritor: una unidad, sin paralelismo) | integrado (PR #87, `ce2746b`) | rama `feat/u22-1-empadronamiento`; V31, `autorizar-runtime-u22-1.sql`, módulo `empadronamiento`, pruebas |
 
 | T3 | S13, S2 | inline (una unidad; sin paralelismo) | integrado (#88) | rama `feat/u22-3-licencias` desde `main` ce2746b |
 | T7a-1 | S15, S6 | inline | integrado (PR #90, `58547fc`) | aranceles, importe congelado y pago único con comprobante; rama `feat/u22-7a-aranceles-pagos` |
@@ -65,19 +65,19 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
 | T2-2 | S18, S3, S4, S6, S16 | inline | integrado (PR #94, `5d84200`) | checklist federativo y puerto de requisitos de U22-1 |
 | T2-3 | S19 | inline | integrado (PR #95, `650ff53`; RDD aprobada) | regla del apto 2027, correo institucional, deportista activo, OTRO_RESPONSABLE |
 | T4 | S20, S3 | inline (una unidad; sin paralelismo) | integrado (PR #96, `f040c34`; RDD aprobada) | preparación y presentación federativa del apto (`apto_fisico`, historial) |
-| T7b | S21, S6 | inline (una unidad; sin paralelismo) | en curso; rama `feat/u22-7b-transferencias` | transferencias del club a la federación por licencia (V39), anulación y totales por temporada |
-| T5-1 | S22 | inline (entregas secuenciales; sin paralelismo) | implementado; rama feat/u22-5-panel-administrativo (pendiente: verificador, RDD, PR) | navegación, panel de empadronamiento por temporada, listado con búsqueda y filtros; incluye `415f26d` (.env.example) y un endpoint de listado |
-| T5-2 | S22, S11, S18 | inline | implementado; rama feat/u22-5-ficha-empadronamiento (pendiente: PR y CI) | ficha individual: checklist federativo, transiciones e historial |
-| T5-3 | S22, S13, S14 | inline | implementado; rama feat/u22-5-licencias (apilada sobre T5-2; pendiente: PR y CI) | licencias: alta, cambio Federativa a Nacional, cancelaciones |
-| T5-4 | S22, S15, S16 | inline | implementado; rama feat/u22-5-pagos (apilada sobre T5-3) | aranceles, pago completo y comprobante privado |
-| T5-5 | S22, S21 | inline | implementado; rama feat/u22-5-economico | resumen económico y transferencias; corrige antes el doble conteo de `pendienteCobro` durante un reemplazo |
-| T5-6 | S22, S20 | inline | implementado; rama feat/u22-5-apto (apilada sobre T5-5) | preparación y presentación del apto físico |
-| T5-7 | S22 | inline | implementado; rama feat/u22-5-cierre (apilada sobre T5-6) | validación integral, E2E reales, accesibilidad, responsive y cierre |
+| T7b | S21, S6 | inline (una unidad; sin paralelismo) | integrado (PR #97, `d3d15c0`) | transferencias del club a la federación por licencia (V39), anulación y totales por temporada |
+| T5-1 | S22 | inline (entregas secuenciales; sin paralelismo) | integrado (PR #98) | navegación, panel de empadronamiento por temporada, listado con búsqueda y filtros; incluye `415f26d` (.env.example) y un endpoint de listado |
+| T5-2 | S22, S11, S18 | inline | integrado (PR #99) | ficha individual: checklist federativo, transiciones e historial |
+| T5-3 | S22, S13, S14 | inline | integrado (PR #100) | licencias: alta, cambio Federativa a Nacional, cancelaciones |
+| T5-4 | S22, S15, S16 | inline | integrado (PR #101) | aranceles, pago completo y comprobante privado |
+| T5-5 | S22, S21 | inline | integrado (PR #102) | resumen económico y transferencias; corrige antes el doble conteo de `pendienteCobro` durante un reemplazo |
+| T5-6 | S22, S20 | inline | integrado (PR #103) | preparación y presentación del apto físico |
+| T5-7 | S22 | inline | integrado (PR #104) | validación integral, E2E reales, accesibilidad, responsive y cierre |
 | T6-1 | S23, S5 | inline | hecho; PR #105 (verificador CUMPLE, RDD aprobada) | lectura familiar `GET /api/familia/…/temporadas/{id}/empadronamiento`: lista cerrada, 404 uniforme, bandera |
 | T6-2 | S23 | inline | hecho; PR #107 | sección «Empadronamiento federativo» de la ficha familiar, móvil primero, solo lectura |
 | T6-3 | S23 | inline | hecho; PR #106 | importe pendiente del cambio a Nacional por separado en el resumen económico (sin duplicar deuda) y resaltado del menú Empadronamiento |
-| T6-4 | S23 | inline | hecho; rama feat/u22-6-e2e | E2E reales del portal familiar, responsive y cierre documental |
-| T8-1 | S7, S24 | inline | hecho; rama docs/u22-8-t8-1-viabilidad | viabilidad: informe `docs/U22-8-VIABILIDAD.md` y banco sintético |
+| T6-4 | S23 | inline | integrado (PR #108) | E2E reales del portal familiar, responsive y cierre documental |
+| T8-1 | S7, S24 | inline | integrado (PR #109) | viabilidad: informe `docs/U22-8-VIABILIDAD.md` y banco sintético |
 | T8-2a | S25 | inline | hecho (c3e7697) | perfiles 2026 y paquete de preparación (solo lectura) |
 | T8-2b | S26 | inline | hecho | ZIP privado y descargas |
 | T8-2c | S27 | inline | hecho | V40, envío y bloqueo de transiciones |
@@ -91,11 +91,11 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
 | T8-5b | S35, S36 | inline | hecho | 2f04218 |
 | T8-5c | S38, S36 | inline | hecho | guía y requisito 2027 |
 | T8-5d | S39 | inline | hecho | c75803d; §16 |
-| T9-1 | S43 | inline | hecho | extensión 1.0.3; RED 4, verde 28/28 |
-| T9-2 | S42 | inline | pendiente | prueba inestable |
-| T9-3 | S41 | inline | pendiente | axe y T5-7 |
-| T9-4 | S40 | delegada (auditoría independiente) | en curso | validación integral |
-| T9-5 | S44, S45 | inline | pendiente | requisitos de producción y cierre |
+| T9-1 | S43 | inline | integrado (PR #119) | extensión 1.0.3; 29/29 (páginas simuladas) |
+| T9-2 | S42 | inline | integrado (PR #120) | búsqueda de «001» sin identificadores ni fechas |
+| T9-3 | S41 | inline | integrado (PR #121) | axe sin violaciones; T5-7 resuelto |
+| T9-4 | S40 | delegada (auditoría independiente) | integrado (PR #120) | auditoría independiente; 409 ante bloqueos y requisitos fijados |
+| T9-5 | S44, S45 | inline | hecho | `docs/U22-EMPADRONAMIENTO.md` §13 |
 
 ## Log
 - L1 (2026-12-10, pedido del usuario, verbatim en la conversación; resumido en S1–S10): «Quedan aprobadas las decisiones funcionales de U22 — Empadronamiento federativo. [...] Al finalizar U22-1, presentá un informe breve y el siguiente paso.» Plan: U22-0 diseño; U22-1 empadronamiento e historial; U22-2 checklist; U22-3 licencias y seguros; U22-4 presentación del apto; U22-5 panel ADMIN; U22-6 portal familiar; U22-7 aranceles, pagos y comprobantes; U22-8 automatización; U22-9 validación y cierre. «Podés ajustar las dependencias y subdividir las unidades cuando resulte necesario, sin ampliar el alcance.»
@@ -287,3 +287,5 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
 - **L80** Verificación independiente de T8-5d: sin bloqueantes. El diagnóstico real mostró `aria-expanded` pasando de `false` a `true`. Advertencias que quedan para la próxima versión de la extensión, sin tocar el código probado en Google real: (1) con un menú que quedó abierto y fuera de su pregunta, se puede elegir en otra pregunta, y el proceso no avanza; (2) «Detener» no corta una selección en curso (hasta unos segundos); (3) sin `aria-expanded` no se elige; (4) al fallar, el menú queda abierto.
 - **L81** Revisión nativa de T8-5d aprobada, sin bloqueantes: repite las advertencias de L80 y sugiere probar un menú fuera de la pregunta; queda para la próxima versión de la extensión.
 - **L82 (2026-12-13)** «U22-8 aprobada y cerrada.» Autorizada U22-9 (pedido textual en S40-S45). Autorizados commits, publicación, merge y verificación de `main` con los controles en verde.
+- **L83 (2026-12-14)** U22-9. Auditoría independiente: sin defectos de autorización ni privacidad; un defecto (un bloqueo vencido respondía 500) y un hueco (la transición no fijaba lo que lee el checklist). El E2E con el rol restringido detectó que `FOR SHARE` sobre un `JOIN` pedía permiso sobre `tutor_deportista`. La verificación encontró que revocar o cambiar un responsable no esperaba a la transición. Todo corregido y reverificado. RDD aprobada en los tres cambios. CI: #119 y #121 se reintentaron por fallas ajenas (`vinculos-vinculacion.real.spec.ts:99`, doble envío; instalación de Chromium en el runner).
+- **L84** Seguimiento sin bloquear: pruebas del bloqueo del responsable y de las ramas del manejador de errores SQL; retomar con el selector de Drive abierto; aviso cuando «Completar» queda en espera; selector de foco más amplio en el diálogo; `vinculos-vinculacion.real.spec.ts:99` inestable.

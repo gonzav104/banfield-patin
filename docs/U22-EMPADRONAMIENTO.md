@@ -249,6 +249,10 @@ Documentos, pagos e historial se conservan con acceso restringido. La política 
 |---|---|
 | Política de retención y depuración | Producción |
 | Confirmar la vigencia del apto de temporadas posteriores a 2027 | Esas temporadas (hasta entonces, provisional y avisada) |
+| Publicar, perfilar y probar sobre copias los formularios oficiales de 2027 (`docs/U22-8-VIABILIDAD.md`, §16) | Producción de la automatización |
+| Comprobaciones en Google real aún no acreditadas (misma sección) | Producción de la automatización |
+| Decidir si las lecturas de datos de empadronamiento, licencias y transferencias deben auditarse | Decisión del responsable; hoy, como los demás listados, no se auditan |
+| Pase con lector de pantalla (axe no lo reemplaza) | Recomendado antes de producción |
 
 Resueltos por las reglas definitivas: la fecha de referencia del WADA (la temporada), su vigencia (la real del certificado), el tipo
 `REGIONAL` (se conserva, no se ofrece) y quién registra pagos y comprobantes (solo ADMIN). Resueltos el 2026-12-10 (§4): la
@@ -270,5 +274,65 @@ condiciona sin una regla aprobada) y la regla del WADA.
 | U22-8 | Automatización del formulario externo (spike primero; implementación solo si es viable) | U22-2, U22-5 |
 | U22-9 | Validación integral y cierre | Todas |
 
+**Estado (2026-12-14): U22-0 a U22-9 integradas en `main`, con las banderas apagadas y sin despliegue.** Lo pendiente para producción está en §11 y §13.3.
+
 U22-3 y U22-7a se hacen antes que U22-2 porque el checklist necesita la licencia y su pago. Todas las unidades quedan con banderas
 apagadas y sin despliegue.
+
+## 13. Despliegue y operación
+
+Consolidado en U22-9. **Nada de esto se ejecutó contra un entorno real**: no hay despliegue ni banderas activas.
+
+### 13.1 Orden
+
+1. Respaldo de la base.
+2. Preparar los roles (`backend/ops/postgresql/preparar-migracion.sql`) y los permisos previos (`autorizar-runtime-c*.sql`),
+   como indica `docs/SEGURIDAD.md`.
+3. Aplicar las migraciones V31 a V40 con el rol de migración. Las migraciones se detienen si encuentran datos que no saben
+   convertir: V31 (`empadronamiento` con filas), V32 y V34 (`licencia` con filas) y V38 (`apto_fisico` con filas). V37 agrega
+   una restricción sobre el vencimiento de los documentos. Ensayar sobre una copia antes.
+4. Como `banfield_schema_owner`, aplicar en este orden `autorizar-runtime-u22-1.sql`, `-u22-3.sql`, `-u22-4.sql`,
+   `-u22-7a.sql`, `-u22-7b.sql` y `-u22-8.sql`. **Hacen falta los seis aunque las banderas estén apagadas**; sin `u22-8`
+   fallan las transiciones manuales de empadronamiento y de apto.
+5. Configurar las variables, desplegar con las banderas apagadas y verificar.
+
+### 13.2 Variables
+
+| Variable | Por defecto | Uso |
+|---|---|---|
+| `EMPADRONAMIENTO_HABILITADO` | `false` | Escrituras de U22 (apagada: `503`) y vista familiar (apagada: `habilitado: false`) |
+| `DOCUMENTOS_CARGA_HABILITADA` | `false` | Carga de documentos y comprobantes |
+| `DOCUMENTOS_STORAGE_HABILITADO` | `false` | Almacenamiento privado (cargas y descargas) |
+| `FEDERACION_CORREO_INSTITUCIONAL` | vacío | Vacío, el checklist no se completa |
+| `FEDERACION_FORMULARIO_EMPADRONAMIENTO_ID`, `FEDERACION_FORMULARIO_APTO_ID` | vacío | Formularios asistidos. Hoy solo admiten las copias de prueba 2026 |
+| `BANFIELD_EMPADRONAMIENTO_LOCKTIMEOUT` | `PT3S` | Espera máxima de un bloqueo; vencida, `409 CONFLICTO_CONCURRENCIA` |
+| `SUPABASE_URL`, `SUPABASE_BUCKET_DOCUMENTOS`, `SUPABASE_SERVICE_ROLE_KEY` | vacío | Almacenamiento privado; la clave es un secreto del backend |
+| `DOCUMENTOS_STORAGE_TIMEOUT_CONEXION`, `DOCUMENTOS_STORAGE_TIMEOUT_RESPUESTA` | `PT3S`, `PT15S` | Plazos del almacenamiento |
+| `BANFIELD_DOCUMENTOS_CARGA_SCANNERHOST`, `BANFIELD_DOCUMENTOS_CARGA_SCANNERPUERTO` | `127.0.0.1`, `3310` | Antivirus (clamd) |
+| `BANFIELD_DOCUMENTOS_DESCARGA_CONCURRENCIA` | `2` | Descargas simultáneas |
+
+La extensión de Chrome se construye para el origen del panel (`extension/README.md`) y se instala en el equipo de quien
+presenta.
+
+### 13.3 Limitaciones conocidas
+
+- **Con la bandera de U22 apagada** siguen funcionando el circuito documental (carga y revisión de la solicitud de licencia y
+  del WADA) y, para ADMIN, el paquete federativo y su ZIP, que quedan auditados.
+- **La revisión de documentos**, incluida la aprobación del WADA, se audita sin dirección IP ni agente de usuario.
+- **La búsqueda del panel** (que puede ser un DNI) viaja en la consulta de la API.
+- **«Detener» en la extensión** impide iniciar acciones nuevas; no cancela un archivo que Google ya esté cargando.
+- **Un desplegable que tarda más de unos 3 segundos en abrirse**, o sin ninguna opción marcada, puede quedar abierto; el
+  valor no cambia y la pregunta se informa como pendiente.
+- **Sin compatibilidad acreditada con los formularios 2027**, y con las comprobaciones reales pendientes de
+  `docs/U22-8-VIABILIDAD.md`, §16.
+- **Retención y depuración** de documentos, pagos e historial: sin política definida (§10).
+
+### 13.4 Qué está probado y cómo
+
+| Evidencia | Alcance |
+|---|---|
+| Real (reportada por el responsable) | Extensión 1.0.2 sobre la copia `TEST_AG_Padron_2026` de Google Forms, desde el panel: formulario completo y confirmación de Google. Kit G1 0.0.3 en ambas copias, con carga de archivos |
+| Simulada | Formularios y selector de Google en las pruebas de la extensión y en los E2E; almacenamiento y antivirus con dobles |
+| Automatizada contra backend y PostgreSQL descartable | Suites `db` y E2E, incluidas las reglas de accesibilidad de axe (WCAG 2.1 A/AA) en las pantallas de U22 |
+
+La extensión 1.0.3 (cierre de desplegables, «Detener» y «Completar» posterior) se probó solo sobre páginas simuladas.
