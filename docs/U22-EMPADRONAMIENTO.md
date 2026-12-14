@@ -235,6 +235,9 @@ viabilidad técnica**.
 - Protege credenciales y documentación personal; no elude CAPTCHA, autenticación ni restricciones del proveedor.
 - **Sin envíos reales durante las pruebas** y sin pruebas contra el formulario real con datos personales sin autorización expresa.
 
+Estado (2026-12-13): implementado con una extensión de Chrome y probado sobre una copia 2026. La compatibilidad con los
+formularios oficiales de 2027 es requisito previo a producción (`docs/U22-8-VIABILIDAD.md`, §16).
+
 ## 10. Retención
 
 Documentos, pagos e historial se conservan con acceso restringido. La política definitiva de conservación y depuración sigue siendo un

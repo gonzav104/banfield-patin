@@ -76,8 +76,7 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
 | T8-2b | S26 | inline | hecho | ZIP privado y descargas |
 | T8-2c | S27 | inline | hecho | V40, envío y bloqueo de transiciones |
 | T8-3 | S28 | inline | hecho (#111, #112) | interfaz administrativa y E2E |
-| G1 | S24 | inline | pendiente | prueba sintética; se presenta antes de T8-4 |
-| T8-4, T8-5 | S24 | — | pendiente del resultado de G1 | extensión y validación |
+| G1 | S24 | inline | aprobada por el responsable | `docs/U22-8-VIABILIDAD.md` §13 |
 | T0b | S12 | inline | hecho en la rama de U22-1 | diseño actualizado con las reglas definitivas |
 | T8-4a | S29, S32 | inline | PR #114 | 00cb8f0, f751e31, 57b2e37 |
 | T8-4b | S30-S33 | inline | PR #115 | extensión productiva y sus pruebas en CI |
@@ -85,7 +84,7 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
 | T8-5a | S37 | inline | hecho | b46129f |
 | T8-5b | S35, S36 | inline | hecho | 2f04218 |
 | T8-5c | S38, S36 | inline | hecho | guía y requisito 2027 |
-| T8-5d | S39 | inline | en curso | desplegables de Google Forms |
+| T8-5d | S39 | inline | hecho | c75803d; §16 |
 
 ## Log
 - L1 (2026-12-10, pedido del usuario, verbatim en la conversación; resumido en S1–S10): «Quedan aprobadas las decisiones funcionales de U22 — Empadronamiento federativo. [...] Al finalizar U22-1, presentá un informe breve y el siguiente paso.» Plan: U22-0 diseño; U22-1 empadronamiento e historial; U22-2 checklist; U22-3 licencias y seguros; U22-4 presentación del apto; U22-5 panel ADMIN; U22-6 portal familiar; U22-7 aranceles, pagos y comprobantes; U22-8 automatización; U22-9 validación y cierre. «Podés ajustar las dependencias y subdividir las unidades cuando resulte necesario, sin ampliar el alcance.»
@@ -273,3 +272,4 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
 - **L76** Verificación independiente: un bloqueante (enlace oficial aceptado si se cruzaban las variables) corregido en `95df787` y re-verificado, con advertencias (volumen de Docker, barrera de Enter, variables heredadas). Revisión nativa aprobada; su advertencia (barrera de envío sin prueba) se cubrió después, comprobando que la prueba falla sin la barrera.
 - **L77** Prueba real de T8-5: quedaban pendientes CLUB, FUNCION y TIPO LICENCIA. Diagnóstico del responsable en Google real: cerrada, todas las opciones tienen caja; `lista.click()` no abre; el clic sobre la opción de la copia cerrada solo abre y no selecciona. Causa raíz: se abría y se «elegía» con el mismo clic. DEPORTE no figuraba en el aviso original aunque el diagnóstico lo muestra igual: sin explicación registrada.
 - **L78** RED: 2 pruebas fallaban con un desplegable simulado según lo observado. GREEN: 24/24. La selección en el menú abierto con `click()` todavía no está confirmada en Google real.
+- **L79 (2026-12-13)** Pedido textual: «Confirmo que la extensión 1.0.2 funciona en Google Forms real desde el panel administrativo de Banfield. El formulario TEST_AG_Padron_2026 se completó y Google mostró la confirmación «PRUEBA registrada. No se envió nada a ninguna federación».» «Registrá la evidencia real obtenida, sin atribuir resultados a comprobaciones que no estén acreditadas.» «No repitas las pruebas de G1 ni solicites nuevas pruebas manuales innecesarias.» U22-8 se cierra sobre copias 2026; lo no reportado y 2027 quedan en `docs/U22-8-VIABILIDAD.md` §16.
