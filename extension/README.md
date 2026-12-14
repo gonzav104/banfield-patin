@@ -35,7 +35,9 @@ Actualizá todas las computadoras. Para desinstalar: «Quitar» en `chrome://ext
 2. Pulsá «Completar en Google Forms». Se abre el formulario en una pestaña nueva. **No cierres la pestaña del panel**: los
    documentos se piden ahí, uno por uno.
 3. Iniciá sesión en Google si el formulario lo pide (la extensión no interviene).
-4. En el aviso «Banfield», pulsá «Completar formulario». «Detener» frena en cualquier momento.
+4. En el aviso «Banfield», pulsá «Completar formulario». «Detener» impide iniciar nuevas acciones (clics, escrituras,
+   pedidos de documentos y avances de página). **No cancela** un archivo que ya se estaba cargando en Google: revisalo.
+   Para seguir, volvé a pulsar «Completar formulario».
 5. Revisá todo, incluidos los adjuntos, y pulsá **Enviar**.
 6. En el panel, verificá la respuesta y registrá el resultado. Hasta entonces el envío queda **incierto**.
 
