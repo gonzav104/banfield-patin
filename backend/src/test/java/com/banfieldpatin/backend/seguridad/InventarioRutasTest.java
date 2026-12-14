@@ -25,7 +25,8 @@ class InventarioRutasTest {
 	/** Rutas mutantes esperadas, con el formato "METODO /ruta". */
 	// Cancelar una solicitud cambia su estado y su versión; no borra ninguna fila ni un deportista.
 	private static final Set<String> CANCELACIONES_LOGICAS = Set.of("DELETE /api/familia/solicitudes/deportistas/{id}", "DELETE /api/familia/solicitudes/responsabilidades/{id}", "DELETE /api/familia/solicitudes/correcciones/{id}");
-	private static final Set<String> MUTANTES_ESPERADAS = Set.of("POST /api/familia/solicitudes/correcciones", "PUT /api/familia/solicitudes/correcciones/{id}", "DELETE /api/familia/solicitudes/correcciones/{id}",
+	private static final Set<String> MUTANTES_ESPERADAS = Set.of("PUT /api/familia/competencias/{id}/deportistas/{deportistaId}/respuesta",
+			"POST /api/familia/solicitudes/correcciones", "PUT /api/familia/solicitudes/correcciones/{id}", "DELETE /api/familia/solicitudes/correcciones/{id}",
 			"POST /api/familia/solicitudes/deportistas", "PUT /api/familia/solicitudes/deportistas/{id}", "DELETE /api/familia/solicitudes/deportistas/{id}",
 			"POST /api/familia/solicitudes/responsabilidades", "PUT /api/familia/solicitudes/responsabilidades/{id}", "DELETE /api/familia/solicitudes/responsabilidades/{id}",
 			"POST /api/familia/tutores", "PUT /api/familia/tutores/{id}", "POST /api/admin/tutores/{id}/verificacion", "POST /api/admin/tutores/verificacion-lote", "POST /api/familia/mi-perfil", "PUT /api/familia/mi-perfil", "POST /api/familia/mi-perfil/reclamar-tutor", "POST /api/familia/deportistas/{id}/documentos", "POST /api/familia/deportistas/{id}/documentos/{documentoId}/reemplazo", "POST /api/familia/tutores/{id}/documentos", "POST /api/familia/tutores/{id}/documentos/{documentoId}/reemplazo",
@@ -360,6 +361,8 @@ class InventarioRutasTest {
 	void lasUnicasRutasMutantesFamiliaresSonLaCargaAutorizadaElPerfilPropioYLosAdultosDeclarados() throws Exception {
 		// La carga documental es la única excepción explícita al portal de lectura.
 		assertThat(rutas(true).stream().filter(r -> r.contains(" /api/familia/") || r.endsWith(" /api/familia"))).containsExactlyInAnyOrder("POST /api/familia/deportistas/{id}/documentos", "POST /api/familia/deportistas/{id}/documentos/{documentoId}/reemplazo", "POST /api/familia/tutores/{id}/documentos", "POST /api/familia/tutores/{id}/documentos/{documentoId}/reemplazo",
+				// F6-3: la familia responde si participa su deportista convocado (R7: sin texto libre).
+				"PUT /api/familia/competencias/{id}/deportistas/{deportistaId}/respuesta",
 				// U21-BIS C1: la familia declara su PROPIO perfil de tutor y reclama a una persona de su familia (declaración: no
 				// crea cuentas, no concede permisos, no toca vínculos ni responsabilidades).
 				"POST /api/familia/mi-perfil", "PUT /api/familia/mi-perfil", "POST /api/familia/mi-perfil/reclamar-tutor",
@@ -377,6 +380,9 @@ class InventarioRutasTest {
 		// Slice 6: la lista COMPLETA de rutas bajo /api/familia (de cualquier metodo). Agregar una (aunque sea GET) obliga a
 		// actualizar esta prueba, el contrato de docs/FAMILIAS-DEPORTISTAS.md y RutasDocumentadasTest de forma consciente.
 		assertThat(rutas(false).stream().filter(r -> r.contains(" /api/familia"))).containsExactlyInAnyOrder(
+				// Competencias publicadas con deportistas propios convocados y su respuesta (F6-3).
+				"GET /api/familia/competencias", "GET /api/familia/competencias/{id}",
+				"PUT /api/familia/competencias/{id}/deportistas/{deportistaId}/respuesta",
 				"GET /api/familia/mi-familia", "GET /api/familia/deportistas", "GET /api/familia/deportistas/{id}", "GET /api/familia/deportistas/{id}/documentos", "GET /api/familia/deportistas/{id}/checklist-documental", "GET /api/familia/deportistas/{id}/temporadas/{temporadaId}/apto-fisico", "GET /api/familia/tutores/{id}/documentos",
 				// Datos deportivos anuales (temp-3): historial y detalle de un deportista propio.
 				"GET /api/familia/deportistas/{deportistaId}/temporadas",

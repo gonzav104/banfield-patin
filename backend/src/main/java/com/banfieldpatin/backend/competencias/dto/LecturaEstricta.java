@@ -5,6 +5,7 @@ import java.time.OffsetDateTime;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 
+import com.banfieldpatin.backend.competencias.RespuestaFamilia;
 import com.banfieldpatin.backend.competencias.TipoCompetencia;
 
 import tools.jackson.core.JsonParser;
@@ -38,6 +39,13 @@ final class LecturaEstricta {
 		@Override
 		public TipoCompetencia deserialize(JsonParser parser, DeserializationContext contexto) {
 			return leer(parser, contexto, TipoCompetencia.class, TipoCompetencia::valueOf);
+		}
+	}
+
+	static final class Respuesta extends ValueDeserializer<RespuestaFamilia> {
+		@Override
+		public RespuestaFamilia deserialize(JsonParser parser, DeserializationContext contexto) {
+			return leer(parser, contexto, RespuestaFamilia.class, RespuestaFamilia::valueOf);
 		}
 	}
 

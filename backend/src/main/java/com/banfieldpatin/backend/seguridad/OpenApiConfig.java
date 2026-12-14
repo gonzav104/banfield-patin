@@ -451,6 +451,12 @@ public class OpenApiConfig {
 							"409 CONFLICTO_CONCURRENCIA",
 							"503 COMPETENCIAS_DESHABILITADAS")),
 			// --- Portal de FAMILIA (solo lectura)
+			entry("GET /api/familia/competencias", ruta(200)),
+			entry("GET /api/familia/competencias/{id}", ruta(200, "404 COMPETENCIA_NO_ENCONTRADA")),
+			entry("PUT /api/familia/competencias/{id}/deportistas/{deportistaId}/respuesta",
+					ruta(200, "404 COMPETENCIA_NO_ENCONTRADA", "409 COMPETENCIA_NO_EDITABLE", "409 CONVOCATORIA_NO_VIGENTE",
+							"409 FECHA_LIMITE_VENCIDA", "409 EDICION_DESACTUALIZADA", "409 CONFLICTO_CONCURRENCIA",
+							"503 COMPETENCIAS_DESHABILITADAS")),
 			entry("GET /api/familia/mi-familia", ruta(200, "404 FAMILIA_NO_ENCONTRADA")),
 			entry("GET /api/familia/deportistas", ruta(200)),
 			entry("GET /api/familia/deportistas/{id}", ruta(200, "404 DEPORTISTA_NO_ENCONTRADO")),

@@ -130,7 +130,7 @@ banfield:
   empadronamiento:
     habilitado: ${EMPADRONAMIENTO_HABILITADO:false}
 
-  # F6: escrituras de competencias (apagado por defecto). Las lecturas ADMIN no dependen de la bandera.
+  # F6: escrituras y portal familiar de competencias (apagado por defecto). Las lecturas ADMIN no dependen de la bandera.
   competencias:
     habilitado: ${COMPETENCIAS_HABILITADAS:false}
 
