@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.SQLException;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -48,11 +49,11 @@ class V41CompetenciaDbTest {
 	private static final String CLAVE = "solo-en-testcontainers";
 
 	/** Escenario: una escuela con ADMIN, cuenta familiar, dos deportistas y una temporada. */
-	private record Escenario(UUID escuela, UUID admin, UUID inactivo, UUID cuenta, UUID dep, UUID otro, UUID temporada) {
+	record Escenario(UUID escuela, UUID admin, UUID inactivo, UUID cuenta, UUID dep, UUID otro, UUID temporada) {
 	}
 
 	@FunctionalInterface
-	private interface Prueba {
+	interface Prueba {
 		void ejecutar(String url, JdbcClient owner, JdbcClient runtime, Escenario e) throws Exception;
 	}
 
@@ -241,7 +242,7 @@ class V41CompetenciaDbTest {
 			var jdbc = JdbcClient.create(fuente);
 			var transaccion = new TransactionTemplate(new DataSourceTransactionManager(fuente));
 			var servicio = new CompetenciaAdminService(jdbc, new AuditoriaService(jdbc, JsonMapper.builder().build()),
-					new CompetenciasPropiedades(true, Duration.ofSeconds(3)));
+					new CompetenciasPropiedades(true, Duration.ofSeconds(3)), Clock.systemUTC());
 			var admin = new UsuarioAutenticado(e.admin(), e.escuela(), null, Rol.ADMIN);
 			var fecha = LocalDate.parse("2027-05-10");
 			var limite = Instant.parse("2027-05-01T12:00:00Z");
@@ -249,7 +250,7 @@ class V41CompetenciaDbTest {
 			var creada = transaccion.execute(t -> servicio.crear(admin, new CompetenciaSolicitud(e.temporada(), "Copa",
 					TipoCompetencia.APM, "San Pedro", fecha, limite, null), DatosSolicitud.NINGUNA));
 			var editada = transaccion.execute(t -> servicio.actualizar(admin, creada.id(), new CompetenciaActualizacion(
-					e.temporada(), "Copa Ciudad", TipoCompetencia.APM, "San Pedro", fecha, limite, "Detalle", 0L),
+					e.temporada(), "Copa Ciudad", TipoCompetencia.APM, "San Pedro", fecha, limite, "Detalle", 0L, null),
 					DatosSolicitud.NINGUNA));
 
 			assertThat(editada.version()).isEqualTo("1");
@@ -283,7 +284,7 @@ class V41CompetenciaDbTest {
 		}
 	}
 
-	private static void enBase(Prueba prueba) throws Exception {
+	static void enBase(Prueba prueba) throws Exception {
 		enBase(true, prueba);
 	}
 
@@ -391,7 +392,7 @@ class V41CompetenciaDbTest {
 		}
 	}
 
-	private static DriverManagerDataSource fuente(String url, String usuario, String clave) {
+	static DriverManagerDataSource fuente(String url, String usuario, String clave) {
 		return new DriverManagerDataSource(url, usuario, clave);
 	}
 }

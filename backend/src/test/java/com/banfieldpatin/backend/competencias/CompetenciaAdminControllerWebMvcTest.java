@@ -2,6 +2,7 @@ package com.banfieldpatin.backend.competencias;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.verify;
@@ -53,7 +54,7 @@ import com.banfieldpatin.backend.usuarios.Rol;
 
 import jakarta.servlet.http.Cookie;
 
-@WebMvcTest(controllers = CompetenciaAdminController.class)
+@WebMvcTest(controllers = { CompetenciaAdminController.class, ConvocatoriaAdminController.class })
 @Import({ SeguridadConfig.class, JwtConfig.class, CookieSesion.class, CookieBearerTokenResolver.class,
 		PuntoEntradaJson.class, ManejadorAccesoDenegadoJson.class, ManejadorGlobalErrores.class,
 		ServicioTokens.class, RelojConfig.class, SesionVigenteDePrueba.class })
@@ -68,6 +69,8 @@ class CompetenciaAdminControllerWebMvcTest {
 	ServicioTokens tokens;
 	@MockitoBean
 	CompetenciaAdminService servicio;
+	@MockitoBean
+	ConvocatoriaAdminService convocatorias;
 
 	private final UUID escuelaId = UUID.randomUUID();
 	private final UUID adminId = UUID.randomUUID();
@@ -186,5 +189,80 @@ class CompetenciaAdminControllerWebMvcTest {
 				"COMPETENCIAS_DESHABILITADAS", "Apagadas."));
 		mvc.perform(json(post(BASE), cuerpo("")).cookie(admin())).andExpect(status().isServiceUnavailable())
 				.andExpect(jsonPath("$.codigo").value("COMPETENCIAS_DESHABILITADAS"));
+	}
+
+	private List<MockHttpServletRequestBuilder> escriturasF62() throws Exception {
+		String competencia = BASE + "/" + id;
+		String version = "{\"versionEsperada\":\"0\"}";
+		return List.of(json(post(competencia + "/convocatorias"), "{\"deportistaIds\":[\"" + id + "\"]}"),
+				conCsrf(post(competencia + "/convocatorias/todos")),
+				json(post(competencia + "/convocatorias/" + id + "/desconvocar"), version),
+				json(post(competencia + "/publicar"), version), json(post(competencia + "/cerrar"), version),
+				json(post(competencia + "/finalizar"), version),
+				json(post(competencia + "/cancelar"), "{\"versionEsperada\":\"0\",\"motivo\":\"Lluvia\"}"));
+	}
+
+	private List<String> lecturasF62() {
+		return List.of(BASE + "/" + id + "/candidatos", BASE + "/" + id + "/convocatorias", BASE + "/" + id + "/historial");
+	}
+
+	@Test
+	void convocatoriaYEstadosExigenSesionAdminYCsrf() throws Exception {
+		for (String ruta : lecturasF62()) {
+			mvc.perform(get(ruta)).andExpect(status().isUnauthorized());
+			mvc.perform(get(ruta).cookie(familia())).andExpect(status().isForbidden());
+		}
+		for (MockHttpServletRequestBuilder req : escriturasF62()) {
+			mvc.perform(req).andExpect(status().isUnauthorized());
+		}
+		for (MockHttpServletRequestBuilder req : escriturasF62()) {
+			mvc.perform(req.cookie(familia())).andExpect(status().isForbidden())
+					.andExpect(jsonPath("$.codigo").value("ACCESO_DENEGADO"));
+		}
+		for (String accion : List.of("convocatorias", "convocatorias/todos", "convocatorias/" + id + "/desconvocar",
+				"publicar", "cerrar", "finalizar", "cancelar")) {
+			mvc.perform(post(BASE + "/" + id + "/" + accion).cookie(admin())).andExpect(status().isForbidden())
+					.andExpect(jsonPath("$.codigo").value("CSRF_INVALIDO"));
+		}
+		verifyNoInteractions(servicio, convocatorias);
+	}
+
+	@Test
+	void cuerposInvalidosDeConvocatoriaYEstadosDan400() throws Exception {
+		String competencia = BASE + "/" + id;
+		for (String cuerpo : List.of("{}", "{\"deportistaIds\":[]}", "{\"deportistaIds\":[null]}",
+				"{\"deportistaIds\":\"" + id + "\"}", "{\"deportistaIds\":[\"x\"]}",
+				"{\"deportistaIds\":[\"" + id + "\"],\"escuelaId\":\"x\"}")) {
+			mvc.perform(json(post(competencia + "/convocatorias"), cuerpo).cookie(admin()))
+					.andExpect(status().isBadRequest());
+		}
+		for (String accion : List.of("publicar", "cerrar", "finalizar", "cancelar", "convocatorias/" + id + "/desconvocar")) {
+			for (String cuerpo : List.of("{}", "{\"versionEsperada\":1}",
+					"{\"versionEsperada\":\"0\",\"estado\":\"ABIERTA\"}")) {
+				mvc.perform(json(post(competencia + "/" + accion), cuerpo).cookie(admin())).andExpect(status().isBadRequest());
+			}
+		}
+		for (String cuerpo : List.of("{\"versionEsperada\":\"0\"}", "{\"versionEsperada\":\"0\",\"motivo\":\"  \"}",
+				"{\"versionEsperada\":\"0\",\"motivo\":\"" + "x".repeat(501) + "\"}")) {
+			mvc.perform(json(post(competencia + "/cancelar"), cuerpo).cookie(admin())).andExpect(status().isBadRequest());
+		}
+		verifyNoInteractions(servicio, convocatorias);
+	}
+
+	@Test
+	void conLaBanderaApagadaLasEscriturasResponden503() throws Exception {
+		ExcepcionNegocio apagadas = new ExcepcionNegocio(HttpStatus.SERVICE_UNAVAILABLE, "COMPETENCIAS_DESHABILITADAS",
+				"Apagadas.");
+		when(convocatorias.convocar(any(), any(), any(), any())).thenThrow(apagadas);
+		when(convocatorias.convocarTodos(any(), any(), any())).thenThrow(apagadas);
+		when(convocatorias.desconvocar(any(), any(), any(), any(), any())).thenThrow(apagadas);
+		when(servicio.publicar(any(), any(), anyLong(), any())).thenThrow(apagadas);
+		when(servicio.cerrar(any(), any(), anyLong(), any())).thenThrow(apagadas);
+		when(servicio.finalizar(any(), any(), anyLong(), any())).thenThrow(apagadas);
+		when(servicio.cancelar(any(), any(), anyLong(), any(), any())).thenThrow(apagadas);
+		for (MockHttpServletRequestBuilder req : escriturasF62()) {
+			mvc.perform(req.cookie(admin())).andExpect(status().isServiceUnavailable())
+					.andExpect(jsonPath("$.codigo").value("COMPETENCIAS_DESHABILITADAS"));
+		}
 	}
 }

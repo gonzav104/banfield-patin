@@ -90,7 +90,8 @@ import tools.jackson.databind.json.JsonMapper;
 		com.banfieldpatin.backend.empadronamiento.EmpadronamientoAdminController.class, com.banfieldpatin.backend.empadronamiento.presentacion.PresentacionFederativaController.class, com.banfieldpatin.backend.empadronamiento.checklist.ChecklistFederativoController.class, com.banfieldpatin.backend.empadronamiento.apto.PresentacionAptoAdminController.class, com.banfieldpatin.backend.licencias.transferencias.TransferenciaFederacionController.class, com.banfieldpatin.backend.empadronamiento.panel.PanelEmpadronamientoController.class,
 		com.banfieldpatin.backend.licencias.LicenciaAdminController.class,
 		com.banfieldpatin.backend.licencias.ArancelAdminController.class,
-		com.banfieldpatin.backend.competencias.CompetenciaAdminController.class })
+		com.banfieldpatin.backend.competencias.CompetenciaAdminController.class,
+		com.banfieldpatin.backend.competencias.ConvocatoriaAdminController.class })
 @Import({ SeguridadConfig.class, JwtConfig.class, CookieSesion.class, CookieBearerTokenResolver.class,
 		PuntoEntradaJson.class, ManejadorAccesoDenegadoJson.class, ManejadorGlobalErrores.class, ServicioTokens.class,
 		RelojConfig.class, SesionVigenteDePrueba.class, OpenApiConfig.class, BaseOpenApiWebMvc.AutoconfiguracionSpringdoc.class })
@@ -138,6 +139,9 @@ abstract class BaseOpenApiWebMvc {
 
 	@MockitoBean
 	protected com.banfieldpatin.backend.competencias.CompetenciaAdminService competencias;
+
+	@MockitoBean
+	protected com.banfieldpatin.backend.competencias.ConvocatoriaAdminService convocatorias;
 
 	@MockitoBean
 	protected AutenticacionService autenticacionService;

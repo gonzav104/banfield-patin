@@ -113,7 +113,7 @@ Solo ADMIN; CSRF en las escrituras. Bandera `COMPETENCIAS_HABILITADAS` (`false`)
 | `GET /api/admin/competencias` | Filtros `temporadaId`, `estado`; `page`, `size`. Orden: fecha descendente, nombre |
 | `POST /api/admin/competencias` | `201` con `Location`; nace en `BORRADOR` |
 | `GET /api/admin/competencias/{id}` | Detalle |
-| `PUT /api/admin/competencias/{id}` | Reemplazo completo en `BORRADOR` con `versionEsperada` |
+| `PUT /api/admin/competencias/{id}` | Reemplazo completo en `BORRADOR` o `ABIERTA` con `versionEsperada` |
 
 Cuerpo: `temporadaId`, `nombre` (180), `tipo` (`APM`/`NACIONAL`), `lugar` (180), `fecha` (`AAAA-MM-DD`),
 `fechaLimiteConfirmacion` (ISO-8601 con desplazamiento; se guarda con microsegundos) y `descripcion` (opcional, 2000).
@@ -137,3 +137,33 @@ Errores propios: `400 VALIDACION` (límite posterior a la fecha en hora de Argen
   una competencia publicada sin convocados.
 
 Permisos del runtime: `backend/ops/postgresql/autorizar-runtime-f6.sql`, después de `V41`.
+
+## 7. F6-2: contrato HTTP (convocatoria y estados)
+
+Mismas condiciones que §6. Todas las rutas cuelgan de `/api/admin/competencias/{id}`; las versiones viajan como cadena.
+
+| Ruta | Detalle |
+| --- | --- |
+| `GET …/candidatos` | Deportistas de la escuela, paginados: `elegible`, `motivo` (`DEPORTISTA_INACTIVO`, `SIN_TEMPORADA`, `ESTADO_INACTIVO`, `ESTADO_SUSPENDIDO`) y `convocado`. Sin DNI |
+| `GET …/convocatorias` | Convocados vigentes: `id`, `deportistaId`, nombre, `estado`, `convocadoEn`, `fechaRespuesta`, `version` |
+| `POST …/convocatorias` | `{deportistaIds}` (1–500). Responde `convocados`, `reconvocados`, `yaConvocados`, `omitidos` (con `motivo`) |
+| `POST …/convocatorias/todos` | Sin cuerpo; la misma respuesta. Idempotente |
+| `POST …/convocatorias/{convocatoriaId}/desconvocar` | `{versionEsperada, motivo}`; `motivo` obligatorio en `ABIERTA` |
+| `POST …/publicar`, `…/cerrar`, `…/finalizar` | `{versionEsperada}` de la competencia |
+| `POST …/cancelar` | `{versionEsperada, motivo}` |
+| `GET …/historial` | Paginado, lo más reciente primero: `campo`, `valorAnterior`, `valorNuevo`, `motivo`, `version`, `ocurridoEn` |
+
+`PUT` admite además `motivoCambio` (opcional, 500); publicada no cambia `tipo` ni `temporadaId`.
+
+Errores: `404 DEPORTISTA_NO_ENCONTRADO` (no se convoca a nadie), `404 CONVOCATORIA_NO_ENCONTRADA`,
+`409 COMPETENCIA_NO_EDITABLE` (`CERRADA`, `FINALIZADA`, `CANCELADA`), `409 TRANSICION_NO_PERMITIDA`,
+`409 COMPETENCIA_SIN_CONVOCADOS` (publicar, o quitar el último de una publicada), `409 FECHA_LIMITE_VENCIDA`,
+`409 CAMPO_NO_EDITABLE`, `409 CONVOCATORIA_NO_VIGENTE`, además de los de §6.
+
+Supuestos de F6-2:
+
+- «Convocar todos» (y la selección) vuelve a convocar a los desconvocados elegibles y los informa en `reconvocados`.
+- Convocar no pide versión: es idempotente.
+- `motivoCambio` no puede repetir el del cambio inmediato anterior (`400 VALIDACION`): `V41` lo descartaría.
+- R1 se evalúa al convocar; publicar no vuelve a evaluarlo para los ya convocados.
+
