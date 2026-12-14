@@ -274,6 +274,8 @@ condiciona sin una regla aprobada) y la regla del WADA.
 | U22-8 | Automatización del formulario externo (spike primero; implementación solo si es viable) | U22-2, U22-5 |
 | U22-9 | Validación integral y cierre | Todas |
 
+**Estado (2026-12-14): U22-0 a U22-9 integradas en `main`, con las banderas apagadas y sin despliegue.** Lo pendiente para producción está en §11 y §13.3.
+
 U22-3 y U22-7a se hacen antes que U22-2 porque el checklist necesita la licencia y su pago. Todas las unidades quedan con banderas
 apagadas y sin despliegue.
 
