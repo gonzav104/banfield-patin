@@ -154,7 +154,7 @@ class CompetenciaHttpDbTest extends BaseDbTest {
 		jdbc.sql("""
 				UPDATE gestion_patin.competencia SET estado = 'ABIERTA', version = 1, actualizado_por = :a WHERE id = CAST(:c AS uuid)
 				""").param("a", admin).param("c", id).update();
-		escribir(put(BASE + "/" + id), cuerpo(temporada, "Copa", limite, ",\"versionEsperada\":\"1\""), admin, escuela)
-				.andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("COMPETENCIA_NO_EDITABLE"));
+		escribir(put(BASE + "/" + id), cuerpo(otraTemporada, "Copa", limite, ",\"versionEsperada\":\"1\""), admin, escuela)
+				.andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("CAMPO_NO_EDITABLE"));
 	}
 }

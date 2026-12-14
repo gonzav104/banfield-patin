@@ -90,7 +90,9 @@ class InventarioRutasTest {
 			"POST /api/admin/deportistas/{deportistaId}/temporadas",
 			"PUT /api/admin/deportistas/{deportistaId}/temporadas/{temporadaId}",
 			// Competencias (F6-1): alta y reemplazo en borrador; sin DELETE ni PATCH.
-			"POST /api/admin/competencias", "PUT /api/admin/competencias/{id}");
+			"POST /api/admin/competencias", "PUT /api/admin/competencias/{id}",
+			// F6-2: convocatoria y estados (solo ADMIN, sin borrado).
+			"POST /api/admin/competencias/{id}/convocatorias", "POST /api/admin/competencias/{id}/convocatorias/todos", "POST /api/admin/competencias/{id}/convocatorias/{convocatoriaId}/desconvocar", "POST /api/admin/competencias/{id}/publicar", "POST /api/admin/competencias/{id}/cerrar", "POST /api/admin/competencias/{id}/finalizar", "POST /api/admin/competencias/{id}/cancelar");
 
 	private static final Set<RequestMethod> MUTANTES = Set.of(RequestMethod.POST, RequestMethod.PUT,
 			RequestMethod.PATCH, RequestMethod.DELETE);
@@ -162,6 +164,8 @@ class InventarioRutasTest {
 		// forma consciente).
 		assertThat(mutantes.stream().filter(r -> r.contains("/api/admin/"))).containsExactlyInAnyOrder(
 				"POST /api/admin/competencias", "PUT /api/admin/competencias/{id}",
+			// F6-2: convocatoria y estados (solo ADMIN, sin borrado).
+			"POST /api/admin/competencias/{id}/convocatorias", "POST /api/admin/competencias/{id}/convocatorias/todos", "POST /api/admin/competencias/{id}/convocatorias/{convocatoriaId}/desconvocar", "POST /api/admin/competencias/{id}/publicar", "POST /api/admin/competencias/{id}/cerrar", "POST /api/admin/competencias/{id}/finalizar", "POST /api/admin/competencias/{id}/cancelar",
 				"POST /api/admin/invitaciones", "POST /api/admin/invitaciones/{id}/revocar",
 				"POST /api/admin/solicitudes-familiares/{id}/resolucion",
 				"POST /api/admin/usuarios/{id}/mfa/reiniciar",

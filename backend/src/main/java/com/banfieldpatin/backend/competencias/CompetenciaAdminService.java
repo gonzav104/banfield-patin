@@ -2,6 +2,7 @@ package com.banfieldpatin.backend.competencias;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -10,6 +11,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -19,6 +21,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.banfieldpatin.backend.competencias.dto.CambioCompetencia;
 import com.banfieldpatin.backend.competencias.dto.CompetenciaActualizacion;
 import com.banfieldpatin.backend.competencias.dto.CompetenciaRespuesta;
 import com.banfieldpatin.backend.competencias.dto.CompetenciaSolicitud;
@@ -37,7 +40,7 @@ import com.banfieldpatin.backend.temporadas.TemporadaAdminService;
 import com.banfieldpatin.backend.usuarios.Rol;
 
 /**
- * Competencias para ADMIN (F6-1, diseño {@code docs/F6-COMPETENCIAS.md}).
+ * Competencias para ADMIN (F6-1 y F6-2, diseño {@code docs/F6-COMPETENCIAS.md}).
  *
  * <ul>
  * <li><b>Solo ADMIN</b>; la escuela y el actor salen de la sesión y una competencia o temporada de otra escuela es el mismo
@@ -45,8 +48,10 @@ import com.banfieldpatin.backend.usuarios.Rol;
  * <li><b>Bandera:</b> con {@code banfield.competencias.habilitado=false} las escrituras responden 503 antes de tocar la
  * base; las lecturas no dependen de ella.</li>
  * <li><b>Límite de confirmación:</b> su fecha en la zona de la escuela no puede ser posterior a la de la competencia.</li>
- * <li><b>Edición:</b> solo en {@code BORRADOR}, con CAS por {@code versionEsperada} sobre la fila bloqueada
- * {@code FOR NO KEY UPDATE} con {@code lock_timeout}.</li>
+ * <li><b>Edición:</b> en {@code BORRADOR} o {@code ABIERTA} (publicada no cambia tipo ni temporada). Toda escritura usa
+ * CAS por {@code versionEsperada} sobre la fila bloqueada {@code FOR NO KEY UPDATE} con {@code lock_timeout}.</li>
+ * <li><b>Estados:</b> publicar (con convocados y límite futuro), cerrar, finalizar y cancelar (con motivo).
+ * {@code CERRADA}, {@code FINALIZADA} y {@code CANCELADA} no admiten otra modificación.</li>
  * <li><b>Historial:</b> lo escribe V41 en la misma transacción. <b>Auditoría:</b> ids, tipo y estado, sin textos.</li>
  * </ul>
  */
@@ -76,8 +81,11 @@ public class CompetenciaAdminService {
 	private final AuditoriaService auditoria;
 	private final CompetenciasPropiedades propiedades;
 	private final LockTimeoutTransaccion lockTimeout;
+	private final Clock reloj;
 
-	public CompetenciaAdminService(JdbcClient jdbc, AuditoriaService auditoria, CompetenciasPropiedades propiedades) {
+	public CompetenciaAdminService(JdbcClient jdbc, AuditoriaService auditoria, CompetenciasPropiedades propiedades,
+			Clock reloj) {
+		this.reloj = reloj;
 		this.jdbc = jdbc;
 		this.auditoria = auditoria;
 		this.propiedades = propiedades;
@@ -93,9 +101,16 @@ public class CompetenciaAdminService {
 		return new ExcepcionNegocio(HttpStatus.NOT_FOUND, "COMPETENCIA_NO_ENCONTRADA", "La competencia no existe.");
 	}
 
-	static ExcepcionNegocio noEditable() {
-		return new ExcepcionNegocio(HttpStatus.CONFLICT, "COMPETENCIA_NO_EDITABLE",
-				"La competencia no se puede editar en su estado actual.");
+	static ExcepcionNegocio noEditable(EstadoCompetencia estado) {
+		return conflicto("COMPETENCIA_NO_EDITABLE", "La competencia está " + estado + " y no admite modificaciones.");
+	}
+
+	static ExcepcionNegocio sinConvocados() {
+		return conflicto("COMPETENCIA_SIN_CONVOCADOS", "Una competencia publicada requiere al menos un convocado.");
+	}
+
+	static ExcepcionNegocio conflicto(String codigo, String mensaje) {
+		return new ExcepcionNegocio(HttpStatus.CONFLICT, codigo, mensaje);
 	}
 
 	static ExcepcionNegocio conConvocados() {
@@ -130,7 +145,7 @@ public class CompetenciaAdminService {
 
 	@Transactional
 	public CompetenciaRespuesta crear(UsuarioAutenticado admin, CompetenciaSolicitud pedido, DatosSolicitud datos) {
-		exigirEscritura(admin);
+		exigirEscritura(admin, propiedades);
 		validarFechas(pedido.fecha(), pedido.fechaLimiteConfirmacion());
 		lockTimeout.aplicar(propiedades.lockTimeout());
 		UUID escuela = admin.escuelaId();
@@ -144,59 +159,181 @@ public class CompetenciaAdminService {
 				.param("tipo", pedido.tipo().name()).param("lugar", pedido.lugar()).param("fecha", pedido.fecha())
 				.param("limite", paraBase(pedido.fechaLimiteConfirmacion())).param("descripcion", pedido.descripcion())
 				.param("actor", admin.id()).query(UUID.class).single();
-		auditar(admin, AccionAuditoria.COMPETENCIA_CREADA, id, pedido.temporadaId(), pedido.tipo(), datos);
+		auditar(auditoria, admin, AccionAuditoria.COMPETENCIA_CREADA, id, pedido.temporadaId(), pedido.tipo(),
+				EstadoCompetencia.BORRADOR, Map.of(), datos);
 		return detalle(escuela, id);
 	}
 
 	@Transactional
 	public CompetenciaRespuesta actualizar(UsuarioAutenticado admin, UUID id, CompetenciaActualizacion pedido,
 			DatosSolicitud datos) {
-		exigirEscritura(admin);
+		exigirEscritura(admin, propiedades);
 		validarFechas(pedido.fecha(), pedido.fechaLimiteConfirmacion());
 		lockTimeout.aplicar(propiedades.lockTimeout());
 		UUID escuela = admin.escuelaId();
-		record Actual(UUID temporada, EstadoCompetencia estado, long version) {
-		}
-		Actual actual = jdbc.sql("""
-				SELECT temporada_id, estado, version FROM gestion_patin.competencia
-				WHERE escuela_id = :escuela AND id = :id
-				FOR NO KEY UPDATE
-				""").param("escuela", escuela).param("id", id)
-				.query((rs, n) -> new Actual(rs.getObject("temporada_id", UUID.class),
-						EstadoCompetencia.valueOf(rs.getString("estado")), rs.getLong("version")))
-				.optional().orElseThrow(CompetenciaAdminService::noEncontrada);
-		if (actual.version() != pedido.versionEsperada()) {
-			throw FamiliaAdminService.edicionDesactualizada();
-		}
-		if (actual.estado() != EstadoCompetencia.BORRADOR) {
-			throw noEditable();
+		Bloqueada actual = bloquear(jdbc, escuela, id);
+		exigirVersion(actual.version(), pedido.versionEsperada());
+		if (!actual.modificable()) {
+			throw noEditable(actual.estado());
 		}
 		exigirTemporada(escuela, pedido.temporadaId());
-		if (!actual.temporada().equals(pedido.temporadaId()) && jdbc.sql("""
-				SELECT EXISTS (SELECT 1 FROM gestion_patin.inscripcion_competencia
-				               WHERE escuela_id = :escuela AND competencia_id = :id AND desconvocado_en IS NULL)
-				""").param("escuela", escuela).param("id", id).query(Boolean.class).single()) {
+		boolean cambiaTemporada = !actual.temporada().equals(pedido.temporadaId());
+		if (actual.estado() == EstadoCompetencia.ABIERTA && (cambiaTemporada || actual.tipo() != pedido.tipo())) {
+			throw conflicto("CAMPO_NO_EDITABLE", "Una competencia publicada no cambia de tipo ni de temporada.");
+		}
+		if (cambiaTemporada && contarConvocados(jdbc, escuela, id) > 0) {
 			throw conConvocados();
+		}
+		// V41 descarta un motivo igual al de la escritura anterior: se rechaza en vez de perderlo en silencio.
+		if (pedido.motivoCambio() != null && pedido.motivoCambio().equals(actual.motivoCambio())) {
+			throw invalido("motivoCambio", "El motivo no puede repetir el del cambio anterior.");
 		}
 		jdbc.sql("""
 				UPDATE gestion_patin.competencia
 				SET temporada_id = :temporada, nombre = :nombre, tipo = :tipo, lugar = :lugar, fecha = :fecha,
 				    fecha_limite_confirmacion = :limite, descripcion = :descripcion, version = version + 1,
-				    actualizado_por = :actor
+				    motivo_cambio = :motivo, actualizado_por = :actor
 				WHERE escuela_id = :escuela AND id = :id
 				""").param("temporada", pedido.temporadaId()).param("nombre", pedido.nombre())
 				.param("tipo", pedido.tipo().name()).param("lugar", pedido.lugar()).param("fecha", pedido.fecha())
 				.param("limite", paraBase(pedido.fechaLimiteConfirmacion())).param("descripcion", pedido.descripcion())
-				.param("actor", admin.id()).param("escuela", escuela).param("id", id).update();
-		auditar(admin, AccionAuditoria.COMPETENCIA_ACTUALIZADA, id, pedido.temporadaId(), pedido.tipo(), datos);
+				.param("motivo", pedido.motivoCambio()).param("actor", admin.id()).param("escuela", escuela).param("id", id)
+				.update();
+		auditar(auditoria, admin, AccionAuditoria.COMPETENCIA_ACTUALIZADA, id, pedido.temporadaId(), pedido.tipo(),
+				actual.estado(), Map.of(), datos);
 		return detalle(escuela, id);
 	}
 
-	private void exigirEscritura(UsuarioAutenticado admin) {
+	@Transactional
+	public CompetenciaRespuesta publicar(UsuarioAutenticado admin, UUID id, long versionEsperada, DatosSolicitud datos) {
+		return transicionar(admin, id, versionEsperada, EstadoCompetencia.ABIERTA, Set.of(EstadoCompetencia.BORRADOR), null,
+				AccionAuditoria.COMPETENCIA_PUBLICADA, datos);
+	}
+
+	@Transactional
+	public CompetenciaRespuesta cerrar(UsuarioAutenticado admin, UUID id, long versionEsperada, DatosSolicitud datos) {
+		return transicionar(admin, id, versionEsperada, EstadoCompetencia.CERRADA, Set.of(EstadoCompetencia.ABIERTA), null,
+				AccionAuditoria.COMPETENCIA_CERRADA, datos);
+	}
+
+	@Transactional
+	public CompetenciaRespuesta finalizar(UsuarioAutenticado admin, UUID id, long versionEsperada, DatosSolicitud datos) {
+		return transicionar(admin, id, versionEsperada, EstadoCompetencia.FINALIZADA, Set.of(EstadoCompetencia.CERRADA), null,
+				AccionAuditoria.COMPETENCIA_FINALIZADA, datos);
+	}
+
+	@Transactional
+	public CompetenciaRespuesta cancelar(UsuarioAutenticado admin, UUID id, long versionEsperada, String motivo,
+			DatosSolicitud datos) {
+		return transicionar(admin, id, versionEsperada, EstadoCompetencia.CANCELADA,
+				Set.of(EstadoCompetencia.BORRADOR, EstadoCompetencia.ABIERTA, EstadoCompetencia.CERRADA), motivo,
+				AccionAuditoria.COMPETENCIA_CANCELADA, datos);
+	}
+
+	/** Historial de cambios, lo más reciente primero. Sin autor: es un dato de una persona. */
+	@Transactional(readOnly = true)
+	public Pagina<CambioCompetencia> historial(UsuarioAutenticado admin, UUID id, Pageable pageable) {
+		exigirAdmin(admin);
+		UUID escuela = admin.escuelaId();
+		detalle(escuela, id);
+		String desde = " FROM gestion_patin.competencia_historial WHERE escuela_id = :escuela AND competencia_id = :id";
+		long total = jdbc.sql("SELECT count(*)" + desde).param("escuela", escuela).param("id", id).query(Long.class).single();
+		List<CambioCompetencia> filas = jdbc
+				.sql("SELECT campo, valor_anterior, valor_nuevo, motivo, version, ocurrido_en" + desde
+						+ " ORDER BY secuencia DESC LIMIT :limite OFFSET :desde")
+				.param("escuela", escuela).param("id", id).param("limite", pageable.getPageSize())
+				.param("desde", pageable.getOffset())
+				.query((rs, n) -> new CambioCompetencia(campo(rs.getString("campo")), rs.getString("valor_anterior"),
+						rs.getString("valor_nuevo"), rs.getString("motivo"), Long.toString(rs.getLong("version")),
+						rs.getObject("ocurrido_en", OffsetDateTime.class).toInstant()))
+				.list();
+		return new Pagina<>(filas, pageable.getPageNumber(), pageable.getPageSize(), total);
+	}
+
+	/** Nombre del campo como lo usa la API. */
+	private static String campo(String columna) {
+		return switch (columna) {
+			case "temporada_id" -> "temporadaId";
+			case "fecha_limite_confirmacion" -> "fechaLimiteConfirmacion";
+			default -> columna;
+		};
+	}
+
+	private CompetenciaRespuesta transicionar(UsuarioAutenticado admin, UUID id, long versionEsperada,
+			EstadoCompetencia destino, Set<EstadoCompetencia> origenes, String motivoCancelacion, AccionAuditoria accion,
+			DatosSolicitud datos) {
+		exigirEscritura(admin, propiedades);
+		lockTimeout.aplicar(propiedades.lockTimeout());
+		UUID escuela = admin.escuelaId();
+		Bloqueada actual = bloquear(jdbc, escuela, id);
+		exigirVersion(actual.version(), versionEsperada);
+		if (!origenes.contains(actual.estado())) {
+			throw conflicto("TRANSICION_NO_PERMITIDA",
+					"Una competencia " + actual.estado() + " no puede pasar a " + destino + ".");
+		}
+		if (destino == EstadoCompetencia.ABIERTA) {
+			if (contarConvocados(jdbc, escuela, id) == 0) {
+				throw sinConvocados();
+			}
+			if (!actual.limite().isAfter(reloj.instant())) {
+				throw conflicto("FECHA_LIMITE_VENCIDA", "Para publicar, la fecha límite de confirmación debe ser futura.");
+			}
+		}
+		jdbc.sql("""
+				UPDATE gestion_patin.competencia
+				SET estado = :estado, motivo_cancelacion = :cancelacion, motivo_cambio = NULL, version = version + 1,
+				    actualizado_por = :actor
+				WHERE escuela_id = :escuela AND id = :id
+				""").param("estado", destino.name()).param("cancelacion", motivoCancelacion).param("actor", admin.id())
+				.param("escuela", escuela).param("id", id).update();
+		auditar(auditoria, admin, accion, id, actual.temporada(), actual.tipo(), destino, Map.of(), datos);
+		return detalle(escuela, id);
+	}
+
+	static void exigirEscritura(UsuarioAutenticado admin, CompetenciasPropiedades propiedades) {
 		exigirAdmin(admin);
 		if (!propiedades.habilitado()) {
 			throw deshabilitadas();
 		}
+	}
+
+	static void exigirVersion(long actual, long esperada) {
+		if (actual != esperada) {
+			throw FamiliaAdminService.edicionDesactualizada();
+		}
+	}
+
+	record Bloqueada(UUID temporada, TipoCompetencia tipo, EstadoCompetencia estado, Instant limite, String motivoCambio,
+			long version) {
+
+		boolean modificable() {
+			return estado == EstadoCompetencia.BORRADOR || estado == EstadoCompetencia.ABIERTA;
+		}
+	}
+
+	/**
+	 * Toda escritura de la fase empieza por acá, antes de leer o tocar inscripciones: estado y cantidad de convocados quedan
+	 * estables, y las respuestas familiares (que toman la competencia {@code FOR SHARE} primero) no pueden cruzarse.
+	 */
+	static Bloqueada bloquear(JdbcClient jdbc, UUID escuela, UUID id) {
+		return jdbc.sql("""
+				SELECT temporada_id, tipo, estado, fecha_limite_confirmacion, motivo_cambio, version
+				FROM gestion_patin.competencia
+				WHERE escuela_id = :escuela AND id = :id
+				FOR NO KEY UPDATE
+				""").param("escuela", escuela).param("id", id)
+				.query((rs, n) -> new Bloqueada(rs.getObject("temporada_id", UUID.class),
+						TipoCompetencia.valueOf(rs.getString("tipo")), EstadoCompetencia.valueOf(rs.getString("estado")),
+						rs.getObject("fecha_limite_confirmacion", OffsetDateTime.class).toInstant(),
+						rs.getString("motivo_cambio"), rs.getLong("version")))
+				.optional().orElseThrow(CompetenciaAdminService::noEncontrada);
+	}
+
+	static long contarConvocados(JdbcClient jdbc, UUID escuela, UUID id) {
+		return jdbc.sql("""
+				SELECT count(*) FROM gestion_patin.inscripcion_competencia
+				WHERE escuela_id = :escuela AND competencia_id = :id AND desconvocado_en IS NULL
+				""").param("escuela", escuela).param("id", id).query(Long.class).single();
 	}
 
 	private static void validarFechas(LocalDate fecha, Instant limite) {
@@ -244,16 +381,18 @@ public class CompetenciaAdminService {
 		return instante.truncatedTo(ChronoUnit.MICROS).atOffset(ZoneOffset.UTC);
 	}
 
-	private void auditar(UsuarioAutenticado admin, AccionAuditoria accion, UUID competencia, UUID temporadaId,
-			TipoCompetencia tipo, DatosSolicitud datos) {
+	static void auditar(AuditoriaService auditoria, UsuarioAutenticado admin, AccionAuditoria accion, UUID competencia,
+			UUID temporadaId, TipoCompetencia tipo, EstadoCompetencia estado, Map<String, Object> extra,
+			DatosSolicitud datos) {
 		Map<String, Object> detalle = new LinkedHashMap<>();
 		detalle.put("temporadaId", temporadaId.toString());
 		detalle.put("tipo", tipo.name());
-		detalle.put("estado", EstadoCompetencia.BORRADOR.name());
+		detalle.put("estado", estado.name());
+		detalle.putAll(extra);
 		auditoria.registrar(new EventoAuditoria(admin.escuelaId(), admin.id(), accion, RECURSO, competencia, detalle, datos));
 	}
 
-	private static void exigirAdmin(UsuarioAutenticado admin) {
+	static void exigirAdmin(UsuarioAutenticado admin) {
 		if (admin.rol() != Rol.ADMIN) {
 			throw new ExcepcionNegocio(HttpStatus.FORBIDDEN, "ACCESO_DENEGADO", "No tenés permisos para esta acción.");
 		}

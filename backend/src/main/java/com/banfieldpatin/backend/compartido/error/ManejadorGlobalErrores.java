@@ -37,6 +37,7 @@ public class ManejadorGlobalErrores {
 
 	private static final Logger log = LoggerFactory.getLogger(ManejadorGlobalErrores.class);
 	static final String MENSAJE_CONCURRENCIA = "Otro cambio sobre el mismo deportista esta en curso. Reintentá en unos segundos.";
+	static final String MENSAJE_CONCURRENCIA_COMPETENCIA = "Otro cambio sobre la misma competencia esta en curso. Reintentá en unos segundos.";
 
     /** El parser multipart puede incluir nombres o cuerpos en la causa: jamás usar el fallback con traza. */
     @ExceptionHandler({org.springframework.web.multipart.MultipartException.class,
@@ -76,7 +77,9 @@ public class ManejadorGlobalErrores {
 	ResponseEntity<ErrorRespuesta> concurrencia(PessimisticLockingFailureException e, HttpServletRequest request) {
 		log.warn("Conflicto de concurrencia por bloqueo de base de datos (409): operacion={} excepcion={}", operacion(request),
 				e.getClass().getName());
-		return responder(HttpStatus.CONFLICT, ErrorRespuesta.de("CONFLICTO_CONCURRENCIA", MENSAJE_CONCURRENCIA));
+		String mensaje = request.getRequestURI().contains("/competencias") ? MENSAJE_CONCURRENCIA_COMPETENCIA
+				: MENSAJE_CONCURRENCIA;
+		return responder(HttpStatus.CONFLICT, ErrorRespuesta.de("CONFLICTO_CONCURRENCIA", mensaje));
 	}
 
 	/**

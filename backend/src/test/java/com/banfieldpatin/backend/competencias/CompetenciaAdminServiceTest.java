@@ -5,9 +5,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -15,6 +17,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 
 import com.banfieldpatin.backend.competencias.dto.CompetenciaActualizacion;
 import com.banfieldpatin.backend.competencias.dto.CompetenciaSolicitud;
+import com.banfieldpatin.backend.competencias.dto.Desconvocatoria;
 import com.banfieldpatin.backend.compartido.auditoria.AuditoriaService;
 import com.banfieldpatin.backend.compartido.error.ExcepcionNegocio;
 import com.banfieldpatin.backend.compartido.web.DatosSolicitud;
@@ -32,7 +35,8 @@ class CompetenciaAdminServiceTest {
 			UUID.randomUUID(), Rol.FAMILIA);
 
 	private CompetenciaAdminService servicio(boolean habilitado) {
-		return new CompetenciaAdminService(jdbc, auditoria, new CompetenciasPropiedades(habilitado, Duration.ofSeconds(3)));
+		return new CompetenciaAdminService(jdbc, auditoria, new CompetenciasPropiedades(habilitado, Duration.ofSeconds(3)),
+				Clock.systemUTC());
 	}
 
 	private static CompetenciaSolicitud solicitud(String fecha, String limite) {
@@ -42,7 +46,7 @@ class CompetenciaAdminServiceTest {
 
 	private static CompetenciaActualizacion actualizacion(String fecha, String limite) {
 		return new CompetenciaActualizacion(UUID.randomUUID(), "Copa", TipoCompetencia.APM, "San Pedro",
-				LocalDate.parse(fecha), Instant.parse(limite), null, 0L);
+				LocalDate.parse(fecha), Instant.parse(limite), null, 0L, null);
 	}
 
 	private static void codigo(Runnable accion, String codigo) {
@@ -86,5 +90,39 @@ class CompetenciaAdminServiceTest {
 		codigo(() -> servicio.crear(admin, solicitud("2027-05-10", "1900-01-01T00:00:00Z"), DatosSolicitud.NINGUNA),
 				"VALIDACION");
 		verifyNoInteractions(jdbc, auditoria);
+	}
+
+	@Test
+	void conLaBanderaApagadaTampocoSeConvocaNiCambiaElEstado() {
+		var servicio = servicio(false);
+		var convocatorias = new ConvocatoriaAdminService(jdbc, auditoria,
+				new CompetenciasPropiedades(false, Duration.ofSeconds(3)));
+		UUID id = UUID.randomUUID();
+		var sinDatos = DatosSolicitud.NINGUNA;
+		for (Runnable escritura : List.<Runnable>of(() -> servicio.publicar(admin, id, 0, sinDatos),
+				() -> servicio.cerrar(admin, id, 0, sinDatos), () -> servicio.finalizar(admin, id, 0, sinDatos),
+				() -> servicio.cancelar(admin, id, 0, "x", sinDatos),
+				() -> convocatorias.convocar(admin, id, List.of(id), sinDatos),
+				() -> convocatorias.convocarTodos(admin, id, sinDatos),
+				() -> convocatorias.desconvocar(admin, id, id, new Desconvocatoria(0L, null), sinDatos))) {
+			codigo(escritura, "COMPETENCIAS_DESHABILITADAS");
+		}
+		for (Runnable accion : List.<Runnable>of(() -> servicio.publicar(familia, id, 0, sinDatos),
+				() -> servicio.historial(familia, id, Pagina.pedir(0, 20)),
+				() -> convocatorias.candidatos(familia, id, Pagina.pedir(0, 20)),
+				() -> convocatorias.listar(familia, id, Pagina.pedir(0, 20)),
+				() -> convocatorias.convocarTodos(familia, id, sinDatos))) {
+			codigo(accion, "ACCESO_DENEGADO");
+		}
+		verifyNoInteractions(jdbc, auditoria);
+	}
+
+	@Test
+	void soloSeConvocaAUnDeportistaActivoConFilaActiva() {
+		assertThat(ConvocatoriaAdminService.motivo(true, "ACTIVO")).isNull();
+		assertThat(ConvocatoriaAdminService.motivo(false, "ACTIVO")).isEqualTo(MotivoOmision.DEPORTISTA_INACTIVO);
+		assertThat(ConvocatoriaAdminService.motivo(true, null)).isEqualTo(MotivoOmision.SIN_TEMPORADA);
+		assertThat(ConvocatoriaAdminService.motivo(true, "INACTIVO")).isEqualTo(MotivoOmision.ESTADO_INACTIVO);
+		assertThat(ConvocatoriaAdminService.motivo(true, "SUSPENDIDO")).isEqualTo(MotivoOmision.ESTADO_SUSPENDIDO);
 	}
 }
