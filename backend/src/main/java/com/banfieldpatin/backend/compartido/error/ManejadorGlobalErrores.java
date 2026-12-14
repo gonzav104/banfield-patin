@@ -4,6 +4,8 @@ import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.jdbc.UncategorizedSQLException;
+import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -75,6 +77,19 @@ public class ManejadorGlobalErrores {
 		log.warn("Conflicto de concurrencia por bloqueo de base de datos (409): operacion={} excepcion={}", operacion(request),
 				e.getClass().getName());
 		return responder(HttpStatus.CONFLICT, ErrorRespuesta.de("CONFLICTO_CONCURRENCIA", MENSAJE_CONCURRENCIA));
+	}
+
+	/**
+	 * {@code JdbcClient} no traduce los estados de bloqueo de PostgreSQL (55P03, 40P01, 40001): llegan sin clasificar. Son el
+	 * mismo conflicto de arriba; cualquier otro estado sigue siendo un error interno.
+	 */
+	@ExceptionHandler(UncategorizedSQLException.class)
+	ResponseEntity<ErrorRespuesta> sinClasificar(UncategorizedSQLException e, HttpServletRequest request) {
+		String estado = e.getSQLException().getSQLState();
+		if ("55P03".equals(estado) || "40P01".equals(estado) || "40001".equals(estado)) {
+			return concurrencia(new CannotAcquireLockException(MENSAJE_CONCURRENCIA, e), request);
+		}
+		return inesperado(e);
 	}
 
 	/** Sin traza ni mensaje de Hibernate: pueden contener SQL o valores del recurso. */

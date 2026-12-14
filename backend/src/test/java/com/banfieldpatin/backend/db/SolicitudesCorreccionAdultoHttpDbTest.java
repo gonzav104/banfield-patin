@@ -130,7 +130,7 @@ class SolicitudesCorreccionAdultoHttpDbTest extends BaseDbTest {
 				.andExpect(jsonPath("$.contenido[0].tipo").value("CORRECCION_IDENTIDAD_ADULTO"))
 				.andExpect(jsonPath("$.contenido[0].adulto.nombre").value("Adulta"))
 				.andExpect(jsonPath("$.contenido[0].deportista").doesNotHaveJsonPath()).andReturn();
-		assertThat(cuerpo(lista)).doesNotContain("Propuesta", "001", "identidad\"");
+		assertThat(sinIdsNiFechas(cuerpo(lista))).doesNotContain("Propuesta", "001", "identidad\"");
 		assertThat(ficha(adulto)).isEqualTo(antes);
 		assertThat(texto("SELECT dni || ' ' || nombre FROM gestion_patin.solicitud_correccion_adulto WHERE solicitud_id=:id", id))
 				.isEqualTo(DNI + " Propuesta");
@@ -254,8 +254,9 @@ class SolicitudesCorreccionAdultoHttpDbTest extends BaseDbTest {
 			var lista = lista(propia).andExpect(jsonPath("$.contenido[0].adulto").doesNotHaveJsonPath()).andReturn();
 			var detalle = leer(propia, id).andExpect(status().isOk()).andReturn();
 			sinDatosDelAdulto(detalle);
-			assertThat(cuerpo(lista) + cuerpo(detalle)).as(cambioDeEstado)
-					.doesNotContain("Adulta", "Propuesta", "001", adulto.toString());
+			assertThat(cuerpo(lista) + cuerpo(detalle)).as(cambioDeEstado).doesNotContain(adulto.toString());
+			assertThat(sinIdsNiFechas(cuerpo(lista) + cuerpo(detalle))).as(cambioDeEstado)
+					.doesNotContain("Adulta", "Propuesta", "001");
 			corregir(propia, id, cambio("\"nombre\":\"Otra\"", 1)).andExpect(status().isNotFound())
 					.andExpect(jsonPath("$.codigo").value("SOLICITUD_NO_ENCONTRADA"));
 			crear(propia, json, UUID.randomUUID()).andExpect(status().isNotFound());
@@ -599,6 +600,24 @@ class SolicitudesCorreccionAdultoHttpDbTest extends BaseDbTest {
 
 	private static List<String> claves(MvcResult r, String ruta) throws Exception {
 		return ((Map<?, ?>) JsonPath.read(cuerpo(r), ruta)).keySet().stream().map(String::valueOf).toList();
+	}
+
+	/**
+	 * Los identificadores y las fechas son aleatorios y a veces contienen «001», la cola del DNI que se busca: se quitan antes
+	 * de buscarla. Todo lo demás, incluido el DNI entero o enmascarado, queda.
+	 */
+	private static String sinIdsNiFechas(String cuerpo) {
+		return cuerpo.replaceAll("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", "")
+				.replaceAll("\\d{4}-\\d{2}-\\d{2}(T[0-9:.]+(Z|[+-][0-9:]+)?)?", "");
+	}
+
+	@Test
+	void laBusquedaDeLaColaDelDniIgnoraSoloIdentificadoresYFechas() {
+		assertThat(sinIdsNiFechas("{\"id\":\"a001b001-0010-4001-8001-001001001001\",\"en\":\"2001-05-04T10:00:00.001Z\"}"))
+				.doesNotContain("001");
+		for (String fuga : List.of("\"20599001\"", "\"20.599.001\"", "\"•••••001\"")) {
+			assertThat(sinIdsNiFechas(fuga)).isEqualTo(fuga);
+		}
 	}
 
 	private static String cuerpo(MvcResult r) throws Exception {

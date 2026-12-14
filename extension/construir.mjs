@@ -3,7 +3,7 @@ import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const VERSION = '1.0.2';
+export const VERSION = '1.0.3';
 const GUIONES = ['puente.js', 'fondo.js', 'formulario.js', 'selector.js'];
 
 /** Origen exacto del panel: HTTPS, o HTTP solo en la propia computadora. */
