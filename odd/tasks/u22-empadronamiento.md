@@ -43,6 +43,12 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
 - S37 (T8-5, envío): «Verificá que la extensión nunca pueda enviar el formulario por sí sola, incluyendo mediante el teclado.»
 - S38 (T8-5, guía): «Completá la guía de instalación, actualización, operación y recuperación ante errores.» «Documentá la compatibilidad con los formularios de 2027 como requisito previo a producción.»
 - S39 (T8-5, desplegables): «Autorizo corregir el prototipo integrado y agregar pruebas de regresión que reproduzcan este comportamiento observado en Google Forms real.» «No te limites a aumentar las esperas arbitrariamente ni dependas exclusivamente de los identificadores internos jsname.» «Verificá que el desplegable realmente se abra antes de seleccionar y que el valor quede efectivamente seleccionado antes de continuar.»
+- S40 (U22-9, alcance, 2026-12-13): «Autorizo iniciar y completar U22-9: validación integral y cierre del módulo de empadronamiento.» «Validar la integración de empadronamiento, licencias, aranceles, pagos, transferencias, documentación, aptos físicos, panel administrativo, portal familiar y automatización federativa.» «Verificar autorización, privacidad, concurrencia, consistencia transaccional, auditoría y feature flags.»
+- S41 (U22-9, accesibilidad): «Incorporar axe como dependencia de desarrollo y realizar pruebas de accesibilidad.» «Resolver las observaciones pendientes de T5-7.»
+- S42 (U22-9, prueba inestable): «Corregir la prueba inestable relacionada con identificadores que contienen 001, sin reducir su cobertura.»
+- S43 (U22-9, extensión): «Corregir el cierre de desplegables ante errores y el comportamiento de Detener durante operaciones de la extensión.» «Verificar mediante pruebas que detener una operación impida iniciar nuevas acciones o transferencias, sin prometer cancelar cargas externas ya iniciadas.»
+- S44 (U22-9, documentación): «Consolidar los requisitos de despliegue, migraciones, permisos PostgreSQL, variables de entorno y limitaciones conocidas.» «Actualizar el documento de tareas, U22-EMPADRONAMIENTO.md, ROADMAP.md, ODD y Engram.»
+- S45 (U22-9, evidencia y límites): «No repetir pruebas manuales de Google Forms ya realizadas. Diferenciar expresamente la evidencia real de las pruebas simuladas.» «La compatibilidad con los formularios oficiales de 2027 y las comprobaciones reales aún no acreditadas deben quedar registradas como pendientes de validación antes de producción.» «No actives banderas ni despliegues.» «No inicies todavía la fase de competencias.»
 
 ## Tasks
 | ID | Specs | Ruta | Estado | Evidencia |
@@ -85,6 +91,11 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
 | T8-5b | S35, S36 | inline | hecho | 2f04218 |
 | T8-5c | S38, S36 | inline | hecho | guía y requisito 2027 |
 | T8-5d | S39 | inline | hecho | c75803d; §16 |
+| T9-1 | S43 | inline | en curso | extensión: menú cerrado ante fallos y Detener |
+| T9-2 | S42 | inline | pendiente | prueba inestable |
+| T9-3 | S41 | inline | pendiente | axe y T5-7 |
+| T9-4 | S40 | delegada (auditoría independiente) | en curso | validación integral |
+| T9-5 | S44, S45 | inline | pendiente | requisitos de producción y cierre |
 
 ## Log
 - L1 (2026-12-10, pedido del usuario, verbatim en la conversación; resumido en S1–S10): «Quedan aprobadas las decisiones funcionales de U22 — Empadronamiento federativo. [...] Al finalizar U22-1, presentá un informe breve y el siguiente paso.» Plan: U22-0 diseño; U22-1 empadronamiento e historial; U22-2 checklist; U22-3 licencias y seguros; U22-4 presentación del apto; U22-5 panel ADMIN; U22-6 portal familiar; U22-7 aranceles, pagos y comprobantes; U22-8 automatización; U22-9 validación y cierre. «Podés ajustar las dependencias y subdividir las unidades cuando resulte necesario, sin ampliar el alcance.»
@@ -275,3 +286,4 @@ Entrega: un PR por unidad (`ask-on-risk`), merge commit tras CI verde. Pruebas: 
 - **L79 (2026-12-13)** Pedido textual: «Confirmo que la extensión 1.0.2 funciona en Google Forms real desde el panel administrativo de Banfield. El formulario TEST_AG_Padron_2026 se completó y Google mostró la confirmación «PRUEBA registrada. No se envió nada a ninguna federación».» «Registrá la evidencia real obtenida, sin atribuir resultados a comprobaciones que no estén acreditadas.» «No repitas las pruebas de G1 ni solicites nuevas pruebas manuales innecesarias.» U22-8 se cierra sobre copias 2026; lo no reportado y 2027 quedan en `docs/U22-8-VIABILIDAD.md` §16.
 - **L80** Verificación independiente de T8-5d: sin bloqueantes. El diagnóstico real mostró `aria-expanded` pasando de `false` a `true`. Advertencias que quedan para la próxima versión de la extensión, sin tocar el código probado en Google real: (1) con un menú que quedó abierto y fuera de su pregunta, se puede elegir en otra pregunta, y el proceso no avanza; (2) «Detener» no corta una selección en curso (hasta unos segundos); (3) sin `aria-expanded` no se elige; (4) al fallar, el menú queda abierto.
 - **L81** Revisión nativa de T8-5d aprobada, sin bloqueantes: repite las advertencias de L80 y sugiere probar un menú fuera de la pregunta; queda para la próxima versión de la extensión.
+- **L82 (2026-12-13)** «U22-8 aprobada y cerrada.» Autorizada U22-9 (pedido textual en S40-S45). Autorizados commits, publicación, merge y verificación de `main` con los controles en verde.
