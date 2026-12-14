@@ -450,6 +450,18 @@ public class OpenApiConfig {
 							"409 TRANSICION_NO_PERMITIDA",
 							"409 CONFLICTO_CONCURRENCIA",
 							"503 COMPETENCIAS_DESHABILITADAS")),
+			// Consolidado, respuesta de ADMIN e historial (F6-4)
+			entry("GET /api/admin/competencias/{id}/consolidado", ruta(200, "404 COMPETENCIA_NO_ENCONTRADA")),
+			entry("PUT /api/admin/competencias/{id}/convocatorias/{convocatoriaId}/respuesta",
+					ruta(200, "404 COMPETENCIA_NO_ENCONTRADA",
+							"404 CONVOCATORIA_NO_ENCONTRADA",
+							"409 EDICION_DESACTUALIZADA",
+							"409 COMPETENCIA_NO_EDITABLE",
+							"409 CONVOCATORIA_NO_VIGENTE",
+							"409 CONFLICTO_CONCURRENCIA",
+							"503 COMPETENCIAS_DESHABILITADAS")),
+			entry("GET /api/admin/competencias/{id}/convocatorias/{convocatoriaId}/historial",
+					ruta(200, "404 COMPETENCIA_NO_ENCONTRADA", "404 CONVOCATORIA_NO_ENCONTRADA")),
 			// --- Portal de FAMILIA (solo lectura)
 			entry("GET /api/familia/competencias", ruta(200)),
 			entry("GET /api/familia/competencias/{id}", ruta(200, "404 COMPETENCIA_NO_ENCONTRADA")),

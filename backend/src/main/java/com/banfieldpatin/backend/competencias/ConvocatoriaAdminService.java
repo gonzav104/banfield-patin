@@ -101,13 +101,15 @@ public class ConvocatoriaAdminService {
 		UUID temporada = temporadaDe(escuela, competencia);
 		long total = jdbc.sql("SELECT count(*) FROM gestion_patin.deportista WHERE escuela_id = :escuela")
 				.param("escuela", escuela).query(Long.class).single();
-		List<CandidatoRespuesta> filas = jdbc
+		List<Persona> personas = jdbc
 				.sql(COLUMNAS_PERSONA + SIN_PERSONAS_REPETIDAS + ORDEN_PERSONA + " LIMIT :limite OFFSET :desde")
 				.param("temporada", temporada).param("competencia", competencia).param("escuela", escuela)
 				.param("limite", pageable.getPageSize()).param("desde", pageable.getOffset())
-				.query((rs, n) -> persona(rs)).list().stream()
+				.query((rs, n) -> persona(rs)).list();
+		var avisos = AdvertenciasCompetencia.de(jdbc, escuela, competencia, personas.stream().map(Persona::id).toList());
+		List<CandidatoRespuesta> filas = personas.stream()
 				.map(p -> new CandidatoRespuesta(p.id(), p.nombre(), p.apellido(), p.categoria(), p.divisional(),
-						p.motivo() == null, p.motivo(), p.convocada()))
+						p.motivo() == null, p.motivo(), p.convocada(), avisos.get(p.id())))
 				.toList();
 		return new Pagina<>(filas, pageable.getPageNumber(), pageable.getPageSize(), total);
 	}

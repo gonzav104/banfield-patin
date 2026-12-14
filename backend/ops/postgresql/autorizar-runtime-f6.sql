@@ -9,6 +9,9 @@ REVOKE ALL ON gestion_patin.competencia, gestion_patin.inscripcion_competencia, 
     gestion_patin.inscripcion_competencia_historial FROM PUBLIC, banfield_runtime;
 GRANT SELECT ON gestion_patin.competencia, gestion_patin.inscripcion_competencia, gestion_patin.competencia_historial,
     gestion_patin.inscripcion_competencia_historial TO banfield_runtime;
+-- Las advertencias de F6-4 (candidatos y consolidado) leen la licencia de la temporada. u22-3 ya concede esta lectura; se
+-- repite para que F6 no dependa de que ese corte esté aplicado. documento, deportista y temporada vienen de c1.
+GRANT SELECT ON gestion_patin.licencia TO banfield_runtime;
 GRANT INSERT (escuela_id, temporada_id, nombre, tipo, lugar, fecha, fecha_limite_confirmacion, descripcion, creado_por,
     actualizado_por) ON gestion_patin.competencia TO banfield_runtime;
 -- Además, el trigger de inscripciones toma la competencia FOR SHARE, que exige UPDATE en alguna columna.

@@ -193,3 +193,36 @@ Supuestos de F6-3:
   quitarlo en `BORRADOR` no deja rastro para la familia.
 - Repetir la respuesta vigente no escribe ni cambia la versión.
 
+## 9. F6-4: contrato HTTP (consolidado, respuesta ADMIN, historial)
+
+Solo ADMIN; CSRF en la escritura. Rutas bajo `/api/admin/competencias/{id}`. Con la bandera apagada las lecturas siguen
+disponibles.
+
+| Ruta | Detalle |
+| --- | --- |
+| `GET …/consolidado` | `respuesta` (opcional), `desconvocados` (`false`), `page`, `size`. Orden: apellido, nombre |
+| `PUT …/convocatorias/{convocatoriaId}/respuesta` | `{respuesta: PARTICIPA\|NO_PARTICIPA, observacion, versionEsperada}`; devuelve la fila |
+| `GET …/convocatorias/{convocatoriaId}/historial` | Paginado, lo más reciente primero: `evento`, `estadoAnterior`, `estadoNuevo`, `actorId`, `actorRol`, `observacion`, `ocurridoEn` |
+
+El consolidado devuelve `competenciaId`, `estado`, `version`, `totales` (`convocados` = `participa` + `noParticipa` +
+`sinResponder`; `desconvocados` aparte, sin integrar ningún total) y `filas` paginadas: `id`, `deportistaId`, `nombre`,
+`apellido`, `respuesta`, `convocado`, `convocadoEn`, `fechaRespuesta`, `respondidoPor` (rol), `observacion`,
+`desconvocadoEn`, `motivoDesconvocatoria`, `version`, `advertencias`. Sin DNI. Totales, filas y advertencias salen de una
+misma foto; los totales no dependen del filtro y son los que el panel muestra al confirmar el cierre.
+
+`advertencias` (también en `…/candidatos`) se calculan al leer y nunca bloquean:
+
+| Valor | Regla |
+| --- | --- |
+| `SIN_LICENCIA_VIGENTE` | No hay licencia `VIGENTE` y `APROBADA` (cualquier tipo) en la temporada de la competencia |
+| `SIN_APTO_VIGENTE` | El apto de esa temporada no está aprobado, o la fecha de la competencia cae fuera del año de la temporada |
+| `DEPORTISTA_INACTIVO`, `SIN_TEMPORADA`, `ESTADO_INACTIVO`, `ESTADO_SUSPENDIDO` | Situación actual según R1 (a lo sumo una) |
+
+Errores de la respuesta: `400 VALIDACION` (falta la observación o repite la vigente), `404 COMPETENCIA_NO_ENCONTRADA`,
+`404 CONVOCATORIA_NO_ENCONTRADA`, `409 COMPETENCIA_NO_EDITABLE` (no está `ABIERTA`), `409 CONVOCATORIA_NO_VIGENTE`,
+`409 EDICION_DESACTUALIZADA`, `409 CONFLICTO_CONCURRENCIA` y `503 COMPETENCIAS_DESHABILITADAS`.
+
+En `CERRADA`, `FINALIZADA` y `CANCELADA` respuestas y convocatorias no cambian; las advertencias siguen siendo las del
+momento de la lectura.
+
+`autorizar-runtime-f6.sql` suma la lectura de `licencia`: hay que volver a aplicarlo.

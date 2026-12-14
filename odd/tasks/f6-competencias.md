@@ -26,7 +26,7 @@ El diseño y las reglas viven en `docs/F6-COMPETENCIAS.md` (§3 circuito, §4 re
 | F6-1 | `V41`, permisos del runtime, bandera, alta/edición/listado/detalle ADMIN en `BORRADOR` | S7, S9, S10, S11 | delegada (contexto) | implementada; 1631 normales y 1378 db en verde; verificada, RDD aprobado (ac5f7cd, 13f8edb) |
 | F6-2 | Convocar, desconvocar, publicar, editar publicada, cerrar, finalizar, cancelar | S1–S3, S5, S6 | delegada (contexto) | implementada; 1636 normales, 3022 en reportes db, en verde; en verificación |
 | F6-3 | Lectura y respuesta familiar | S4, S7, S9 | delegada | pendiente |
-| F6-4 | Consolidado, advertencias, respuesta ADMIN, historial | S1, S4, S5 | delegada | pendiente |
+| F6-4 | Consolidado, advertencias, respuesta ADMIN, historial | S1, S4, S5 | delegada (contexto) | implementada; 1656 normales y 1399 db (V5 con errores de Docker, 11/11 al reintentar) |
 | F6-5 | Panel ADMIN | S1–S7 | delegada | pendiente |
 | F6-6 | Portal familiar mobile-first | S6, S7, S8 | delegada | pendiente |
 | F6-7 | E2E integral, accesibilidad, evidencias visuales, cierre | S9, S10, S12 | delegada | pendiente |
