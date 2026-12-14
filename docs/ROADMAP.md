@@ -1,31 +1,59 @@
 # Roadmap
 
-Secuencia vigente desde 2026-10-31 (estados actualizados el 2026-11-02; fase 5, el 2026-12-14). Reemplaza el roadmap anterior. Cada fase cierra con evidencia, no con fechas. ✅ cerrada · 🔄 en curso.
+Secuencia vigente desde 2026-10-31. Estados reconciliados el 2026-12-14 contra `main` (`3f247eb`), los documentos ODD y los PR integrados. Cada fase cierra con evidencia, no con fechas.
+
+Dos ejes separados:
+
+- **Desarrollo:** ✅ integrado en `main` y cerrado · 🟡 integrado con un alcance pendiente (§1.2) · 🔄 en curso · ⬜ sin empezar.
+- **Producción:** nada está desplegado ni activado; las banderas siguen apagadas. Los pendientes de §1.3 no reabren el desarrollo.
 
 ## 1. Fases
 
-| Fase | Resultado | Alcance | Depende de |
-| --- | --- | --- | --- |
-| **0** ✅ | Decisiones y documentación cerradas | `docs/ODD.md`, `docs/DECISIONES.md`, `docs/REVISION-DOCUMENTAL.md`, `docs/TEMPORADAS.md`, este roadmap; estados alineados; procedimiento de segunda cuenta ADMIN | — |
-| **CI-0** ✅ | Pipeline verde | Suite normal y suite Testcontainers en GitHub Actions, sin secretos reales | Repo en GitHub |
-| **1** 🔄 | Temporadas y datos anuales | `Temporada` + `DeportistaTemporada`; activación única; DNI enmascarado en listados | 0, CI-0 |
-| **2** | Spike federativo | Playwright sobre los formularios reales de empadronamiento y apto: login Google, campos, secciones condicionales, uploads, hasta antes de "Enviar" | 0 |
-| **3** | Documentos privados | Supabase Storage privado; carga FAMILIA/ADMIN; revisión; reemplazo; descarga firmada; ZIP | 1, 2 |
-| **4** 🔄 | Aptos físicos | Apto por deportista/temporada con documento, médico, matrícula, estados | 1, 3 |
-| **4-BIS** | U21-BIS — Autoservicio y empadronamiento familiar *(provisoria, sin implementar; antes de U22)* | El modelo admite varios usuarios por familia, varios tutores (con o sin cuenta) y familias independientes, pero el portal solo permite cargar documentos: no deja completar datos de tutores ni de deportistas, ni vincula la identidad del usuario con la del tutor. Releva y define qué puede completar la familia y qué sigue siendo solo de ADMIN | 1, 3, 4 |
-| **5** ✅ | Empadronamiento y licencias (U22, diseño en `docs/U22-EMPADRONAMIENTO.md`). Integrado el 2026-12-14, **sin desplegar**; pendientes de producción en sus §11 y §13 | Checklist, estados, confirmación ADMIN, **historial de dominio** por cambio; licencias y seguros, presentación del apto, aranceles y pagos, automatización del formulario externo | 1, 3, 4 |
-| **6** | Competencias | Convocatoria explícita materializada; respuesta FAMILIA solo para convocados; consolidado ADMIN | 1, 5 |
-| **7** | LBF APM/Nacional | Plantillas oficiales reales, mapeo, Apache POI, validación previa | 6 + plantillas |
-| **8** | Rifas | Creación, asignación, estado de número (FAMILIA) y de pago (ADMIN), totales | 0, 6 |
-| **9** | Ficha, dashboards y auditoría | RF-08, RF-24, consulta de auditoría con filtros y retención 12 meses | Todas |
-| **10** | Hardening | Carga, backup/restore, monitoreo, seguridad, OpenAPI, dependencias | Todas |
+| Fase | Desarrollo | Resultado | Alcance | Depende de | Evidencia |
+| --- | --- | --- | --- | --- | --- |
+| **0** | ✅ | Decisiones y documentación cerradas | ODD, decisiones, temporadas, roadmap, segunda cuenta ADMIN | — | `odd/tasks/fase-0-decisiones.md` |
+| **CI-0** | ✅ | Pipeline verde | Suite normal y suite Testcontainers en GitHub Actions | — | PR #1–#3 |
+| **1** | ✅ | Temporadas y datos anuales | `Temporada`, `DeportistaTemporada`, activación única, DNI enmascarado | 0, CI-0 | PR #4–#8 (cierre `temp-5`: #8) |
+| **2** | ✅ con reserva | Spike federativo | Viabilidad sobre los formularios reales. Su objetivo operativo lo cubre U22-8 (preparación asistida y extensión) | 0 | PR #9 (experimental, no apto para datos reales: `docs/auditoria-federacion-spike.md`), `docs/U22-8-VIABILIDAD.md`, PR #109–#118 |
+| **3** | 🟡 | Documentos privados | Storage privado; carga FAMILIA (deportista y tutor); revisión; reemplazo; descarga; bandeja y checklist; ZIP del trámite | 1, 2 | PR #10–#14, FE07–FE12, U22-8 |
+| **4** | ✅ | Aptos físicos | Apto por deportista/temporada con documento, médico, matrícula, revisión, vigencia y presentación | 1, 3 | U21 (`odd/tasks/u21-cierre.md`), U22-4 (PR #96, #103) |
+| **4-BIS** | ✅ | U21-BIS — Autoservicio familiar | Cuentas, perfil, tutores, solicitudes de alta, responsabilidades y correcciones | 1, 3, 4 | C0–C5 hasta PR #85 (`docs/U21-BIS-AUTOSERVICIO-FAMILIAR.md`) |
+| **5** | ✅ | Empadronamiento y licencias (U22) | Checklist, estados con historial, licencias, aranceles y pagos, presentación del apto, envío asistido | 1, 3, 4 | PR #86–#122 (`docs/U22-EMPADRONAMIENTO.md`) |
+| **6** | ⬜ en diseño | Competencias | Convocatoria explícita; respuesta FAMILIA solo para convocados; consolidado ADMIN | 1, 5 | Propuesta sin aprobar: `docs/F6-COMPETENCIAS.md` |
+| **7** | ⬜ | LBF APM/Nacional | Plantillas oficiales, mapeo, Apache POI, validación previa | 6 + plantillas | — |
+| **8** | ⬜ | Rifas | Creación, asignación, estado de número y de pago, totales | 0, 6 | — |
+| **9** | ⬜ | Ficha, dashboards y auditoría | RF-08, RF-24, consulta de auditoría y retención 12 meses | Todas | — |
+| **10** | ⬜ | Hardening | Carga, backup/restore, monitoreo, seguridad, OpenAPI, dependencias | Todas | — |
 
-### Bloqueos explícitos
+### 1.1 Bloqueos vigentes
 
-- **Fase 7 bloqueada** hasta tener las plantillas oficiales APM y Nacional reales. No se inventan plantillas.
-- **Fase 2 bloqueada** hasta definir cuenta y datos de prueba (O12).
-- **Fase 8** necesita una migración nueva: `numero_rifa` no tiene estado de pago.
-- **Fase 5** necesita una migración nueva: no existe historial federativo.
+- **Fase 7:** las plantillas oficiales APM y Nacional no están en el repositorio. No se inventan plantillas.
+- **Fase 8:** necesita una migración nueva; `numero_rifa` no tiene estado de pago.
+
+Fase 6 no tiene bloqueo técnico: falta aprobar sus reglas.
+
+Levantados: el de Fase 2 (O12 aprobada el 2026-11-01) y el de Fase 5 (el historial federativo existe desde V31/V32).
+
+### 1.2 Alcance de desarrollo pendiente en fases integradas
+
+No bloquea la Fase 6. Se retoma solo si el responsable lo pide.
+
+| Origen | Pendiente | Situación actual |
+| --- | --- | --- |
+| RF-13 | ZIP con nombres «identificables por deportista, tipo de documento y temporada» | **Cumplimiento parcial.** El ZIP privado de U22 reúne los documentos aprobados de un trámite (empadronamiento o apto) y la descarga individual existe. Las entradas son `NN-tipo.ext` y el archivo `documentos-<trámite>.zip`: identifican el tipo, no el deportista ni la temporada |
+| RF-13 | ZIP en ≤ 5 s hasta 10 archivos | Sin medición registrada |
+| RF-10 | ADMIN asigna `VENCIDO` | La revisión solo admite `APROBADO` u `OBSERVADO`. El vencimiento del apto se deriva de la fecha |
+| Alcance de Fase 3 | Carga de documentos por ADMIN | No existe (ADMIN solo carga comprobantes de pago). RF-09 exige la carga solo a FAMILIA |
+
+### 1.3 Pendientes de producción
+
+| Módulo | Pendiente | Detalle |
+| --- | --- | --- |
+| Documentos | Retención y depuración (incluye aptos vencidos), purga de temporales y huérfanos, claves `sb_secret_…` (R4-001), límites de infraestructura, Storage y antivirus reales | `docs/DOCUMENTOS.md`, `odd/tasks/documentos-carga-habilitable.md` |
+| U21-BIS | Retención de solicitudes, confirmar topes, activación por cortes, medir bloqueos de migración | `docs/U21-BIS-AUTOSERVICIO-FAMILIAR.md` §13 y §14 |
+| U22 | Retención, formularios 2027, comprobaciones reales en Google, vigencia del apto posterior a 2027, auditoría de lecturas, lector de pantalla | `docs/U22-EMPADRONAMIENTO.md` §11 y §13 |
+| Spike (Fase 2) | La prueba de robustez con 3 deportistas (`REQUERIMIENTOS.md` §7) no está acreditada | `docs/auditoria-federacion-spike.md` |
+| General | MFA de ADMIN activo, rendimiento (RNF-06/07), backup y restauración (RNF-09), monitoreo | Fase 10 |
 
 ## 2. Orden de unidades ODD
 
@@ -47,14 +75,14 @@ Riesgo de `ci-2`: Testcontainers descarga la imagen en cada corrida. Mitigación
 | `temp-2-deportista-temporada` | Alta, edición y consulta de categoría, rama, divisional, número de corredor y estado deportivo | Servicio, WebMvc, DB (unicidad por deportista/temporada y por número de corredor) | ✅ PR #5 |
 | `temp-3-lectura-familia` | Lectura de temporada y datos anuales para FAMILIA, solo de sus deportistas vinculados | WebMvc de autorización; prueba de aislamiento entre familias | ✅ PR #6 |
 | `temp-4-dni-enmascarado` | `DeportistaResumen` sin DNI completo; búsqueda por prefijo se mantiene; DNI completo solo en detalle | WebMvc de contrato + prueba de búsqueda | ✅ PR #7 |
-| `temp-5-cierre` | OpenAPI, documentación del módulo, eventos de auditoría, revisión de riesgos | `./mvnw clean verify` y `-Pdb-tests` verdes | 🔄 en curso (cierre de la Fase 1) |
+| `temp-5-cierre` | OpenAPI, documentación del módulo, eventos de auditoría, revisión de riesgos | `./mvnw clean verify` y `-Pdb-tests` verdes | ✅ PR #8 |
 
 Orden: `ci-1` y `ci-2` antes de cerrar Fase 1; `temp-4` puede hacerse en paralelo porque no depende de las otras unidades.
 
 ## 3. Reglas transversales
 
 - Toda ruta nueva entra con su prueba de autorización y su entrada OpenAPI en la misma unidad (RNF-14).
-- Todo cambio de esquema va en una migración nueva; `V1`–`V4` son inmutables.
+- Todo cambio de esquema va en una migración nueva; las migraciones integradas (`V1`–`V40`) son inmutables.
 - Las pruebas que necesitan PostgreSQL real llevan `@Tag("db")` y corren con `-Pdb-tests`.
 - Sin secretos en el repositorio ni en los workflows.
 - Sin datos de menores en logs ni en memorias de trabajo.
