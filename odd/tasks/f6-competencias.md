@@ -23,7 +23,7 @@ El diseño y las reglas viven en `docs/F6-COMPETENCIAS.md` (§3 circuito, §4 re
 
 | ID | Contenido | Specs | Ruta | Estado |
 | --- | --- | --- | --- | --- |
-| F6-1 | `V41`, permisos del runtime, bandera, alta/edición/listado/detalle ADMIN en `BORRADOR` | S7, S9, S10, S11 | delegada (contexto) | implementada; 1631 normales y 1378 db en verde; verificada, RDD aprobado (ac5f7cd, 13f8edb) |
+| F6-1 | `V41`, permisos del runtime, bandera, alta/edición/listado/detalle ADMIN en `BORRADOR` | S7, S9, S10, S11 | delegada (contexto) | integrada (PR #124) |
 | F6-2 | Convocar, desconvocar, publicar, editar publicada, cerrar, finalizar, cancelar | S1–S3, S5, S6 | delegada (contexto) | integrada (PR #125) |
 | F6-3 | Lectura y respuesta familiar | S4, S7, S9 | delegada (contexto) | verificada; 4fa724a, 9787ee2 |
 | F6-4 | Consolidado, advertencias, respuesta ADMIN, historial | S1, S4, S5 | delegada (contexto) | integrada (PR #127) |
