@@ -60,7 +60,7 @@ describe('family dashboard (/familia)', () => {
     await waitFor(() => expect(portalUrls().filter((u) => u.endsWith('/checklist-documental'))).toHaveLength(3));
 
     const shown = athletes.slice(0, 3).map((a) => `/familia/deportistas/${a.id}/checklist-documental`).sort();
-    expect([...new Set(portalUrls())].sort()).toEqual(['/familia/deportistas?page=0&size=3', '/familia/mi-familia', ...shown].sort());
+    expect([...new Set(portalUrls())].sort()).toEqual(['/familia/competencias?page=0&size=50', '/familia/deportistas?page=0&size=3', '/familia/mi-familia', ...shown].sort());
   });
 
   it('tells an account without a family apart, and requests nothing from /api/familia', async () => {
