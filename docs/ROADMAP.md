@@ -19,7 +19,7 @@ Dos ejes separados:
 | **4** | ✅ | Aptos físicos | Apto por deportista/temporada con documento, médico, matrícula, revisión, vigencia y presentación | 1, 3 | U21 (`odd/tasks/u21-cierre.md`), U22-4 (PR #96, #103) |
 | **4-BIS** | ✅ | U21-BIS — Autoservicio familiar | Cuentas, perfil, tutores, solicitudes de alta, responsabilidades y correcciones | 1, 3, 4 | C0–C5 hasta PR #85 (`docs/U21-BIS-AUTOSERVICIO-FAMILIAR.md`) |
 | **5** | ✅ | Empadronamiento y licencias (U22) | Checklist, estados con historial, licencias, aranceles y pagos, presentación del apto, envío asistido | 1, 3, 4 | PR #86–#122 (`docs/U22-EMPADRONAMIENTO.md`) |
-| **6** | ⬜ en diseño | Competencias | Convocatoria explícita; respuesta FAMILIA solo para convocados; consolidado ADMIN | 1, 5 | Propuesta sin aprobar: `docs/F6-COMPETENCIAS.md` |
+| **6** | ✅ | Competencias | Convocatoria explícita; respuesta FAMILIA solo para convocados; consolidado ADMIN | 1, 5 | Unidades F6-1 a F6-7 (`docs/F6-COMPETENCIAS.md`); bandera apagada, sin desplegar |
 | **7** | ⬜ | LBF APM/Nacional | Plantillas oficiales, mapeo, Apache POI, validación previa | 6 + plantillas | — |
 | **8** | ⬜ | Rifas | Creación, asignación, estado de número y de pago, totales | 0, 6 | — |
 | **9** | ⬜ | Ficha, dashboards y auditoría | RF-08, RF-24, consulta de auditoría y retención 12 meses | Todas | — |
@@ -29,8 +29,6 @@ Dos ejes separados:
 
 - **Fase 7:** las plantillas oficiales APM y Nacional no están en el repositorio. No se inventan plantillas.
 - **Fase 8:** necesita una migración nueva; `numero_rifa` no tiene estado de pago.
-
-Fase 6 no tiene bloqueo técnico: falta aprobar sus reglas.
 
 Levantados: el de Fase 2 (O12 aprobada el 2026-11-01) y el de Fase 5 (el historial federativo existe desde V31/V32).
 
@@ -49,6 +47,7 @@ No bloquea la Fase 6. Se retoma solo si el responsable lo pide.
 
 | Módulo | Pendiente | Detalle |
 | --- | --- | --- |
+| Competencias (Fase 6) | Activación: aplicar `autorizar-runtime-f6.sql` antes de encender `COMPETENCIAS_HABILITADAS`; lector de pantalla | `docs/F6-COMPETENCIAS.md` §10 y §11 |
 | Documentos | Retención y depuración (incluye aptos vencidos), purga de temporales y huérfanos, claves `sb_secret_…` (R4-001), límites de infraestructura, Storage y antivirus reales | `docs/DOCUMENTOS.md`, `odd/tasks/documentos-carga-habilitable.md` |
 | U21-BIS | Retención de solicitudes, confirmar topes, activación por cortes, medir bloqueos de migración | `docs/U21-BIS-AUTOSERVICIO-FAMILIAR.md` §13 y §14 |
 | U22 | Retención, formularios 2027, comprobaciones reales en Google, vigencia del apto posterior a 2027, auditoría de lecturas, lector de pantalla | `docs/U22-EMPADRONAMIENTO.md` §11 y §13 |

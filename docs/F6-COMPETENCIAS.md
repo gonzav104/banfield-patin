@@ -1,6 +1,6 @@
 # Fase 6 — Competencias (descubrimiento y diseño)
 
-Estado: **reglas APROBADAS el 2026-12-14; en implementación.** `COMPETENCIAS_HABILITADAS=false` por defecto; sin despliegue. Alcance: exclusivamente Patín Carrera Banfield San Pedro. Fuera de esta fase: pagos por competencia, notificaciones externas, selección de distancias y generación de listas de buena fe.
+Estado: **implementada (F6-1 a F6-7); reglas aprobadas el 2026-12-14.** `COMPETENCIAS_HABILITADAS=false` por defecto; sin despliegue ni activación (§11). Alcance: exclusivamente Patín Carrera Banfield San Pedro. Fuera de esta fase: pagos por competencia, notificaciones externas, selección de distancias y generación de listas de buena fe.
 
 ## 1. Lo ya decidido
 
@@ -14,7 +14,9 @@ Estado: **reglas APROBADAS el 2026-12-14; en implementación.** `COMPETENCIAS_HA
 | `docs/TEMPORADAS.md` | Un `SUSPENDIDO` no puede ser convocado |
 | RNF-11, RNF-14, RNF-15 | Una inscripción por deportista/competencia; OpenAPI en la misma entrega; portal usable a 360 px |
 
-## 2. Lo disponible
+## 2. Relevamiento previo a la fase
+
+Situación antes de implementar; se conserva como contexto.
 
 ### 2.1 Esquema (V1)
 
@@ -226,3 +228,31 @@ En `CERRADA`, `FINALIZADA` y `CANCELADA` respuestas y convocatorias no cambian; 
 momento de la lectura.
 
 `autorizar-runtime-f6.sql` suma la lectura de `licencia`: hay que volver a aplicarlo.
+
+## 10. F6-5 a F6-7: pantallas y verificación integral
+
+| Pantalla | Ruta |
+| --- | --- |
+| Listado, alta y detalle ADMIN (convocatoria, estados, consolidado, historial) | `/admin/competencias`, `/admin/competencias/nueva`, `/admin/competencias/{id}` |
+| Portal de familia (acceso desde la tarjeta «Competencias» del inicio) | `/familia/competencias` |
+
+`frontend/e2e/competencias.real.spec.ts` recorre el circuito completo contra el backend real: alta, convocatoria con
+advertencias, publicación, respuesta familiar a 360 px, totales, corrección con observación, desconvocatoria con motivo,
+cierre con confirmación de totales y lectura familiar de la lista cerrada. Comprueba además axe (WCAG 2.1 A/AA), teclado en
+los diálogos, foco tras publicar y desconvocar, y en el portal ausencia de scroll horizontal y objetivos táctiles de 44 px.
+La revisión con lector de pantalla no está hecha.
+
+En CI corre en el shard 2 (roles de base separados, por lo que ejercita `autorizar-runtime-f6.sql`). La bandera se enciende
+solo en la base descartable de E2E (`E2E_COMPETENCIAS`, apagada en el shard 3).
+
+## 11. Activación (no realizada)
+
+Activar es una decisión del responsable. En orden:
+
+1. Desplegar el código con la bandera apagada; Flyway aplica `V41`.
+2. Aplicar `backend/ops/postgresql/autorizar-runtime-f6.sql` como `banfield_schema_owner` (es repetible).
+3. Recién entonces definir `COMPETENCIAS_HABILITADAS=true` y reiniciar el backend.
+4. Comprobar con una competencia en `BORRADOR` (invisible para las familias).
+
+Para retirar el módulo, volver la bandera a `false`: las escrituras responden `503`, las lecturas ADMIN siguen disponibles,
+el portal informa que no está disponible y no se borra ningún dato.

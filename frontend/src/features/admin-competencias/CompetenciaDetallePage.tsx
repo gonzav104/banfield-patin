@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -158,6 +158,12 @@ function Detail({ id }: { id: string }) {
   const [saved, setSaved] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const dialog = useDialog<Transition>();
+  const title = useRef<HTMLHeadingElement>(null);
+  const state = query.data?.estado;
+  // A state change removes the button that opened the dialog: the focus it got back goes to the title, not to nowhere.
+  useEffect(() => {
+    if (state && document.activeElement === document.body) title.current?.focus();
+  }, [state]);
   const back = <p className="text-sm"><Link to="/admin/competencias" className="font-semibold text-brand-700 underline-offset-4 hover:underline">Volver a competencias</Link></p>;
 
   if (query.isPending) return <LoadingBlock label="Cargando la competencia…" />;
@@ -183,7 +189,7 @@ function Detail({ id }: { id: string }) {
     <div className="max-w-4xl space-y-8">
       <header className="space-y-3">
         {back}
-        <h1 tabIndex={-1} className="break-words text-3xl font-extrabold tracking-tight">{competition.nombre}</h1>
+        <h1 ref={title} tabIndex={-1} className="break-words text-3xl font-extrabold tracking-tight">{competition.nombre}</h1>
         <StateBadge state={competition.estado} />
         <dl className="grid gap-x-6 gap-y-2 rounded-2xl border border-line bg-white p-4 text-sm sm:grid-cols-2">
           {facts.map(([label, value]) => (

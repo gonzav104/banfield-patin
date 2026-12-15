@@ -1,0 +1,252 @@
+import { randomBytes } from 'node:crypto';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test';
+import { expectNoAxeViolations } from './support/axe';
+import { expectAccessibleBasics, expectNoHorizontalScroll } from './support/basics';
+import { AdminSeed, loginAdminUi, schoolToday, type SeededFamily } from './support/seed';
+
+/**
+ * REAL flow of the competitions (phase 6): browser -> Vite proxy -> Spring backend -> PostgreSQL. ADMIN creates, calls up and publishes;
+ * FAMILIA answers; ADMIN corrects, uncalls and closes; FAMILIA sees the closed list. The disposable E2E backend enables
+ * COMPETENCIAS_HABILITADAS (the product default stays disabled). Requires an enrolled administrator. Everything is synthetic.
+ *
+ * E2E_CAPTURAS_DIR: where the visual evidence is written (e2e/artifacts by default).
+ */
+test.describe.configure({ mode: 'serial' });
+
+const CAPTURES = process.env.E2E_CAPTURAS_DIR ?? fileURLToPath(new URL('./artifacts', import.meta.url));
+const PHONE = { width: 360, height: 780 };
+const DESKTOP = { width: 1280, height: 800 };
+const YEAR = Number(schoolToday().slice(0, 4)) + 1; // a season of its own: nothing is activated
+const suffix = randomBytes(3).toString('hex');
+const competition = `Copa Sintetica ${suffix}`;
+const MOTIVE = `Motivo interno ${suffix}`;
+const OBSERVATION = `Aviso telefonico ${suffix}`;
+
+// «Aa…» keeps them on the first page of the candidates whatever other specs created.
+const athlete = (nombre: string) => ({ nombre, apellido: `Aasintetica${suffix}`, listed: `Aasintetica${suffix}, ${nombre}`, full: `${nombre} Aasintetica${suffix}` });
+const alma = athlete('Alma');
+const bruno = athlete('Bruno');
+const ciro = athlete('Ciro'); // linked to no family: stays unanswered
+
+let browserRef: Browser;
+let adminContext: BrowserContext;
+let admin: Page;
+let family: SeededFamily;
+let familyContext: BrowserContext;
+let portal: Page;
+let seasonId = '';
+let competitionUrl = '';
+
+const shot = async (page: Page, name: string) => {
+  mkdirSync(CAPTURES, { recursive: true });
+  await page.screenshot({ path: join(CAPTURES, `f6-${name}.png`), fullPage: true });
+};
+
+/** The same screen as evidence at phone and desktop width; leaves the phone viewport. */
+async function familyShots(page: Page, name: string): Promise<void> {
+  await page.setViewportSize(DESKTOP);
+  await shot(page, `${name}-escritorio`);
+  // As tall as the content, so the fixed bottom bar is captured at the bottom and not over the middle of the page.
+  await page.setViewportSize(PHONE);
+  await page.setViewportSize({ width: PHONE.width, height: await page.evaluate(() => document.documentElement.scrollHeight) });
+  await shot(page, `${name}-360`);
+  await page.setViewportSize(PHONE);
+}
+
+/** No horizontal scroll, and every visible button and link is at least a 44 px touch target. */
+async function expectPhoneUsable(page: Page): Promise<void> {
+  await expectNoHorizontalScroll(page);
+  const small: string[] = [];
+  for (const control of await page.locator('button:visible, a[href]:visible').all()) {
+    const box = await control.boundingBox();
+    if (!box || box.height < 44 || box.width < 44) small.push(`${(await control.innerText()).trim()} ${box?.width}x${box?.height}`);
+  }
+  expect(small, 'touch targets under 44 px').toEqual([]);
+}
+
+async function expectAccessible(page: Page, screen: string): Promise<void> {
+  await expectAccessibleBasics(page);
+  await expectNoAxeViolations(page, screen);
+}
+
+const summary = () => admin.getByRole('region', { name: 'Convocados', exact: true });
+const callRow = (name: string) => admin.getByRole('list', { name: 'Listado de convocados' }).getByRole('listitem', { name });
+
+async function expectTotals(scope: Locator, totals: [number, number, number, number]): Promise<void> {
+  const labels = ['Convocados', 'Participan', 'No participan', 'Sin responder'];
+  for (const [index, label] of labels.entries()) {
+    await expect(scope.locator('dl > div').filter({ has: admin.getByText(label, { exact: true }) }).locator('dd'), label).toHaveText(String(totals[index]));
+  }
+}
+
+/** A dialog opened from the keyboard: the focus starts on «Cancelar», stays inside, and Escape gives it back to the opener. */
+async function openByKeyboard(trigger: Locator, name: string): Promise<Locator> {
+  await trigger.focus();
+  await admin.keyboard.press('Enter');
+  const dialog = admin.getByRole('dialog', { name });
+  const cancel = dialog.getByRole('button', { name: 'Cancelar', exact: true });
+  await expect(cancel).toBeFocused();
+  await admin.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await admin.keyboard.press('Enter');
+  await expect(cancel).toBeFocused();
+  return dialog;
+}
+
+test.beforeAll(async ({ browser }) => {
+  browserRef = browser;
+  adminContext = await browser.newContext({ baseURL: 'http://127.0.0.1:5173', viewport: DESKTOP });
+  admin = await adminContext.newPage();
+  await loginAdminUi(admin);
+  const seed = new AdminSeed(adminContext.request);
+  const anonymous = await browser.newContext({ baseURL: 'http://127.0.0.1:5173' });
+  family = await seed.createFamilyWithUser(anonymous.request, `E2E Competencias ${suffix}`, { nombre: 'Marta', apellido: 'Prueba', email: `comp.${suffix}@example.test`, password: `Fam-${randomBytes(8).toString('hex')}` });
+  await anonymous.close();
+  seasonId = (await seed.season(YEAR)).id;
+  const ids: string[] = [];
+  for (const data of [alma, bruno, ciro]) {
+    const { id } = await seed.createAthlete({ nombre: data.nombre, apellido: data.apellido });
+    await seed.addSportsRow(id, seasonId, { categoria: 'Sub-11', rama: 'Femenina', estadoDeportivo: 'ACTIVO' });
+    ids.push(id);
+  }
+  await seed.link(family.familyId, ids.slice(0, 2));
+});
+
+test.afterAll(async () => {
+  await familyContext?.close();
+  await adminContext.close();
+});
+
+test('ADMIN creates a competition, calls up three athletes seeing their warnings, and publishes it with the keyboard', async () => {
+  await admin.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Competencias' }).click();
+  await admin.getByRole('link', { name: 'Nueva competencia' }).click();
+  await expect(admin.getByRole('heading', { level: 1, name: 'Nueva competencia' })).toBeVisible(); // the list has its own «Temporada»
+  await admin.getByLabel('Temporada', { exact: true }).selectOption(seasonId);
+  await admin.getByLabel('Tipo', { exact: true }).selectOption('APM');
+  await admin.getByLabel('Nombre', { exact: true }).fill(competition);
+  await admin.getByLabel('Lugar', { exact: true }).fill('Pista Sintetica');
+  await admin.getByLabel('Fecha de la competencia').fill(`${YEAR}-05-15`);
+  await admin.getByLabel('Límite de confirmación').fill(`${YEAR}-05-10T20:00`);
+  await expectAccessible(admin, 'new competition');
+  await admin.getByRole('button', { name: 'Crear competencia' }).click();
+  await expect(admin.getByRole('heading', { level: 1, name: competition })).toBeVisible();
+  competitionUrl = new URL(admin.url()).pathname;
+
+  const candidates = admin.getByRole('list', { name: 'Deportistas para convocar' });
+  for (const data of [alma, bruno, ciro]) {
+    const item = candidates.getByRole('listitem').filter({ hasText: data.listed });
+    await expect(item).toContainText('Advertencia: Sin licencia vigente en la temporada');
+    await item.getByRole('checkbox').check();
+  }
+  await expectAccessible(admin, 'draft competition with candidates');
+  await shot(admin, 'admin-convocatoria');
+  await admin.getByRole('button', { name: 'Convocar seleccionados (3)' }).click();
+  await expectTotals(summary(), [3, 0, 0, 3]);
+
+  const dialog = await openByKeyboard(admin.getByRole('button', { name: 'Publicar', exact: true }), 'Publicar la competencia');
+  await expectNoAxeViolations(admin, 'publish dialog');
+  await admin.keyboard.press('Tab'); // wraps inside the dialog
+  await expect(dialog.getByRole('button', { name: 'Confirmar publicación' })).toBeFocused();
+  await admin.keyboard.press('Enter');
+  await expect(dialog).toBeHidden();
+  await expect(admin.getByRole('button', { name: 'Cerrar', exact: true })).toBeVisible();
+  await expect(admin.getByRole('heading', { level: 1 })).toBeFocused(); // the opener is gone
+
+  await admin.goto('/admin/competencias');
+  await expect(admin.getByRole('link', { name: competition })).toBeVisible();
+  await expectAccessible(admin, 'competition list');
+  await shot(admin, 'admin-listado');
+});
+
+test('FAMILIA sees the pending answers on a 360 px phone and answers for its two athletes', async () => {
+  familyContext = await browserRef.newContext({ baseURL: 'http://127.0.0.1:5173', viewport: PHONE });
+  portal = await familyContext.newPage();
+  await portal.goto('/login');
+  await portal.getByLabel(/^Correo electrónico/).fill(family.email);
+  await portal.getByLabel(/^Contraseña/).fill(family.password);
+  await portal.getByRole('button', { name: 'Ingresar' }).click();
+  await expect(portal.getByRole('region', { name: 'Competencias' })).toContainText('Tenés 2 respuestas pendientes.');
+  await expectPhoneUsable(portal);
+  await expectAccessible(portal, 'family home');
+
+  await portal.getByRole('link', { name: 'Ver competencias' }).click();
+  const card = portal.getByRole('article', { name: competition });
+  await expect(card).toContainText('Falta tu respuesta');
+  await expect(card).not.toContainText(ciro.full);
+  await expect(card).not.toContainText('Advertencia');
+  await expectPhoneUsable(portal);
+  await expectAccessible(portal, 'family competitions, pending');
+  await familyShots(portal, 'familia-pendiente');
+
+  // Keyboard only.
+  await card.getByRole('group', { name: `Respuesta de ${alma.full}` }).getByRole('button', { name: 'Participa', exact: true }).focus();
+  await portal.keyboard.press('Enter');
+  await expect(portal.getByText(`Guardamos la respuesta de ${alma.full}.`)).toBeVisible();
+  const second = card.getByRole('group', { name: `Respuesta de ${bruno.full}` }).getByRole('button', { name: 'No participa', exact: true });
+  await second.click();
+  await expect(second).toHaveAttribute('aria-pressed', 'true');
+  await expect(card).not.toContainText('Falta tu respuesta');
+  await expectPhoneUsable(portal);
+});
+
+test('ADMIN sees the totals, corrects an answer with an observation, uncalls with a motive and closes on the confirmed totals', async () => {
+  await admin.goto(competitionUrl);
+  await expectTotals(summary(), [3, 1, 1, 1]);
+  await expect(callRow(alma.listed)).toContainText('Advertencia: Sin apto físico vigente para la fecha');
+
+  const correct = await openByKeyboard(callRow(alma.listed).getByRole('button', { name: `Registrar respuesta de ${alma.listed}` }), `Registrar respuesta de ${alma.listed}`);
+  await expectNoAxeViolations(admin, 'answer dialog');
+  await admin.keyboard.press('Tab'); // from «Cancelar» to the first field
+  await expect(correct.getByLabel('Respuesta', { exact: true })).toBeFocused();
+  await admin.keyboard.press('N'); // type-ahead: «No participa»
+  await admin.keyboard.press('Tab');
+  await admin.keyboard.type(OBSERVATION);
+  await admin.keyboard.press('Tab');
+  await admin.keyboard.press('Enter');
+  await expect(correct).toBeHidden();
+  await expect(callRow(alma.listed)).toContainText(`Observación: ${OBSERVATION}`);
+  await expectTotals(summary(), [3, 0, 2, 1]);
+
+  await callRow(bruno.listed).getByRole('button', { name: `Desconvocar a ${bruno.listed}` }).click();
+  const uncall = admin.getByRole('dialog', { name: `Desconvocar a ${bruno.listed}` });
+  await expectNoAxeViolations(admin, 'uncall dialog');
+  await uncall.getByLabel('Motivo (obligatorio)').fill(MOTIVE);
+  await uncall.getByRole('button', { name: 'Desconvocar', exact: true }).click();
+  await expect(uncall).toBeHidden();
+  await expectTotals(summary(), [2, 0, 1, 1]);
+  await expect(summary().getByRole('heading', { name: 'Convocados' })).toBeFocused(); // the row and its button are gone
+  await expect(summary()).toContainText('Desconvocados: 1');
+  await expectAccessible(admin, 'consolidated view');
+  await shot(admin, 'admin-consolidado');
+
+  const close = await openByKeyboard(admin.getByRole('button', { name: 'Cerrar', exact: true }), 'Cerrar la competencia');
+  await expectTotals(close, [2, 0, 1, 1]);
+  await expectNoAxeViolations(admin, 'close confirmation');
+  await admin.screenshot({ path: join(CAPTURES, 'f6-admin-cierre.png') }); // the modal is in the viewport
+  await close.getByRole('button', { name: 'Cerrar definitivamente' }).click();
+  await expect(admin.getByText('Esta competencia es de solo lectura')).toBeVisible();
+  await expect(admin.getByRole('button', { name: /^Registrar respuesta/ })).toHaveCount(0);
+  await expectTotals(summary(), [2, 0, 1, 1]);
+  await expectAccessible(admin, 'closed competition');
+});
+
+test('FAMILIA sees the list closed and the uncalled athlete, without the motive or the observation', async () => {
+  await portal.goto('/familia/competencias');
+  const card = portal.getByRole('article', { name: competition });
+  await expect(card).toContainText('Cerrada');
+  const rows = card.getByRole('listitem');
+  await expect(rows.filter({ hasText: alma.full })).toContainText('Respuesta actual: No participa');
+  await expect(rows.filter({ hasText: alma.full })).toContainText('La lista está cerrada: ya no se pueden cambiar respuestas.');
+  await expect(rows.filter({ hasText: bruno.full })).toContainText('Ya no está convocado.');
+  await expect(card.getByRole('button')).toHaveCount(0);
+  const text = await portal.getByRole('main').innerText();
+  expect(text).not.toContain(MOTIVE);
+  expect(text).not.toContain(OBSERVATION);
+  await expectPhoneUsable(portal);
+  await expectAccessible(portal, 'family competitions, closed');
+  await familyShots(portal, 'familia-cerrada');
+});
