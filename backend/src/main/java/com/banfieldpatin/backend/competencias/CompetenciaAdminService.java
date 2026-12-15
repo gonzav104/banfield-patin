@@ -251,7 +251,7 @@ public class CompetenciaAdminService {
 	}
 
 	/** Nombre del campo como lo usa la API. */
-	private static String campo(String columna) {
+	static String campo(String columna) {
 		return switch (columna) {
 			case "temporada_id" -> "temporadaId";
 			case "fecha_limite_confirmacion" -> "fechaLimiteConfirmacion";

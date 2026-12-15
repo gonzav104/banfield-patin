@@ -167,3 +167,29 @@ Supuestos de F6-2:
 - `motivoCambio` no puede repetir el del cambio inmediato anterior (`400 VALIDACION`): `V41` lo descartaría.
 - R1 se evalúa al convocar; publicar no vuelve a evaluarlo para los ya convocados.
 
+## 8. F6-3: contrato HTTP (portal de familia)
+
+Solo FAMILIA; CSRF en la escritura; `Cache-Control: no-store`. Con la bandera apagada las lecturas responden
+`habilitado: false` sin datos y la escritura `503 COMPETENCIAS_DESHABILITADAS`.
+
+| Ruta | Detalle |
+| --- | --- |
+| `GET /api/familia/competencias` | `{habilitado, contenido, pagina, tamanio, totalElementos}`; `page`, `size`. Orden: fecha descendente, nombre |
+| `GET /api/familia/competencias/{id}` | `{habilitado, competencia}` |
+| `PUT /api/familia/competencias/{id}/deportistas/{deportistaId}/respuesta` | `{respuesta: PARTICIPA\|NO_PARTICIPA, versionEsperada}`; devuelve el deportista actualizado |
+
+Competencia: `id`, `temporadaAnio`, `nombre`, `tipo`, `lugar`, `fecha`, `fechaLimiteConfirmacion`, `descripcion`, `estado`,
+`deportistas` (solo propios: `deportistaId`, `nombre`, `apellido`, `respuesta`, `convocado`, `puedeResponder`, `version`) y
+`cambios` (posteriores a la publicación, lo más reciente primero: `campo`, `valorAnterior`, `valorNuevo`, `ocurridoEn`).
+Sin observaciones, motivos, autores, DNI, licencia ni apto.
+
+Errores de la respuesta: `404 COMPETENCIA_NO_ENCONTRADA` (único para todo lo que está fuera del alcance),
+`409 COMPETENCIA_NO_EDITABLE` (ya no está `ABIERTA`), `409 CONVOCATORIA_NO_VIGENTE`, `409 FECHA_LIMITE_VENCIDA`,
+`409 EDICION_DESACTUALIZADA` y `409 CONFLICTO_CONCURRENCIA`.
+
+Supuestos de F6-3:
+
+- Ven la competencia las familias con un deportista convocado o desconvocado **después** de publicar (`convocado: false`);
+  quitarlo en `BORRADOR` no deja rastro para la familia.
+- Repetir la respuesta vigente no escribe ni cambia la versión.
+
