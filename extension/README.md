@@ -109,3 +109,8 @@ mitad de temporada, la extensión se detiene: se usa la preparación asistida y 
 cd frontend && npm ci && npx playwright install chromium
 cd ../extension && npm test
 ```
+
+Cada prueba usa un perfil de Chromium independiente para evitar que los envíos guardados y las pestañas de una prueba
+afecten a otra; las pestañas y el almacenamiento siguen compartidos dentro de cada prueba. Si una página de Chromium
+falla, la suite informa el evento sin registrar direcciones ni datos del formulario. Esto no determina por sí solo la
+causa de una caída del navegador.
