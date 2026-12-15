@@ -71,7 +71,11 @@ class ConsolidadoRuntimeDbTest {
 		}
 
 		UUID borrador(LocalDate fecha, UUID... deportistas) {
-			UUID id = en(() -> competencias.crear(admin, new CompetenciaSolicitud(e.temporada(), "Copa", TipoCompetencia.APM,
+			return borrador(TipoCompetencia.APM, fecha, deportistas);
+		}
+
+		UUID borrador(TipoCompetencia tipo, LocalDate fecha, UUID... deportistas) {
+			UUID id = en(() -> competencias.crear(admin, new CompetenciaSolicitud(e.temporada(), "Copa", tipo,
 					"San Pedro", fecha, LIMITE, null), SIN_DATOS)).id();
 			en(() -> convocatorias.convocar(admin, id, List.of(deportistas), SIN_DATOS));
 			return id;
@@ -118,12 +122,13 @@ class ConsolidadoRuntimeDbTest {
 					""").param("e", e.escuela()).param("d", deportista).param("t", e.temporada()).update();
 		}
 
-		void licenciaAprobada(UUID deportista) {
-			UUID licencia = datos.licenciaVigente(e.escuela(), deportista, e.temporada(), "FEDERATIVA", e.admin());
+		UUID licenciaAprobada(UUID deportista, String tipo) {
+			UUID licencia = datos.licenciaVigente(e.escuela(), deportista, e.temporada(), tipo, e.admin());
 			for (String estado : List.of("SOLICITADA", "APROBADA")) {
 				owner.sql("UPDATE gestion_patin.licencia SET estado = :estado, version = version + 1, actualizado_por = :a "
 						+ "WHERE id = :id").param("estado", estado).param("a", e.admin()).param("id", licencia).update();
 			}
+			return licencia;
 		}
 
 		void aptoAprobado(UUID deportista) {
@@ -212,10 +217,32 @@ class ConsolidadoRuntimeDbTest {
 	}
 
 	@Test
+	void laFederativaSigueSirviendoSoloParaApmDuranteElCambioANacional() throws Exception {
+		conRuntime(c -> {
+			var e = c.e();
+			UUID federativa = c.licenciaAprobada(e.dep(), "FEDERATIVA");
+			c.licenciaAprobada(e.otro(), "NACIONAL");
+			c.owner().sql("""
+					INSERT INTO gestion_patin.licencia
+					    (escuela_id, deportista_id, temporada_id, tipo, situacion, reemplaza_a, actualizado_por)
+					VALUES (:e, :d, :t, 'NACIONAL', 'PENDIENTE_REEMPLAZO', :f, :a)
+					""").param("e", e.escuela()).param("d", e.dep()).param("t", e.temporada())
+					.param("f", federativa).param("a", e.admin()).update();
+
+			UUID apm = c.borrador(FECHA, e.dep(), e.otro());
+			UUID nacional = c.borrador(TipoCompetencia.NACIONAL, FECHA, e.dep(), e.otro());
+			assertThat(c.fila(apm, e.dep()).advertencias()).doesNotContain(SIN_LICENCIA_VIGENTE);
+			assertThat(c.fila(nacional, e.dep()).advertencias()).contains(SIN_LICENCIA_VIGENTE);
+			assertThat(c.fila(apm, e.otro()).advertencias()).doesNotContain(SIN_LICENCIA_VIGENTE);
+			assertThat(c.fila(nacional, e.otro()).advertencias()).doesNotContain(SIN_LICENCIA_VIGENTE);
+		});
+	}
+
+	@Test
 	void lasAdvertenciasSeVenEnElConsolidadoYEnLosCandidatosYNoBloquean() throws Exception {
 		conRuntime(c -> {
 			UUID enRegla = c.atleta("32000003", "Ana", "Regla");
-			c.licenciaAprobada(enRegla);
+			c.licenciaAprobada(enRegla, "FEDERATIVA");
 			c.aptoAprobado(enRegla);
 			// Licencia vigente pero sin aprobar.
 			c.datos().licenciaVigente(c.e().escuela(), c.e().dep(), c.e().temporada(), "NACIONAL", c.e().admin());
