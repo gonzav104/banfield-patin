@@ -97,7 +97,7 @@ test.describe('family portal (real backend)', () => {
     // It downloads only what it shows: the family, a page of 3 athletes and the partial DNI checklist (U20) of exactly those 3.
     await expect.poll(() => [...portalRequests].filter((url) => url.endsWith('/checklist-documental')).length).toBe(3);
     const shown = athleteIds.slice(0, 3).map((id) => `/api/familia/deportistas/${id}/checklist-documental`);
-    expect([...portalRequests].sort()).toEqual(['/api/familia/deportistas?page=0&size=3', '/api/familia/mi-familia', ...shown].sort());
+    expect([...portalRequests].sort()).toEqual(['/api/familia/competencias?page=0&size=50', '/api/familia/deportistas?page=0&size=3', '/api/familia/mi-familia', ...shown].sort());
     await context.close();
   });
 
