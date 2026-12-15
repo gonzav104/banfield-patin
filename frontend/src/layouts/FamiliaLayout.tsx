@@ -1,13 +1,18 @@
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useMatch } from 'react-router-dom';
 import { BrandMark, BrandName } from '@/components/brand';
 import { Alert } from '@/components/ui/alert';
 import { useSession } from '@/features/auth/session';
+import { useFamilyAccount } from '@/features/familia/account';
+import { COMPETITIONS_PAGE_SIZE, COMPETITIONS_SUMMARY_SIZE } from '@/features/familia-competencias/api';
+import { useCompetitions } from '@/features/familia-competencias/hooks';
+import { SECTION_TITLE } from '@/features/familia-competencias/messages';
 import { cn } from '@/lib/utils';
 import { LogoutButton } from './LogoutButton';
 
 const links = [
   { to: '/familia', label: 'Inicio', end: true, icon: 'M3 11.5 12 4l9 7.5M5.5 10v9.5h13V10' },
   { to: '/familia/deportistas', label: 'Deportistas', end: false, icon: 'M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19M10 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm10 8v-1.5a3.5 3.5 0 0 0-2.5-3.35M15 5.2a3 3 0 0 1 0 5.6' },
+  { to: '/familia/competencias', label: SECTION_TITLE, end: false, icon: 'M8 4h8v6a4 4 0 0 1-8 0V4Zm0 2H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4m-4 2v6m-4 0h8' },
 ] as const;
 
 function Icon({ path }: { path: string }) {
@@ -25,8 +30,16 @@ function Icon({ path }: { path: string }) {
  */
 export function FamiliaLayout() {
   const session = useSession();
+  const account = useFamilyAccount();
+  // Share the visible page's query. On direct entry elsewhere, request only the minimum page.
+  const home = useMatch('/familia');
+  const list = useMatch('/familia/competencias');
+  const size = home ? COMPETITIONS_SUMMARY_SIZE : list ? COMPETITIONS_PAGE_SIZE : 1;
+  const competitions = useCompetitions(account?.identity ?? null, 0, size);
+  const showCompetitions = competitions.data?.habilitado && !competitions.isError;
   if (session.status !== 'authenticated') return null;
 
+  const visibleLinks = links.filter((link) => link.to !== '/familia/competencias' || showCompetitions);
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="bg-brand-800 pt-[env(safe-area-inset-top)] text-white">
@@ -46,14 +59,14 @@ export function FamiliaLayout() {
           )}
         >
           <ul className="flex md:flex-col md:gap-1">
-            {links.map((link) => (
+            {visibleLinks.map((link) => (
               <li key={link.to} className="flex-1 md:flex-none">
                 <NavLink
                   to={link.to}
                   end={link.end}
                   className={({ isActive }) =>
                     cn(
-                      'flex min-h-14 flex-col items-center justify-center gap-0.5 px-2 text-xs font-semibold transition-colors',
+                      'flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-xs font-semibold transition-colors',
                       'md:min-h-11 md:flex-row md:justify-start md:gap-3 md:rounded-lg md:px-3 md:text-sm',
                       isActive ? 'text-brand-800 md:bg-brand-50' : 'text-muted hover:text-ink md:hover:bg-black/5',
                     )

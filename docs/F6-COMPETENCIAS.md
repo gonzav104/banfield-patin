@@ -234,7 +234,7 @@ momento de la lectura.
 | Pantalla | Ruta |
 | --- | --- |
 | Listado, alta y detalle ADMIN (convocatoria, estados, consolidado, historial) | `/admin/competencias`, `/admin/competencias/nueva`, `/admin/competencias/{id}` |
-| Portal de familia (acceso desde la tarjeta «Competencias» del inicio) | `/familia/competencias` |
+| Portal de familia (tarjeta de inicio y menú «Competencias» inferior en móvil, lateral en escritorio; solo con familia vinculada y módulo habilitado para el menú) | `/familia/competencias` |
 
 `frontend/e2e/competencias.real.spec.ts` recorre el circuito completo contra el backend real: alta, convocatoria con
 advertencias, publicación, respuesta familiar a 360 px, totales, corrección con observación, desconvocatoria con motivo,
