@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { after, before, beforeEach, test } from 'node:test';
+import { after, afterEach, before, beforeEach, test } from 'node:test';
 import { construir, manifiesto, origenDe } from '../construir.mjs';
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_DIR ?? '../../frontend/node_modules/playwright');
@@ -56,17 +56,24 @@ const entrega = (cambios = {}) => ({
   ...cambios,
 });
 
-let carpeta, contexto, panel, titulo = 'TEST_AG_Padron_2026', extra = '';
+let carpeta, extension, contexto, panel, titulo = 'TEST_AG_Padron_2026', extra = '';
 let envio = 0;
 
 before(async () => {
   carpeta = mkdtempSync(join(tmpdir(), 'banfield-ext-'));
-  const extension = join(carpeta, 'ext');
+  extension = join(carpeta, 'ext');
   construir(extension, PANEL);
-  contexto = await chromium.launchPersistentContext(join(carpeta, 'perfil'), {
+});
+
+beforeEach(async () => {
+  titulo = 'TEST_AG_Padron_2026';
+  extra = '';
+  envio += 1;
+  contexto = await chromium.launchPersistentContext(join(carpeta, `perfil-${envio}`), {
     channel: 'chromium',
     args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`, '--host-resolver-rules=MAP * ~NOTFOUND'],
   });
+  contexto.on('page', (pagina) => pagina.on('crash', () => console.error('Chromium: una página de la prueba se cerró inesperadamente.')));
   await contexto.route('**/*', (ruta) => {
     const url = new URL(ruta.request().url());
     if (url.protocol === 'chrome-extension:') return ruta.continue();
@@ -74,13 +81,6 @@ before(async () => {
       : url.pathname === '/picker' ? SELECTOR : formulario(url.searchParams.get('p') ?? '1', titulo, extra);
     return ruta.fulfill({ contentType: 'text/html', body });
   });
-});
-
-beforeEach(async () => {
-  titulo = 'TEST_AG_Padron_2026';
-  extra = '';
-  envio += 1;
-  for (const pagina of contexto.pages()) await pagina.close().catch(() => {});
   panel = await contexto.newPage();
   await panel.goto(`${PANEL}/presentacion`);
   await panel.evaluate((doc) => {
@@ -97,19 +97,21 @@ beforeEach(async () => {
   }, DOC);
 });
 
-after(async () => { await contexto?.close(); if (carpeta) rmSync(carpeta, { recursive: true, force: true }); });
+afterEach(async () => { await contexto?.close(); contexto = undefined; });
+after(() => { if (carpeta) rmSync(carpeta, { recursive: true, force: true }); });
 
-const recibido = (tipo) => panel.waitForFunction((t) => window.recibidos.find((m) => m.tipo === t), tipo).then((h) => h.jsonValue());
+const recibido = (tipo, desde = 0) => panel.waitForFunction(({ t, i }) => window.recibidos.slice(i).find((m) => m.tipo === t), { t: tipo, i: desde }).then((h) => h.jsonValue());
 
-/** El aviso de «Enviar» del envío de esta prueba (al presentarse se repiten los de envíos anteriores). */
+/** El aviso de «Enviar» del envío de esta prueba. */
 const avisado = () => panel.waitForFunction((id) => window.recibidos.some((m) => m.tipo === 'envio-iniciado' && m.envioId === id), `envio-${envio}`);
 
 async function abrir(datos) {
   await panel.evaluate(() => postMessage({ canal: 'banfield-federacion', de: 'panel', tipo: 'hola' }, location.origin));
   await recibido('presente');
   const nueva = contexto.waitForEvent('page');
+  const desde = await panel.evaluate(() => window.recibidos.length);
   await panel.evaluate((e) => postMessage({ canal: 'banfield-federacion', de: 'panel', tipo: 'abrir', entrega: e }, location.origin), datos);
-  assert.equal((await recibido('abierto')).ok, true);
+  assert.equal((await recibido('abierto', desde)).ok, true);
   const pagina = await nueva;
   await pagina.locator('#banfield-federacion').waitFor({ state: 'attached' });
   return pagina;
@@ -137,6 +139,19 @@ test('completa las dos páginas, adjunta el documento pedido al panel y no pulsa
   const rechazo = await recibido('abierto');
   assert.equal(rechazo.ok, false);
   assert.equal(rechazo.enviado, true);
+});
+
+test('cada prueba comienza sin envíos de pruebas anteriores', async () => {
+  await abrir(entrega());
+  const trabajador = contexto.serviceWorkers()[0];
+  assert.ok(trabajador);
+  assert.deepEqual((await trabajador.evaluate(() => chrome.storage.local.get('enviados'))).enviados ?? [], []);
+});
+
+test('abrir espera su propia respuesta aunque exista una respuesta anterior', async () => {
+  await abrir(entrega());
+  await panel.evaluate(() => window.recibidos.unshift({ tipo: 'abierto', ok: false }));
+  await abrir(entrega());
 });
 
 test('un aviso de «Enviar» perdido se repite cuando el panel vuelve a presentarse', async () => {
