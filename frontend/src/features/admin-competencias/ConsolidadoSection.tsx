@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/features/admin-temporadas/ConfirmDialog';
@@ -127,10 +127,20 @@ export function ConsolidadoSection({ competitionId, state }: { competitionId: st
   // While in draft there is nothing to keep: the athlete is removed straight away, without a motive.
   const remove = useWrite((row: Row) => uncall(competitionId, row.id, row.version, ''));
   const data = consolidated.data;
+  const title = useRef<HTMLHeadingElement>(null);
+  const listed = useRef<string[]>([]);
+  // An uncalled athlete takes the focused button with them: the focus goes to the section title, not to nowhere.
+  useEffect(() => {
+    if (!data) return;
+    const ids = data.filas.contenido.map((row) => row.id);
+    const removed = listed.current.some((id) => !ids.includes(id));
+    listed.current = ids;
+    if (removed && document.activeElement === document.body) title.current?.focus();
+  }, [data]);
 
   return (
     <section aria-labelledby="summary-title" className="space-y-3">
-      <h2 id="summary-title" tabIndex={-1} className="text-xl font-bold">Convocados</h2>
+      <h2 id="summary-title" ref={title} tabIndex={-1} className="text-xl font-bold">Convocados</h2>
       {data ? (
         <>
           <TotalsList totals={data.totales} />
