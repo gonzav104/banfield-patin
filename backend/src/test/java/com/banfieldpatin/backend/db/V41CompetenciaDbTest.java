@@ -288,7 +288,7 @@ class V41CompetenciaDbTest {
 		enBase(true, prueba);
 	}
 
-	private static void enBase(boolean concederF6, Prueba prueba) throws Exception {
+	static void enBase(boolean concederF6, Prueba prueba) throws Exception {
 		String bd = PostgresDescartable.crearBase("f6");
 		try {
 			String url = PostgresDescartable.urlDeBase(bd);
@@ -383,7 +383,7 @@ class V41CompetenciaDbTest {
 		assertThat(((SQLException) ((DataAccessException) e).getMostSpecificCause()).getSQLState()).isEqualTo("42501");
 	}
 
-	private static void conceder(String url, String... cortes) throws Exception {
+	static void conceder(String url, String... cortes) throws Exception {
 		try (var c = fuente(url, MIGRADOR, CLAVE).getConnection(); var s = c.createStatement()) {
 			s.execute("SET ROLE " + OWNER);
 			for (String corte : cortes) {
