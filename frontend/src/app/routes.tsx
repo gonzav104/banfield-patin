@@ -10,6 +10,7 @@ import { AltaCorreccionAdultoPage, AltaCorreccionPage } from '@/features/correcc
 import { CorreccionesFamiliaPage } from '@/features/correcciones-familia/CorreccionesFamiliaPage';
 import { ResponsabilidadesFamiliaPage } from '@/features/responsabilidades-familia/ResponsabilidadesFamiliaPage';
 import { SolicitudesFamiliaPage } from '@/features/solicitudes-familia/SolicitudesFamiliaPage';
+import { CompetitionsPage } from '@/features/familia-competencias/CompetitionsPage';
 import { FamilyDashboardPage } from '@/features/familia/FamilyDashboardPage';
 import { MisDatosPage } from '@/features/mis-datos/MisDatosPage';
 import { AdultosFamiliaPage } from '@/features/adultos-familia/AdultosFamiliaPage';
@@ -93,6 +94,7 @@ export function AppRoutes() {
           <Route path="/familia/mis-datos" element={<MisDatosPage />} />
           <Route path="/familia/adultos" element={<AdultosFamiliaPage />} />
           <Route path="/familia/adultos/:tutorId/correccion" element={<AltaCorreccionAdultoPage />} />
+          <Route path="/familia/competencias" element={<CompetitionsPage />} />
           <Route path="/familia/deportistas" element={<AthletesPage />} />
           <Route path="/familia/deportistas/:deportistaId" element={<AthleteSheetPage />} />
           <Route path="/familia/tutores/:tutorId" element={<TutorDocumentsPage />} />

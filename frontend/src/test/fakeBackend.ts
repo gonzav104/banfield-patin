@@ -3815,6 +3815,10 @@ export class FakeBackend {
     }
 
     const parsed = new URL(url, 'http://fake.local');
+    // Competitions default to switched off; their tests override this answer.
+    if (method === 'get' && parsed.pathname === '/familia/competencias') {
+      return { status: 200, body: { habilitado: false, contenido: [], pagina: 0, tamanio: 10, totalElementos: 0 } };
+    }
     const responsables = this.responsablesAdminRoute(method, parsed.pathname, parsed.searchParams, current, body, idempotencyKey);
     if (responsables) return responsables;
     const adultsAdmin = this.adultsAdminRoute(method, parsed.pathname, parsed.searchParams, current, body);
