@@ -106,6 +106,7 @@ class V41CompetenciaDbTest {
 					"UPDATE gestion_patin.inscripcion_competencia_historial SET observacion = 'x'",
 					"UPDATE gestion_patin.competencia SET publicada_en = now()",
 					"UPDATE gestion_patin.inscripcion_competencia SET fecha_respuesta = now()",
+					"UPDATE gestion_patin.inscripcion_competencia SET desconvocada_publicada = true",
 					"INSERT INTO gestion_patin.competencia_historial (escuela_id, competencia_id, campo, actor_id, version) "
 							+ "SELECT escuela_id, competencia_id, campo, actor_id, version FROM gestion_patin.competencia_historial")) {
 				assertThatThrownBy(() -> runtime.sql(sql).update()).as(sql).satisfies(x -> denegado((Throwable) x));
@@ -304,6 +305,7 @@ class V41CompetenciaDbTest {
 			flyway.target("40").load().migrate();
 			conceder(url, "c1");
 			assertThat(flyway.target("41").load().migrate().migrationsExecuted).isEqualTo(1);
+			assertThat(flyway.target("42").load().migrate().migrationsExecuted).isEqualTo(1);
 			flyway.load().validate();
 			if (concederF6) {
 				conceder(url, "f6");

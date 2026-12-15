@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
@@ -308,6 +309,60 @@ class CompetenciaFamiliaRuntimeDbTest {
 			assertThat(c.detalle(c.familia(), publicada).toString()).doesNotContain("MOTIVO-INTERNO");
 			falla(() -> c.participa(publicada, 2), "CONVOCATORIA_NO_VIGENTE");
 		});
+	}
+
+	@Test
+	void publicacionYDesconvocatoriaRespetanElOrdenDelBloqueo() throws Exception {
+		conRuntime(c -> {
+			for (boolean publicarPrimero : List.of(false, true)) {
+				UUID id = c.borrador(c.e().dep(), c.e().otro());
+				var fila = c.convocatoria(id, c.e().dep());
+				CountDownLatch iniciada = new CountDownLatch(1), ejecutar = new CountDownLatch(1);
+				CountDownLatch primeraLista = new CountDownLatch(1), confirmar = new CountDownLatch(1);
+				var antigua = CompletableFuture.supplyAsync(() -> resultado(() -> c.en(() -> {
+					c.competencias().obtener(c.admin(), id); // Abre la transacción antes que la otra.
+					iniciada.countDown();
+					esperar(ejecutar);
+					if (publicarPrimero) c.convocatorias().desconvocar(c.admin(), id, fila.id(),
+							new Desconvocatoria(Long.parseLong(fila.version()), "motivo"), SIN_DATOS);
+					else c.competencias().publicar(c.admin(), id, 0, SIN_DATOS);
+					return null;
+				})));
+				assertThat(iniciada.await(10, TimeUnit.SECONDS)).isTrue();
+				var primera = CompletableFuture.supplyAsync(() -> resultado(() -> c.en(() -> {
+					if (publicarPrimero) c.competencias().publicar(c.admin(), id, 0, SIN_DATOS);
+					else c.convocatorias().desconvocar(c.admin(), id, fila.id(),
+							new Desconvocatoria(Long.parseLong(fila.version()), "motivo"), SIN_DATOS);
+					primeraLista.countDown();
+					esperar(confirmar);
+					return null;
+				})));
+				try {
+					assertThat(primeraLista.await(10, TimeUnit.SECONDS)).isTrue();
+					ejecutar.countDown();
+					esperarBloqueadas(c.owner(), 1);
+				} finally {
+					ejecutar.countDown();
+					confirmar.countDown();
+				}
+				assertThat(primera.get(30, TimeUnit.SECONDS)).isEqualTo("OK");
+				assertThat(antigua.get(30, TimeUnit.SECONDS)).isEqualTo("OK");
+				if (publicarPrimero) assertThat(c.detalle(c.familia(), id).deportistas().getFirst().convocado()).isFalse();
+				else falla(() -> c.detalle(c.familia(), id), NO_ENCONTRADA);
+				assertThat(c.owner().sql("SELECT count(*) FROM gestion_patin.inscripcion_competencia_historial "
+						+ "WHERE inscripcion_id = :id AND tipo = 'DESCONVOCADA'")
+						.param("id", fila.id()).query(Long.class).single()).isEqualTo(1);
+			}
+		});
+	}
+
+	private static void esperar(CountDownLatch latch) {
+		try {
+			if (!latch.await(15, TimeUnit.SECONDS)) throw new IllegalStateException("Espera agotada");
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			throw new IllegalStateException(e);
+		}
 	}
 
 	@Test

@@ -138,6 +138,11 @@ Errores propios: `400 VALIDACION` (límite posterior a la fecha en hora de Argen
 - Queda a cargo del servicio (unidades siguientes): elegibilidad R1, vínculo familiar, límite futuro al publicar y no dejar
   una competencia publicada sin convocados.
 
+`V42` registra si cada nueva desconvocatoria ocurrió después de publicar, bajo el bloqueo de la competencia. Así la
+visibilidad no depende del inicio de las transacciones. Conserva la respuesta y el historial; al reconvocar se limpia la
+marca. Para desconvocatorias anteriores a `V42`, se conserva la comparación histórica de fechas: no es posible reconstruir
+con certeza el orden real de las operaciones concurrentes. No requiere nuevas concesiones al runtime.
+
 Permisos del runtime: `backend/ops/postgresql/autorizar-runtime-f6.sql`, después de `V41`.
 
 ## 7. F6-2: contrato HTTP (convocatoria y estados)
@@ -261,7 +266,7 @@ solo en la base descartable de E2E (`E2E_COMPETENCIAS`, apagada en el shard 3).
 
 Activar es una decisión del responsable. En orden:
 
-1. Aplicar `V41` con el paso de migración separado (en producción el proceso web no ejecuta Flyway) y desplegar el código
+1. Aplicar las migraciones hasta `V42` con el paso de migración separado (en producción el proceso web no ejecuta Flyway) y desplegar el código
    con la bandera apagada.
 2. Aplicar `backend/ops/postgresql/autorizar-runtime-f6.sql` como `banfield_schema_owner` (es repetible).
 3. Recién entonces definir `COMPETENCIAS_HABILITADAS=true` y reiniciar el backend.
