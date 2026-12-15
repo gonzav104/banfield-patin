@@ -249,7 +249,8 @@ solo en la base descartable de E2E (`E2E_COMPETENCIAS`, apagada en el shard 3).
 
 Activar es una decisión del responsable. En orden:
 
-1. Desplegar el código con la bandera apagada; Flyway aplica `V41`.
+1. Aplicar `V41` con el paso de migración separado (en producción el proceso web no ejecuta Flyway) y desplegar el código
+   con la bandera apagada.
 2. Aplicar `backend/ops/postgresql/autorizar-runtime-f6.sql` como `banfield_schema_owner` (es repetible).
 3. Recién entonces definir `COMPETENCIAS_HABILITADAS=true` y reiniciar el backend.
 4. Comprobar con una competencia en `BORRADOR` (invisible para las familias).
