@@ -26,10 +26,10 @@ El diseño y las reglas viven en `docs/F6-COMPETENCIAS.md` (§3 circuito, §4 re
 | F6-1 | `V41`, permisos del runtime, bandera, alta/edición/listado/detalle ADMIN en `BORRADOR` | S7, S9, S10, S11 | delegada (contexto) | implementada; 1631 normales y 1378 db en verde; verificada, RDD aprobado (ac5f7cd, 13f8edb) |
 | F6-2 | Convocar, desconvocar, publicar, editar publicada, cerrar, finalizar, cancelar | S1–S3, S5, S6 | delegada (contexto) | integrada (PR #125) |
 | F6-3 | Lectura y respuesta familiar | S4, S7, S9 | delegada (contexto) | verificada; 4fa724a, 9787ee2 |
-| F6-4 | Consolidado, advertencias, respuesta ADMIN, historial | S1, S4, S5 | delegada (contexto) | implementada; 1656 normales y 1399 db (V5 con errores de Docker, 11/11 al reintentar) |
-| F6-5 | Panel ADMIN | S1–S7 | delegada | pendiente |
-| F6-6 | Portal familiar mobile-first | S6, S7, S8 | delegada | pendiente |
-| F6-7 | E2E integral, accesibilidad, evidencias visuales, cierre | S9, S10, S12 | delegada | pendiente |
+| F6-4 | Consolidado, advertencias, respuesta ADMIN, historial | S1, S4, S5 | delegada (contexto) | integrada (PR #127) |
+| F6-5 | Panel ADMIN | S1–S7 | delegada (contexto) | integrada (PR #128) |
+| F6-6 | Portal familiar mobile-first | S6, S7, S8 | delegada (contexto) | integrada (PR #129) |
+| F6-7 | E2E integral, accesibilidad, evidencias visuales, cierre | S9, S10, S12 | delegada (contexto) | verificada; en PR de cierre |
 
 Pronóstico: muy por encima de 400 líneas autoradas; se entrega por unidades.
 
@@ -41,3 +41,4 @@ Pronóstico: muy por encima de 400 líneas autoradas; se entrega por unidades.
 - **L4** — F6-1 integrada (PR #124, `main` `033030e`, CI verde). F6-2 (`2af93d8`): verificación independiente sin bloqueantes; se corrigió el mensaje de bloqueo. Observaciones abiertas: la versión de la competencia no cubre el listado (cerrar tras cambios ajenos; el panel debe confirmar con totales); un motivo de solo espacios duros se acepta; la elegibilidad no bloquea la fila de temporada. F6-3 debe bloquear la competencia `FOR SHARE` antes de la inscripción.
 - **L5** — F6-2 integrada (PR #125, `main` `956015f`); un test Vitest de `admin-vinculos` (paginación) falló una vez en CI y pasó al relanzar. F6-3: verificación independiente sin bloqueantes; `9787ee2` revalida sesión y escuela bajo bloqueo. Suites normal y db en verde. Observación abierta: si la transacción que publica empieza antes de una desconvocatoria en borrador que confirma primero, la familia vería ese deportista como «ya no está convocado».
 - **L6** — F6-4: verificación independiente sin bloqueantes; `f091677` hace que un texto de solo espacios duros cuente como vacío (cierra la observación de L4). Supuesto a confirmar por el responsable: cualquier licencia `VIGENTE` `APROBADA` de la temporada evita la advertencia, también una `FEDERATIVA` en una competencia `NACIONAL`.
+- **L7** — F6-4 (#127), F6-5 (#128) y F6-6 (#129) integradas. F6-5 y F6-6 sin revisión nativa (riesgo medio, `under_budget`) y con pruebas de pantalla escritas después del código. F6-7: E2E de competencias, shard 1 157/157 y shard 2 155/155 en local; el verificador halló una expectativa E2E del portal desactualizada (corregida). Pendiente: tres pruebas distintas de la extensión fallaron de forma intermitente en CI; no hay entrada «Competencias» en el menú de familias; no se probó con lector de pantalla.
