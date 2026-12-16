@@ -49,7 +49,7 @@ class V2MigracionEstaticaTest {
 	}
 
 	@Test
-	void elDirectorioSoloContieneLasMigracionesHastaV41() throws Exception {
+	void elDirectorioSoloContieneLasMigracionesHastaV42() throws Exception {
 		try (Stream<Path> archivos = Files.list(MIGRACIONES)) {
 			assertThat(archivos.map(p -> p.getFileName().toString()).sorted().toList())
 					.containsExactly("V10__versionar_deportista_temporada.sql", "V11__versionar_vinculos_deportista.sql",
@@ -74,6 +74,7 @@ class V2MigracionEstaticaTest {
 							"V2__crear_invitacion.sql",
 							"V30__versionar_dni_ante_cambio_de_identidad.sql", "V31__empadronamiento_historial.sql", "V32__licencias_vigencia_historial.sql", "V33__licencias_cancelacion_cambio.sql", "V34__aranceles_y_pagos_de_licencia.sql", "V35__comprobante_pago_en_carga_documental.sql", "V36__cierre_comprobante_pago.sql", "V37__revision_wada_y_solicitud.sql", "V38__presentacion_apto_fisico.sql", "V39__transferencias_a_la_federacion.sql",
 							"V3__crear_usuario_mfa.sql", "V40__envio_federativo.sql", "V41__competencias_concurrencia_historial.sql",
+							"V42__orden_desconvocatoria_publicacion.sql",
 							"V4__restricciones_familia_deportista.sql",
 							"V5__reforzar_integridad_documental.sql",
 							"V6__registrar_operaciones_carga_documental.sql",

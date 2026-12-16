@@ -60,7 +60,7 @@ public class CompetenciaFamiliaService {
 			 JOIN gestion_patin.familia f ON f.id = fd.familia_id AND f.escuela_id = fd.escuela_id AND f.activa
 			 JOIN gestion_patin.deportista d ON d.id = i.deportista_id AND d.escuela_id = i.escuela_id
 			 WHERE i.escuela_id = :escuela AND i.competencia_id = c.id
-			   AND (i.desconvocado_en IS NULL OR i.desconvocado_en >= c.publicada_en)
+			   AND (i.desconvocado_en IS NULL OR coalesce(i.desconvocada_publicada, i.desconvocado_en >= c.publicada_en))
 			""";
 
 	private static final String COLUMNAS = """
