@@ -27,6 +27,7 @@ function serve(items: unknown[], habilitado = true) {
   backend.clearOverrides();
   const body = { habilitado, contenido: items, pagina: 0, tamanio: 10, totalElementos: items.length };
   backend.override('get', LIST, { status: 200, body }, { once: false });
+  backend.override('get', '/familia/competencias?page=0&size=1', { status: 200, body }, { once: false });
   backend.override('get', SUMMARY, { status: 200, body }, { once: false });
 }
 
@@ -179,6 +180,22 @@ describe('Family competitions', () => {
     await userEvent.click(within(screen.getByRole('navigation', { name: 'Principal' })).getByRole('link', { name: 'Inicio' }));
     await screen.findByRole('region', { name: 'Tu familia' });
     expect(screen.queryByRole('region', { name: 'Competencias' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Competencias' })).not.toBeInTheDocument();
+  });
+
+  it('opens enabled competitions from the family navigation with the keyboard', async () => {
+    serve([]);
+    renderApp('/familia/deportistas');
+    const nav = await screen.findByRole('navigation', { name: 'Principal' });
+    const link = await within(nav).findByRole('link', { name: 'Competencias' });
+    expect(link).toHaveAttribute('href', '/familia/competencias');
+    expect(link).not.toHaveAttribute('aria-current');
+    within(nav).getByRole('link', { name: 'Deportistas' }).focus();
+    await userEvent.tab();
+    expect(link).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    expect(await screen.findByRole('heading', { name: 'Competencias', level: 1 })).toBeInTheDocument();
+    expect(await within(nav).findByRole('link', { name: 'Competencias', current: 'page' })).toBeInTheDocument();
   });
 
   it('highlights the pending answers on the home page and links to the section', async () => {
