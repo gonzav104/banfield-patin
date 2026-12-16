@@ -216,9 +216,21 @@ misma foto; los totales no dependen del filtro y son los que el panel muestra al
 
 | Valor | Regla |
 | --- | --- |
-| `SIN_LICENCIA_VIGENTE` | No hay licencia `VIGENTE` y `APROBADA` (cualquier tipo) en la temporada de la competencia |
+| `SIN_LICENCIA_VIGENTE` | No hay licencia `VIGENTE` y `APROBADA` compatible en la temporada de la competencia |
 | `SIN_APTO_VIGENTE` | El apto de esa temporada no está aprobado, o la fecha de la competencia cae fuera del año de la temporada |
 | `DEPORTISTA_INACTIVO`, `SIN_TEMPORADA`, `ESTADO_INACTIVO`, `ESTADO_SUSPENDIDO` | Situación actual según R1 (a lo sumo una) |
+
+**Matriz interna de licencias** (pendiente de confirmar con los requisitos federativos de 2027).
+Solo se considera la temporada de la competencia, aunque otra esté activa. El aviso es exclusivo de ADMIN
+y no impide convocar ni confirmar.
+
+| Licencia aprobada y vigente en esa temporada | APM | Nacional |
+| --- | --- | --- |
+| Federativa, incluso con cambio a Nacional pendiente | Sin aviso | Aviso |
+| Nacional | Sin aviso | Sin aviso |
+| Ninguna (ausente, vencida, reemplazada, cancelada o sin aprobar) | Aviso | Aviso |
+
+Una solicitud de reemplazo no sustituye a la licencia anterior mientras esta siga vigente.
 
 Errores de la respuesta: `400 VALIDACION` (falta la observación o repite la vigente), `404 COMPETENCIA_NO_ENCONTRADA`,
 `404 CONVOCATORIA_NO_ENCONTRADA`, `409 COMPETENCIA_NO_EDITABLE` (no está `ABIERTA`), `409 CONVOCATORIA_NO_VIGENTE`,

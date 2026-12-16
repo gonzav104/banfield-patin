@@ -26,7 +26,8 @@ final class AdvertenciasCompetencia {
 	}
 
 	/**
-	 * Licencia: la fila {@code VIGENTE} de la temporada de la competencia, {@code APROBADA}. Apto: el documento vigente de esa
+	 * Licencia: la fila {@code VIGENTE} de la temporada de la competencia, {@code APROBADA} y compatible:
+	 * Nacional para ambas competencias, Federativa solo para APM. Apto: el documento vigente de esa
 	 * temporada según {@link CalculadoraEstadoApto}, evaluado a la fecha de la competencia y dentro del año de la temporada.
 	 * Estado del deportista: el de hoy, con la misma regla que la convocatoria (R1).
 	 *
@@ -60,7 +61,8 @@ final class AdvertenciasCompetencia {
 				SELECT d.id, d.activo, dt.estado_deportivo, t.anio, c.fecha, a.estado AS apto,
 				       EXISTS (SELECT 1 FROM gestion_patin.licencia l
 				               WHERE l.escuela_id = d.escuela_id AND l.deportista_id = d.id AND l.temporada_id = c.temporada_id
-				                 AND l.situacion = 'VIGENTE' AND l.estado = 'APROBADA') AS licencia
+				                 AND l.situacion = 'VIGENTE' AND l.estado = 'APROBADA'
+				                 AND (l.tipo = 'NACIONAL' OR (c.tipo = 'APM' AND l.tipo = 'FEDERATIVA'))) AS licencia
 				 FROM gestion_patin.competencia c
 				 JOIN gestion_patin.temporada t ON t.id = c.temporada_id AND t.escuela_id = c.escuela_id
 				 JOIN gestion_patin.deportista d ON d.escuela_id = c.escuela_id AND d.id IN (:ids)
