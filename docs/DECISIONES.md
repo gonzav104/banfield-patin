@@ -6,14 +6,15 @@ Estado actualizado el 2026-11-03. O1-A y O2-A aprobadas como diseño de Fase 3; 
 
 | ID | Decisión | Consecuencia técnica | Fase |
 | --- | --- | --- | --- |
-| D1 | FAMILIA deja de ser globalmente solo lectura. Solo puede escribir en workflows explícitos: documentos y aptos propios, respuesta a competencias y estado de sus números de rifa. No tiene CRUD de familias ni de deportistas. | Rutas `/api/familia/**` de escritura acotadas, con CSRF y alcance por familia. El invariante actual de solo lectura cambia. | 3, 6, 8 |
-| D2 | Rifas: FAMILIA gestiona `VENDIDO`/`DISPONIBLE` de sus números; ADMIN gestiona `PENDIENTE`/`COBRADO`. Sin pasarela de pago. | Estado del número y estado de pago son dimensiones separadas. `numero_rifa` no tiene columna de pago en `V1`. | 8 |
+| D1 | FAMILIA deja de ser globalmente solo lectura. Solo puede escribir en workflows explícitos: documentos y aptos propios y respuesta a competencias. No tiene CRUD de familias ni de deportistas. | Rutas `/api/familia/**` de escritura acotadas, con CSRF y alcance por familia. El invariante actual de solo lectura cambia. | 3, 6, 8 |
+| D2 | Retirada el 17/12/2026 por D9 (regulaba los estados de rifas). | Sin implementación. | — |
 | D3 | Competencias: ADMIN convoca explícitamente. "Convocar todos los activos" es una acción de conveniencia que **materializa** filas de inscripción. FAMILIA responde solo por convocados. | Toda inscripción nace `SIN_RESPONDER`; sin fila no hay respuesta posible. | 6 |
 | D4 | Empadronamiento y licencia requieren historial de dominio explícito con usuario, fecha, estado y observación. La auditoría no sustituye ese historial. | `V1` guarda solo el estado actual; hace falta una tabla de historial nueva. | 5 |
 | D5 | LBF queda bloqueado hasta incorporar las plantillas oficiales reales. No se crean plantillas ficticias. | La fase 7 no arranca sin archivos oficiales y su mapeo de celdas. | 7 |
 | D6 | DNI minimizado o enmascarado en listados ADMIN; completo solo en detalle cuando sea necesario. | `DeportistaResumen` deja de exponer DNI completo. La búsqueda por prefijo de DNI se mantiene. | 0, 1 |
 | D7 | Estados de Documento, Apto, Empadronamiento, Licencia e Inscripción se alinean con `V1` y `REQUERIMIENTOS.md`. | `backend/AGENTS.md` corregido; ver `docs/REVISION-DOCUMENTAL.md`. | 0 |
 | D8 | La segunda cuenta ADMIN se crea con un procedimiento operativo documentado. No hay endpoint público ni administrativo para crearla. | Solo bootstrap por entorno y procedimiento manual auditado. | 0 |
+| D9 | La gestión de rifas (Fase 8, RF-21 a RF-23) queda fuera del alcance: el club continúa con su método manual (17/12/2026). La numeración de fases y requisitos se conserva. | Las tablas `rifa` y `numero_rifa` de `V1` permanecen sin uso; no se eliminan ni se modifican migraciones aplicadas. | 8 |
 | D9 | ODD significa Organic Driven Development y se rige por los contratos de Gentle AI. | `docs/ODD.md`; artefactos `odd/{feature}/tasks`; `sdd/*` congelado. | 0 |
 | D10 | CI básico se incorpora temprano, con suite normal y suite Testcontainers. | `CI-0` en paralelo a Fase 1, obligatorio antes de cerrarla. | CI-0 |
 | D11 | El spike Playwright federativo es una fase propia, anterior a Documentos. | Fase 2 entre Temporadas y Documentos. | 2 |
@@ -28,8 +29,8 @@ Estado actualizado el 2026-11-03. O1-A y O2-A aprobadas como diseño de Fase 3; 
 | Licencia | `PENDIENTE`, `SOLICITADA`, `APROBADA`, `OBSERVADA`, `VENCIDA` | `V1` 393 |
 | Inscripción | `SIN_RESPONDER`, `PARTICIPA`, `NO_PARTICIPA` | `V1` 460 + RF-16 |
 | Competencia | `BORRADOR`, `ABIERTA`, `CERRADA`, `FINALIZADA`, `CANCELADA` | `V1` 430 |
-| Rifa | `BORRADOR`, `ACTIVA`, `CERRADA`, `SORTEADA`, `CANCELADA` | `V1` 553 |
-| Número de rifa | `DISPONIBLE`, `ASIGNADO`, `VENDIDO` | `V1` 574 |
+| Rifa (sin uso, D9) | `BORRADOR`, `ACTIVA`, `CERRADA`, `SORTEADA`, `CANCELADA` | `V1` 553 |
+| Número de rifa (sin uso, D9) | `DISPONIBLE`, `ASIGNADO`, `VENDIDO` | `V1` 574 |
 
 ## 3. Registro de opciones — abiertas salvo aprobación explícita
 
@@ -119,12 +120,7 @@ Fase: 0, 1.
 
 ### O9 — Transiciones de pago en rifas
 
-- **A. `COBRADO` no bloquea el estado del número; FAMILIA puede volver a `DISPONIBLE`, pero el pago queda registrado y el ADMIN decide.**
-- **B. Si está `COBRADO`, el número no puede volver a `DISPONIBLE`.**
-
-Ventajas de A: refleja el caso real de una venta caída. Riesgo: recaudación y estado del número pueden desalinearse.
-Recomendación: **A** con historial de cambios de pago; el total recaudado se calcula solo sobre `VENDIDO` + `COBRADO`.
-Fase: 8.
+**Estado: SIN EFECTO desde el 17/12/2026 (D9).**
 
 ### O10 — Reglas de temporada
 

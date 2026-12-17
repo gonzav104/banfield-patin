@@ -118,7 +118,6 @@ Usar sustantivos del dominio en español:
 ```text
 /api/deportistas
 /api/competencias
-/api/rifas
 ```
 
 ## Definition of Done Backend

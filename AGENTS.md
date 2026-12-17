@@ -12,10 +12,9 @@ El sistema debe resolver, en este orden de prioridad:
 4. gestión anual de aptos físicos;
 5. organización de asistencia a competencias;
 6. exportación de Listas de Buena Fe APM y Nacional;
-7. gestión de rifas;
-8. landing pública institucional de Banfield Patín Carrera.
+7. landing pública institucional de Banfield Patín Carrera.
 
-No agregar funcionalidades fuera del alcance sin una decisión explícita documentada.
+No agregar funcionalidades fuera del alcance sin una decisión explícita documentada. La gestión de rifas está fuera del alcance (`docs/DECISIONES.md`, D9).
 
 ## Arquitectura general
 
@@ -73,7 +72,6 @@ Puede:
 - cargar documentación;
 - cargar aptos físicos;
 - confirmar o rechazar asistencia a competencias;
-- consultar rifas y números asignados;
 - mantener datos autorizados de su grupo familiar.
 
 ### DEPORTISTA
@@ -198,19 +196,6 @@ Reglas:
 - los datos deben provenir del módulo Deportistas + Temporada + Inscripción a competencia;
 - validar campos obligatorios antes de exportar.
 
-## Rifas
-
-MVP:
-
-- crear rifa;
-- definir rango/cantidad de números;
-- asignar números a familias;
-- registrar disponible/asignado/vendido;
-- registrar pendiente/cobrado;
-- visualizar recaudación.
-
-No integrar pasarelas de pago en el MVP salvo decisión explícita.
-
 ## Idioma y nomenclatura
 
 - Documentación: español.
@@ -231,7 +216,6 @@ AptoFisico
 Empadronamiento
 Competencia
 InscripcionCompetencia
-Rifa
 ```
 
 ## Calidad
