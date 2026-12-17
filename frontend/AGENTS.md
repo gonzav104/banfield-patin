@@ -44,7 +44,6 @@ Tareas principales:
 - cargar documentación desde celular;
 - cargar apto físico;
 - confirmar asistencia a competencias;
-- ver números de rifas;
 - visualizar avisos y pendientes.
 
 ### Panel ADMIN
@@ -59,8 +58,7 @@ Tareas principales:
 - gestionar aptos;
 - crear competencias;
 - ver confirmaciones;
-- exportar LBF;
-- gestionar rifas.
+- exportar LBF.
 
 ADMIN no debe aparecer como opción visible para familias.
 
@@ -243,22 +241,6 @@ La UI de exportación debe:
 
 No hacer generación XLSX compleja en el navegador si corresponde al backend.
 
-## Rifas
-
-Familia:
-
-- ver números asignados;
-- marcar/consultar estado según las reglas definidas.
-
-ADMIN:
-
-- asignar;
-- visualizar vendidos;
-- visualizar cobrados;
-- consultar recaudación.
-
-No diseñar un marketplace de números en el MVP.
-
 ## Privacidad
 
 Evitar mostrar DNI completo en listados generales.
@@ -282,8 +264,7 @@ Priorizar:
 - estados de carga/error;
 - carga documental;
 - confirmación de carrera;
-- exportación LBF desde UI;
-- rifas.
+- exportación LBF desde UI.
 
 Los tests frontend no sustituyen la autorización backend.
 

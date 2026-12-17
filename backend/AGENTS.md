@@ -34,7 +34,6 @@ com.banfieldpatin.backend
 ├── federacion
 ├── competencias
 ├── listasbuena
-├── rifas
 ├── escuelas
 └── compartido
 ```
@@ -72,8 +71,6 @@ El dominio esperado incluye, como mínimo:
 - InscripcionCompetencia
 - PlantillaLbf
 - ExportacionLbf
-- Rifa
-- NumeroRifa
 
 No crear todas las entidades de una vez si la tarea sólo necesita un subconjunto.
 
@@ -296,27 +293,6 @@ Validar todos los campos obligatorios antes de exportar.
 
 Si faltan datos, devolver errores accionables por deportista/campo.
 
-## Rifas
-
-Modelo MVP simple.
-
-Estados de número:
-
-```text
-DISPONIBLE
-ASIGNADO
-VENDIDO
-```
-
-Estado de pago:
-
-```text
-PENDIENTE
-COBRADO
-```
-
-No implementar contabilidad formal ni gateway de pagos en el MVP.
-
 ## Validación
 
 Usar Bean Validation en DTOs.
@@ -362,8 +338,7 @@ Registrar acciones administrativas relevantes:
 
 - aprobación/observación de documentos;
 - cambios de estado federativo;
-- generación de LBF;
-- cambios importantes de rifas.
+- generación de LBF.
 
 ## Testing
 

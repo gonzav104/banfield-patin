@@ -4,7 +4,7 @@ Secuencia vigente desde 2026-10-31. Estados reconciliados el 2026-12-14 contra `
 
 Dos ejes separados:
 
-- **Desarrollo:** ✅ integrado en `main` y cerrado · 🟡 integrado con un alcance pendiente (§1.2) · 🔄 en curso · ⬜ sin empezar.
+- **Desarrollo:** ✅ integrado en `main` y cerrado · 🟡 integrado con un alcance pendiente (§1.2) · 🔄 en curso · ⬜ sin empezar · ➖ retirada del alcance.
 - **Producción:** nada está desplegado ni activado; las banderas siguen apagadas. Los pendientes de §1.3 no reabren el desarrollo.
 
 ## 1. Fases
@@ -21,13 +21,13 @@ Dos ejes separados:
 | **5** | ✅ | Empadronamiento y licencias (U22) | Checklist, estados con historial, licencias, aranceles y pagos, presentación del apto, envío asistido | 1, 3, 4 | PR #86–#122 (`docs/U22-EMPADRONAMIENTO.md`) |
 | **6** | ✅ | Competencias | Convocatoria explícita; respuesta FAMILIA solo para convocados; consolidado ADMIN | 1, 5 | Unidades F6-1 a F6-7 (`docs/F6-COMPETENCIAS.md`); bandera apagada, sin desplegar |
 | **7** | ✅ | LBF APM/Nacional | Plantillas oficiales, mapeo, Apache POI, validación previa | 6 + plantillas | F7-1 a F7-6, PR #136–#141 (`docs/F7-LISTAS-DE-BUENA-FE.md`); sin desplegar; apertura e impresión en Excel sin verificar |
-| **8** | ⬜ | Rifas | Creación, asignación, estado de número y de pago, totales | 0, 6 | — |
-| **9** | ⬜ | Ficha, dashboards y auditoría | RF-08, RF-24, consulta de auditoría y retención 12 meses | Todas | — |
+| **8** | ➖ | Rifas — retirada del alcance (17/12/2026) | El club continúa con su método manual; RF-21 a RF-23 fuera de alcance | — | `odd/tasks/retiro-fase-8.md` |
+| **9** | ⬜ | Ficha, dashboards y auditoría | RF-08, RF-24, consulta de auditoría y retención 12 meses | 1–7 | — |
 | **10** | ⬜ | Hardening | Carga, backup/restore, monitoreo, seguridad, OpenAPI, dependencias | Todas | — |
 
 ### 1.1 Bloqueos vigentes
 
-- **Fase 8:** necesita una migración nueva; `numero_rifa` no tiene estado de pago.
+No hay bloqueos vigentes.
 
 Levantados: el de Fase 2 (O12 aprobada el 2026-11-01) y el de Fase 5 (el historial federativo existe desde V31/V32).
 

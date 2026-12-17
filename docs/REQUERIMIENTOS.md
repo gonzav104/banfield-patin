@@ -8,7 +8,7 @@
 
 **Objetivo del MVP**
 
-Reducir el trabajo manual de Banfield Patín Carrera en la gestión de deportistas, documentación federativa y aptos físicos, organización de carreras, exportación de listas de buena fe y rifas, manteniendo una landing pública de la escuela.
+Reducir el trabajo manual de Banfield Patín Carrera en la gestión de deportistas, documentación federativa y aptos físicos, organización de carreras, exportación de listas de buena fe, manteniendo una landing pública de la escuela.
 
 ## 1. Alcance y contexto
 
@@ -18,7 +18,7 @@ Reducir el trabajo manual de Banfield Patín Carrera en la gestión de deportist
 
 **Usuarios del MVP:** Los actores funcionales son ADMIN y FAMILIA. El deportista es una entidad gestionada por ambos; no tendrá credenciales propias en el MVP.
 
-**Problemas prioritarios:** Empadronamiento de nuevos atletas, recepción y reutilización de documentos/DNI, carga anual de aptos físicos, confirmación de asistencia a carreras, generación de listas de buena fe y gestión básica de rifas.
+**Problemas prioritarios:** Empadronamiento de nuevos atletas, recepción y reutilización de documentos/DNI, carga anual de aptos físicos, confirmación de asistencia a carreras y generación de listas de buena fe. La gestión de rifas quedó fuera del alcance el 17/12/2026: el club sigue con su método manual.
 
 **Evolución:** La solución se diseña con separación por escuela para permitir incorporar otras instituciones en el futuro, sin desarrollar todavía un producto SaaS completo.
 
@@ -40,8 +40,8 @@ Cada requisito se redacta para ser:
 
 | **Actor** | **Acceso** | **Responsabilidades principales** |
 |---|---|---|
-| ADMIN | /admin/login; no visible en la landing | Deportistas, familias, documentos, empadronamientos, aptos, carreras, LBF, rifas y configuración operativa. |
-| FAMILIA | /login; registro solo mediante el enlace de una invitación de un ADMIN | Gestionar deportistas vinculados, cargar documentos y aptos, confirmar carreras y gestionar sus números de rifa. |
+| ADMIN | /admin/login; no visible en la landing | Deportistas, familias, documentos, empadronamientos, aptos, carreras, LBF y configuración operativa. |
+| FAMILIA | /login; registro solo mediante el enlace de una invitación de un ADMIN | Gestionar deportistas vinculados, cargar documentos y aptos y confirmar carreras. |
 | DEPORTISTA | Sin login en el MVP | Entidad central con datos personales, deportivos, federativos, documentales y de participación. |
 
 ## 4. Requerimientos funcionales SMART
@@ -86,14 +86,21 @@ Cada requisito se redacta para ser:
 | **RF-19** | Para competencias nacionales, el sistema deberá generar la LBF única y editable en la hoja Intermedia de la plantilla oficial, con todos los confirmados de la competencia cerrada juntos, sin selector ni separación por divisional. | La exportación deberá completar los campos requeridos de función, apellido y nombre, fecha de nacimiento, DNI y categoría, sin sobrescribir las celdas de fórmula de LICENCIA Nº cuando la plantilla las calcule automáticamente. |
 | **RF-20** | Antes de exportar cualquier LBF, el sistema deberá validar que todos los confirmados tengan los datos obligatorios para la plantilla correspondiente al tipo de competencia. | Si existe al menos un dato faltante, la exportación se bloqueará y se mostrará una lista por deportista/campo faltante; con datos completos, el archivo deberá generarse en ≤ 5 s para hasta 30 participantes. |
 
-### 4.5 Rifas
+### 4.5 Rifas — fuera de alcance
+
+Decisión de producto del 17/12/2026: la gestión de rifas (Fase 8) se retira del proyecto y el club continúa con su método manual. Los identificadores se conservan y no se reutilizan.
+
+| **ID** | **Requerimiento** | **Estado** |
+|---|---|---|
+| **RF-21** | Creación de rifas. | Fuera de alcance |
+| **RF-22** | Asignación de números a familias. | Fuera de alcance |
+| **RF-23** | Consulta y venta de números por la familia. | Fuera de alcance |
+
+### 4.6 Dashboards
 
 | **ID** | **Requerimiento SMART** | **Criterio de aceptación / medición** |
 |---|---|---|
-| **RF-21** | El ADMIN deberá poder crear una rifa indicando nombre, fecha de sorteo, rango de números, precio por número y cantidad objetivo de números por familia. | El sistema no deberá permitir números duplicados dentro de la misma rifa y deberá mostrar cuántos están disponibles y asignados. |
-| **RF-22** | El ADMIN deberá poder asignar bloques de números a cada familia, usando como valor inicial configurable 10 números por familia. | Una asignación deberá quedar visible en el portal familiar en ≤ 2 s y un mismo número no podrá pertenecer simultáneamente a dos familias. |
-| **RF-23** | La FAMILIA deberá poder consultar sus números asignados y marcar cada uno como VENDIDO o DISPONIBLE durante una rifa activa. | El ADMIN deberá visualizar el estado consolidado de la rifa y el total teórico recaudado por números vendidos; la conciliación detallada de dinero queda fuera del MVP hasta relevar el proceso real. |
-| **RF-24** | El dashboard ADMIN deberá resumir deportistas activos, expedientes/aptos pendientes, próxima competencia con respuestas pendientes y estado de la rifa activa; el dashboard FAMILIA deberá mostrar tareas pendientes de sus deportistas. | Los indicadores deberán calcularse con datos actuales y cargarse en ≤ 2,5 s para el volumen previsto del MVP. |
+| **RF-24** | El dashboard ADMIN deberá resumir deportistas activos, expedientes/aptos pendientes y próxima competencia con respuestas pendientes; el dashboard FAMILIA deberá mostrar tareas pendientes de sus deportistas. | Los indicadores deberán calcularse con datos actuales y cargarse en ≤ 2,5 s para el volumen previsto del MVP. |
 
 ## 5. Requerimientos no funcionales SMART
 
@@ -121,7 +128,7 @@ Cada requisito se redacta para ser:
 
 | **ID** | **Requerimiento SMART** | **Criterio de aceptación / medición** |
 |---|---|---|
-| **RNF-11** | La base de datos deberá impedir inconsistencias críticas mediante restricciones y transacciones. | Como mínimo: DNI único por escuela para deportistas activos/registrados, una inscripción vigente por deportista/competencia y un número único por rifa. |
+| **RNF-11** | La base de datos deberá impedir inconsistencias críticas mediante restricciones y transacciones. | Como mínimo: DNI único por escuela para deportistas activos/registrados y una inscripción vigente por deportista/competencia. |
 | **RNF-12** | Las migraciones de base de datos deberán versionarse con Flyway y ser reproducibles entre desarrollo, pruebas y producción. | Una instalación vacía deberá poder reconstruir el esquema completo ejecutando las migraciones en orden sin intervención manual. |
 | **RNF-13** | Los flujos críticos deberán tener pruebas automatizadas antes de cada despliegue. | La CI deberá bloquear el despliegue si fallan pruebas de autorización, vinculación familia-deportista, documentos, apto físico, confirmación de carrera o exportación de LBF. |
 | **RNF-14** | El backend deberá publicar y mantener documentación OpenAPI coherente con los endpoints implementados. | Toda nueva ruta pública/privada deberá estar documentada en la misma entrega en la que se incorpora y la especificación deberá validar sin errores. |
@@ -130,7 +137,7 @@ Cada requisito se redacta para ser:
 
 | **ID** | **Requerimiento SMART** | **Criterio de aceptación / medición** |
 |---|---|---|
-| **RNF-15** | La interfaz de FAMILIA deberá ser mobile-first y permitir completar los flujos principales desde un teléfono de 360 px de ancho sin scroll horizontal. | Registro, carga de documento, confirmación de carrera y gestión de rifa deberán probarse al menos en un viewport móvil de 360×800 y uno de escritorio. |
+| **RNF-15** | La interfaz de FAMILIA deberá ser mobile-first y permitir completar los flujos principales desde un teléfono de 360 px de ancho sin scroll horizontal. | Registro, carga de documento y confirmación de carrera deberán probarse al menos en un viewport móvil de 360×800 y uno de escritorio. |
 | **RNF-16** | Los flujos principales deberán alcanzar un nivel de accesibilidad equivalente a WCAG 2.1 AA en contraste, foco, labels y navegación por teclado. | Antes de producción no deberán quedar errores críticos de accesibilidad en landing, login y formularios principales según auditoría automática y revisión manual básica. |
 | **RNF-17** | La aplicación deberá ser compatible con las dos versiones principales más recientes de Chrome, Edge, Firefox y Safari, incluyendo Safari/Chrome móvil. | Los flujos críticos deberán ejecutarse sin bloqueos funcionales en la matriz de navegadores definida antes de cada release mayor. |
 | **RNF-18** | El diseño de datos deberá ser multi-escuela desde el MVP, aunque Banfield sea la única escuela operativa inicial. | Todos los datos de negocio deberán quedar asociados a una escuela y las consultas privadas deberán filtrar por ese contexto; incorporar una segunda escuela no deberá requerir rediseñar el esquema principal. |
@@ -161,7 +168,8 @@ La automatización directa de formularios de Federación no se considera comprom
 
 - Cuenta/login propio para deportistas.
 - Estadísticas deportivas, medallas, rankings, cartas tipo FIFA y gamificación.
-- Pasarela de pago, Mercado Pago o conciliación contable completa de rifas.
+- Gestión de rifas (creación, asignación, venta, cobro y totales).
+- Pasarela de pago o Mercado Pago.
 - Envío automático no supervisado de formularios externos de Federación.
 - Panel de superadministración para altas/bajas de múltiples escuelas, planes o suscripciones.
 - Registro formal de resultados de carreras y analítica deportiva avanzada.
@@ -176,7 +184,7 @@ La automatización directa de formularios de Federación no se considera comprom
 
 **4.** El sistema genera correctamente las LBF APM y Nacional sobre las plantillas oficiales, bloqueando exportaciones con datos incompletos.
 
-**5.** Una rifa puede crearse, asignarse por familia y controlarse por número vendido/disponible.
+**5.** Retirado el 17/12/2026 (rifas fuera de alcance).
 
 **6.** La landing pública está operativa y no expone acceso administrativo.
 

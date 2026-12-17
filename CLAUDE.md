@@ -143,8 +143,7 @@ El MVP incluye:
 - aptos físicos;
 - competencias;
 - confirmación de participación;
-- exportación LBF APM/Nacional;
-- rifas.
+- exportación LBF APM/Nacional.
 
 Fuera del MVP por defecto:
 
@@ -155,7 +154,8 @@ Fuera del MVP por defecto:
 - pagos online;
 - microservicios;
 - SaaS completo;
-- aplicación móvil nativa.
+- aplicación móvil nativa;
+- gestión de rifas.
 
 ## Comunicación
 

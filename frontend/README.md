@@ -5,7 +5,7 @@ Stack y reglas: ver [`AGENTS.md`](./AGENTS.md). Estado actual: **FE-01 — auten
 (login de familias, login ADMIN con MFA/TOTP, rutas protegidas, logout) y **FE-02 — invitaciones y registro de familias**
 (panel ADMIN de invitaciones + registro por enlace) y **FE-03 (primera unidad) — portal de familias, solo lectura**
 (dashboard y listado de deportistas vinculados) y **FE-04 — ficha del deportista y temporada vigente** (solo lectura) y **FE-05 / U2 y U3 — familias en el panel ADMIN**
-(listado, detalle, alta, edición del nombre y activar/desactivar). No incluye tutores, licencias, empadronamiento, aptos físicos, competencias, rifas ni carga documental.
+(listado, detalle, alta, edición del nombre y activar/desactivar). No incluye tutores, licencias, empadronamiento, aptos físicos, competencias ni carga documental.
 
 ## Ejecutar localmente
 
