@@ -7,7 +7,7 @@ Una competencia CERRADA produce una sola lista lógica y un solo XLSX. El tipo d
 
 RF-19 y la decisión de unificación se aplican a todos los confirmados, sin separar divisionales. Siguen vigentes RF-18, el bloqueo por faltantes de RF-20, RNF-05, RNF-08 y RNF-13.
 
-**Evidencia y límite:** inspección local de XML de los dos libros de noviembre, sin volcar registros, imágenes ni valores personales. Ambos tienen cuatro filas deportivas ocupadas. Rosario utiliza únicamente Intermedia para personas. La decisión de usar Intermedia para todos es explícita, no una inferencia del ejemplo. Para completar F7-1 todavía se debe contrastar el tercer insumo, «Modelo LBF - carrera(1).xlsx», con ambas muestras y verificar el instructivo. Ningún formato de 2026 queda aprobado para 2027.
+**Evidencia y límite:** inspección local de XML de los dos libros de noviembre, sin volcar registros, imágenes ni valores personales. Ambos tienen cuatro filas deportivas ocupadas. Rosario utiliza únicamente Intermedia para personas. La decisión de usar Intermedia para todos es explícita, no una inferencia del ejemplo. Se contrastó el tercer insumo, «Modelo LBF - carrera(1).xlsx», con Rosario y su instructivo. Ningún formato de 2026 queda aprobado para 2027.
 
 ## APM · mapa observado
 
@@ -23,7 +23,7 @@ Libro con 75 estilos de celda, una imagen, dos hojas apaisadas y sin validacione
 
 11 combinaciones en la hoja visible, sin fórmulas. G10:G13 usa formato 165, diferente de 164 en G15 y G17. Conservar el tipo Excel definido para cada destino. La auxiliar oculta Hoja1 no es otra lista: funciones A3:A5, series C3:C33, D3:D14 y E3:E52 con fórmulas desde fila 4; referencias de categorías y nacimientos G4:N12. Combinaciones G4:G5, H4:H5, I4:J5, L4:L5, M4:N5. No confundir las series con capacidad ni calcular reglas de edad desde una referencia de otra temporada.
 
-## Nacional · mapa observado
+## Nacional · mapa observado en Rosario
 
 Tres hojas visibles, 63 estilos de celda, dos imágenes en el paquete, sin validaciones de datos detectadas. A4 horizontal en LBF_Modelo_Federados_; A4 vertical en LBF_Modelo_Intermedia e INSTRUCTIVO. Preservar los nombres literales, incluido el guion bajo final.
 
@@ -35,6 +35,12 @@ Tres hojas visibles, 63 estilos de celda, dos imágenes en el paquete, sin valid
 | LBF_Modelo_Federados_ | A13:A20 numerada, sin personas cargadas. Ocho posiciones aparentes, no ocho cupos adicionales. | D21 técnico, D22 delegado. Firmas 25:26 y 29:30, notas 32:33. 16 combinaciones. | B15:B22 compartida, raíz +G15. B13:B14 sin fórmula: no completarlas por analogía. |
 | LBF_Modelo_Intermedia | 13:16 ocupadas, 17 separador. | C18:D18 combinado para técnico, D19 delegado; E:G datos de ambos. Firmas 22:23 y 26:27, notas 29:30. 17 combinaciones. | B13:B16 y B18:B19 compartidas, raíces +G13 y +G18. No escribir B ni usar licencia.numero como sustituto. |
 | INSTRUCTIVO | Sin participantes. Instrucciones en A1:A17; referencias A19:D25. | Sin combinaciones. | Sin fórmulas. Conservar sin convertir su tabla en regla anual permanente. |
+
+### Contrato de las copias sanitizadas de 2026
+
+El modelo de carrera, no el ejemplo de Rosario, es la base Nacional. En Intermedia conserva ocho posiciones (13:20), técnico y delegado (21:22), firmas (25:26 y 29:30) y notas (32:33). Las dos hojas deportivas tienen 16 combinaciones cada una. El modelo trae fórmulas compartidas B14:B19 y B21:B22. Se conserva la referencia relativa a G de cada fila y se completa el mismo patrón en B13 y B20, sin valores manuales ni resultados almacenados. El instructivo A15:A17 remite las excepciones federadas al reglamento; no se codifican por inferencia.
+
+APM conserva cuatro posiciones, separador y espacio de responsables. Se retiraron los contactos de D3, filas de muestra y valores personales. En ambos libros se eliminaron propiedades de autor, metadatos de intercambio, descripciones de dibujos, cadenas sin uso y resultados almacenados de fórmulas. Cada revisión se valida por SHA-256 antes de usarla. Las filas de personas solo se completarán al exportar.
 
 ## Decisiones aprobadas
 

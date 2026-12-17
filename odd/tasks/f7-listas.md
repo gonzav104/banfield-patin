@@ -1,5 +1,5 @@
 # Fase 7 · Listas de buena fe
-Base origin/main 2d898df · feat/f7-1-plantillas y worktrees por unidad · ask-on-risk (estimación inicial: 3000 líneas, 0 confirmadas).
+Base origin/main 2d898df · feat/f7-1-plantillas y worktrees por unidad · ask-on-risk (estimación inicial: 3000 líneas, 310 confirmadas).
 Pruebas: Maven clean verify y verify -Pdb-tests, Vitest, lint, build, Playwright, comparación OOXML y tiempo de 30 participantes.
 
 ## Specs
@@ -95,7 +95,7 @@ Avanzá de manera autónoma entre unidades. No solicites autorización para cada
 No actives banderas, no despliegues y no inicies Fase 8.
 
 ## Tasks
-- F7-1 · S1 S3 S6 · inline, contrato previo a adaptadores · bloqueada: falta modelo de carrera · sin commit.
+- F7-1 · S1 S3 S6 · inline, contrato previo a adaptadores · en curso · diseño 533cc4c.
 - F7-2 · S2 S4 S5 S6 · inline, depende del contrato · pendiente, sin commit.
 - F7-3 · S2 S4 S5 S6 · inline, depende de fuentes y roles · pendiente, sin commit.
 - F7-4 · S1 S3 S5 S6 · delegada si se habilita paralelismo con F7-5, adaptador APM · pendiente, sin commit.
@@ -201,3 +201,4 @@ Avanzá de manera autónoma entre unidades. No solicites autorización para cada
 No actives banderas, no despliegues y no inicies Fase 8.
 ```
 - L2: Base verificada con ambos workflows verdes. Dos ejemplares de noviembre presentes; falta el tercer archivo solicitado. No sustituir el modelo con el ejemplo de Rosario. Decisiones en docs/F7-LISTAS-DE-BUENA-FE.md.
+- L3: «listo». Tres ZIP válidos. Modelo Nacional: Intermedia 13:20, técnico y delegado 21:22. B13 y B20 están vacías; restaurar el patrón relativo +G de B14:B19 y Rosario sin usar valores manuales. Instructivo remite las excepciones al reglamento nacional, no inferirlas. Diseño base 533cc4c: RDD pasivo.
