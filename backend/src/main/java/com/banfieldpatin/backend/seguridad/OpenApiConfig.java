@@ -489,7 +489,7 @@ public class OpenApiConfig {
 					ruta(200, "404 COMPETENCIA_NO_ENCONTRADA", "409 COMPETENCIA_NO_CERRADA", "409 LISTA_INCOMPLETA", "409 EDICION_DESACTUALIZADA", "409 CONFLICTO_CONCURRENCIA",
 							"503 ALMACEN_NO_DISPONIBLE", "503 COMPETENCIAS_DESHABILITADAS")),
 			entry("GET /api/admin/competencias/{id}/lista-buena-fe/versiones/{numero}/archivo",
-					ruta(200, "404 VERSION_NO_ENCONTRADA", "503 ALMACEN_NO_DISPONIBLE")),
+					ruta(200, "403 CSRF_INVALIDO", "404 VERSION_NO_ENCONTRADA", "503 ALMACEN_NO_DISPONIBLE")),
 			// --- Portal de FAMILIA (solo lectura)
 			entry("GET /api/familia/competencias", ruta(200)),
 			entry("GET /api/familia/competencias/{id}", ruta(200, "404 COMPETENCIA_NO_ENCONTRADA")),

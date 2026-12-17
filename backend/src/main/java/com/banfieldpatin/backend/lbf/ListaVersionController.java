@@ -1,6 +1,7 @@
 package com.banfieldpatin.backend.lbf;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.http.CacheControl;
@@ -10,6 +11,8 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -18,6 +21,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.banfieldpatin.backend.compartido.web.DatosSolicitud;
+import com.banfieldpatin.backend.documentos.descarga.CsrfDescarga;
 import com.banfieldpatin.backend.lbf.dto.ConfirmarListaSolicitud;
 import com.banfieldpatin.backend.lbf.dto.VersionLista;
 import com.banfieldpatin.backend.seguridad.UsuarioAutenticado;
@@ -32,8 +36,11 @@ public class ListaVersionController {
 
 	private final ListaVersionService servicio;
 
-	public ListaVersionController(ListaVersionService servicio) {
+	private final CsrfTokenRepository csrf;
+
+	public ListaVersionController(ListaVersionService servicio, CsrfTokenRepository csrf) {
 		this.servicio = servicio;
+		this.csrf = csrf;
 	}
 
 	@PostMapping(value = "/borrador", produces = ListaVersionService.TIPO_XLSX)
@@ -55,7 +62,12 @@ public class ListaVersionController {
 
 	@GetMapping(value = "/versiones/{numero}/archivo", produces = ListaVersionService.TIPO_XLSX)
 	public ResponseEntity<byte[]> descargar(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
-			@PathVariable int numero, HttpServletRequest request) {
+			@PathVariable int numero, HttpServletRequest request) throws HttpRequestMethodNotSupportedException {
+		// Igual que las descargas de documentos: sin HEAD y con CSRF, porque cada entrega se audita.
+		if ("HEAD".equalsIgnoreCase(request.getMethod())) {
+			throw new HttpRequestMethodNotSupportedException("HEAD", Set.of("GET"));
+		}
+		CsrfDescarga.exigir(request, csrf);
 		return adjunto(servicio.descargar(UsuarioAutenticado.desde(jwt), id, numero, DatosSolicitud.de(request)));
 	}
 

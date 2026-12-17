@@ -209,12 +209,22 @@ async function readJsonError(data: unknown): Promise<unknown> {
  * caller gets the same `ApiError` (code included) and the same session events as with any other request. The server text is never
  * surfaced by this function; only `codigo` drives the UI.
  */
-export async function apiGetBlob(url: string, options: BlobOptions = {}): Promise<BlobResponse> {
+export function apiGetBlob(url: string, options: BlobOptions = {}): Promise<BlobResponse> {
+  return requestBlob('get', url, options);
+}
+
+/** Same guarantees for a private file that the backend builds on request (a POST, so it is never prefetched). */
+export function apiPostBlob(url: string, options: BlobOptions = {}): Promise<BlobResponse> {
+  return requestBlob('post', url, options);
+}
+
+async function requestBlob(method: 'get' | 'post', url: string, options: BlobOptions): Promise<BlobResponse> {
+  if (method === 'post') writeBarrier?.();
   const stillCurrent = sameSession();
   const { headerName, token } = await fetchCsrf();
   stillCurrent();
   const response = await http.request<unknown>({
-    method: 'get',
+    method,
     url,
     responseType: 'blob',
     headers: withCsrfHeader(options.headers, headerName, token),

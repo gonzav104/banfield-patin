@@ -64,6 +64,8 @@ class ListaVersionControllerWebMvcTest {
 		mvc.perform(get(base + "/versiones")).andExpect(status().isUnauthorized());
 		mvc.perform(get(base + "/versiones/1/archivo").cookie(sesion(Rol.FAMILIA))).andExpect(status().isForbidden());
 		mvc.perform(post(base + "/borrador").cookie(sesion(Rol.ADMIN))).andExpect(status().isForbidden());
+		// La descarga también exige CSRF aunque sea una lectura.
+		mvc.perform(get(base + "/versiones/1/archivo").cookie(sesion(Rol.ADMIN))).andExpect(status().isForbidden());
 		verifyNoInteractions(servicio);
 		org.mockito.Mockito.when(servicio.borrador(org.mockito.ArgumentMatchers.any(),
 				org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
