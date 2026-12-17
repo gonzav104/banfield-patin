@@ -45,8 +45,8 @@ import tools.jackson.databind.json.JsonMapper;
 class V41CompetenciaDbTest {
 	private static final String OWNER = "banfield_schema_owner";
 	private static final String MIGRADOR = "banfield_migrator";
-	private static final String RUNTIME = "banfield_runtime";
-	private static final String CLAVE = "solo-en-testcontainers";
+	static final String RUNTIME = "banfield_runtime";
+	static final String CLAVE = "solo-en-testcontainers";
 
 	/** Escenario: una escuela con ADMIN, cuenta familiar, dos deportistas y una temporada. */
 	record Escenario(UUID escuela, UUID admin, UUID inactivo, UUID cuenta, UUID dep, UUID otro, UUID temporada) {
@@ -306,6 +306,7 @@ class V41CompetenciaDbTest {
 			conceder(url, "c1");
 			assertThat(flyway.target("41").load().migrate().migrationsExecuted).isEqualTo(1);
 			assertThat(flyway.target("42").load().migrate().migrationsExecuted).isEqualTo(1);
+			assertThat(flyway.target("43").load().migrate().migrationsExecuted).isEqualTo(1);
 			flyway.load().validate();
 			if (concederF6) {
 				conceder(url, "f6");

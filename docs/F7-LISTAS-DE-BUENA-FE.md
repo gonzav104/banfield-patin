@@ -105,3 +105,16 @@ Escribir datos como texto literal o fecha/número según el contrato, sin interp
 | F7-6 | Flujo ADMIN accesible, descarga, confirmación e historial inmutable, concurrencia y cierre con pruebas integrales. |
 
 Pruebas: cero, uno, cuatro, límite, límite + 1 y 30 confirmados sintéticos; distintas divisionales juntas, temporadas cruzadas, bajas, datos faltantes, permiso entre escuelas, cambio concurrente y fallo de auditoría. Comparar tipos, valores autorizados, fórmulas y resultados, estilos efectivos, dimensiones, combinaciones, dibujos, hashes de imágenes, visibilidad, validaciones e impresión. Inspeccionar apertura en Excel sin reparaciones y salida impresa. Medir desde solicitud hasta archivo completo: ≤5 s para 30 participantes (RF-20/RNF-08); objetivo no medido. Bloquear la entrega si no se preserva el formato.
+
+## F7-2 · Datos propios de la lista
+
+V43 agrega `lista_cabecera` (organizador y categoría de encabezado, por competencia) y `lista_responsable` (ENTRENADOR y DELEGADO: predeterminado del club o reemplazo por competencia). DNI y nacimiento admiten vacío para que la vista previa los informe como faltantes. Concesiones en `backend/ops/postgresql/autorizar-runtime-f7.sql`, posteriores a `autorizar-runtime-f6.sql`.
+
+| Operación (ADMIN) | Ruta |
+| --- | --- |
+| Predeterminados del club | `GET /api/admin/lista-buena-fe/responsables`, `PUT .../responsables/{funcion}` |
+| Datos vigentes de una competencia | `GET /api/admin/competencias/{id}/lista-buena-fe/datos` |
+| Encabezado | `PUT .../lista-buena-fe/cabecera` |
+| Reemplazo por competencia | `PUT .../lista-buena-fe/responsables/{funcion}` y `POST .../{funcion}/restablecer?versionEsperada=` |
+
+Las escrituras usan `versionEsperada` (0 para un alta), comparten la bandera de competencias y se rechazan en `CANCELADA`. La auditoría registra función y alcance, sin datos personales.

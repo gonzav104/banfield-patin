@@ -1,0 +1,49 @@
+-- Como banfield_schema_owner después de V43 y de autorizar-runtime-f6.sql.
+-- F7: el runtime completa la cabecera y los responsables de la lista. Borra únicamente responsables (volver al
+-- predeterminado del club); la cabecera no se borra.
+BEGIN;
+SET LOCAL search_path = pg_catalog, pg_temp;
+
+REVOKE ALL ON gestion_patin.lista_cabecera, gestion_patin.lista_responsable FROM PUBLIC, banfield_runtime;
+GRANT SELECT ON gestion_patin.lista_cabecera, gestion_patin.lista_responsable TO banfield_runtime;
+GRANT INSERT (competencia_id, escuela_id, organizador, categoria_encabezado, actualizado_por)
+    ON gestion_patin.lista_cabecera TO banfield_runtime;
+GRANT UPDATE (organizador, categoria_encabezado, version, actualizado_por, actualizado_en)
+    ON gestion_patin.lista_cabecera TO banfield_runtime;
+GRANT INSERT (escuela_id, competencia_id, funcion, apellido, nombre, dni, fecha_nacimiento, actualizado_por)
+    ON gestion_patin.lista_responsable TO banfield_runtime;
+GRANT UPDATE (apellido, nombre, dni, fecha_nacimiento, version, actualizado_por, actualizado_en)
+    ON gestion_patin.lista_responsable TO banfield_runtime;
+GRANT DELETE ON gestion_patin.lista_responsable TO banfield_runtime;
+REVOKE ALL ON SEQUENCE gestion_patin.lista_responsable_version_seq FROM PUBLIC, banfield_runtime;
+GRANT USAGE ON SEQUENCE gestion_patin.lista_responsable_version_seq TO banfield_runtime;
+
+DO $$
+BEGIN
+    IF current_user <> 'banfield_schema_owner'
+       OR has_table_privilege('banfield_runtime', 'gestion_patin.lista_cabecera', 'DELETE, TRUNCATE, REFERENCES, TRIGGER')
+       OR has_table_privilege('banfield_runtime', 'gestion_patin.lista_responsable', 'TRUNCATE, REFERENCES, TRIGGER')
+       OR has_sequence_privilege('banfield_runtime', 'gestion_patin.lista_responsable_version_seq', 'UPDATE')
+       OR EXISTS (
+           SELECT FROM pg_attribute a
+           WHERE a.attrelid = 'gestion_patin.lista_cabecera'::regclass AND a.attnum > 0 AND NOT a.attisdropped
+             AND (has_column_privilege('banfield_runtime', a.attrelid, a.attnum, 'REFERENCES')
+               OR (a.attname NOT IN ('competencia_id', 'escuela_id', 'organizador', 'categoria_encabezado', 'actualizado_por')
+                   AND has_column_privilege('banfield_runtime', a.attrelid, a.attnum, 'INSERT'))
+               OR (a.attname NOT IN ('organizador', 'categoria_encabezado', 'version', 'actualizado_por', 'actualizado_en')
+                   AND has_column_privilege('banfield_runtime', a.attrelid, a.attnum, 'UPDATE'))))
+       OR EXISTS (
+           SELECT FROM pg_attribute a
+           WHERE a.attrelid = 'gestion_patin.lista_responsable'::regclass AND a.attnum > 0 AND NOT a.attisdropped
+             AND (has_column_privilege('banfield_runtime', a.attrelid, a.attnum, 'REFERENCES')
+               OR (a.attname NOT IN ('escuela_id', 'competencia_id', 'funcion', 'apellido', 'nombre', 'dni',
+                                     'fecha_nacimiento', 'actualizado_por')
+                   AND has_column_privilege('banfield_runtime', a.attrelid, a.attnum, 'INSERT'))
+               OR (a.attname NOT IN ('apellido', 'nombre', 'dni', 'fecha_nacimiento', 'version', 'actualizado_por',
+                                     'actualizado_en')
+                   AND has_column_privilege('banfield_runtime', a.attrelid, a.attnum, 'UPDATE')))) THEN
+        RAISE EXCEPTION 'F7: privilegios efectivos del runtime fuera de lo previsto';
+    END IF;
+END;
+$$;
+COMMIT;
