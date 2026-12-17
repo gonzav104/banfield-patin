@@ -34,6 +34,6 @@ describe('audit trail', () => {
     await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Acción' }), 'DOCUMENTO_DESCARGADO');
     expect(events).toHaveBeenCalledTimes(1);
     await userEvent.click(screen.getByRole('button', { name: 'Filtrar' }));
-    expect(events).toHaveBeenLastCalledWith({ ...EMPTY_CRITERIA, accion: 'DOCUMENTO_DESCARGADO' }, 0);
+    expect(events).toHaveBeenLastCalledWith({ ...EMPTY_CRITERIA, accion: 'DOCUMENTO_DESCARGADO' }, 0, null);
   });
 });

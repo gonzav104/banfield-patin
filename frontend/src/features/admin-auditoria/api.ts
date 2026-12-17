@@ -32,8 +32,10 @@ function parse<T>(schema: z.ZodType<T>, data: unknown): T {
   return result.data;
 }
 
-export async function fetchAuditEvents(criteria: AuditCriteria, page: number) {
+/** `anchor`: newest event of the first page, so later pages do not shift with the events added since. */
+export async function fetchAuditEvents(criteria: AuditCriteria, page: number, anchor: number | null) {
   const query = new URLSearchParams({ page: String(page), size: String(AUDIT_PAGE_SIZE) });
+  if (anchor !== null) query.set('hastaId', String(anchor));
   for (const [key, value] of Object.entries(criteria) as [string, string][]) if (value !== '') query.set(key, value);
   return parse(pageSchema(eventSchema), await apiGet(`/admin/auditoria?${query.toString()}`));
 }
