@@ -58,10 +58,13 @@ class ListaExcelNacionalTest {
 				assertThat(texto(libro, "E" + fila)).isEqualTo("Apellido" + i + " Nombre");
 				assertThat(celda(libro, "F" + fila).getLocalDateTimeCellValue().toLocalDate())
 						.isEqualTo(LocalDate.of(2013, 1, 1).plusDays(i));
+				assertThat(celda(libro, "F" + fila).getCellStyle().getDataFormatString()).isEqualTo("dd/mm/yyyy");
 				assertThat(celda(libro, "G" + fila).getNumericCellValue()).isEqualTo(40000000 + i);
 				assertThat(texto(libro, "H" + fila)).isEqualTo("Cuarta Damas Transicion");
 			}
 			int tecnico = 21 + extra;
+			assertThat(celda(libro, "F" + tecnico).getCellStyle().getDataFormatString()).isEqualTo("dd/mm/yyyy");
+			assertThat(celda(libro, "F" + (tecnico + 1)).getCellStyle().getDataFormatString()).isEqualTo("dd/mm/yyyy");
 			assertThat(texto(libro, "D" + tecnico)).isEqualTo("TECNICO/A");
 			assertThat(texto(libro, "E" + tecnico)).isEqualTo("Entrena Elsa");
 			assertThat(texto(libro, "D" + (tecnico + 1))).isEqualTo("DELEGADO/A");

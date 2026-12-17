@@ -99,7 +99,7 @@ final class ListaExcel {
 		for (ParticipanteLista p : lista.participantes()) {
 			numero(celda(hoja, fila, 'C'), p.numeroCorredor());
 			celda(hoja, fila, 'E').setCellValue(p.apellido() + " " + p.nombre());
-			fecha(celda(hoja, fila, 'F'), p.fechaNacimiento());
+			nacimiento(celda(hoja, fila, 'F'), p.fechaNacimiento());
 			numero(celda(hoja, fila, 'G'), p.dni());
 			celda(hoja, fila, 'H').setCellValue(categoria(p));
 			fila++;
@@ -112,9 +112,22 @@ final class ListaExcel {
 		libro.setSelectedTab(libro.getSheetIndex(hoja));
 	}
 
+	/** La plantilla trae mes/día/año; la lista se presenta día primero, en toda la columna. */
+	private static void nacimiento(Cell celda, LocalDate valor) {
+		celda.setCellValue(valor);
+		Workbook libro = celda.getSheet().getWorkbook();
+		short formato = libro.createDataFormat().getFormat("dd/mm/yyyy");
+		if (celda.getCellStyle().getDataFormat() != formato) {
+			CellStyle estilo = libro.createCellStyle();
+			estilo.cloneStyleFrom(celda.getCellStyle());
+			estilo.setDataFormat(formato);
+			celda.setCellStyle(estilo);
+		}
+	}
+
 	private static void responsableNacional(Sheet hoja, int fila, ResponsableRespuesta persona) {
 		celda(hoja, fila, 'E').setCellValue(persona.apellido() + " " + persona.nombre());
-		fecha(celda(hoja, fila, 'F'), persona.fechaNacimiento());
+		nacimiento(celda(hoja, fila, 'F'), persona.fechaNacimiento());
 		numero(celda(hoja, fila, 'G'), persona.dni());
 	}
 
