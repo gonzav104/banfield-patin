@@ -69,6 +69,13 @@ class ListaExcelNacionalTest {
 			assertThat(texto(libro, "E" + tecnico)).isEqualTo("Entrena Elsa");
 			assertThat(texto(libro, "D" + (tecnico + 1))).isEqualTo("DELEGADO/A");
 			assertThat(texto(libro, "E" + (tecnico + 1))).isEqualTo("Delega Dora");
+			assertThat(celda(libro, "F" + tecnico).getLocalDateTimeCellValue().toLocalDate())
+					.isEqualTo(LocalDate.of(1980, 2, 3));
+			assertThat(celda(libro, "F" + (tecnico + 1)).getLocalDateTimeCellValue().toLocalDate())
+					.isEqualTo(LocalDate.of(1981, 4, 5));
+			assertThat(celda(libro, "G" + tecnico).getNumericCellValue()).isEqualTo(20000001);
+			assertThat(celda(libro, "G" + (tecnico + 1)).getNumericCellValue()).isEqualTo(20000002);
+			assertThat(texto(libro, "E11")).isEmpty();
 			assertThat(celda(libro, "B" + (tecnico + 1)).getCellFormula()).isEqualTo("+G" + (tecnico + 1));
 			assertThat(texto(libro, "D" + (30 + extra))).isEqualTo("SECRETARIO/A FEDERACION/ASOCIACION");
 			assertThat(texto(libro, "B" + (32 + extra))).startsWith("CERTIFICACION MEDICA");
@@ -79,6 +86,18 @@ class ListaExcelNacionalTest {
 			// La hoja de Federados queda sin participantes.
 			var federados = libro.getSheet("LBF_Modelo_Federados_").getRow(12).getCell(4);
 			assertThat(federados == null ? "" : federados.toString()).isEmpty();
+		}
+	}
+
+	@Test
+	void laCategoriaDeCabeceraSoloSeEscribeSiSeCargo() throws Exception {
+		var base = ListasDePrueba.lista(TipoCompetencia.NACIONAL, 1);
+		var lista = new com.banfieldpatin.backend.lbf.dto.VistaPreviaLista(base.competenciaId(), base.formato(), 2026,
+				base.institucion(), base.evento(), base.fechaEvento(), base.organizador(), "Escalafón A",
+				base.responsables(), base.participantes(), base.faltantes(), true, "r");
+		try (var libro = new XSSFWorkbook(
+				new ByteArrayInputStream(ListaExcel.escribir(lista, ListasDePrueba.EMISION)))) {
+			assertThat(texto(libro, "E11")).isEqualTo("Escalafón A");
 		}
 	}
 

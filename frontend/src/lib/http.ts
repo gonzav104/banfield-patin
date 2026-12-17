@@ -209,15 +209,27 @@ async function readJsonError(data: unknown): Promise<unknown> {
  * caller gets the same `ApiError` (code included) and the same session events as with any other request. The server text is never
  * surfaced by this function; only `codigo` drives the UI.
  */
-export async function apiGetBlob(url: string, options: BlobOptions = {}): Promise<BlobResponse> {
+export function apiGetBlob(url: string, options: BlobOptions = {}): Promise<BlobResponse> {
+  return requestBlob('get', url, options);
+}
+
+/** Same guarantees for a private file that the backend builds on request (a POST, so it is never prefetched). */
+export function apiPostBlob(url: string, options: BlobOptions = {}): Promise<BlobResponse> {
+  return requestBlob('post', url, options);
+}
+
+async function requestBlob(method: 'get' | 'post', url: string, options: BlobOptions): Promise<BlobResponse> {
   const stillCurrent = sameSession();
   const { headerName, token } = await fetchCsrf();
   stillCurrent();
+  // Same order as apiWrite: the last check runs after the CSRF round trip, right before dispatch.
+  if (method === 'post') writeBarrier?.();
   const response = await http.request<unknown>({
-    method: 'get',
+    method,
     url,
     responseType: 'blob',
-    headers: withCsrfHeader(options.headers, headerName, token),
+    // The app asks for JSON by default, which a route that only produces a file rejects.
+    headers: withCsrfHeader({ Accept: '*/*', ...options.headers }, headerName, token),
     timeout: options.timeout ?? BLOB_TIMEOUT_MS,
     validateStatus: () => true,
   });

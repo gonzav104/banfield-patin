@@ -12,6 +12,7 @@ import { changeState, updateCompetition, type Transition } from './api';
 import { CompetenciaForm, type CompetitionSubmit } from './CompetenciaForm';
 import { ConsolidadoSection, TotalsList } from './ConsolidadoSection';
 import { ConvocatoriaSection } from './ConvocatoriaSection';
+import { ListaSection } from './ListaSection';
 import { formatDay, formatInstant } from './datetime';
 import { useChanges, useCompetition, useCurrentTotals, useWrite } from './hooks';
 import { FIELD_LABELS, REPEATED_REASON, STATE_LABELS, TYPE_LABELS, writeErrorMessage } from './messages';
@@ -224,6 +225,7 @@ function Detail({ id }: { id: string }) {
       ) : null}
       {editable ? <ConvocatoriaSection competitionId={id} /> : null}
       <ConsolidadoSection competitionId={id} state={competition.estado} />
+      {competition.estado === 'CERRADA' ? <ListaSection competitionId={id} /> : null}
       <ChangeHistory competitionId={id} seasons={seasons.data ?? []} />
 
       {dialog.open ? (

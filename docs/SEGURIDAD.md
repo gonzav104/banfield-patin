@@ -546,6 +546,12 @@ recurso = el ADMIN afectado). `USUARIO_DESACTIVADO` y `USUARIO_REACTIVADO` (acto
 - El detalle nunca incluye contraseñas, tokens ni hashes (las claves con esas palabras se descartan). Los emails de intentos
   fallidos se guardan enmascarados; para cuentas desconocidas `usuario_id` queda nulo.
 
+### 10.x Listas de buena fe (F7)
+
+- Los archivos APM y Nacional llevan el DNI completo de menores: solo ADMIN de la escuela los genera o descarga, con CSRF en el borrador, la confirmación y también en la descarga por GET; respuestas `no-store` y nombres sin datos personales.
+- Auditoría: `LISTA_GENERADA`, `LISTA_VERSION_CONFIRMADA`, `LISTA_VERSION_DESCARGADA` y `LISTA_CATEGORIA_AJUSTADA`, sin datos de participantes.
+- Las versiones definitivas quedan en el almacenamiento privado sin borrado desde la aplicación; la base rechaza modificarlas. El plazo de retención de esos archivos no está definido.
+
 ## 11. Variables de entorno
 
 Los valores reales van solo en `backend/.env` (ignorado por Git) o en los secretos de la infraestructura. `backend/.env.example`

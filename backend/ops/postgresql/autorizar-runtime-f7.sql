@@ -1,4 +1,4 @@
--- Como banfield_schema_owner después de V44 y de autorizar-runtime-f6.sql.
+-- Como banfield_schema_owner después de V45 y de autorizar-runtime-f6.sql.
 -- F7: el runtime completa la cabecera y los responsables de la lista. Borra únicamente responsables (volver al
 -- predeterminado del club); la cabecera no se borra.
 BEGIN;
@@ -27,6 +27,12 @@ GRANT UPDATE (categoria, version, actualizado_por, actualizado_en) ON gestion_pa
 -- La vista previa lee el nombre federativo de la escuela.
 GRANT SELECT ON gestion_patin.escuela TO banfield_runtime;
 
+-- F7-6: las versiones definitivas solo se agregan y se leen.
+REVOKE ALL ON gestion_patin.lista_version FROM banfield_runtime;
+GRANT SELECT ON gestion_patin.lista_version TO banfield_runtime;
+GRANT INSERT (id, escuela_id, competencia_id, numero, revision, participantes, plantilla_sha256, storage_bucket,
+              objeto_id, tamanio_bytes, sha256, confirmada_por) ON gestion_patin.lista_version TO banfield_runtime;
+
 DO $$
 BEGIN
     IF current_user <> 'banfield_schema_owner'
@@ -43,6 +49,9 @@ BEGIN
        OR has_table_privilege('banfield_runtime', 'gestion_patin.lista_cabecera', 'DELETE, TRUNCATE, REFERENCES, TRIGGER')
        OR has_table_privilege('banfield_runtime', 'gestion_patin.lista_responsable', 'TRUNCATE, REFERENCES, TRIGGER')
        OR has_sequence_privilege('banfield_runtime', 'gestion_patin.lista_responsable_version_seq', 'UPDATE')
+       OR has_table_privilege('banfield_runtime', 'gestion_patin.lista_version',
+                              'UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER')
+       OR has_any_column_privilege('banfield_runtime', 'gestion_patin.lista_version', 'UPDATE')
        OR EXISTS (
            SELECT FROM pg_attribute a
            WHERE a.attrelid = 'gestion_patin.lista_cabecera'::regclass AND a.attnum > 0 AND NOT a.attisdropped
