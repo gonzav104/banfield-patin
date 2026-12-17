@@ -13,6 +13,7 @@ import org.apache.poi.ss.usermodel.DateUtil;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.xssf.usermodel.XSSFSheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 
 import com.banfieldpatin.backend.lbf.dto.ParticipanteLista;
@@ -58,7 +59,7 @@ final class ListaExcel {
 			celda(hoja, fila, 'A').setCellValue(orden++);
 			numero(celda(hoja, fila, 'C'), p.numeroCorredor());
 			celda(hoja, fila, 'D').setCellValue(p.apellido() + " " + p.nombre());
-			celda(hoja, fila, 'E').setCellValue(categoria(p));
+			ajustada(celda(hoja, fila, 'E'), categoria(p));
 			celda(hoja, fila, 'F').setCellValue(lista.institucion());
 			fecha(celda(hoja, fila, 'G'), p.fechaNacimiento());
 			numero(celda(hoja, fila, 'H'), p.dni());
@@ -84,6 +85,11 @@ final class ListaExcel {
 		// Índices desde 0: la última fila del bloque y la primera que hay que correr.
 		int ultima = plantilla.primeraFila + plantilla.capacidadInicial - 2;
 		hoja.shiftRows(ultima + 1, hoja.getLastRowNum(), extra, true, false);
+		// shiftRows deja desactualizado el contador de combinaciones.
+		if (hoja instanceof XSSFSheet xssf && xssf.getCTWorksheet().isSetMergeCells()) {
+			var combinadas = xssf.getCTWorksheet().getMergeCells();
+			combinadas.setCount(combinadas.sizeOfMergeCellArray());
+		}
 		Row modelo = hoja.getRow(ultima);
 		for (int i = 1; i <= extra; i++) {
 			Row nueva = hoja.getRow(ultima + i) == null ? hoja.createRow(ultima + i) : hoja.getRow(ultima + i);
@@ -94,6 +100,37 @@ final class ListaExcel {
 			}
 		}
 		return extra;
+	}
+
+	/**
+	 * El texto completo no entra en la columna de la plantilla: se parte en líneas y la fila crece, sin cambiar anchos
+	 * ni la paginación.
+	 */
+	private static void ajustada(Cell celda, String texto) {
+		celda.setCellValue(texto);
+		Sheet hoja = celda.getSheet();
+		if (!celda.getCellStyle().getWrapText()) {
+			CellStyle estilo = hoja.getWorkbook().createCellStyle();
+			estilo.cloneStyleFrom(celda.getCellStyle());
+			estilo.setWrapText(true);
+			celda.setCellStyle(estilo);
+		}
+		// Se estima por caracteres, con margen: entran menos que el ancho nominal en mayúsculas o negrita.
+		int porLinea = Math.max(1, hoja.getColumnWidth(celda.getColumnIndex()) / 256 - 2);
+		int lineas = 1;
+		int usados = 0;
+		for (String palabra : texto.split(" ")) {
+			if (usados > 0 && usados + 1 + palabra.length() > porLinea) {
+				lineas++;
+				usados = 0;
+			}
+			usados += (usados > 0 ? 1 : 0) + palabra.length();
+		}
+		Row fila = celda.getRow();
+		float alto = lineas * hoja.getWorkbook().getFontAt(celda.getCellStyle().getFontIndex()).getFontHeightInPoints() * 1.35f;
+		if (alto > fila.getHeightInPoints()) {
+			fila.setHeightInPoints(alto);
+		}
 	}
 
 	/** {@code fila} y {@code columna} como se ven en la planilla. */
