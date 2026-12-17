@@ -51,6 +51,9 @@ class ListaExcelApmTest {
 				assertThat(celda(libro, "C" + fila).getNumericCellValue()).isEqualTo(100 + i);
 				assertThat(texto(libro, "D" + fila)).isEqualTo("Apellido" + i + " Nombre");
 				assertThat(texto(libro, "E" + fila)).isEqualTo("Cuarta Damas Transicion");
+				// El texto completo se lee entero: en varias líneas y con la fila más alta.
+				assertThat(celda(libro, "E" + fila).getCellStyle().getWrapText()).isTrue();
+				assertThat(celda(libro, "E" + fila).getRow().getHeightInPoints()).isGreaterThanOrEqualTo(30);
 				assertThat(texto(libro, "F" + fila)).isEqualTo("Club de Prueba");
 				assertThat(celda(libro, "G" + fila).getLocalDateTimeCellValue().toLocalDate())
 						.isEqualTo(LocalDate.of(2013, 1, 1).plusDays(i));
@@ -67,6 +70,8 @@ class ListaExcelApmTest {
 			assertThat(texto(libro, "C" + (21 + extra))).isEqualTo("SECRETARIO/A CLUB");
 			assertThat(texto(libro, "B" + (23 + extra))).startsWith("CERTIFICACION MEDICA");
 			var hoja = libro.getSheet("LBF APM 2026");
+			var combinadas = hoja.getCTWorksheet().getMergeCells();
+			assertThat((int) combinadas.getCount()).isEqualTo(combinadas.sizeOfMergeCellArray());
 			assertThat(hoja.getMergedRegions()).hasSize(11)
 					.anyMatch(m -> m.formatAsString().equals("D" + (20 + extra) + ":E" + (20 + extra)));
 			assertThat(libro.getAllPictures()).isNotEmpty();
