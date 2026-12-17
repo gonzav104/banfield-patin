@@ -53,8 +53,8 @@ import com.banfieldpatin.backend.seguridad.UsuarioAutenticado;
  * omite.</li>
  * <li><b>Categoría:</b> calculada por edad en la temporada de la competencia, con excepción registrada por ADMIN.</li>
  * <li><b>Orden:</b> categoría, apellido y nombre.</li>
- * <li><b>Faltantes:</b> impiden exportar. El número de corredor puede quedar vacío y las advertencias de F6 no
- * bloquean.</li>
+ * <li><b>Faltantes:</b> impiden exportar. El número de corredor solo es obligatorio en APM (RF-18); las advertencias
+ * de F6 no bloquean.</li>
  * </ul>
  */
 @Service
@@ -101,7 +101,7 @@ public class ListaBuenaFeService {
 	}
 
 	@Transactional
-	public VistaPreviaLista ajustarCategoria(UsuarioAutenticado admin, UUID competencia, UUID convocatoria,
+	public void ajustarCategoria(UsuarioAutenticado admin, UUID competencia, UUID convocatoria,
 			AjusteCategoriaSolicitud pedido, DatosSolicitud solicitud) {
 		exigirEscritura(admin, propiedades);
 		lockTimeout.aplicar(propiedades.lockTimeout());
@@ -112,13 +112,16 @@ public class ListaBuenaFeService {
 		}
 		boolean existe = jdbc.sql("""
 				SELECT EXISTS (SELECT 1 FROM gestion_patin.inscripcion_competencia
-				    WHERE escuela_id = :escuela AND competencia_id = :competencia AND id = :id)
+				    WHERE escuela_id = :escuela AND competencia_id = :competencia AND id = :id
+				      AND estado = 'PARTICIPA' AND desconvocado_en IS NULL)
 				""").param("escuela", escuela).param("competencia", competencia).param("id", convocatoria)
 				.query(Boolean.class).single();
 		if (!existe) {
-			throw new ExcepcionNegocio(HttpStatus.NOT_FOUND, "CONVOCATORIA_NO_ENCONTRADA", "La convocatoria no existe.");
+			// Ajena, inexistente o no confirmada: no está en la lista.
+			throw new ExcepcionNegocio(HttpStatus.NOT_FOUND, "CONVOCATORIA_NO_ENCONTRADA",
+					"La convocatoria no está entre los confirmados.");
 		}
-		String categoria = pedido.categoria() == null ? null : pedido.categoria().name();
+		String categoria = pedido.categoria();
 		String sql = pedido.versionEsperada() == 0 ? """
 				INSERT INTO gestion_patin.lista_ajuste_categoria (inscripcion_id, escuela_id, categoria, actualizado_por)
 				VALUES (:id, :escuela, :categoria, :actor)
@@ -140,7 +143,6 @@ public class ListaBuenaFeService {
 		detalle.put("categoria", categoria == null ? "CALCULADA" : categoria);
 		auditoria.registrar(new EventoAuditoria(escuela, admin.id(), AccionAuditoria.LISTA_CATEGORIA_AJUSTADA,
 				"LISTA_BUENA_FE", competencia, detalle, solicitud));
-		return leer(admin, competencia);
 	}
 
 	private static ExcepcionNegocio noCerrada() {
@@ -241,6 +243,10 @@ public class ListaBuenaFeService {
 			exigir(faltan, Alcance.DEPORTISTA, id, "categoria", p.categoria());
 			exigir(faltan, Alcance.DEPORTISTA, id, "rama", p.rama());
 			exigir(faltan, Alcance.DEPORTISTA, id, "divisional", p.divisional());
+			// RF-18 exige el número de deportista en APM; RF-19 no lo pide en Nacional.
+			if (cabecera.tipo() == TipoCompetencia.APM) {
+				exigir(faltan, Alcance.DEPORTISTA, id, "numeroCorredor", p.numeroCorredor());
+			}
 		}
 		return faltan;
 	}

@@ -11,4 +11,10 @@ public record ResponsableRespuesta(FuncionResponsable funcion, Origen origen, St
 	public enum Origen {
 		CLUB, COMPETENCIA
 	}
+
+	/** Los datos personales no se imprimen nunca (logs, excepciones). */
+	@Override
+	public String toString() {
+		return "ResponsableRespuesta[funcion=" + funcion + "]";
+	}
 }
