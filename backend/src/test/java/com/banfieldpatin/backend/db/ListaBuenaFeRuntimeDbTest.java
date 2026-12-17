@@ -6,6 +6,12 @@ import static com.banfieldpatin.backend.db.V41CompetenciaDbTest.fuente;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -17,6 +23,7 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -34,10 +41,14 @@ import com.banfieldpatin.backend.compartido.auditoria.AuditoriaService;
 import com.banfieldpatin.backend.compartido.error.ExcepcionNegocio;
 import com.banfieldpatin.backend.compartido.web.DatosSolicitud;
 import com.banfieldpatin.backend.compartido.web.Pagina;
+import com.banfieldpatin.backend.documentos.almacen.AlmacenDocumentos;
+import com.banfieldpatin.backend.documentos.almacen.ContenidoLeido;
+import com.banfieldpatin.backend.documentos.almacen.DestinoPreparado;
 import com.banfieldpatin.backend.lbf.CategoriaCompetencia;
 import com.banfieldpatin.backend.lbf.DatosListaAdminService;
 import com.banfieldpatin.backend.lbf.FuncionResponsable;
 import com.banfieldpatin.backend.lbf.ListaBuenaFeService;
+import com.banfieldpatin.backend.lbf.ListaVersionService;
 import com.banfieldpatin.backend.lbf.dto.AjusteCategoriaSolicitud;
 import com.banfieldpatin.backend.lbf.dto.CabeceraListaSolicitud;
 import com.banfieldpatin.backend.lbf.dto.Faltante;
@@ -160,6 +171,7 @@ class ListaBuenaFeRuntimeDbTest {
 			assertThat(completa.exportable()).isTrue();
 			var repetida = tx.execute(t -> lista.vistaPrevia(admin, competencia));
 			assertThat(tx.execute(t -> lista.vistaPrevia(admin, competencia)).revision()).isEqualTo(repetida.revision());
+			versiones(owner, jdbc, origen, lista, admin, competencia, completa.revision());
 			// El número de deportista es obligatorio en APM (RF-18) y no en Nacional.
 			owner.sql("UPDATE gestion_patin.deportista_temporada SET numero_corredor = NULL WHERE deportista_id = :id")
 					.param("id", bravo).update();
@@ -171,4 +183,57 @@ class ListaBuenaFeRuntimeDbTest {
 					.containsExactly("numeroCorredor");
 		});
 	}
+	/** F7-6: borrador, confirmación idempotente, versiones inmutables y descarga verificada por huella. */
+	private static void versiones(JdbcClient owner, JdbcClient jdbc, javax.sql.DataSource origen,
+			ListaBuenaFeService lista, UsuarioAutenticado admin, UUID competencia, String revision) {
+		var guardados = new java.util.HashMap<UUID, byte[]>();
+		AlmacenDocumentos almacen = mock(AlmacenDocumentos.class);
+		when(almacen.prepararDestino())
+				.thenAnswer(i -> DestinoPreparado.desdeRegistro("listas", UUID.randomUUID()));
+		doAnswer(i -> {
+			DestinoPreparado destino = i.getArgument(0);
+			guardados.put(destino.objetoIdInterno(), ((java.io.InputStream) i.getArgument(1)).readAllBytes());
+			return null;
+		}).when(almacen).crear(any(DestinoPreparado.class), any(), anyLong(), anyString());
+		when(almacen.leer(any(), anyLong())).thenAnswer(i -> new ContenidoLeido(
+				guardados.get(i.<DestinoPreparado>getArgument(0).objetoIdInterno()), ListaVersionService.TIPO_XLSX));
+		@SuppressWarnings("unchecked")
+		ObjectProvider<AlmacenDocumentos> proveedor = mock(ObjectProvider.class);
+		var servicio = new ListaVersionService(jdbc, lista, new AuditoriaService(jdbc, JsonMapper.builder().build()),
+				new CompetenciasPropiedades(true, Duration.ofSeconds(3)), proveedor, Clock.systemUTC(),
+				new DataSourceTransactionManager(origen));
+
+		assertThat(servicio.borrador(admin, competencia, SIN_DATOS).bytes()).startsWith((byte) 'P', (byte) 'K');
+		// Sin almacenamiento configurado no se confirma nada.
+		assertThatThrownBy(() -> servicio.confirmar(admin, competencia, revision, SIN_DATOS))
+				.isInstanceOfSatisfying(ExcepcionNegocio.class,
+						x -> assertThat(x.getCodigo()).isEqualTo("ALMACEN_NO_DISPONIBLE"));
+		when(proveedor.getIfAvailable()).thenReturn(almacen);
+		assertThatThrownBy(() -> servicio.confirmar(admin, competencia, "0".repeat(64), SIN_DATOS))
+				.isInstanceOfSatisfying(ExcepcionNegocio.class,
+						x -> assertThat(x.getCodigo()).isEqualTo("EDICION_DESACTUALIZADA"));
+		var primera = servicio.confirmar(admin, competencia, revision, SIN_DATOS);
+		assertThat(primera.numero()).isEqualTo(1);
+		assertThat(servicio.confirmar(admin, competencia, revision, SIN_DATOS)).isEqualTo(primera);
+		assertThat(guardados).hasSize(1);
+		assertThat(servicio.versiones(admin, competencia)).containsExactly(primera);
+		byte[] archivado = guardados.values().iterator().next().clone();
+		assertThat(servicio.descargar(admin, competencia, 1, SIN_DATOS).bytes()).isEqualTo(archivado);
+		// Un objeto alterado no se entrega.
+		guardados.values().iterator().next()[10] ^= 1;
+		assertThatThrownBy(() -> servicio.descargar(admin, competencia, 1, SIN_DATOS))
+				.isInstanceOf(ExcepcionNegocio.class);
+		var ajena = new UsuarioAutenticado(admin.id(), UUID.randomUUID(), null, Rol.ADMIN);
+		assertThatThrownBy(() -> servicio.descargar(ajena, competencia, 1, SIN_DATOS))
+				.isInstanceOfSatisfying(ExcepcionNegocio.class,
+						x -> assertThat(x.getCodigo()).isEqualTo("VERSION_NO_ENCONTRADA"));
+		// El runtime no puede reescribir ni borrar el historial.
+		assertThatThrownBy(() -> jdbc.sql("UPDATE gestion_patin.lista_version SET numero = 9").update());
+		assertThatThrownBy(() -> jdbc.sql("DELETE FROM gestion_patin.lista_version").update());
+		assertThat(owner.sql("""
+				SELECT count(*) FROM gestion_patin.auditoria WHERE accion LIKE 'LISTA_%' AND accion <> 'LISTA_CATEGORIA_AJUSTADA'
+				  AND recurso_id = :id
+				""").param("id", competencia).query(Integer.class).single()).isGreaterThanOrEqualTo(3);
+	}
+
 }
