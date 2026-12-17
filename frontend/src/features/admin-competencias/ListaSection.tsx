@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -51,6 +51,12 @@ function errorText(error: ApiError): string {
   }
 }
 
+/** A failed download changed nothing: the uncertain-write wording does not apply. */
+function downloadErrorText(error: ApiError): string {
+  const known = ['LISTA_INCOMPLETA', 'ALMACEN_NO_DISPONIBLE', 'COMPETENCIA_NO_CERRADA'];
+  return error.code !== null && known.includes(error.code) ? errorText(error) : 'No pudimos descargar el archivo. Intentá de nuevo.';
+}
+
 /** Hands the file to the browser and forgets it. */
 function save(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
@@ -75,7 +81,12 @@ function MissingList({ items, participants }: { items: Missing[]; participants: 
   );
 }
 
-function HeadingForm({ competitionId, heading, onError }: { competitionId: string; heading: Heading; onError: (text: string | null) => void }) {
+function HeadingForm({ competitionId, heading, onError, onSaved }: {
+  competitionId: string;
+  heading: Heading;
+  onError: (text: string | null) => void;
+  onSaved: (text: string) => void;
+}) {
   const [organizer, setOrganizer] = useState(heading.organizador ?? '');
   const [label, setLabel] = useState(heading.categoriaEncabezado ?? '');
   const write = useWrite(() => saveHeading(competitionId, {
@@ -84,7 +95,7 @@ function HeadingForm({ competitionId, heading, onError }: { competitionId: strin
   function submit(event: FormEvent) {
     event.preventDefault();
     onError(null);
-    write.mutate(undefined, { onError: (e) => onError(errorText(e)) });
+    write.mutate(undefined, { onSuccess: () => onSaved('Encabezado guardado.'), onError: (e) => onError(errorText(e)) });
   }
   return (
     <form onSubmit={submit} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
@@ -99,11 +110,12 @@ function HeadingForm({ competitionId, heading, onError }: { competitionId: strin
   );
 }
 
-function StaffForm({ competitionId, role, current, onError }: {
+function StaffForm({ competitionId, role, current, onError, onSaved }: {
   competitionId: string;
   role: StaffRole;
   current: Staff | undefined;
   onError: (text: string | null) => void;
+  onSaved: (text: string) => void;
 }) {
   const [last, setLast] = useState(current?.apellido ?? '');
   const [first, setFirst] = useState(current?.nombre ?? '');
@@ -118,7 +130,7 @@ function StaffForm({ competitionId, role, current, onError }: {
   const restore = useWrite(() => restoreStaff(competitionId, role, current?.version ?? '0'));
   const run = (competition: boolean) => {
     onError(null);
-    write.mutate(competition, { onError: (e) => onError(errorText(e)) });
+    write.mutate(competition, { onSuccess: () => onSaved(`${ROLE_NAMES[role]} guardado.`), onError: (e) => onError(errorText(e)) });
   };
   const busy = write.isPending || restore.isPending;
   const incomplete = last.trim() === '' || first.trim() === '';
@@ -136,7 +148,7 @@ function StaffForm({ competitionId, role, current, onError }: {
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" disabled={busy || incomplete} onClick={() => run(true)}>Usar en esta competencia</Button>
         {own ? (
-          <Button variant="outline" disabled={busy} onClick={() => { onError(null); restore.mutate(undefined, { onError: (e) => onError(errorText(e)) }); }}>Volver al del club</Button>
+          <Button variant="outline" disabled={busy} onClick={() => { onError(null); restore.mutate(undefined, { onSuccess: () => onSaved(`${ROLE_NAMES[role]} del club restaurado.`), onError: (e) => onError(errorText(e)) }); }}>Volver al del club</Button>
         ) : (
           <Button variant="outline" disabled={busy || incomplete} onClick={() => run(false)}>Guardar como predeterminado</Button>
         )}
@@ -186,7 +198,7 @@ function Versions({ competitionId, onError }: { competitionId: string; onError: 
             <li key={v.numero} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
               <span><span className="font-semibold">Versión {v.numero}</span> · {v.participantes} deportistas · {formatInstant(v.confirmadaEn)}</span>
               <Button variant="outline" disabled={download.isPending}
-                onClick={() => { onError(null); download.mutate(v.numero, { onError: (e) => onError(errorText(ApiError.from(e))) }); }}>
+                onClick={() => { onError(null); download.mutate(v.numero, { onError: (e) => onError(downloadErrorText(ApiError.from(e))) }); }}>
                 Descargar versión {v.numero}
               </Button>
             </li>
@@ -197,13 +209,19 @@ function Versions({ competitionId, onError }: { competitionId: string; onError: 
   );
 }
 
-function Content({ competitionId, preview, heading }: { competitionId: string; preview: Preview; heading: Heading }) {
+function Content({ competitionId, preview, heading, onSaved }: {
+  competitionId: string;
+  preview: Preview;
+  heading: Heading;
+  onSaved: () => void;
+}) {
   const [failure, setFailure] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const dialog = useDialog<string>();
   const draft = useWrite(async () => save(await downloadDraft(competitionId), 'lista-buena-fe-borrador.xlsx'));
   const confirm = useWrite((revision: string) => confirmVersion(competitionId, revision));
   const report = (text: string | null) => { setDone(null); setFailure(text); };
+  const saved = (text: string) => { setDone(text); onSaved(); };
 
   return (
     <>
@@ -211,17 +229,17 @@ function Content({ competitionId, preview, heading }: { competitionId: string; p
       {done ? <Alert tone="success">{done}</Alert> : null}
       {preview.faltantes.length > 0 ? <MissingList items={preview.faltantes} participants={preview.participantes} /> : null}
       {/* Keyed by version: after a write the form shows what the server kept. */}
-      <HeadingForm key={heading.version} competitionId={competitionId} heading={heading} onError={report} />
+      <HeadingForm key={heading.version} competitionId={competitionId} heading={heading} onError={report} onSaved={saved} />
       <div className="grid gap-4 md:grid-cols-2">
         {STAFF_ROLES.map((role) => {
           const current = preview.responsables.find((r) => r.funcion === role);
-          return <StaffForm key={`${role}-${current?.origen}-${current?.version}`} competitionId={competitionId} role={role} current={current} onError={report} />;
+          return <StaffForm key={`${role}-${current?.origen}-${current?.version}`} competitionId={competitionId} role={role} current={current} onError={report} onSaved={saved} />;
         })}
       </div>
       <Participants competitionId={competitionId} participants={preview.participantes} onError={report} />
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" disabled={!preview.exportable || draft.isPending}
-          onClick={() => { report(null); draft.mutate(undefined, { onError: (e) => report(errorText(ApiError.from(e))) }); }}>
+          onClick={() => { report(null); draft.mutate(undefined, { onError: (e) => report(downloadErrorText(ApiError.from(e))) }); }}>
           Descargar borrador
         </Button>
         <Button disabled={!preview.exportable || confirm.isPending} onClick={(e) => { report(null); dialog.show(preview.revision, e.currentTarget); }}>
@@ -249,11 +267,12 @@ export function ListaSection({ competitionId }: { competitionId: string }) {
   const preview = useQuery({ queryKey: [...competitionsKey, competitionId, 'list-preview'], queryFn: () => getPreview(competitionId), gcTime: 0, retry: false });
   const heading = useQuery({ queryKey: [...competitionsKey, competitionId, 'list-heading'], queryFn: () => getHeading(competitionId), gcTime: 0, retry: false });
   const error = preview.error ?? heading.error;
+  const title = useRef<HTMLHeadingElement>(null);
   return (
     <section aria-labelledby="list-title" className="space-y-4">
-      <h2 id="list-title" className="text-xl font-bold">Lista de buena fe</h2>
+      <h2 id="list-title" ref={title} tabIndex={-1} className="text-xl font-bold">Lista de buena fe</h2>
       {error ? <ReadFailure error={error} onRetry={() => { void preview.refetch(); void heading.refetch(); }} />
-        : preview.data && heading.data ? <Content competitionId={competitionId} preview={preview.data} heading={heading.data} />
+        : preview.data && heading.data ? <Content competitionId={competitionId} preview={preview.data} heading={heading.data} onSaved={() => title.current?.focus()} />
           : <LoadingBlock label="Preparando la lista…" />}
     </section>
   );

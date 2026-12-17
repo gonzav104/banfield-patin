@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FakeBackend } from '@/test/fakeBackend';
 import { createBackend, renderApp } from '@/test/render';
+import { http } from '@/lib/http';
 
 // MOCK backend with the contracts of docs/F7-LISTAS-DE-BUENA-FE.md.
 beforeAll(() => {
@@ -86,5 +87,20 @@ describe('good-faith list', () => {
     open();
     await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Categoría de Alfa, Ana' }), 'CUARTA');
     await waitFor(() => expect(writes().map((r) => r.body)).toEqual([{ categoria: 'CUARTA', versionEsperada: '0' }]));
+  });
+
+  it('asks for the file itself when downloading a draft', async () => {
+    stub();
+    backend.override('post', `${LIST}/borrador`, { status: 500, body: {} });
+    const accepted: unknown[] = [];
+    const spy = http.interceptors.request.use((config) => {
+      if (config.url?.endsWith('/borrador')) accepted.push(config.headers.Accept);
+      return config;
+    });
+    open();
+    await userEvent.click(await screen.findByRole('button', { name: 'Descargar borrador' }));
+    await screen.findByText('No pudimos descargar el archivo. Intentá de nuevo.');
+    http.interceptors.request.eject(spy);
+    expect(accepted).toEqual(['*/*']);
   });
 });

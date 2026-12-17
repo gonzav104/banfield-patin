@@ -219,15 +219,17 @@ export function apiPostBlob(url: string, options: BlobOptions = {}): Promise<Blo
 }
 
 async function requestBlob(method: 'get' | 'post', url: string, options: BlobOptions): Promise<BlobResponse> {
-  if (method === 'post') writeBarrier?.();
   const stillCurrent = sameSession();
   const { headerName, token } = await fetchCsrf();
   stillCurrent();
+  // Same order as apiWrite: the last check runs after the CSRF round trip, right before dispatch.
+  if (method === 'post') writeBarrier?.();
   const response = await http.request<unknown>({
     method,
     url,
     responseType: 'blob',
-    headers: withCsrfHeader(options.headers, headerName, token),
+    // The app asks for JSON by default, which a route that only produces a file rejects.
+    headers: withCsrfHeader({ Accept: '*/*', ...options.headers }, headerName, token),
     timeout: options.timeout ?? BLOB_TIMEOUT_MS,
     validateStatus: () => true,
   });

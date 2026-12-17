@@ -230,6 +230,9 @@ class ListaBuenaFeRuntimeDbTest {
 		// El runtime no puede reescribir ni borrar el historial.
 		assertThatThrownBy(() -> jdbc.sql("UPDATE gestion_patin.lista_version SET numero = 9").update());
 		assertThatThrownBy(() -> jdbc.sql("DELETE FROM gestion_patin.lista_version").update());
+		// Ni siquiera el dueño de la tabla.
+		assertThatThrownBy(() -> owner.sql("UPDATE gestion_patin.lista_version SET numero = 9").update())
+				.hasStackTraceContaining("inmutables");
 		assertThat(owner.sql("""
 				SELECT count(*) FROM gestion_patin.auditoria WHERE accion LIKE 'LISTA_%' AND accion <> 'LISTA_CATEGORIA_AJUSTADA'
 				  AND recurso_id = :id

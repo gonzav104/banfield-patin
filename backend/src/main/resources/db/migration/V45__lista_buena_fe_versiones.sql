@@ -25,3 +25,20 @@ CREATE TABLE gestion_patin.lista_version (
 );
 
 REVOKE ALL ON gestion_patin.lista_version FROM PUBLIC;
+
+-- Además de las concesiones, la base misma rechaza reescribir o borrar una versión, sea quien sea.
+CREATE FUNCTION gestion_patin.f7_rechazar_cambio_version() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path = pg_catalog, pg_temp
+AS $$
+BEGIN
+    RAISE EXCEPTION 'Las versiones definitivas de la lista son inmutables';
+END;
+$$;
+CREATE TRIGGER trg_lista_version_inmutable
+    BEFORE UPDATE OR DELETE ON gestion_patin.lista_version
+    FOR EACH ROW EXECUTE FUNCTION gestion_patin.f7_rechazar_cambio_version();
+CREATE TRIGGER trg_lista_version_sin_truncate
+    BEFORE TRUNCATE ON gestion_patin.lista_version
+    FOR EACH STATEMENT EXECUTE FUNCTION gestion_patin.f7_rechazar_cambio_version();
+REVOKE ALL ON FUNCTION gestion_patin.f7_rechazar_cambio_version() FROM PUBLIC;

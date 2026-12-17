@@ -1,4 +1,4 @@
--- Como banfield_schema_owner después de V44 y de autorizar-runtime-f6.sql.
+-- Como banfield_schema_owner después de V45 y de autorizar-runtime-f6.sql.
 -- F7: el runtime completa la cabecera y los responsables de la lista. Borra únicamente responsables (volver al
 -- predeterminado del club); la cabecera no se borra.
 BEGIN;

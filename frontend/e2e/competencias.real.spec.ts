@@ -1,10 +1,11 @@
 import { randomBytes } from 'node:crypto';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import { expectNoAxeViolations } from './support/axe';
 import { expectAccessibleBasics, expectNoHorizontalScroll } from './support/basics';
+import { dbQuery } from './support/db';
 import { AdminSeed, loginAdminUi, schoolToday, type SeededFamily } from './support/seed';
 
 /**
@@ -252,4 +253,44 @@ test('FAMILIA sees the list closed and the uncalled athlete, without the motive 
   await expectPhoneUsable(portal);
   await expectAccessible(portal, 'family competitions, closed');
   await familyShots(portal, 'familia-cerrada');
+});
+
+test('ADMIN downloads the draft and a confirmed version of the good-faith list', async () => {
+  // Completes, straight in the database, what earlier scenarios leave out: a confirmed athlete and the data of the template.
+  const v = { id: competitionUrl.split('/').pop()! };
+  const here = "(SELECT deportista_id FROM gestion_patin.inscripcion_competencia WHERE competencia_id = :'id')";
+  dbQuery("UPDATE gestion_patin.temporada SET anio = 2026 WHERE id = (SELECT temporada_id FROM gestion_patin.competencia WHERE id = :'id')", v);
+  dbQuery("UPDATE gestion_patin.escuela SET nombre_federativo = 'Club E2E' WHERE id = (SELECT escuela_id FROM gestion_patin.competencia WHERE id = :'id')", v);
+  dbQuery(`UPDATE gestion_patin.deportista SET fecha_nacimiento = DATE '2014-05-01' WHERE id IN ${here}`, v);
+  dbQuery(`UPDATE gestion_patin.deportista_temporada SET rama = 'Damas', divisional = 'Intermedia', numero_corredor = (100000 + floor(random() * 800000))::int::text WHERE deportista_id IN ${here}`, v);
+  dbQuery('ALTER TABLE gestion_patin.inscripcion_competencia DISABLE TRIGGER USER', v);
+  dbQuery("UPDATE gestion_patin.inscripcion_competencia SET estado = 'PARTICIPA', fecha_respuesta = coalesce(fecha_respuesta, now()), respondido_por = coalesce(respondido_por, (SELECT id FROM gestion_patin.usuario u WHERE u.escuela_id = inscripcion_competencia.escuela_id AND u.rol = 'ADMIN' LIMIT 1)) WHERE competencia_id = :'id' AND desconvocado_en IS NULL", v);
+  dbQuery('ALTER TABLE gestion_patin.inscripcion_competencia ENABLE TRIGGER USER', v);
+  await admin.setViewportSize(DESKTOP);
+  await admin.goto(competitionUrl);
+
+  await admin.getByLabel('Organizador').fill('Liga Sintetica');
+  await admin.getByRole('button', { name: 'Guardar encabezado' }).click();
+  await expect(admin.getByText('Encabezado guardado.')).toBeVisible();
+  for (const role of ['Entrenador', 'Delegado']) {
+    const group = admin.getByRole('group', { name: role });
+    await group.getByLabel('Apellido').fill(`Staff ${role}`);
+    await group.getByLabel('Nombre').fill('Persona');
+    await group.getByLabel('DNI').fill('20111222');
+    await group.getByLabel('Nacimiento').fill('1990-01-01');
+    await group.getByRole('button', { name: 'Guardar como predeterminado' }).click();
+    await expect(admin.getByRole('group', { name: role })).toContainText('Predeterminado del club');
+  }
+  await expect(admin.getByRole('list', { name: 'Datos faltantes' })).toHaveCount(0);
+
+  const download = async (name: string) => {
+    const [file] = await Promise.all([admin.waitForEvent('download'), admin.getByRole('button', { name }).click()]);
+    return readFileSync(await file.path());
+  };
+  expect((await download('Descargar borrador')).subarray(0, 2).toString()).toBe('PK');
+  await admin.getByRole('button', { name: 'Confirmar versión definitiva' }).click();
+  await admin.getByRole('dialog').getByRole('button', { name: 'Confirmar', exact: true }).click();
+  await expect(admin.getByText('Versión 1 confirmada.')).toBeVisible();
+  expect((await download('Descargar versión 1')).subarray(0, 2).toString()).toBe('PK');
+  await expectAccessible(admin, 'good-faith list');
 });

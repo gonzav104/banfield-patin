@@ -148,4 +148,4 @@ Siempre `LBF_Modelo_Intermedia`, con Federados incluidos; las otras hojas quedan
 
 V45 agrega `lista_version`: el runtime solo inserta y lee. Los bytes van al almacenamiento privado existente; sin él, confirmar y descargar responden `503 ALMACEN_NO_DISPONIBLE` y el borrador sigue disponible. Confirmar dos veces la última revisión devuelve la misma versión. La descarga verifica tamaño y SHA-256 antes de entregar.
 
-Para habilitarlo en un entorno: el bucket privado debe admitir el tipo XLSX. Un fallo entre la subida y el registro deja un objeto sin referencia, que nunca es una versión.
+Para habilitarlo en un entorno: volver a ejecutar `autorizar-runtime-f7.sql` después de V45, cargar `escuela.nombre_federativo` (no tiene pantalla: sin él la lista queda incompleta) y permitir el tipo XLSX en el bucket privado. Un fallo entre la subida y el registro deja un objeto sin referencia, que nunca es una versión.
