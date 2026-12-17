@@ -1,0 +1,30 @@
+# Fase 9 · Ficha integral, dashboards y auditoría
+
+Estrategia: stacked-to-main, una PR por unidad. Runner: Maven (`-Pdb-tests` para base), Vitest, Playwright. Sin banderas, sin despliegue, sin Fase 10.
+
+## Specs
+
+- S1 (ficha): «reutilizar las funcionalidades existentes e incorporar empadronamiento, participaciones y estados resumidos de cada bloque. Temporada actual por defecto, con acceso a las anteriores.» RF-08: el estado de cada bloque sin navegar a más de una pantalla adicional para el detalle.
+- S2 (ADMIN): «mostrar deportistas activos, documentos por revisar, aptos pendientes de la temporada activa, empadronamientos sin terminar y próxima competencia con sus respuestas pendientes.» «Los indicadores deben servir como acceso directo a los listados y tareas correspondientes.»
+- S3 (FAMILIA): «mostrar tareas accionables agrupadas por deportista, con acceso directo al circuito correspondiente. Indicar claramente cuando todo está al día.»
+- S4 (auditoría): «consulta paginada y filtrable exclusivamente para ADMIN de su escuela. Registrar las consultas sin exponer datos sensibles innecesarios.» Sin IP ni navegador en la tabla.
+- S5 (conservación): «mantener los eventos sin borrado automático por ahora, respetando el mínimo de 12 meses. La política definitiva de retención y depuración se resolverá en Fase 10.»
+- S6 (módulos): «No mostrar módulos deshabilitados ni generar pendientes derivados de ellos.»
+- S7 (interfaz): «Priorizar una interfaz sencilla, coherente con el diseño existente, accesible y adaptada a celulares.»
+- S8 (mediciones): mediciones locales de rendimiento y pruebas de accesibilidad previstas (axe, 360 px, p95 local).
+
+Supuestos (no pedidos): módulo de competencias = `banfield.competencias.habilitado`; empadronamiento = `banfield.empadronamiento.habilitado`; tareas documentales de FAMILIA = `documentos.carga.habilitada`; bloques documentales ADMIN = `documentos.storage.habilitado`. «Apto pendiente» = apto de la temporada activa en estado distinto de cumplido. «Sin terminar» = sin trámite o en un estado distinto de `EMPADRONADO`.
+
+## Tasks
+
+- F9-1 · S1 S6 S7 · inline · pendiente.
+- F9-2 · S2 S6 S7 · inline · pendiente.
+- F9-3 · S3 S6 S7 · inline · pendiente.
+- F9-4 · S4 S7 · inline · pendiente.
+- F9-5 · S5 · inline · pendiente.
+- F9-6 · S7 S8 · inline · pendiente.
+
+## Log
+
+- L1 (2026-12-17): «Apruebo las cinco recomendaciones y autorizo la implementación completa de Fase 9, desde F9-1 hasta F9-6.» «Ejecutá las seis unidades ODD propuestas, utilizando stacked-to-main.» Autorizados commits, push, PR, merge y verificación de main cuando pasen los controles obligatorios. «No solicites nuevas autorizaciones para decisiones ya aprobadas. No actives banderas, no despliegues y no inicies Fase 10.»
+- L2 (2026-12-17): recomendaciones aprobadas: indicadores separados; tareas de familia = documentos faltantes u observados, apto pendiente y competencias sin responder; participaciones de la temporada actual con acceso a anteriores; auditoría ADMIN sin IP ni navegador, registrando la consulta; conservación sin borrado automático.
