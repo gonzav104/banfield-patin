@@ -450,6 +450,9 @@ public class OpenApiConfig {
 							"409 TRANSICION_NO_PERMITIDA",
 							"409 CONFLICTO_CONCURRENCIA",
 							"503 COMPETENCIAS_DESHABILITADAS")),
+			// Athlete summary (F9-1)
+			entry("GET /api/admin/deportistas/{id}/resumen",
+					ruta(200, "404 DEPORTISTA_NO_ENCONTRADO", "404 TEMPORADA_NO_ENCONTRADA")),
 			// Consolidado, respuesta de ADMIN e historial (F6-4)
 			entry("GET /api/admin/competencias/{id}/consolidado", ruta(200, "404 COMPETENCIA_NO_ENCONTRADA")),
 			entry("PUT /api/admin/competencias/{id}/convocatorias/{convocatoriaId}/respuesta",

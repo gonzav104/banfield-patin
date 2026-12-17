@@ -280,6 +280,8 @@ class InventarioRutasTest {
 				"POST /api/admin/deportistas/{deportistaId}/vinculos-tutores/{vigenciaId}/revocar",
 				// Checklist documental parcial (U20): lectura calculada, sin escritura.
 				"GET /api/admin/deportistas/{id}/checklist-documental",
+				// Athlete summary (F9-1): read only.
+				"GET /api/admin/deportistas/{id}/resumen",
 				// Descarga auditada de un documento (U16): lectura, sin escritura del documento.
 				"GET /api/admin/deportistas/{deportistaId}/documentos/{documentoId}/archivo",
 				"POST /api/admin/deportistas/{deportistaId}/documentos/{documentoId}/revision",
