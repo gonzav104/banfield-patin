@@ -17,11 +17,12 @@ export function AuditoriaPage() {
   const [draft, setDraft] = useState<AuditCriteria>(EMPTY_CRITERIA);
   const [criteria, setCriteria] = useState<AuditCriteria>(EMPTY_CRITERIA);
   const [page, setPage] = useState(0);
+  const [anchor, setAnchor] = useState<number | null>(null);
   const filters = useQuery({ queryKey: ['admin', 'audit', 'filters'], queryFn: fetchAuditFilters });
   // Every request is itself audited: no automatic refetch on focus.
   const events = useQuery({
-    queryKey: ['admin', 'audit', criteria, page],
-    queryFn: () => fetchAuditEvents(criteria, page),
+    queryKey: ['admin', 'audit', criteria, page, anchor],
+    queryFn: () => fetchAuditEvents(criteria, page, anchor),
     placeholderData: keepPreviousData,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
@@ -34,12 +35,14 @@ export function AuditoriaPage() {
     event.preventDefault();
     if (invalidRange) return;
     setPage(0);
+    setAnchor(null);
     setCriteria(draft);
   };
   const clear = () => {
     setDraft(EMPTY_CRITERIA);
     setCriteria(EMPTY_CRITERIA);
     setPage(0);
+    setAnchor(null);
   };
 
   return (
@@ -138,7 +141,10 @@ export function AuditoriaPage() {
           totalPages={Math.ceil(data.totalElementos / AUDIT_PAGE_SIZE)}
           total={data.totalElementos}
           onPrevious={() => setPage((current) => Math.max(0, current - 1))}
-          onNext={() => setPage((current) => current + 1)}
+          onNext={() => {
+            setAnchor((current) => current ?? data.contenido[0]?.id ?? null);
+            setPage((current) => current + 1);
+          }}
         />
       ) : null}
     </div>

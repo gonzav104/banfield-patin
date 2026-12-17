@@ -7,6 +7,7 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeSet;
 import java.util.UUID;
 
 import org.springframework.data.domain.Pageable;
@@ -41,6 +42,7 @@ public class ConsultaAuditoriaService {
 			   AND (CAST(:accion AS text) IS NULL OR a.accion = CAST(:accion AS text))
 			   AND (CAST(:recurso AS text) IS NULL OR a.recurso_tipo = CAST(:recurso AS text))
 			   AND (CAST(:usuario AS uuid) IS NULL OR a.usuario_id = CAST(:usuario AS uuid))
+			   AND (CAST(:hastaId AS bigint) IS NULL OR a.id <= CAST(:hastaId AS bigint))
 			""";
 
 	private final JdbcClient jdbc;
@@ -51,23 +53,26 @@ public class ConsultaAuditoriaService {
 		this.auditoria = auditoria;
 	}
 
-	public record Criterios(LocalDate desde, LocalDate hasta, AccionAuditoria accion, String recurso, UUID usuarioId) {
+	public record Criterios(LocalDate desde, LocalDate hasta, String accion, String recurso, UUID usuarioId,
+			Long hastaId) {
 	}
 
 	@Transactional
 	public Pagina<EventoConsultado> consultar(UsuarioAutenticado admin, Criterios criterios, Pageable pagina,
 			DatosSolicitud datos) {
 		exigirAdmin(admin);
-		if (criterios.desde() != null && criterios.hasta() != null && criterios.desde().isAfter(criterios.hasta())) {
+		if (fueraDeRango(criterios.desde()) || fueraDeRango(criterios.hasta())
+				|| criterios.desde() != null && criterios.hasta() != null && criterios.desde().isAfter(criterios.hasta())) {
 			throw new ExcepcionNegocio(HttpStatus.BAD_REQUEST, "SOLICITUD_INVALIDA", "La solicitud no es válida.");
 		}
 		Map<String, Object> parametros = new LinkedHashMap<>();
 		parametros.put("e", admin.escuelaId());
 		parametros.put("desde", inicioDe(criterios.desde()));
 		parametros.put("hasta", criterios.hasta() == null ? null : inicioDe(criterios.hasta().plusDays(1)));
-		parametros.put("accion", criterios.accion() == null ? null : criterios.accion().name());
+		parametros.put("accion", criterios.accion() == null || criterios.accion().isBlank() ? null : criterios.accion());
 		parametros.put("recurso", criterios.recurso() == null || criterios.recurso().isBlank() ? null : criterios.recurso());
 		parametros.put("usuario", criterios.usuarioId());
+		parametros.put("hastaId", criterios.hastaId());
 
 		long total = jdbc.sql("SELECT count(*)" + CONDICIONES).params(parametros).query(Long.class).single();
 		List<EventoConsultado> eventos = jdbc.sql("""
@@ -100,8 +105,11 @@ public class ConsultaAuditoriaService {
 				""").param("e", admin.escuelaId()).query((rs, n) -> new FiltrosAuditoria.UsuarioAuditable(
 						rs.getObject("id", UUID.class), rs.getString("nombre")))
 				.list();
-		return new FiltrosAuditoria(Arrays.stream(AccionAuditoria.values()).map(Enum::name).sorted().toList(), recursos,
-				usuarios);
+		// Database functions also write actions that the enum does not list.
+		var acciones = new TreeSet<>(jdbc.sql("SELECT DISTINCT accion FROM gestion_patin.auditoria WHERE escuela_id = :e")
+				.param("e", admin.escuelaId()).query(String.class).list());
+		Arrays.stream(AccionAuditoria.values()).map(Enum::name).forEach(acciones::add);
+		return new FiltrosAuditoria(List.copyOf(acciones), recursos, usuarios);
 	}
 
 	/** Records which filters were used, never the events that were returned. */
@@ -115,13 +123,20 @@ public class ConsultaAuditoriaService {
 			detalle.put("hasta", criterios.hasta().toString());
 		}
 		if (criterios.accion() != null) {
-			detalle.put("accion", criterios.accion().name());
+			detalle.put("accion", criterios.accion());
+		}
+		if (criterios.recurso() != null && !criterios.recurso().isBlank()) {
+			detalle.put("recurso", criterios.recurso());
 		}
 		if (criterios.usuarioId() != null) {
 			detalle.put("usuarioId", criterios.usuarioId().toString());
 		}
 		auditoria.registrar(new EventoAuditoria(admin.escuelaId(), admin.id(), AccionAuditoria.AUDITORIA_CONSULTADA,
 				"AUDITORIA", null, detalle, datos));
+	}
+
+	private static boolean fueraDeRango(LocalDate dia) {
+		return dia != null && (dia.getYear() < 1900 || dia.getYear() > 9999);
 	}
 
 	private static OffsetDateTime inicioDe(LocalDate dia) {

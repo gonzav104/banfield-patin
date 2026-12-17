@@ -10,7 +10,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.banfieldpatin.backend.compartido.auditoria.AccionAuditoria;
 import com.banfieldpatin.backend.compartido.web.DatosSolicitud;
 import com.banfieldpatin.backend.compartido.web.Pagina;
 import com.banfieldpatin.backend.seguridad.UsuarioAutenticado;
@@ -30,11 +29,12 @@ public class ConsultaAuditoriaController {
 	public Pagina<EventoConsultado> consultar(@AuthenticationPrincipal Jwt jwt,
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
-			@RequestParam(required = false) AccionAuditoria accion, @RequestParam(required = false) String recurso,
-			@RequestParam(required = false) UUID usuarioId, @RequestParam(defaultValue = "0") int page,
+			@RequestParam(required = false) String accion, @RequestParam(required = false) String recurso,
+			@RequestParam(required = false) UUID usuarioId,
+			@RequestParam(required = false) Long hastaId, @RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "" + Pagina.TAMANIO_POR_DEFECTO) int size, HttpServletRequest request) {
 		return servicio.consultar(UsuarioAutenticado.desde(jwt),
-				new ConsultaAuditoriaService.Criterios(desde, hasta, accion, recurso, usuarioId), Pagina.pedir(page, size),
+				new ConsultaAuditoriaService.Criterios(desde, hasta, accion, recurso, usuarioId, hastaId), Pagina.pedir(page, size),
 				DatosSolicitud.de(request));
 	}
 
