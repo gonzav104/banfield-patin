@@ -95,7 +95,9 @@ class InventarioRutasTest {
 			// F6-2: convocatoria y estados (solo ADMIN, sin borrado).
 			"POST /api/admin/competencias/{id}/convocatorias", "POST /api/admin/competencias/{id}/convocatorias/todos", "POST /api/admin/competencias/{id}/convocatorias/{convocatoriaId}/desconvocar", "POST /api/admin/competencias/{id}/publicar", "POST /api/admin/competencias/{id}/cerrar", "POST /api/admin/competencias/{id}/finalizar", "POST /api/admin/competencias/{id}/cancelar",
 			// F6-4: respuesta registrada o corregida por ADMIN.
-			"PUT /api/admin/competencias/{id}/convocatorias/{convocatoriaId}/respuesta");
+			"PUT /api/admin/competencias/{id}/convocatorias/{convocatoriaId}/respuesta",
+			// F7-2: datos propios de la lista de buena fe (solo ADMIN, sin DELETE expuesto).
+			"PUT /api/admin/lista-buena-fe/responsables/{funcion}", "PUT /api/admin/competencias/{id}/lista-buena-fe/cabecera", "PUT /api/admin/competencias/{id}/lista-buena-fe/responsables/{funcion}", "POST /api/admin/competencias/{id}/lista-buena-fe/responsables/{funcion}/restablecer");
 
 	private static final Set<RequestMethod> MUTANTES = Set.of(RequestMethod.POST, RequestMethod.PUT,
 			RequestMethod.PATCH, RequestMethod.DELETE);
@@ -171,6 +173,8 @@ class InventarioRutasTest {
 			"POST /api/admin/competencias/{id}/convocatorias", "POST /api/admin/competencias/{id}/convocatorias/todos", "POST /api/admin/competencias/{id}/convocatorias/{convocatoriaId}/desconvocar", "POST /api/admin/competencias/{id}/publicar", "POST /api/admin/competencias/{id}/cerrar", "POST /api/admin/competencias/{id}/finalizar", "POST /api/admin/competencias/{id}/cancelar",
 			// F6-4: respuesta registrada o corregida por ADMIN.
 			"PUT /api/admin/competencias/{id}/convocatorias/{convocatoriaId}/respuesta",
+			// F7-2: datos propios de la lista de buena fe (solo ADMIN, sin DELETE expuesto).
+			"PUT /api/admin/lista-buena-fe/responsables/{funcion}", "PUT /api/admin/competencias/{id}/lista-buena-fe/cabecera", "PUT /api/admin/competencias/{id}/lista-buena-fe/responsables/{funcion}", "POST /api/admin/competencias/{id}/lista-buena-fe/responsables/{funcion}/restablecer",
 				"POST /api/admin/invitaciones", "POST /api/admin/invitaciones/{id}/revocar",
 				"POST /api/admin/solicitudes-familiares/{id}/resolucion",
 				"POST /api/admin/usuarios/{id}/mfa/reiniciar",

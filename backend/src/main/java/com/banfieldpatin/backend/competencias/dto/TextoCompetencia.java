@@ -1,10 +1,10 @@
 package com.banfieldpatin.backend.competencias.dto;
 
 /** Normalización de los textos de una competencia. */
-final class TextoCompetencia {
+public final class TextoCompetencia {
 
 	/** Sin caracteres de control. */
-	static final String LINEA = "[\\P{Cntrl}]*";
+	public static final String LINEA = "[\\P{Cntrl}]*";
 	/** Sin caracteres de control salvo saltos de línea y tabulaciones. */
 	static final String PARRAFO = "[\\P{Cntrl}\\r\\n\\t]*";
 
@@ -12,7 +12,7 @@ final class TextoCompetencia {
 	}
 
 	/** Como {@code strip()}, pero también quita los espacios duros: un texto de solo espacios queda vacío. */
-	static String recortar(String valor) {
+	public static String recortar(String valor) {
 		if (valor == null) {
 			return null;
 		}
@@ -27,7 +27,7 @@ final class TextoCompetencia {
 		return valor.substring(inicio, fin);
 	}
 
-	static String opcional(String valor) {
+	public static String opcional(String valor) {
 		String recortado = recortar(valor);
 		return recortado == null || recortado.isEmpty() ? null : recortado;
 	}

@@ -101,7 +101,7 @@ public class CompetenciaAdminService {
 		return new ExcepcionNegocio(HttpStatus.NOT_FOUND, "COMPETENCIA_NO_ENCONTRADA", "La competencia no existe.");
 	}
 
-	static ExcepcionNegocio noEditable(EstadoCompetencia estado) {
+	public static ExcepcionNegocio noEditable(EstadoCompetencia estado) {
 		return conflicto("COMPETENCIA_NO_EDITABLE", "La competencia está " + estado + " y no admite modificaciones.");
 	}
 
@@ -290,7 +290,7 @@ public class CompetenciaAdminService {
 		return detalle(escuela, id);
 	}
 
-	static void exigirEscritura(UsuarioAutenticado admin, CompetenciasPropiedades propiedades) {
+	public static void exigirEscritura(UsuarioAutenticado admin, CompetenciasPropiedades propiedades) {
 		exigirAdmin(admin);
 		if (!propiedades.habilitado()) {
 			throw deshabilitadas();
@@ -303,7 +303,7 @@ public class CompetenciaAdminService {
 		}
 	}
 
-	record Bloqueada(UUID temporada, TipoCompetencia tipo, EstadoCompetencia estado, Instant limite, String motivoCambio,
+	public record Bloqueada(UUID temporada, TipoCompetencia tipo, EstadoCompetencia estado, Instant limite, String motivoCambio,
 			long version) {
 
 		boolean modificable() {
@@ -315,7 +315,7 @@ public class CompetenciaAdminService {
 	 * Toda escritura de la fase empieza por acá, antes de leer o tocar inscripciones: estado y cantidad de convocados quedan
 	 * estables, y las respuestas familiares (que toman la competencia {@code FOR SHARE} primero) no pueden cruzarse.
 	 */
-	static Bloqueada bloquear(JdbcClient jdbc, UUID escuela, UUID id) {
+	public static Bloqueada bloquear(JdbcClient jdbc, UUID escuela, UUID id) {
 		return jdbc.sql("""
 				SELECT temporada_id, tipo, estado, fecha_limite_confirmacion, motivo_cambio, version
 				FROM gestion_patin.competencia
@@ -392,7 +392,7 @@ public class CompetenciaAdminService {
 		auditoria.registrar(new EventoAuditoria(admin.escuelaId(), admin.id(), accion, RECURSO, competencia, detalle, datos));
 	}
 
-	static void exigirAdmin(UsuarioAutenticado admin) {
+	public static void exigirAdmin(UsuarioAutenticado admin) {
 		if (admin.rol() != Rol.ADMIN) {
 			throw new ExcepcionNegocio(HttpStatus.FORBIDDEN, "ACCESO_DENEGADO", "No tenés permisos para esta acción.");
 		}

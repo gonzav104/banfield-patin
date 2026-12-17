@@ -93,7 +93,8 @@ import tools.jackson.databind.json.JsonMapper;
 		com.banfieldpatin.backend.competencias.CompetenciaAdminController.class,
 		com.banfieldpatin.backend.competencias.ConvocatoriaAdminController.class,
 		com.banfieldpatin.backend.competencias.ConsolidadoAdminController.class,
-		com.banfieldpatin.backend.competencias.CompetenciaFamiliaController.class })
+		com.banfieldpatin.backend.competencias.CompetenciaFamiliaController.class,
+		com.banfieldpatin.backend.lbf.DatosListaAdminController.class })
 @Import({ SeguridadConfig.class, JwtConfig.class, CookieSesion.class, CookieBearerTokenResolver.class,
 		PuntoEntradaJson.class, ManejadorAccesoDenegadoJson.class, ManejadorGlobalErrores.class, ServicioTokens.class,
 		RelojConfig.class, SesionVigenteDePrueba.class, OpenApiConfig.class, BaseOpenApiWebMvc.AutoconfiguracionSpringdoc.class })
@@ -149,6 +150,9 @@ abstract class BaseOpenApiWebMvc {
 
 	@MockitoBean
 	protected com.banfieldpatin.backend.competencias.CompetenciaFamiliaService competenciasDeFamilia;
+
+	@MockitoBean
+	protected com.banfieldpatin.backend.lbf.DatosListaAdminService datosDeLista;
 
 	@MockitoBean
 	protected AutenticacionService autenticacionService;
