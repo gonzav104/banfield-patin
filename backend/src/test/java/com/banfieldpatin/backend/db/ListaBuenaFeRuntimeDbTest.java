@@ -119,12 +119,20 @@ class ListaBuenaFeRuntimeDbTest {
 					"divisional");
 
 			var zetaFila = inicial.participantes().get(2);
-			tx.execute(t -> lista.ajustarCategoria(admin, competencia, zetaFila.convocatoriaId(),
-					new AjusteCategoriaSolicitud(CategoriaCompetencia.CUARTA, 0L), SIN_DATOS));
-			assertThatThrownBy(() -> tx.execute(t -> lista.ajustarCategoria(admin, competencia,
+			tx.executeWithoutResult(t -> lista.ajustarCategoria(admin, competencia, zetaFila.convocatoriaId(),
+					new AjusteCategoriaSolicitud("CUARTA", 0L), SIN_DATOS));
+			assertThatThrownBy(() -> tx.executeWithoutResult(t -> lista.ajustarCategoria(admin, competencia,
 					zetaFila.convocatoriaId(), new AjusteCategoriaSolicitud(null, 0L), SIN_DATOS)))
 					.isInstanceOfSatisfying(ExcepcionNegocio.class,
 							x -> assertThat(x.getCodigo()).isEqualTo("EDICION_DESACTUALIZADA"));
+			// Quien no confirmó no está en la lista: no admite ajuste.
+			UUID noVa = filas.stream().filter(f -> f.deportistaId().equals(ausente)).findFirst().orElseThrow().id();
+			assertThatThrownBy(() -> tx.executeWithoutResult(t -> lista.ajustarCategoria(admin, competencia, noVa,
+					new AjusteCategoriaSolicitud("MAYOR", 0L), SIN_DATOS)))
+					.isInstanceOfSatisfying(ExcepcionNegocio.class,
+							x -> assertThat(x.getCodigo()).isEqualTo("CONVOCATORIA_NO_ENCONTRADA"));
+			assertThat(zetaFila.dniEnmascarado()).isEqualTo("•••••001");
+			assertThat(zetaFila.toString()).doesNotContain("40000001", "Zeta");
 			VistaPreviaLista ajustada = tx.execute(t -> lista.vistaPrevia(admin, competencia));
 			assertThat(ajustada.participantes().getFirst()).extracting(ParticipanteLista::apellido,
 					ParticipanteLista::categoriaCalculada, ParticipanteLista::categoria, ParticipanteLista::version)

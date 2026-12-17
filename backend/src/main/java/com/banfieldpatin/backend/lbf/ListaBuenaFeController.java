@@ -39,7 +39,9 @@ public class ListaBuenaFeController {
 	public VistaPreviaLista ajustarCategoria(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
 			@PathVariable UUID convocatoriaId, @Valid @RequestBody AjusteCategoriaSolicitud solicitud,
 			HttpServletRequest request) {
-		return servicio.ajustarCategoria(UsuarioAutenticado.desde(jwt), id, convocatoriaId, solicitud,
-				DatosSolicitud.de(request));
+		var admin = UsuarioAutenticado.desde(jwt);
+		servicio.ajustarCategoria(admin, id, convocatoriaId, solicitud, DatosSolicitud.de(request));
+		// La foto se lee aparte, ya confirmado el ajuste, con su propio aislamiento.
+		return servicio.vistaPrevia(admin, id);
 	}
 }

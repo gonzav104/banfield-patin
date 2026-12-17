@@ -46,4 +46,10 @@ public record ResponsableSolicitud(
 	void rechazarPropiedadDesconocida(String propiedad, Object valor) {
 		throw new IllegalArgumentException("Propiedad no admitida");
 	}
+
+	/** Los datos personales no se imprimen nunca (logs, excepciones). */
+	@Override
+	public String toString() {
+		return "ResponsableSolicitud[versionEsperada=" + versionEsperada + "]";
+	}
 }
