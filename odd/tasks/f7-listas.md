@@ -97,7 +97,7 @@ No actives banderas, no despliegues y no inicies Fase 8.
 ## Tasks
 - F7-1 · S1 S3 S6 · inline, contrato previo a adaptadores · integrada · 533cc4c y a0eedeb, PR #136, main f924b81.
 - F7-2 · S4 S5 S6 (S2 pasa a F7-3) · inline, depende del contrato · implementada, verificada y RDD aprobada · 8e83cd7, pendiente publicación.
-- F7-3 · S2 S4 S5 S6 · inline, depende de fuentes y roles · implementada y verificada; RDD pendiente.
+- F7-3 · S2 S4 S5 S6 · inline, depende de fuentes y roles · implementada, verificada y RDD aprobada · f9cb5ac y 0d0cf6a.
 - F7-4 · S1 S3 S5 S6 · delegada si se habilita paralelismo con F7-5, adaptador APM · pendiente, sin commit.
 - F7-5 · S1 S3 S5 S6 · delegada si se habilita paralelismo con F7-4, adaptador Nacional · pendiente, sin commit.
 - F7-6 · S1–S6 · inline, integración dependiente de adaptadores · pendiente, sin commit.
@@ -209,3 +209,4 @@ No actives banderas, no despliegues y no inicies Fase 8.
 - L8 (2026-12-17): consulta sobre el tamaño de las unidades. Respuesta: «Excepción para toda F7». Un PR por unidad, stacked-to-main, con la excepción documentada en cada uno.
 - L9 (2026-12-17): columna de categoría APM. Respuesta: «Texto completo»: se completa como Nacional, por ejemplo «Cuarta Damas Transicion», sin siglas. Supuesto de F7-3: el número de corredor vacío no impide exportar.
 - L10 (2026-12-17): F7-3 · verificación independiente aprobada con hallazgos menores corregidos (categoría numérica, ajuste de no confirmados, datos personales en toString). Se corrige además: el número de corredor es obligatorio en APM por RF-18 (reemplaza el supuesto de L9) y la vista previa enmascara el DNI según docs/SEGURIDAD.md.
+- L11 (2026-12-17): F7-3 RDD otorgada, review-6c9f749a57075aa6 aprobada y reconocida. Informativas: R3-001 y R3-002 piden pruebas del número obligatorio por formato y del JSON de la vista previa (se agregan en F7-4); R3-003 anota que el PUT responde con una lectura posterior.
