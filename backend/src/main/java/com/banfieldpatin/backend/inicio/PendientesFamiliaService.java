@@ -86,7 +86,8 @@ public class PendientesFamiliaService {
 				tareas.add(new PendientesFamilia.Tarea(PendientesFamilia.Tipo.DOCUMENTO_OBSERVADO, requisito.tipo().name()));
 			}
 		}
-		if (temporada == null) {
+		// Without a sports row in the active season the portal offers no upload for it: the club has to add it first.
+		if (temporada == null || !inscriptoEn(usuario.escuelaId(), atleta, temporada)) {
 			return;
 		}
 		EstadoApto estado = aptos.consultar(usuario, atleta, temporada).estado();
@@ -94,6 +95,13 @@ public class PendientesFamiliaService {
 		if (estado != EstadoApto.CUMPLIDO && estado != EstadoApto.EN_REVISION) {
 			tareas.add(new PendientesFamilia.Tarea(PendientesFamilia.Tipo.APTO_PENDIENTE, estado.name()));
 		}
+	}
+
+	private boolean inscriptoEn(UUID escuela, UUID atleta, UUID temporada) {
+		return jdbc.sql("""
+				SELECT EXISTS (SELECT 1 FROM gestion_patin.deportista_temporada
+				WHERE escuela_id = :e AND deportista_id = :d AND temporada_id = :t)
+				""").param("e", escuela).param("d", atleta).param("t", temporada).query(Boolean.class).single();
 	}
 
 	/** Same conditions under which the portal lets the family answer. */

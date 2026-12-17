@@ -32,13 +32,21 @@ class PendientesFamiliaDbTest extends BaseVinculosDb {
 
 	@Test
 	void listsOwnAthleteTasksAndNothingFromOtherFamilies() {
-		datos.temporada(escuelaA, 2026, true);
+		UUID temporada = datos.temporada(escuelaA, 2026, true);
 		UUID familia = datos.familia(escuelaA, "Familia pendientes", true);
 		UUID propio = deportista("Lucia");
 		datos.vinculo(escuelaA, familia, propio, "ACTIVO", false, adminId);
 		UUID ajeno = deportista("Ajena");
 		datos.vinculo(escuelaA, datos.familia(escuelaA, "Otra familia", true), ajeno, "ACTIVO", false, adminId);
 		var usuario = new UsuarioAutenticado(UUID.randomUUID(), escuelaA, familia, Rol.FAMILIA);
+
+		// Without a sports row there is no upload for the family, so no apto task yet.
+		assertThat(pendientes.consultar(usuario).deportistas()).singleElement()
+				.satisfies(d -> assertThat(d.tareas()).extracting(PendientesFamilia.Tarea::tipo)
+						.doesNotContain(PendientesFamilia.Tipo.APTO_PENDIENTE));
+		jdbc.sql("""
+				INSERT INTO gestion_patin.deportista_temporada(escuela_id, deportista_id, temporada_id) VALUES (:e, :d, :t)
+				""").param("e", escuelaA).param("d", propio).param("t", temporada).update();
 
 		var vista = pendientes.consultar(usuario);
 		assertThat(vista.habilitado()).isTrue();

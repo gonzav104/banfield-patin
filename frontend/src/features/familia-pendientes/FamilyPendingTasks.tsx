@@ -17,7 +17,7 @@ function taskText({ tipo, referencia }: Task): string {
     case 'DOCUMENTO_OBSERVADO':
       return `Reemplazar el ${DOCUMENTS[referencia] ?? 'documento'}: fue observado`;
     case 'APTO_PENDIENTE':
-      return referencia === 'OBSERVADO' ? 'Reemplazar el apto físico: fue observado' : referencia === 'VENCIDO' ? 'Renovar el apto físico vencido' : 'Cargar el apto físico';
+      return referencia === 'OBSERVADO' ? 'Reemplazar el apto físico: fue observado' : referencia === 'VENCIDO' ? 'El apto físico está vencido: consultá al club' : 'Cargar el apto físico';
     case 'COMPETENCIA_SIN_RESPONDER':
       return `Responder la convocatoria: ${referencia}`;
   }
