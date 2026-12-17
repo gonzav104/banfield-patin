@@ -95,8 +95,8 @@ Avanzá de manera autónoma entre unidades. No solicites autorización para cada
 No actives banderas, no despliegues y no inicies Fase 8.
 
 ## Tasks
-- F7-1 · S1 S3 S6 · inline, contrato previo a adaptadores · verificación local y RDD aprobados · 533cc4c y a0eedeb, pendiente publicación.
-- F7-2 · S4 S5 S6 (S2 pasa a F7-3) · inline, depende del contrato · implementada y verificada; RDD pendiente; commit «feat(lbf): datos propios de la lista de buena fe».
+- F7-1 · S1 S3 S6 · inline, contrato previo a adaptadores · integrada · 533cc4c y a0eedeb, PR #136, main f924b81.
+- F7-2 · S4 S5 S6 (S2 pasa a F7-3) · inline, depende del contrato · implementada, verificada y RDD aprobada · 8e83cd7, pendiente publicación.
 - F7-3 · S2 S4 S5 S6 · inline, depende de fuentes y roles · pendiente, sin commit.
 - F7-4 · S1 S3 S5 S6 · delegada si se habilita paralelismo con F7-5, adaptador APM · pendiente, sin commit.
 - F7-5 · S1 S3 S5 S6 · delegada si se habilita paralelismo con F7-4, adaptador Nacional · pendiente, sin commit.
@@ -205,3 +205,4 @@ No actives banderas, no despliegues y no inicies Fase 8.
 - L4: «granted». a0eedeb (+163/-4): RED ausencias y JPEG con cola; GREEN contrato 3/3, clean verify 1660/1660. Revisión independiente: retiro de 3952 bytes tras EOI confirmado sin alterar imagen. Riesgo 2 (privacidad). RDD review-4024142548229b5b aprobado y reconocido, R3-001 y R3-002 informativas en PlantillaAnualTest. Sin publicación aún. Pendientes pruebas de exportación con POI en las unidades siguientes.
 - L5 (2026-12-17): «Confirmo la estrategia stacked-to-main para toda la Fase 7, igual que en Fase 6.» y «Autorizo la excepción de tamaño de F7-1 debidamente documentada.» F7-1 supera las 400 líneas (diff contra main cercano a 480): 204 son esta bitácora y 107 el diseño; código y pruebas suman 152. No se divide porque plantillas, contrato y decisiones forman una sola unidad revisable. Candidato verificado antes de publicar: árbol 0d17be325ed905831d7dba4d6380627e2d311665, assess desde 533cc4c `already_reviewed`; no se repiten verificaciones.
 - L6 (2026-12-17): F7-2 · verificación independiente con un defecto medio (tras restablecer, una versión vieja pisaba el reemplazo nuevo), corregido con secuencia; también autocontrol de concesiones por columna y nacimiento desde 1900. clean verify 1665/1665; db: 1402 con errores intermitentes de conexión en V5OperacionDbTest, reproducidos en la base 6ba8bc1; DatosListaRuntimeDbTest pasa. Riesgo 1 y 2 (migración y permisos). Pendiente decisión de negocio para F7-4: códigos de categoría APM (solo observados CDT, CVT, SDT).
+- L7 (2026-12-17): F7-1 integrada por PR #136 con 18 checks en verde; backend de main en verde. F7-2 8e83cd7: RDD otorgada, review-ecf80c11f38bbcbc aprobada y reconocida; R3-001 y R3-002 informativas (afirmar el código de error en los conflictos y cubrir las escrituras válidas a nivel HTTP).
