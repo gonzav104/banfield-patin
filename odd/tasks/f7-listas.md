@@ -99,7 +99,7 @@ No actives banderas, no despliegues y no inicies Fase 8.
 - F7-2 · S4 S5 S6 (S2 pasa a F7-3) · inline, depende del contrato · implementada, verificada y RDD aprobada · 8e83cd7, pendiente publicación.
 - F7-3 · S2 S4 S5 S6 · inline, depende de fuentes y roles · implementada, pendiente verificación.
 - F7-4 · S1 S3 S5 S6 · delegada si se habilita paralelismo con F7-5, adaptador APM · implementado, pendiente verificación.
-- F7-5 · S1 S3 S5 S6 · delegada si se habilita paralelismo con F7-4, adaptador Nacional · pendiente, sin commit.
+- F7-5 · S1 S3 S5 S6 · delegada si se habilita paralelismo con F7-4, adaptador Nacional · implementado, pendiente verificación.
 - F7-6 · S1–S6 · inline, integración dependiente de adaptadores · pendiente, sin commit.
 
 ## Log

@@ -133,3 +133,7 @@ Faltantes que impiden exportar: nombre federativo, organizador, entrenador y del
 ## F7-4 · Exportación APM
 
 `ListaExcel` escribe la vista previa exportable sobre la copia APM con Apache POI (`poi-ooxml`). D6 emisión, D7 evento y fecha, D8 organizador; desde la fila 10, ordinal, número, apellido y nombre, categoría completa, club, nacimiento y DNI (la columna de licencia queda vacía). El delegado va en la fila de `DELEG` y el entrenador en la de `TECN`; la de subdelegado queda vacía. Con más de cuatro deportistas se agregan filas y se desplaza el pie. La descarga por HTTP, la auditoría y las versiones llegan en F7-6.
+
+## F7-5 · Exportación Nacional
+
+Siempre `LBF_Modelo_Intermedia`, con Federados incluidos; las otras hojas quedan intactas. E6 emisión, E7 institución, E8 evento y fecha, E9 organizador, E11 categoría de cabecera si se cargó. Desde la fila 13: ordinal, número, apellido y nombre, nacimiento, DNI y categoría completa. La licencia es la fórmula `+G` de la plantilla y la función queda vacía. Entrenador y delegado van en `TECNICO/A` y `DELEGADO/A`. Con más de ocho deportistas se agregan filas y se desplazan responsables, firmas y notas.
