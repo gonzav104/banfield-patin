@@ -231,6 +231,9 @@ test('ADMIN sees the totals, corrects an answer with an observation, uncalls wit
   await expect(admin.getByText('Esta competencia es de solo lectura')).toBeVisible();
   await expect(admin.getByRole('button', { name: /^Registrar respuesta/ })).toHaveCount(0);
   await expectTotals(summary(), [2, 0, 1, 1]);
+  // F7: the closed competition offers its good-faith list, and says what is missing before generating it.
+  await expect(admin.getByRole('list', { name: 'Datos faltantes' })).toBeVisible();
+  await expect(admin.getByRole('button', { name: 'Descargar borrador' })).toBeDisabled();
   await expectAccessible(admin, 'closed competition');
 });
 
