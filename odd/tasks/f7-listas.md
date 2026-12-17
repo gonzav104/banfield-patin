@@ -1,5 +1,5 @@
 # Fase 7 · Listas de buena fe
-Base origin/main 2d898df · feat/f7-1-plantillas y worktrees por unidad · ask-on-risk (estimación inicial: 3000 líneas, 310 confirmadas).
+Base origin/main 2d898df · feat/f7-1-plantillas y worktrees por unidad · ask-on-risk (estimación inicial: 3000 líneas, 477 confirmadas).
 Pruebas: Maven clean verify y verify -Pdb-tests, Vitest, lint, build, Playwright, comparación OOXML y tiempo de 30 participantes.
 
 ## Specs
@@ -95,7 +95,7 @@ Avanzá de manera autónoma entre unidades. No solicites autorización para cada
 No actives banderas, no despliegues y no inicies Fase 8.
 
 ## Tasks
-- F7-1 · S1 S3 S6 · inline, contrato previo a adaptadores · en curso · diseño 533cc4c.
+- F7-1 · S1 S3 S6 · inline, contrato previo a adaptadores · verificación local y RDD aprobados · 533cc4c y a0eedeb, pendiente publicación.
 - F7-2 · S2 S4 S5 S6 · inline, depende del contrato · pendiente, sin commit.
 - F7-3 · S2 S4 S5 S6 · inline, depende de fuentes y roles · pendiente, sin commit.
 - F7-4 · S1 S3 S5 S6 · delegada si se habilita paralelismo con F7-5, adaptador APM · pendiente, sin commit.
@@ -202,3 +202,5 @@ No actives banderas, no despliegues y no inicies Fase 8.
 ```
 - L2: Base verificada con ambos workflows verdes. Dos ejemplares de noviembre presentes; falta el tercer archivo solicitado. No sustituir el modelo con el ejemplo de Rosario. Decisiones en docs/F7-LISTAS-DE-BUENA-FE.md.
 - L3: «listo». Tres ZIP válidos. Modelo Nacional: Intermedia 13:20, técnico y delegado 21:22. B13 y B20 están vacías; restaurar el patrón relativo +G de B14:B19 y Rosario sin usar valores manuales. Instructivo remite las excepciones al reglamento nacional, no inferirlas. Diseño base 533cc4c: RDD pasivo.
+- L4: «granted». a0eedeb (+163/-4): RED ausencias y JPEG con cola; GREEN contrato 3/3, clean verify 1660/1660. Revisión independiente: retiro de 3952 bytes tras EOI confirmado sin alterar imagen. Riesgo 2 (privacidad). RDD review-4024142548229b5b aprobado y reconocido, R3-001 y R3-002 informativas en PlantillaAnualTest. Sin publicación aún. Pendientes pruebas de exportación con POI en las unidades siguientes.
+- L5 (2026-12-17): «Confirmo la estrategia stacked-to-main para toda la Fase 7, igual que en Fase 6.» y «Autorizo la excepción de tamaño de F7-1 debidamente documentada.» F7-1 supera las 400 líneas (diff contra main cercano a 480): 204 son esta bitácora y 107 el diseño; código y pruebas suman 152. No se divide porque plantillas, contrato y decisiones forman una sola unidad revisable. Candidato verificado antes de publicar: árbol 0d17be325ed905831d7dba4d6380627e2d311665, assess desde 533cc4c `already_reviewed`; no se repiten verificaciones.
