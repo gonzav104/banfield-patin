@@ -1,3 +1,4 @@
+import { AdminIndicators } from '@/features/admin-inicio/AdminIndicators';
 import { useSession } from './session';
 
 function Identity({ rows }: { rows: [string, string][] }) {
@@ -13,7 +14,7 @@ function Identity({ rows }: { rows: [string, string][] }) {
   );
 }
 
-/** Minimal admin home: real identity and session security state only. */
+/** Admin home: the indicators first, then the identity and security state of the session. */
 export function AdminHomePage() {
   const session = useSession();
   if (session.status !== 'authenticated') return null;
@@ -24,6 +25,7 @@ export function AdminHomePage() {
         <p className="text-sm font-semibold text-brand-700">Panel administrativo</p>
         <h1 className="mt-1 text-3xl font-extrabold tracking-tight">Hola, {user.nombre}</h1>
       </section>
+      <AdminIndicators />
       <section aria-labelledby="account" className="rounded-2xl border border-line bg-white p-6">
         <h2 id="account" className="mb-4 text-lg font-bold">
           Tu sesión
@@ -37,9 +39,6 @@ export function AdminHomePage() {
           ]}
         />
       </section>
-      <p className="rounded-2xl border border-dashed border-line p-5 text-sm text-muted">
-        Los módulos de deportistas, competencias y rifas se habilitan en próximas etapas.
-      </p>
     </div>
   );
 }

@@ -2834,6 +2834,13 @@ export class FakeBackend {
     body: unknown,
   ): { status: number; body?: unknown; headers?: Record<string, string> } | null {
     if (method === 'get' && path === '/admin/documentos/pendientes') return this.pendingInboxRoute(params, current);
+    // Mirrors GET /admin/inicio (F9-2) with every module off and no season.
+    if (method === 'get' && path === '/admin/inicio') {
+      if (!this.session || !current) return this.error(401, 'NO_AUTENTICADO');
+      if (this.session.pending || current.rol !== 'ADMIN') return this.error(403, 'ACCESO_DENEGADO', 'No tenés permiso para realizar esta acción.');
+      const off = { temporada: null, documentosPorRevisar: null, aptosPendientes: null, empadronamientosSinTerminar: null, competencias: null };
+      return { status: 200, body: { deportistasActivos: 0, ...off } };
+    }
     // Mirrors GET /admin/deportistas/{id}/resumen (F9-1) with every module off and no season; tests that need blocks override it.
     const summary = method === 'get' ? /^\/admin\/deportistas\/([^/]+)\/resumen$/.exec(path) : null;
     if (summary) {

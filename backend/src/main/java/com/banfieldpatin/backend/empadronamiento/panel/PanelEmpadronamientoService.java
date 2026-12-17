@@ -108,15 +108,18 @@ public class PanelEmpadronamientoService {
 			       OR (:dni <> '' AND d.dni LIKE concat(:dni, '%')))
 			""";
 
-	private static final String CONDICION_ESTADO = " AND (:estado = 'TODOS' OR COALESCE(e.estado, 'SIN_TRAMITE') = :estado) ";
+	private static final String SIN_TERMINAR = "SIN_TERMINAR";
+
+	private static final String CONDICION_ESTADO = " AND (:estado = 'TODOS' OR COALESCE(e.estado, 'SIN_TRAMITE') = :estado "
+			+ "OR (:estado = 'SIN_TERMINAR' AND COALESCE(e.estado, 'SIN_TRAMITE') <> 'EMPADRONADO')) ";
 
 	/** Ausente, en blanco o "TODOS" = sin filtro; {@code SIN_TRAMITE} o un estado del trámite; otro valor da 400. */
 	private static String filtroDe(String valor) {
 		if (valor == null || valor.isBlank() || valor.equals("TODOS")) {
 			return "TODOS";
 		}
-		if (valor.equals(SIN_TRAMITE)) {
-			return SIN_TRAMITE;
+		if (valor.equals(SIN_TRAMITE) || valor.equals(SIN_TERMINAR)) {
+			return valor;
 		}
 		try {
 			return EstadoEmpadronamiento.valueOf(valor).name();
