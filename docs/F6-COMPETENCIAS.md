@@ -59,7 +59,7 @@ Documentos y Storage no intervienen.
 
 ### Integración futura con la lista de buena fe (no se implementa ahora)
 
-La Fase 7 leerá las inscripciones `PARTICIPA` de una competencia `CERRADA` y unirá `deportista` (nombre, DNI, nacimiento), `deportista_temporada` de la temporada de la competencia (número, categoría) y la licencia. La Fase 6 solo debe garantizar competencia ligada a temporada, tipo `APM`/`NACIONAL` y un estado que fije la lista. No se copian datos personales en la inscripción. La variante Federados/Intermedia y la columna «función» se definen en la Fase 7, con las plantillas a la vista.
+La Fase 7 leerá las inscripciones `PARTICIPA` de una competencia `CERRADA` y unirá `deportista` (nombre, DNI, nacimiento), `deportista_temporada` de la temporada de la competencia (número, categoría) y la licencia. La Fase 6 solo debe garantizar competencia ligada a temporada, tipo `APM`/`NACIONAL` y un estado que fije la lista. No se copian datos personales en la inscripción. Fase 7 utiliza siempre Intermedia para Nacional, con todas las divisionales juntas y las funciones del modelo oficial.
 
 ## 4. Reglas aprobadas (2026-12-14)
 
