@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { CompetitionsHomeCard } from '@/features/familia-competencias/CompetitionsHomeCard';
+import { FamilyPendingTasks } from '@/features/familia-pendientes/FamilyPendingTasks';
 import { AthleteCard } from './AthleteCard';
 import { useFamilyAccount } from './account';
 import { ATHLETES_PREVIEW_SIZE, isFamilyUnavailable } from './api';
@@ -110,6 +111,7 @@ function FamilySections({ identity }: { identity: FamilyIdentity }) {
   if (isFamilyUnavailable(family.error)) return <FamilyUnavailableNotice />;
   return (
     <>
+      <FamilyPendingTasks identity={identity} />
       <CompetitionsHomeCard identity={identity} />
       <FamilyCard identity={identity} />
       <MyDataCard />
