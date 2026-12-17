@@ -34,7 +34,9 @@ class ContratoDniTest {
 			// U21-BIS C5-4: lo mismo para un adulto, solo ADMIN.
 			"IdentidadAdulto",
 			// F7-2: solo ADMIN; el DNI de entrenador y delegado se escribe completo en la planilla oficial.
-			"ResponsableSolicitud", "ResponsableRespuesta");
+			"ResponsableSolicitud", "ResponsableRespuesta",
+			// F7-3: vista previa solo ADMIN, con los mismos datos que irán a la planilla.
+			"ParticipanteLista");
 	/** Records que llevan el DNI enmascarado (listados y tutores anidados). */
 	private static final Set<String> CON_DNI_ENMASCARADO = Set.of("DeportistaResumen", "TutorResumen", "PerfilDatos", "AdultoDeFamilia", "SolicitudDetalle",
 			"IdentidadPropuesta", "FilaPanelEmpadronamiento");

@@ -1,4 +1,4 @@
--- Como banfield_schema_owner después de V43 y de autorizar-runtime-f6.sql.
+-- Como banfield_schema_owner después de V44 y de autorizar-runtime-f6.sql.
 -- F7: el runtime completa la cabecera y los responsables de la lista. Borra únicamente responsables (volver al
 -- predeterminado del club); la cabecera no se borra.
 BEGIN;
@@ -18,9 +18,28 @@ GRANT DELETE ON gestion_patin.lista_responsable TO banfield_runtime;
 REVOKE ALL ON SEQUENCE gestion_patin.lista_responsable_version_seq FROM PUBLIC, banfield_runtime;
 GRANT USAGE ON SEQUENCE gestion_patin.lista_responsable_version_seq TO banfield_runtime;
 
+REVOKE ALL ON gestion_patin.lista_ajuste_categoria FROM PUBLIC, banfield_runtime;
+GRANT SELECT ON gestion_patin.lista_ajuste_categoria TO banfield_runtime;
+GRANT INSERT (inscripcion_id, escuela_id, categoria, actualizado_por) ON gestion_patin.lista_ajuste_categoria
+    TO banfield_runtime;
+GRANT UPDATE (categoria, version, actualizado_por, actualizado_en) ON gestion_patin.lista_ajuste_categoria
+    TO banfield_runtime;
+-- La vista previa lee el nombre federativo de la escuela.
+GRANT SELECT ON gestion_patin.escuela TO banfield_runtime;
+
 DO $$
 BEGIN
     IF current_user <> 'banfield_schema_owner'
+       OR has_table_privilege('banfield_runtime', 'gestion_patin.lista_ajuste_categoria',
+                              'DELETE, TRUNCATE, REFERENCES, TRIGGER')
+       OR EXISTS (
+           SELECT FROM pg_attribute a
+           WHERE a.attrelid = 'gestion_patin.lista_ajuste_categoria'::regclass AND a.attnum > 0 AND NOT a.attisdropped
+             AND (has_column_privilege('banfield_runtime', a.attrelid, a.attnum, 'REFERENCES')
+               OR (a.attname NOT IN ('inscripcion_id', 'escuela_id', 'categoria', 'actualizado_por')
+                   AND has_column_privilege('banfield_runtime', a.attrelid, a.attnum, 'INSERT'))
+               OR (a.attname NOT IN ('categoria', 'version', 'actualizado_por', 'actualizado_en')
+                   AND has_column_privilege('banfield_runtime', a.attrelid, a.attnum, 'UPDATE'))))
        OR has_table_privilege('banfield_runtime', 'gestion_patin.lista_cabecera', 'DELETE, TRUNCATE, REFERENCES, TRIGGER')
        OR has_table_privilege('banfield_runtime', 'gestion_patin.lista_responsable', 'TRUNCATE, REFERENCES, TRIGGER')
        OR has_sequence_privilege('banfield_runtime', 'gestion_patin.lista_responsable_version_seq', 'UPDATE')

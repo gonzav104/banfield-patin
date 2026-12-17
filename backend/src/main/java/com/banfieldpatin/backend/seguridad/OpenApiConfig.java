@@ -477,6 +477,12 @@ public class OpenApiConfig {
 			entry("POST /api/admin/competencias/{id}/lista-buena-fe/responsables/{funcion}/restablecer",
 					ruta(200, "404 COMPETENCIA_NO_ENCONTRADA", "409 COMPETENCIA_NO_EDITABLE", "409 EDICION_DESACTUALIZADA", "409 CONFLICTO_CONCURRENCIA",
 							"503 COMPETENCIAS_DESHABILITADAS")),
+			entry("GET /api/admin/competencias/{id}/lista-buena-fe/vista-previa",
+					ruta(200, "404 COMPETENCIA_NO_ENCONTRADA", "409 COMPETENCIA_NO_CERRADA")),
+			entry("PUT /api/admin/competencias/{id}/lista-buena-fe/categorias/{convocatoriaId}",
+					ruta(200, "404 COMPETENCIA_NO_ENCONTRADA", "404 CONVOCATORIA_NO_ENCONTRADA",
+							"409 COMPETENCIA_NO_CERRADA", "409 EDICION_DESACTUALIZADA", "409 CONFLICTO_CONCURRENCIA",
+							"503 COMPETENCIAS_DESHABILITADAS")),
 			// --- Portal de FAMILIA (solo lectura)
 			entry("GET /api/familia/competencias", ruta(200)),
 			entry("GET /api/familia/competencias/{id}", ruta(200, "404 COMPETENCIA_NO_ENCONTRADA")),
