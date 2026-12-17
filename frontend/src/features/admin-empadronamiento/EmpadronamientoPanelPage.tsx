@@ -170,6 +170,9 @@ function Panel() {
             <Button variant={estado === 'TODOS' ? 'primary' : 'outline'} aria-pressed={estado === 'TODOS'} onClick={() => go({ estado: 'TODOS', page: 0 })}>
               Todos{data ? ` (${total})` : ''}
             </Button>
+            <Button variant={estado === 'SIN_TERMINAR' ? 'primary' : 'outline'} aria-pressed={estado === 'SIN_TERMINAR'} onClick={() => go({ estado: 'SIN_TERMINAR', page: 0 })}>
+              Sin terminar{data ? ` (${total - (data.conteos.EMPADRONADO ?? 0)})` : ''}
+            </Button>
             {TRAMITE_STATES.map((state) => (
               <Button
                 key={state}

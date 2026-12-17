@@ -6,8 +6,8 @@ export const TRAMITE_STATES = ['SIN_TRAMITE', 'PENDIENTE', 'LISTO_PARA_PRESENTAR
 export const tramiteStateSchema = z.enum(TRAMITE_STATES);
 export type TramiteState = z.infer<typeof tramiteStateSchema>;
 
-/** `TODOS` means no filter. */
-export const tramiteFilterSchema = z.union([z.literal('TODOS'), tramiteStateSchema]);
+/** `TODOS` means no filter; `SIN_TERMINAR` is every athlete not yet registered (the ADMIN home indicator). */
+export const tramiteFilterSchema = z.union([z.literal('TODOS'), z.literal('SIN_TERMINAR'), tramiteStateSchema]);
 export type TramiteFilter = z.infer<typeof tramiteFilterSchema>;
 
 export const panelRowSchema = z.object({
