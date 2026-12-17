@@ -156,11 +156,12 @@ test('an exception cannot be written for more than a month ahead: a far expiry d
   assert.equal(evaluar(reporte(picomatch()), [excepcion({ vence: '2026-12-19' })], HOY).ok, false);
 });
 
-// --- the real thing: the versioned exception against the real report of 2026-11-17, through the command line
+// --- the real thing: the exception of 2026-11-17 (kept as a fixture) against the real report of that day, through the command line
 
 const AQUI = new URL('.', import.meta.url).pathname;
 const REAL = join(AQUI, 'fixtures', 'npm-audit-picomatch-2026-11-17.json');
-const EXCEPCIONES = join(AQUI, '..', 'auditoria-excepciones.json');
+const EXCEPCIONES = join(AQUI, 'fixtures', 'excepciones-picomatch-2026-11-17.json');
+const VERSIONADO = join(AQUI, '..', 'auditoria-excepciones.json');
 const REAL_PRODUCCION = join(AQUI, 'fixtures', 'npm-audit-produccion-2026-11-17.json');
 /** Runs the command line. Unless the test passes its own `--reporte-produccion`, the real (clean) production report of 2026-11-17 is used, so no test reaches the registry. */
 const correr = (...args) => {
@@ -168,7 +169,7 @@ const correr = (...args) => {
   return spawnSync(process.execPath, [join(AQUI, 'auditoria-npm.mjs'), ...conProduccion], { encoding: 'utf8' });
 };
 
-test('the versioned exceptions file covers the real report of 2026-11-17: only picomatch, exit code 0', () => {
+test('the exceptions fixture covers the real report of 2026-11-17: only picomatch, exit code 0', () => {
   const r = correr('--reporte', REAL, '--excepciones', EXCEPCIONES, '--ahora', '2026-11-17T20:00:00Z');
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, new RegExp(GHSA));
@@ -231,7 +232,7 @@ test('an invalid --ahora fails the command line instead of skipping the expiry c
   assert.equal(correr('--reporte', REAL, '--excepciones', EXCEPCIONES, '--ahora', 'garbage').status, 1);
 });
 
-test('the versioned exceptions file has the fields the gate needs and a bounded life', () => {
+test('the exceptions fixture has the fields the gate needs and a bounded life', () => {
   const { excepciones } = JSON.parse(readFileSync(EXCEPCIONES, 'utf8'));
   assert.equal(excepciones.length, 1);
   const [e] = excepciones;
@@ -251,7 +252,7 @@ const AHORA_REAL = new Date('2026-11-17T20:00:00Z');
 const realCon = (extra) => armar({ ...structuredClone(REPORTE_REAL.vulnerabilities), ...extra });
 const evaluarReal = (reporteConExtra) => evaluar(reporteConExtra, EXCEPCIONES_REALES, AHORA_REAL);
 
-test('control: the real report with the versioned exception still passes, every chain explained down to the excepted advisory', () => {
+test('control: the real report with the fixture exception still passes, every chain explained down to the excepted advisory', () => {
   const r = evaluarReal(REPORTE_REAL);
   assert.equal(r.ok, true, r.problemas.join('\n'));
   assert.deepEqual(r.aceptados.map((a) => a.ghsa), [GHSA]);
@@ -562,4 +563,9 @@ test('a used exception raises no «unused» warning, and a report that carries B
   const conError = structuredClone(REPORTE_REAL);
   conError.error = { code: 'EAUDIT', summary: 'algo salió mal' };
   assert.equal(evaluarReal(conError).ok, false);
+});
+
+test('the versioned exceptions file excuses nothing: the advisory it used to list was withdrawn', () => {
+  assert.deepEqual(JSON.parse(readFileSync(VERSIONADO, 'utf8')), { excepciones: [] });
+  assert.equal(correr('--reporte', REAL, '--excepciones', VERSIONADO, '--ahora', '2026-11-17T20:00:00Z').status, 1);
 });
