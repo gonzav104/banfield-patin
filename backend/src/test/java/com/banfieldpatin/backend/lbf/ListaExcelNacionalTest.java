@@ -1,0 +1,92 @@
+package com.banfieldpatin.backend.lbf;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.time.Duration;
+import java.time.LocalDate;
+
+import org.apache.poi.ss.usermodel.CellType;
+import org.apache.poi.ss.util.CellReference;
+import org.apache.poi.xssf.usermodel.XSSFCell;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import com.banfieldpatin.backend.competencias.TipoCompetencia;
+
+class ListaExcelNacionalTest {
+
+	private static final String HOJA = "LBF_Modelo_Intermedia";
+
+	private static XSSFWorkbook abrir(int cantidad) throws IOException {
+		return new XSSFWorkbook(new ByteArrayInputStream(
+				ListaExcel.escribir(ListasDePrueba.lista(TipoCompetencia.NACIONAL, cantidad), ListasDePrueba.EMISION)));
+	}
+
+	private static XSSFCell celda(XSSFWorkbook libro, String referencia) {
+		var r = new CellReference(referencia);
+		var fila = libro.getSheet(HOJA).getRow(r.getRow());
+		return fila == null ? null : fila.getCell(r.getCol());
+	}
+
+	private static String texto(XSSFWorkbook libro, String referencia) {
+		var celda = celda(libro, referencia);
+		return celda == null ? "" : celda.toString();
+	}
+
+	@ParameterizedTest
+	@ValueSource(ints = { 1, 8, 9, 30 })
+	void unaSolaListaEnIntermediaConLaFormulaDeLicencia(int cantidad) throws Exception {
+		int extra = Math.max(0, cantidad - 8);
+		try (var libro = abrir(cantidad)) {
+			assertThat(celda(libro, "E6").getLocalDateTimeCellValue().toLocalDate()).isEqualTo(ListasDePrueba.EMISION);
+			assertThat(texto(libro, "E7")).isEqualTo("Club de Prueba");
+			assertThat(texto(libro, "E8")).isEqualTo("Copa - 15/12/2026");
+			assertThat(texto(libro, "E9")).isEqualTo("Liga de Prueba");
+			assertThat(texto(libro, "E10")).isEqualTo("PATIN   CARRERA");
+			for (int i = 1; i <= cantidad; i++) {
+				int fila = 12 + i;
+				assertThat(celda(libro, "A" + fila).getNumericCellValue()).isEqualTo(i);
+				assertThat(celda(libro, "B" + fila).getCellType()).isEqualTo(CellType.FORMULA);
+				assertThat(celda(libro, "B" + fila).getCellFormula()).isEqualTo("+G" + fila);
+				assertThat(celda(libro, "B" + fila).getNumericCellValue()).isEqualTo(40000000 + i);
+				assertThat(celda(libro, "C" + fila).getNumericCellValue()).isEqualTo(100 + i);
+				assertThat(texto(libro, "D" + fila)).isEmpty();
+				assertThat(texto(libro, "E" + fila)).isEqualTo("Apellido" + i + " Nombre");
+				assertThat(celda(libro, "F" + fila).getLocalDateTimeCellValue().toLocalDate())
+						.isEqualTo(LocalDate.of(2013, 1, 1).plusDays(i));
+				assertThat(celda(libro, "F" + fila).getCellStyle().getDataFormatString()).isEqualTo("dd/mm/yyyy");
+				assertThat(celda(libro, "G" + fila).getNumericCellValue()).isEqualTo(40000000 + i);
+				assertThat(texto(libro, "H" + fila)).isEqualTo("Cuarta Damas Transicion");
+			}
+			int tecnico = 21 + extra;
+			assertThat(celda(libro, "F" + tecnico).getCellStyle().getDataFormatString()).isEqualTo("dd/mm/yyyy");
+			assertThat(celda(libro, "F" + (tecnico + 1)).getCellStyle().getDataFormatString()).isEqualTo("dd/mm/yyyy");
+			assertThat(texto(libro, "D" + tecnico)).isEqualTo("TECNICO/A");
+			assertThat(texto(libro, "E" + tecnico)).isEqualTo("Entrena Elsa");
+			assertThat(texto(libro, "D" + (tecnico + 1))).isEqualTo("DELEGADO/A");
+			assertThat(texto(libro, "E" + (tecnico + 1))).isEqualTo("Delega Dora");
+			assertThat(celda(libro, "B" + (tecnico + 1)).getCellFormula()).isEqualTo("+G" + (tecnico + 1));
+			assertThat(texto(libro, "D" + (30 + extra))).isEqualTo("SECRETARIO/A FEDERACION/ASOCIACION");
+			assertThat(texto(libro, "B" + (32 + extra))).startsWith("CERTIFICACION MEDICA");
+			assertThat(libro.getSheet(HOJA).getMergedRegions()).hasSize(16);
+			assertThat(libro.getSheetName(libro.getActiveSheetIndex())).isEqualTo(HOJA);
+			assertThat(libro.getNumberOfSheets()).isEqualTo(3);
+			assertThat(libro.getAllPictures()).hasSizeGreaterThanOrEqualTo(2);
+			// La hoja de Federados queda sin participantes.
+			var federados = libro.getSheet("LBF_Modelo_Federados_").getRow(12).getCell(4);
+			assertThat(federados == null ? "" : federados.toString()).isEmpty();
+		}
+	}
+
+	@Test
+	void treintaDeportistasEnMenosDeCincoSegundos() throws Exception {
+		var lista = ListasDePrueba.lista(TipoCompetencia.NACIONAL, 30);
+		long inicio = System.nanoTime();
+		ListaExcel.escribir(lista, ListasDePrueba.EMISION);
+		assertThat(Duration.ofNanos(System.nanoTime() - inicio)).isLessThan(Duration.ofSeconds(5));
+	}
+}

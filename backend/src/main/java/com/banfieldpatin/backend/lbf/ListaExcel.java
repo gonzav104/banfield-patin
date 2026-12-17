@@ -41,7 +41,7 @@ final class ListaExcel {
 			Sheet hoja = libro.getSheet(plantilla.hoja);
 			switch (lista.formato()) {
 				case APM -> apm(hoja, plantilla, lista, emision);
-				case NACIONAL -> throw new UnsupportedOperationException("El formato Nacional todavía no se exporta.");
+				case NACIONAL -> nacional(hoja, plantilla, lista, emision);
 			}
 			libro.write(salida);
 			return salida.toByteArray();
@@ -67,6 +67,68 @@ final class ListaExcel {
 		}
 		responsableApm(hoja, 15 + extra, responsable(lista, FuncionResponsable.DELEGADO), "DELEG");
 		responsableApm(hoja, 17 + extra, responsable(lista, FuncionResponsable.ENTRENADOR), "TECN");
+	}
+
+	/**
+	 * Siempre la hoja Intermedia. La columna de licencia es la fórmula de la plantilla (copia el DNI) y no se escribe a mano;
+	 * la de función queda vacía para los deportistas.
+	 */
+	private static void nacional(Sheet hoja, PlantillaAnual plantilla, VistaPreviaLista lista, LocalDate emision) {
+		fecha(celda(hoja, 6, 'E'), emision);
+		celda(hoja, 7, 'E').setCellValue(lista.institucion());
+		celda(hoja, 8, 'E').setCellValue(evento(lista));
+		celda(hoja, 9, 'E').setCellValue(lista.organizador());
+		if (lista.categoriaEncabezado() != null) {
+			celda(hoja, 11, 'E').setCellValue(lista.categoriaEncabezado());
+		}
+		int primera = plantilla.primeraFila;
+		// Entrenador y delegado ocupan las dos filas que siguen al bloque original y también llevan la fórmula.
+		int tecnico = primera + plantilla.capacidadInicial;
+		for (int fila = primera; fila <= tecnico + 1; fila++) {
+			celda(hoja, fila, 'B').removeFormula();
+		}
+		int extra = ampliar(hoja, plantilla, lista.participantes().size());
+		for (int fila = primera; fila <= tecnico + 1 + extra; fila++) {
+			celda(hoja, fila, 'B').setCellFormula("+G" + fila);
+		}
+		int filas = Math.max(plantilla.capacidadInicial, lista.participantes().size());
+		for (int i = 0; i < filas; i++) {
+			celda(hoja, primera + i, 'A').setCellValue(i + 1);
+		}
+		int fila = primera;
+		for (ParticipanteLista p : lista.participantes()) {
+			numero(celda(hoja, fila, 'C'), p.numeroCorredor());
+			celda(hoja, fila, 'E').setCellValue(p.apellido() + " " + p.nombre());
+			nacimiento(celda(hoja, fila, 'F'), p.fechaNacimiento());
+			numero(celda(hoja, fila, 'G'), p.dni());
+			celda(hoja, fila, 'H').setCellValue(categoria(p));
+			fila++;
+		}
+		responsableNacional(hoja, tecnico + extra, responsable(lista, FuncionResponsable.ENTRENADOR));
+		responsableNacional(hoja, tecnico + 1 + extra, responsable(lista, FuncionResponsable.DELEGADO));
+		hoja.getWorkbook().getCreationHelper().createFormulaEvaluator().evaluateAll();
+		var libro = hoja.getWorkbook();
+		libro.setActiveSheet(libro.getSheetIndex(hoja));
+		libro.setSelectedTab(libro.getSheetIndex(hoja));
+	}
+
+	/** La plantilla trae mes/día/año; la lista se presenta día primero, en toda la columna. */
+	private static void nacimiento(Cell celda, LocalDate valor) {
+		celda.setCellValue(valor);
+		Workbook libro = celda.getSheet().getWorkbook();
+		short formato = libro.createDataFormat().getFormat("dd/mm/yyyy");
+		if (celda.getCellStyle().getDataFormat() != formato) {
+			CellStyle estilo = libro.createCellStyle();
+			estilo.cloneStyleFrom(celda.getCellStyle());
+			estilo.setDataFormat(formato);
+			celda.setCellStyle(estilo);
+		}
+	}
+
+	private static void responsableNacional(Sheet hoja, int fila, ResponsableRespuesta persona) {
+		celda(hoja, fila, 'E').setCellValue(persona.apellido() + " " + persona.nombre());
+		nacimiento(celda(hoja, fila, 'F'), persona.fechaNacimiento());
+		numero(celda(hoja, fila, 'G'), persona.dni());
 	}
 
 	private static void responsableApm(Sheet hoja, int fila, ResponsableRespuesta persona, String funcion) {
