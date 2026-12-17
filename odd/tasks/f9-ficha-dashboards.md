@@ -20,7 +20,7 @@ Supuestos (no pedidos): módulo de competencias = `banfield.competencias.habilit
 - F9-1 · S1 S6 S7 · inline · implementada: pruebas focalizadas en verde; verificación y publicación pendientes.
 - F9-2 · S2 S6 S7 · inline · implementada: pruebas en verde; verificación y publicación pendientes.
 - F9-3 · S3 S6 S7 · inline · implementada: pruebas en verde; verificación y publicación pendientes.
-- F9-4 · S4 S7 · inline · pendiente.
+- F9-4 · S4 S7 · inline · implementada: pruebas en verde; verificación y publicación pendientes.
 - F9-5 · S5 · inline · pendiente.
 - F9-6 · S7 S8 · inline · pendiente.
 

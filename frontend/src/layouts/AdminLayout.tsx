@@ -16,6 +16,7 @@ const navItems = [
   { to: '/admin/empadronamiento', label: 'Empadronamiento', end: false },
   { to: '/admin/competencias', label: 'Competencias', end: false },
   { to: '/admin/invitaciones', label: 'Invitaciones', end: false },
+  { to: '/admin/auditoria', label: 'Auditoría', end: false },
 ];
 
 /**
