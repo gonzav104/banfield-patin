@@ -455,6 +455,9 @@ public class OpenApiConfig {
 			entry("GET /api/admin/aptos/pendientes", ruta(200)),
 			// FAMILIA home tasks (F9-3)
 			entry("GET /api/familia/pendientes", ruta(200)),
+			// Audit trail (F9-4)
+			entry("GET /api/admin/auditoria", ruta(200)),
+			entry("GET /api/admin/auditoria/filtros", ruta(200)),
 			// Athlete summary (F9-1)
 			entry("GET /api/admin/deportistas/{id}/resumen",
 					ruta(200, "404 DEPORTISTA_NO_ENCONTRADO", "404 TEMPORADA_NO_ENCONTRADA")),

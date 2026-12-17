@@ -552,6 +552,14 @@ recurso = el ADMIN afectado). `USUARIO_DESACTIVADO` y `USUARIO_REACTIVADO` (acto
 - Auditoría: `LISTA_GENERADA`, `LISTA_VERSION_CONFIRMADA`, `LISTA_VERSION_DESCARGADA` y `LISTA_CATEGORIA_AJUSTADA`, sin datos de participantes.
 - Las versiones definitivas quedan en el almacenamiento privado sin borrado desde la aplicación; la base rechaza modificarlas. El plazo de retención de esos archivos no está definido.
 
+### 10.y Consulta y conservación de la auditoría (F9)
+
+- `GET /api/admin/auditoria` (paginada; filtros por fecha, acción, recurso y usuario) y `/filtros`: solo ADMIN de su escuela, con MFA.
+- No se exponen IP, navegador ni `detalle`. El rol runtime tampoco puede leerlos: `autorizar-runtime-f9.sql` concede `SELECT` por columnas.
+- Cada consulta de eventos se registra como `AUDITORIA_CONSULTADA`, con los filtros usados y nunca con los resultados.
+- **Conservación:** los eventos no se borran automáticamente y el runtime no tiene `UPDATE` ni `DELETE`, así que se cumple el mínimo de 12 meses de RNF-05. La política definitiva de retención y depuración se resuelve en la Fase 10.
+- **Para habilitar:** ejecutar `autorizar-runtime-f9.sql` como `banfield_schema_owner` después de `autorizar-runtime-f7.sql`.
+
 ## 11. Variables de entorno
 
 Los valores reales van solo en `backend/.env` (ignorado por Git) o en los secretos de la infraestructura. `backend/.env.example`
