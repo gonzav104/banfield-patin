@@ -1,6 +1,8 @@
 # Fase 7 · Lista de buena fe por competencia
 Diseño aprobado · Banfield San Pedro · 16/12/2026. Implementación autorizada por unidades, sin activación ni despliegue.
 
+**Estado (17/12/2026):** F7-1 a F7-6 integradas en `main` (PR #136–#141). Las secciones de diseño que siguen se conservan como se aprobaron; lo construido se describe al final. Sin verificar: apertura e impresión de los archivos en Excel.
+
 ## Resultado y límites
 
 Una competencia CERRADA produce una sola lista lógica y un solo XLSX. El tipo de competencia decide entre APM y Nacional. No hay selector de divisional. Se incluyen todas las inscripciones PARTICIPA no desconvocadas, una vez por deportista, con sus datos de la temporada de la competencia. La generación no cambia la inscripción. Los avisos de F6 no descalifican personas.
@@ -104,7 +106,7 @@ Escribir datos como texto literal o fecha/número según el contrato, sin interp
 | F7-5 | Adaptador Nacional: una lista mixta, fórmulas y hojas preservadas, sin selector. |
 | F7-6 | Flujo ADMIN accesible, descarga, confirmación e historial inmutable, concurrencia y cierre con pruebas integrales. |
 
-Pruebas: cero, uno, cuatro, límite, límite + 1 y 30 confirmados sintéticos; distintas divisionales juntas, temporadas cruzadas, bajas, datos faltantes, permiso entre escuelas, cambio concurrente y fallo de auditoría. Comparar tipos, valores autorizados, fórmulas y resultados, estilos efectivos, dimensiones, combinaciones, dibujos, hashes de imágenes, visibilidad, validaciones e impresión. Inspeccionar apertura en Excel sin reparaciones y salida impresa. Medir desde solicitud hasta archivo completo: ≤5 s para 30 participantes (RF-20/RNF-08); objetivo no medido. Bloquear la entrega si no se preserva el formato.
+Pruebas: cero, uno, cuatro, límite, límite + 1 y 30 confirmados sintéticos; distintas divisionales juntas, temporadas cruzadas, bajas, datos faltantes, permiso entre escuelas, cambio concurrente y fallo de auditoría. Comparar tipos, valores autorizados, fórmulas y resultados, estilos efectivos, dimensiones, combinaciones, dibujos, hashes de imágenes, visibilidad, validaciones e impresión. Inspeccionar apertura en Excel sin reparaciones y salida impresa. Medir desde solicitud hasta archivo completo: ≤5 s para 30 participantes (RF-20/RNF-08); medido el 17/12/2026 en local con 30 participantes sintéticos: borrador 1,2 s y confirmación 0,26 s. Bloquear la entrega si no se preserva el formato.
 
 ## F7-2 · Datos propios de la lista
 

@@ -20,7 +20,7 @@ Dos ejes separados:
 | **4-BIS** | ✅ | U21-BIS — Autoservicio familiar | Cuentas, perfil, tutores, solicitudes de alta, responsabilidades y correcciones | 1, 3, 4 | C0–C5 hasta PR #85 (`docs/U21-BIS-AUTOSERVICIO-FAMILIAR.md`) |
 | **5** | ✅ | Empadronamiento y licencias (U22) | Checklist, estados con historial, licencias, aranceles y pagos, presentación del apto, envío asistido | 1, 3, 4 | PR #86–#122 (`docs/U22-EMPADRONAMIENTO.md`) |
 | **6** | ✅ | Competencias | Convocatoria explícita; respuesta FAMILIA solo para convocados; consolidado ADMIN | 1, 5 | Unidades F6-1 a F6-7 (`docs/F6-COMPETENCIAS.md`); bandera apagada, sin desplegar |
-| **7** | ✅ | LBF APM/Nacional | Plantillas oficiales, mapeo, Apache POI, validación previa | 6 + plantillas | — |
+| **7** | ✅ | LBF APM/Nacional | Plantillas oficiales, mapeo, Apache POI, validación previa | 6 + plantillas | F7-1 a F7-6, PR #136–#141 (`docs/F7-LISTAS-DE-BUENA-FE.md`); sin desplegar; apertura e impresión en Excel sin verificar |
 | **8** | ⬜ | Rifas | Creación, asignación, estado de número y de pago, totales | 0, 6 | — |
 | **9** | ⬜ | Ficha, dashboards y auditoría | RF-08, RF-24, consulta de auditoría y retención 12 meses | Todas | — |
 | **10** | ⬜ | Hardening | Carga, backup/restore, monitoreo, seguridad, OpenAPI, dependencias | Todas | — |
