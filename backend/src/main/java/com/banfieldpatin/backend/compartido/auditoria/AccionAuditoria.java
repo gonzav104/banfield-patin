@@ -102,5 +102,6 @@ public enum AccionAuditoria {
 	/** Lista de buena fe (F7): ids, función y alcance; nunca nombres ni documentos. */
 	LISTA_CABECERA_CONFIGURADA,
 	LISTA_RESPONSABLE_CONFIGURADO,
-	LISTA_RESPONSABLE_QUITADO
+	LISTA_RESPONSABLE_QUITADO,
+	LISTA_CATEGORIA_AJUSTADA
 }

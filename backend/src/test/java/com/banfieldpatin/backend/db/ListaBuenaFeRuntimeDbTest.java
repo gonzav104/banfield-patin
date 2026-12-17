@@ -1,0 +1,165 @@
+package com.banfieldpatin.backend.db;
+
+import static com.banfieldpatin.backend.db.V41CompetenciaDbTest.conceder;
+import static com.banfieldpatin.backend.db.V41CompetenciaDbTest.enBase;
+import static com.banfieldpatin.backend.db.V41CompetenciaDbTest.fuente;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.UUID;
+
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import com.banfieldpatin.backend.competencias.CompetenciaAdminService;
+import com.banfieldpatin.backend.competencias.CompetenciasPropiedades;
+import com.banfieldpatin.backend.competencias.ConsolidadoAdminService;
+import com.banfieldpatin.backend.competencias.ConvocatoriaAdminService;
+import com.banfieldpatin.backend.competencias.EstadoInscripcion;
+import com.banfieldpatin.backend.competencias.RespuestaFamilia;
+import com.banfieldpatin.backend.competencias.TipoCompetencia;
+import com.banfieldpatin.backend.competencias.dto.CompetenciaSolicitud;
+import com.banfieldpatin.backend.competencias.dto.RespuestaAdminSolicitud;
+import com.banfieldpatin.backend.compartido.auditoria.AuditoriaService;
+import com.banfieldpatin.backend.compartido.error.ExcepcionNegocio;
+import com.banfieldpatin.backend.compartido.web.DatosSolicitud;
+import com.banfieldpatin.backend.compartido.web.Pagina;
+import com.banfieldpatin.backend.lbf.CategoriaCompetencia;
+import com.banfieldpatin.backend.lbf.DatosListaAdminService;
+import com.banfieldpatin.backend.lbf.FuncionResponsable;
+import com.banfieldpatin.backend.lbf.ListaBuenaFeService;
+import com.banfieldpatin.backend.lbf.dto.AjusteCategoriaSolicitud;
+import com.banfieldpatin.backend.lbf.dto.CabeceraListaSolicitud;
+import com.banfieldpatin.backend.lbf.dto.Faltante;
+import com.banfieldpatin.backend.lbf.dto.ParticipanteLista;
+import com.banfieldpatin.backend.lbf.dto.ResponsableSolicitud;
+import com.banfieldpatin.backend.lbf.dto.VistaPreviaLista;
+import com.banfieldpatin.backend.seguridad.UsuarioAutenticado;
+import com.banfieldpatin.backend.usuarios.Rol;
+
+import tools.jackson.databind.json.JsonMapper;
+
+/** F7-3 como runtime restringido: conjunto confirmado, faltantes, categoría, orden y revisión. */
+@Tag("db")
+class ListaBuenaFeRuntimeDbTest {
+
+	private static final DatosSolicitud SIN_DATOS = DatosSolicitud.NINGUNA;
+
+	@Test
+	void vistaPreviaConFaltantesAjusteYOrden() throws Exception {
+		enBase((url, owner, sinUso, e) -> {
+			conceder(url, "f7");
+			var origen = fuente(url, V41CompetenciaDbTest.RUNTIME, V41CompetenciaDbTest.CLAVE);
+			var jdbc = JdbcClient.create(origen);
+			var tx = new TransactionTemplate(new DataSourceTransactionManager(origen));
+			var auditoria = new AuditoriaService(jdbc, JsonMapper.builder().build());
+			var propiedades = new CompetenciasPropiedades(true, Duration.ofSeconds(3));
+			var competencias = new CompetenciaAdminService(jdbc, auditoria, propiedades, Clock.systemUTC());
+			var convocatorias = new ConvocatoriaAdminService(jdbc, auditoria, propiedades);
+			var consolidado = new ConsolidadoAdminService(jdbc, auditoria, propiedades);
+			var datos = new DatosListaAdminService(jdbc, auditoria, propiedades);
+			var lista = new ListaBuenaFeService(jdbc, auditoria, propiedades, datos);
+			var admin = new UsuarioAutenticado(e.admin(), e.escuela(), null, Rol.ADMIN);
+
+			int anio = owner.sql("SELECT anio FROM gestion_patin.temporada WHERE id = :id").param("id", e.temporada())
+					.query(Integer.class).single();
+			var semillas = new DatosDb(owner);
+			UUID zeta = semillas.deportista(e.escuela(), "40000001", "Ana", "Zeta");
+			UUID alvarez = semillas.deportista(e.escuela(), "40000002", "Bea", "Álvarez");
+			UUID bravo = semillas.deportista(e.escuela(), "40000003", "Cora", "Bravo");
+			UUID ausente = semillas.deportista(e.escuela(), "40000004", "Dana", "Ausente");
+			List<UUID> todos = List.of(zeta, alvarez, bravo, ausente);
+			for (UUID id : todos) {
+				owner.sql("UPDATE gestion_patin.deportista SET fecha_nacimiento = :n WHERE id = :id")
+						.param("n", LocalDate.of(anio - 12, 5, 1)).param("id", id).update();
+				owner.sql("""
+						INSERT INTO gestion_patin.deportista_temporada (escuela_id, deportista_id, temporada_id, rama, divisional,
+						    numero_corredor)
+						VALUES (:e, :d, :t, 'Damas', :div, :num)
+						ON CONFLICT (deportista_id, temporada_id)
+						DO UPDATE SET rama = 'Damas', divisional = excluded.divisional, numero_corredor = excluded.numero_corredor
+						""").param("e", e.escuela()).param("d", id).param("t", e.temporada())
+						.param("div", id.equals(bravo) ? null : "Transicion").param("num", Integer.toString(todos.indexOf(id) + 1)).update();
+			}
+
+			UUID competencia = tx.execute(t -> competencias.crear(admin, new CompetenciaSolicitud(e.temporada(), "Copa",
+					TipoCompetencia.NACIONAL, "San Pedro", LocalDate.of(anio, 12, 15),
+					Instant.now().plus(Duration.ofDays(1)).truncatedTo(ChronoUnit.SECONDS), null), SIN_DATOS)).id();
+			tx.execute(t -> convocatorias.convocar(admin, competencia, todos, SIN_DATOS));
+			tx.execute(t -> competencias.publicar(admin, competencia, 0, SIN_DATOS));
+			assertThatThrownBy(() -> tx.execute(t -> lista.vistaPrevia(admin, competencia)))
+					.isInstanceOfSatisfying(ExcepcionNegocio.class,
+							x -> assertThat(x.getCodigo()).isEqualTo("COMPETENCIA_NO_CERRADA"));
+			var filas = tx.execute(t -> consolidado.consolidado(admin, competencia, (EstadoInscripcion) null, false,
+					Pagina.pedir(0, 100))).filas().contenido();
+			for (var fila : filas) {
+				var respuesta = fila.deportistaId().equals(ausente) ? RespuestaFamilia.NO_PARTICIPA
+						: RespuestaFamilia.PARTICIPA;
+				tx.execute(t -> consolidado.responder(admin, competencia, fila.id(),
+						new RespuestaAdminSolicitud(respuesta, "Avisó", Long.parseLong(fila.version())), SIN_DATOS));
+			}
+			tx.execute(t -> competencias.cerrar(admin, competencia, 1, SIN_DATOS));
+
+			VistaPreviaLista inicial = tx.execute(t -> lista.vistaPrevia(admin, competencia));
+			assertThat(inicial.participantes()).extracting(ParticipanteLista::apellido, ParticipanteLista::categoria)
+					.containsExactly(tuple("Álvarez", CategoriaCompetencia.QUINTA),
+							tuple("Bravo", CategoriaCompetencia.QUINTA), tuple("Zeta", CategoriaCompetencia.QUINTA));
+			assertThat(inicial.exportable()).isFalse();
+			assertThat(inicial.faltantes()).extracting(Faltante::campo).contains("organizador", "entrenador", "delegado",
+					"divisional");
+
+			var zetaFila = inicial.participantes().get(2);
+			tx.executeWithoutResult(t -> lista.ajustarCategoria(admin, competencia, zetaFila.convocatoriaId(),
+					new AjusteCategoriaSolicitud("CUARTA", 0L), SIN_DATOS));
+			assertThatThrownBy(() -> tx.executeWithoutResult(t -> lista.ajustarCategoria(admin, competencia,
+					zetaFila.convocatoriaId(), new AjusteCategoriaSolicitud(null, 0L), SIN_DATOS)))
+					.isInstanceOfSatisfying(ExcepcionNegocio.class,
+							x -> assertThat(x.getCodigo()).isEqualTo("EDICION_DESACTUALIZADA"));
+			// Quien no confirmó no está en la lista: no admite ajuste.
+			UUID noVa = filas.stream().filter(f -> f.deportistaId().equals(ausente)).findFirst().orElseThrow().id();
+			assertThatThrownBy(() -> tx.executeWithoutResult(t -> lista.ajustarCategoria(admin, competencia, noVa,
+					new AjusteCategoriaSolicitud("MAYOR", 0L), SIN_DATOS)))
+					.isInstanceOfSatisfying(ExcepcionNegocio.class,
+							x -> assertThat(x.getCodigo()).isEqualTo("CONVOCATORIA_NO_ENCONTRADA"));
+			assertThat(zetaFila.dniEnmascarado()).isEqualTo("•••••001");
+			assertThat(zetaFila.toString()).doesNotContain("40000001", "Zeta");
+			VistaPreviaLista ajustada = tx.execute(t -> lista.vistaPrevia(admin, competencia));
+			assertThat(ajustada.participantes().getFirst()).extracting(ParticipanteLista::apellido,
+					ParticipanteLista::categoriaCalculada, ParticipanteLista::categoria, ParticipanteLista::version)
+					.containsExactly("Zeta", CategoriaCompetencia.QUINTA, CategoriaCompetencia.CUARTA, "1");
+			assertThat(ajustada.revision()).isNotEqualTo(inicial.revision());
+
+			// Completados los faltantes, la lista queda exportable.
+			owner.sql("UPDATE gestion_patin.deportista_temporada SET divisional = 'Intermedia' WHERE deportista_id = :id")
+					.param("id", bravo).update();
+			owner.sql("UPDATE gestion_patin.escuela SET nombre_federativo = 'Club de prueba' WHERE id = :id")
+					.param("id", e.escuela()).update();
+			for (FuncionResponsable funcion : FuncionResponsable.values()) {
+				tx.execute(t -> datos.guardarPredeterminado(admin, funcion,
+						new ResponsableSolicitud("Prueba", "Persona", "20111222", LocalDate.of(1990, 1, 1), 0L), SIN_DATOS));
+			}
+			tx.execute(t -> datos.guardarCabecera(admin, competencia, new CabeceraListaSolicitud("Liga", null, 0L),
+					SIN_DATOS));
+			VistaPreviaLista completa = tx.execute(t -> lista.vistaPrevia(admin, competencia));
+			// Una temporada sin plantilla aprobada no exporta, aunque los datos estén completos.
+			assertThat(completa.faltantes()).extracting(Faltante::campo).containsExactly("temporada");
+			assertThat(completa.exportable()).isFalse();
+			owner.sql("UPDATE gestion_patin.temporada SET anio = 2026 WHERE id = :id").param("id", e.temporada()).update();
+			completa = tx.execute(t -> lista.vistaPrevia(admin, competencia));
+			assertThat(completa.faltantes()).isEmpty();
+			assertThat(completa.exportable()).isTrue();
+			var repetida = tx.execute(t -> lista.vistaPrevia(admin, competencia));
+			assertThat(tx.execute(t -> lista.vistaPrevia(admin, competencia)).revision()).isEqualTo(repetida.revision());
+		});
+	}
+}

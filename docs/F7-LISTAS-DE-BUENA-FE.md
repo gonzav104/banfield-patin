@@ -118,3 +118,14 @@ V43 agrega `lista_cabecera` (organizador y categoría de encabezado, por compete
 | Reemplazo por competencia | `PUT .../lista-buena-fe/responsables/{funcion}` y `POST .../{funcion}/restablecer?versionEsperada=` |
 
 Las escrituras usan `versionEsperada` (0 para un alta), comparten la bandera de competencias y se rechazan en `CANCELADA`. La auditoría registra función y alcance, sin datos personales.
+
+## F7-3 · Vista previa y categorías
+
+V44 agrega `lista_ajuste_categoria` (concesiones en el mismo `autorizar-runtime-f7.sql`, ejecutado después de V44).
+
+| Operación (ADMIN) | Ruta |
+| --- | --- |
+| Vista previa de una competencia `CERRADA` | `GET /api/admin/competencias/{id}/lista-buena-fe/vista-previa` |
+| Ajuste de categoría (`null` vuelve a la calculada) | `PUT .../lista-buena-fe/categorias/{convocatoriaId}` |
+
+Faltantes que impiden exportar: nombre federativo, organizador, entrenador y delegado con DNI y nacimiento, y por deportista apellido, nombre, DNI, nacimiento, categoría, rama y divisional. En APM también es obligatorio el número de corredor (RF-18). La respuesta de la vista previa lleva el DNI de cada deportista enmascarado. La columna de categoría se escribirá como texto completo en ambos formatos: categoría, rama y divisional (decisión del 17/12/2026).

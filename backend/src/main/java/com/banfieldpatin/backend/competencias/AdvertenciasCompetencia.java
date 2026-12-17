@@ -16,7 +16,7 @@ import com.banfieldpatin.backend.documentos.apto.EstadoApto;
 import com.banfieldpatin.backend.documentos.apto.ReglaVigenciaApto;
 
 /** Avisos de una competencia, calculados al leer. */
-final class AdvertenciasCompetencia {
+public final class AdvertenciasCompetencia {
 
 	private AdvertenciasCompetencia() {
 	}
@@ -52,7 +52,7 @@ final class AdvertenciasCompetencia {
 	}
 
 	/** Avisos de los deportistas pedidos, en una sola sentencia. */
-	static Map<UUID, List<AdvertenciaCompetencia>> de(JdbcClient jdbc, UUID escuela, UUID competencia,
+	public static Map<UUID, List<AdvertenciaCompetencia>> de(JdbcClient jdbc, UUID escuela, UUID competencia,
 			Collection<UUID> deportistas) {
 		if (deportistas.isEmpty()) {
 			return Map.of();
