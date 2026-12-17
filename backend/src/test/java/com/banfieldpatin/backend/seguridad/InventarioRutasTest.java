@@ -393,6 +393,8 @@ class InventarioRutasTest {
 				// Competencias publicadas con deportistas propios convocados y su respuesta (F6-3).
 				"GET /api/familia/competencias", "GET /api/familia/competencias/{id}",
 				"PUT /api/familia/competencias/{id}/deportistas/{deportistaId}/respuesta",
+				// Home tasks (F9-3): read only.
+				"GET /api/familia/pendientes",
 				"GET /api/familia/mi-familia", "GET /api/familia/deportistas", "GET /api/familia/deportistas/{id}", "GET /api/familia/deportistas/{id}/documentos", "GET /api/familia/deportistas/{id}/checklist-documental", "GET /api/familia/deportistas/{id}/temporadas/{temporadaId}/apto-fisico", "GET /api/familia/tutores/{id}/documentos",
 				// Datos deportivos anuales (temp-3): historial y detalle de un deportista propio.
 				"GET /api/familia/deportistas/{deportistaId}/temporadas",

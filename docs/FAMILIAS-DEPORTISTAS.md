@@ -234,6 +234,7 @@ hay bloqueos nuevos ni cambia el orden. Si el plazo vence, el `409 CONFLICTO_CON
   y borra la cookie en **todas** las rutas (incluida `/api/auth/me`); reactivar restablece la sesión sin nuevo login. Si la base no responde, `503` y la cookie queda
   intacta. El predicado `f.activa = true` se conserva en la consulta del portal como defensa en profundidad y se prueba solo a nivel de repositorio.
 - **Datos deportivos anuales (`temp-3`):** `GET /api/familia/deportistas/{deportistaId}/temporadas[/{temporadaId}]` (solo lectura, regla de visibilidad y `404` uniforme por endpoint) se documenta en [TEMPORADAS.md](TEMPORADAS.md) sección 9; el historial ≤ 1 sentencia (2 si vino vacío) y el detalle ≤ 1.
+- **Pendientes (`F9-3`):** la ruta de lectura `/api/familia/pendientes` (fuera de este módulo) devuelve `{habilitado, deportistas: [{deportistaId, nombre, apellido, tareas: [{tipo, referencia}]}]}` solo para deportistas propios activos; nunca incluye motivos escritos por ADMIN.
 - **Ficha mínima (`FE-04`):** `GET /api/familia/deportistas/{deportistaId}/ficha` reúne en una respuesta de lista cerrada el nombre, el apellido, la **edad calculada en el servidor**, `activo`
   (estado en la escuela) y la temporada **vigente** (la activa de la escuela; `estadoDeportivo` es el de la temporada y es otro plano que `activo`). La fecha de nacimiento
   **no sale del servidor**: la edad se cuenta a la fecha de hoy en `America/Argentina/Buenos_Aires`, el 29/2 cumple el 1/3 en los años sin 29/2 y es `null` si la fecha falta,

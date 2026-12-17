@@ -53,12 +53,12 @@ public class ResumenDeportistaService {
 				.param("d", deportistaId).param("e", escuela).query(Boolean.class).single()) {
 			throw new ExcepcionNegocio(HttpStatus.NOT_FOUND, "DEPORTISTA_NO_ENCONTRADO", "No se encontró el deportista.");
 		}
-		List<ResumenDeportista.Temporada> temporadas = jdbc
+		List<ResumenDeportista.TemporadaResumen> temporadas = jdbc
 				.sql("SELECT id, anio, activa FROM gestion_patin.temporada WHERE escuela_id = :e ORDER BY anio DESC")
-				.param("e", escuela).query((rs, n) -> new ResumenDeportista.Temporada(rs.getObject("id", UUID.class),
+				.param("e", escuela).query((rs, n) -> new ResumenDeportista.TemporadaResumen(rs.getObject("id", UUID.class),
 						rs.getInt("anio"), rs.getBoolean("activa")))
 				.list();
-		ResumenDeportista.Temporada elegida = temporadas.stream()
+		ResumenDeportista.TemporadaResumen elegida = temporadas.stream()
 				.filter(t -> temporadaId == null ? t.activa() : t.id().equals(temporadaId)).findFirst().orElse(null);
 		if (elegida == null && temporadaId != null) {
 			throw TemporadaAdminService.temporadaNoEncontrada();

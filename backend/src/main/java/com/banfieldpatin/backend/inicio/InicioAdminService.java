@@ -53,7 +53,7 @@ public class InicioAdminService {
 		UUID escuela = admin.escuelaId();
 		long activos = jdbc.sql("SELECT count(*) FROM gestion_patin.deportista WHERE escuela_id = :e AND activo")
 				.param("e", escuela).query(Long.class).single();
-		InicioAdmin.Temporada temporada = activa(escuela);
+		InicioAdmin.TemporadaInicio temporada = activa(escuela);
 		Long porRevisar = documentos ? pendientes.listar(admin, null, PageRequest.of(0, 1)).totalElementos() : null;
 		Long aptos = documentos && temporada != null ? (long) aptosDe(escuela, temporada).size() : null;
 		Long sinTerminar = empadronamiento.habilitado() && temporada != null ? sinTerminar(escuela, temporada.id()) : null;
@@ -65,7 +65,7 @@ public class InicioAdminService {
 	@Transactional(readOnly = true)
 	public Pagina<AptoPendiente> aptosPendientes(UsuarioAutenticado admin, Pageable pagina) {
 		exigirAdmin(admin);
-		InicioAdmin.Temporada temporada = activa(admin.escuelaId());
+		InicioAdmin.TemporadaInicio temporada = activa(admin.escuelaId());
 		List<AptoPendiente> todos = documentos && temporada != null ? aptosDe(admin.escuelaId(), temporada) : List.of();
 		int desde = (int) Math.min(pagina.getOffset(), todos.size());
 		int hasta = Math.min(desde + pagina.getPageSize(), todos.size());
@@ -78,14 +78,14 @@ public class InicioAdminService {
 		}
 	}
 
-	private InicioAdmin.Temporada activa(UUID escuela) {
+	private InicioAdmin.TemporadaInicio activa(UUID escuela) {
 		return jdbc.sql("SELECT id, anio FROM gestion_patin.temporada WHERE escuela_id = :e AND activa").param("e", escuela)
-				.query((rs, n) -> new InicioAdmin.Temporada(rs.getObject("id", UUID.class), rs.getInt("anio"))).optional()
+				.query((rs, n) -> new InicioAdmin.TemporadaInicio(rs.getObject("id", UUID.class), rs.getInt("anio"))).optional()
 				.orElse(null);
 	}
 
 	/** One query; the state rule stays in {@link CalculadoraEstadoApto}. */
-	private List<AptoPendiente> aptosDe(UUID escuela, InicioAdmin.Temporada temporada) {
+	private List<AptoPendiente> aptosDe(UUID escuela, InicioAdmin.TemporadaInicio temporada) {
 		var vigencia = ReglaVigenciaApto.paraTemporada(temporada.anio());
 		LocalDate hoy = LocalDate.now(reloj.withZone(ReglaVigenciaApto.ZONA));
 		return jdbc.sql("""

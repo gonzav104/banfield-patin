@@ -3317,6 +3317,8 @@ export class FakeBackend {
       if (!this.ownerInFamily(family, checklist[1]!, false)) return this.ownerNotFound(false);
       return { status: 200, body: this.documentChecklist(checklist[1]!) };
     }
+    // Mirrors GET /familia/pendientes (F9-3) with every source module off.
+    if (path === '/familia/pendientes') return { status: 200, body: { habilitado: false, deportistas: [] } };
     if (path === '/familia/documentos/disponibilidad') {
       return { status: 200, body: { habilitada: this.documentUpload.enabled, maxBytes: this.documentUpload.enabled ? this.documentUpload.maxBytes : null } };
     }
