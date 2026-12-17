@@ -100,7 +100,7 @@ No actives banderas, no despliegues y no inicies Fase 8.
 - F7-3 · S2 S4 S5 S6 · inline, depende de fuentes y roles · integrada · f9cb5ac y 0d0cf6a, PR #138.
 - F7-4 · S1 S3 S5 S6 · delegada si se habilita paralelismo con F7-5, adaptador APM · integrada, verificada y RDD aprobada · PR #139.
 - F7-5 · S1 S3 S5 S6 · delegada si se habilita paralelismo con F7-4, adaptador Nacional · integrada, verificada y RDD aprobada · PR #140.
-- F7-6 · S1–S6 · inline, integración dependiente de adaptadores · implementada y verificada; RDD y publicación según L12 · 7093542 y 3389db3.
+- F7-6 · S1–S6 · inline, integración dependiente de adaptadores · integrada, verificada y RDD aprobada · 7093542 y 3389db3, PR #141, main 3c62b04.
 
 ## Log
 - L1 (2026-12-16):
@@ -211,3 +211,4 @@ No actives banderas, no despliegues y no inicies Fase 8.
 - L10 (2026-12-17): F7-3 · verificación independiente aprobada con hallazgos menores corregidos (categoría numérica, ajuste de no confirmados, datos personales en toString). Se corrige además: el número de corredor es obligatorio en APM por RF-18 (reemplaza el supuesto de L9) y la vista previa enmascara el DNI según docs/SEGURIDAD.md.
 - L11 (2026-12-17): F7-3 RDD otorgada, review-6c9f749a57075aa6 aprobada y reconocida. Informativas: R3-001 y R3-002 piden pruebas del número obligatorio por formato y del JSON de la vista previa (se agregan en F7-4); R3-003 anota que el PUT responde con una lectura posterior.
 - L12 (2026-12-17): F7-6 · verificación independiente falló (las descargas devolvían 500 por el encabezado Accept); corregido con la barrera de escritura, el foco, los mensajes de descarga, la inmutabilidad en la base y la documentación. Recheck: E2E de competencias 5/5 con descarga real, sonda de barrera y suites en verde. Sin Excel en el entorno, la apertura e impresión quedan sin verificar.
+- L13 (2026-12-17): Fase 7 cerrada. RDD de F7-6 aprobada (review-859f338c1ccae5ea); PR #141 con 18/18 checks y CI de main verde en 3c62b04. Sin banderas, sin despliegue, Fase 8 sin iniciar. Seguimientos informativos: registrar aparte los fallos de integridad del almacén, conservar datos ante una recarga fallida y probar el recheck bajo bloqueo, el reemplazo de responsables y el rechazo de HEAD.
