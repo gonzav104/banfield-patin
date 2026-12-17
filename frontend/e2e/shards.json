@@ -37,6 +37,7 @@
       "responsables-admin.real.spec.ts",
       "adultos-familia.real.spec.ts",
       "competencias.real.spec.ts",
+      "f9.real.spec.ts",
       "solicitudes-familiares.real.spec.ts",
       "responsabilidades.real.spec.ts",
       "correcciones.real.spec.ts",

@@ -22,9 +22,11 @@ Supuestos (no pedidos): módulo de competencias = `banfield.competencias.habilit
 - F9-3 · S3 S6 S7 · inline · implementada: pruebas en verde; verificación y publicación pendientes.
 - F9-4 · S4 S7 · inline · implementada: pruebas en verde; verificación y publicación pendientes.
 - F9-5 · S5 · inline · documentada en `docs/SEGURIDAD.md`: sin borrado automático; publicación pendiente.
-- F9-6 · S7 S8 · inline · pendiente.
+- F9-6 · S7 S8 · inline · implementada: E2E `f9.real.spec.ts` (axe, 360 px y tiempos locales) en verde; verificación y publicación pendientes.
 
 ## Log
 
 - L1 (2026-12-17): «Apruebo las cinco recomendaciones y autorizo la implementación completa de Fase 9, desde F9-1 hasta F9-6.» «Ejecutá las seis unidades ODD propuestas, utilizando stacked-to-main.» Autorizados commits, push, PR, merge y verificación de main cuando pasen los controles obligatorios. «No solicites nuevas autorizaciones para decisiones ya aprobadas. No actives banderas, no despliegues y no inicies Fase 10.»
 - L2 (2026-12-17): recomendaciones aprobadas: indicadores separados; tareas de familia = documentos faltantes u observados, apto pendiente y competencias sin responder; participaciones de la temporada actual con acceso a anteriores; auditoría ADMIN sin IP ni navegador, registrando la consulta; conservación sin borrado automático.
+- 2026-12-17 · Evidencia F9-6 (local, rol runtime restringido, 500 deportistas sintéticos y 50.000 eventos de auditoría, 100 pedidos secuenciales por ruta): p95 inicio ADMIN 47 ms, aptos pendientes 10 ms, resumen 17 ms, auditoría 31 ms, filtros 17 ms, pendientes FAMILIA 15 ms; carga de /admin 432 ms y de /familia 446 ms. La medición en producción queda para la Fase 10.
+- 2026-12-17 · Supuestos F9-2: «apto pendiente» cuenta todos los deportistas activos; «empadronamiento sin terminar» usa la población del panel (deportistas con datos en la temporada activa).
