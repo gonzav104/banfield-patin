@@ -2834,6 +2834,15 @@ export class FakeBackend {
     body: unknown,
   ): { status: number; body?: unknown; headers?: Record<string, string> } | null {
     if (method === 'get' && path === '/admin/documentos/pendientes') return this.pendingInboxRoute(params, current);
+    // Mirrors GET /admin/deportistas/{id}/resumen (F9-1) with every module off and no season; tests that need blocks override it.
+    const summary = method === 'get' ? /^\/admin\/deportistas\/([^/]+)\/resumen$/.exec(path) : null;
+    if (summary) {
+      if (!this.session || !current) return this.error(401, 'NO_AUTENTICADO');
+      if (this.session.pending || current.rol !== 'ADMIN') return this.error(403, 'ACCESO_DENEGADO', 'No tenés permiso para realizar esta acción.');
+      if (!this.adminOwnerExists(summary[1]!, false)) return this.error(404, 'DEPORTISTA_NO_ENCONTRADO', 'El deportista no existe.');
+      const empty = { temporadas: [], temporadaId: null, familiasActivas: 0, deportivo: null, documentacion: null, apto: null, empadronamiento: null, participaciones: null };
+      return { status: 200, body: { deportistaId: summary[1], ...empty } };
+    }
     const checklist = method === 'get' ? /^\/admin\/deportistas\/([^/]+)\/checklist-documental$/.exec(path) : null;
     if (checklist) {
       if (!this.session || !current) return this.error(401, 'NO_AUTENTICADO');

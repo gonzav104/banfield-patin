@@ -15,6 +15,7 @@ import { AdminAptoSection } from '@/features/apto-fisico/AdminAptoSection';
 import { AthleteNotFound, BackToListLink } from './AthleteNotFound';
 import { AthleteStatusBadge } from './AthleteStatusBadge';
 import { AthleteStatusControl } from './AthleteStatusControl';
+import { ADMIN_APTO_SECTION_ID, ADMIN_LINKS_SECTION_ID, AthleteSummary } from './AthleteSummary';
 import { useAthleteDetail } from './hooks';
 import { CREATED_NOTICE, detailErrorMessage, EDIT_SAVED_NOTICE, isNotFound, PRIVATE_DATA_NOTE } from './messages';
 import type { AthleteDetail } from './schemas';
@@ -75,8 +76,11 @@ function Detail({ athlete, notice: initialNotice, reload }: { athlete: AthleteDe
         </Button>
       </header>
       <AthleteStatusControl athlete={athlete} onNotice={setNotice} reload={reload} />
+      <AthleteSummary athleteId={athlete.id} />
       <SportsAccess athleteId={athlete.id} />
-      <AthleteLinksAccess athleteId={athlete.id} />
+      <div id={ADMIN_LINKS_SECTION_ID} tabIndex={-1} className="outline-none">
+        <AthleteLinksAccess athleteId={athlete.id} />
+      </div>
       <ResponsablesAccess athleteId={athlete.id} />
       <Section title="Identificación">
         <Row label="DNI">{athlete.dni}</Row>
@@ -99,7 +103,9 @@ function Detail({ athlete, notice: initialNotice, reload }: { athlete: AthleteDe
       </Section>
       <AdminDocumentChecklist athleteId={athlete.id} />
       <AthleteDocumentsSection athleteId={athlete.id} />
-      <AdminAptoSection athleteId={athlete.id} />
+      <div id={ADMIN_APTO_SECTION_ID} tabIndex={-1} className="outline-none">
+        <AdminAptoSection athleteId={athlete.id} />
+      </div>
     </div>
   );
 }
