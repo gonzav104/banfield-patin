@@ -160,6 +160,15 @@ class ListaBuenaFeRuntimeDbTest {
 			assertThat(completa.exportable()).isTrue();
 			var repetida = tx.execute(t -> lista.vistaPrevia(admin, competencia));
 			assertThat(tx.execute(t -> lista.vistaPrevia(admin, competencia)).revision()).isEqualTo(repetida.revision());
+			// El número de deportista es obligatorio en APM (RF-18) y no en Nacional.
+			owner.sql("UPDATE gestion_patin.deportista_temporada SET numero_corredor = NULL WHERE deportista_id = :id")
+					.param("id", bravo).update();
+			var sinNumero = tx.execute(t -> lista.vistaPrevia(admin, competencia));
+			assertThat(sinNumero.faltantes()).isEmpty();
+			owner.sql("ALTER TABLE gestion_patin.competencia DISABLE TRIGGER trg_competencia_validar").update();
+			owner.sql("UPDATE gestion_patin.competencia SET tipo = 'APM' WHERE id = :id").param("id", competencia).update();
+			assertThat(tx.execute(t -> lista.vistaPrevia(admin, competencia)).faltantes()).extracting(Faltante::campo)
+					.containsExactly("numeroCorredor");
 		});
 	}
 }

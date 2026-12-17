@@ -69,6 +69,20 @@ class ListaBuenaFeControllerWebMvcTest {
 	}
 
 	@Test
+	void laRespuestaNuncaLlevaElDniCompletoDeUnDeportista() throws Exception {
+		org.mockito.Mockito.when(servicio.vistaPrevia(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
+				.thenReturn(ListasDePrueba.lista(com.banfieldpatin.backend.competencias.TipoCompetencia.APM, 1));
+		var lectura = get(base + "/vista-previa").cookie(sesion(Rol.ADMIN));
+		var cambio = conCsrf(put(ajuste).cookie(sesion(Rol.ADMIN)).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"categoria\":null,\"versionEsperada\":\"0\"}"));
+		for (var pedido : List.of(lectura, cambio)) {
+			String cuerpo = mvc.perform(pedido).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+			org.assertj.core.api.Assertions.assertThat(cuerpo).contains("\"dniEnmascarado\":\"•••••001\"")
+					.doesNotContain("40000001");
+		}
+	}
+
+	@Test
 	void laCategoriaSoloAdmiteSusNombres() throws Exception {
 		for (String cuerpo : List.of("{\"categoria\":0,\"versionEsperada\":\"0\"}",
 				"{\"categoria\":\"TRANSICION\",\"versionEsperada\":\"0\"}", "{\"categoria\":\"MAYOR\"}",

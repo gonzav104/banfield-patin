@@ -129,3 +129,7 @@ V44 agrega `lista_ajuste_categoria` (concesiones en el mismo `autorizar-runtime-
 | Ajuste de categoría (`null` vuelve a la calculada) | `PUT .../lista-buena-fe/categorias/{convocatoriaId}` |
 
 Faltantes que impiden exportar: nombre federativo, organizador, entrenador y delegado con DNI y nacimiento, y por deportista apellido, nombre, DNI, nacimiento, categoría, rama y divisional. En APM también es obligatorio el número de corredor (RF-18). La respuesta de la vista previa lleva el DNI de cada deportista enmascarado. La columna de categoría se escribirá como texto completo en ambos formatos: categoría, rama y divisional (decisión del 17/12/2026).
+
+## F7-4 · Exportación APM
+
+`ListaExcel` escribe la vista previa exportable sobre la copia APM con Apache POI (`poi-ooxml`). D6 emisión, D7 evento y fecha, D8 organizador; desde la fila 10, ordinal, número, apellido y nombre, categoría completa, club, nacimiento y DNI (la columna de licencia queda vacía). El delegado va en la fila de `DELEG` y el entrenador en la de `TECN`; la de subdelegado queda vacía. Con más de cuatro deportistas se agregan filas y se desplaza el pie. La descarga por HTTP, la auditoría y las versiones llegan en F7-6.

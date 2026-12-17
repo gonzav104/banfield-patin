@@ -17,6 +17,12 @@
 		<java.version>21</java.version>
 	</properties>
 	<dependencies>
+		<!-- F7: planillas de lista de buena fe a partir de las plantillas oficiales. -->
+		<dependency>
+			<groupId>org.apache.poi</groupId>
+			<artifactId>poi-ooxml</artifactId>
+			<version>5.4.1</version>
+		</dependency>
 		<!-- Parser mantenido; inspección de contenido acotada en proceso separado. -->
 		<dependency>
 			<groupId>org.apache.pdfbox</groupId>
