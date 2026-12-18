@@ -6,8 +6,24 @@ import { LoadingBlock } from '@/features/familia/FamilyStates';
 import { Pagination } from '@/features/familia/Pagination';
 import { AUDIT_PAGE_SIZE, EMPTY_CRITERIA, fetchAuditEvents, fetchAuditFilters, type AuditCriteria } from './api';
 
+/** The codes carry no accents. */
+const ACCENTS: Record<string, string> = {
+  auditoria: 'auditoría',
+  categoria: 'categoría',
+  correccion: 'corrección',
+  federacion: 'federación',
+  invitacion: 'invitación',
+  presentacion: 'presentación',
+  transicion: 'transición',
+  version: 'versión',
+  vinculo: 'vínculo',
+};
+
 /** «DOCUMENTO_DESCARGADO» -> «Documento descargado». */
-const readable = (value: string) => value.charAt(0) + value.slice(1).toLowerCase().replaceAll('_', ' ');
+function readable(value: string): string {
+  const words = value.toLowerCase().split('_').map((word) => ACCENTS[word] ?? word).join(' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
 
 const when = new Intl.DateTimeFormat('es-AR', { dateStyle: 'short', timeStyle: 'medium', timeZone: 'America/Argentina/Buenos_Aires' });
 

@@ -22,7 +22,7 @@ Dos ejes separados:
 | **6** | ✅ | Competencias | Convocatoria explícita; respuesta FAMILIA solo para convocados; consolidado ADMIN | 1, 5 | Unidades F6-1 a F6-7 (`docs/F6-COMPETENCIAS.md`); bandera apagada, sin desplegar |
 | **7** | ✅ | LBF APM/Nacional | Plantillas oficiales, mapeo, Apache POI, validación previa | 6 + plantillas | F7-1 a F7-6, PR #136–#141 (`docs/F7-LISTAS-DE-BUENA-FE.md`); sin desplegar; apertura e impresión en Excel sin verificar |
 | **8** | ➖ | Rifas — retirada del alcance (17/12/2026) | El club continúa con su método manual; RF-21 a RF-23 fuera de alcance | — | `odd/tasks/retiro-fase-8.md` |
-| **9** | ⬜ | Ficha, dashboards y auditoría | RF-08, RF-24, consulta de auditoría y retención 12 meses | 1–7 | — |
+| **9** | ✅ | Ficha, dashboards y auditoría | RF-08, RF-24, consulta de auditoría y retención 12 meses | 1–7 | F9-1 a F9-6 (`odd/tasks/f9-ficha-dashboards.md`); sin desplegar; mediciones solo locales |
 | **10** | ⬜ | Hardening | Carga, backup/restore, monitoreo, seguridad, OpenAPI, dependencias | Todas | — |
 
 ### 1.1 Bloqueos vigentes
@@ -52,6 +52,7 @@ No bloquea la Fase 6. Se retoma solo si el responsable lo pide.
 | U21-BIS | Retención de solicitudes, confirmar topes, activación por cortes, medir bloqueos de migración | `docs/U21-BIS-AUTOSERVICIO-FAMILIAR.md` §13 y §14 |
 | U22 | Retención, formularios 2027, comprobaciones reales en Google, vigencia del apto posterior a 2027, auditoría de lecturas, lector de pantalla | `docs/U22-EMPADRONAMIENTO.md` §11 y §13 |
 | Spike (Fase 2) | La prueba de robustez con 3 deportistas (`REQUERIMIENTOS.md` §7) no está acreditada | `docs/auditoria-federacion-spike.md` |
+| Ficha, inicio y auditoría (Fase 9) | Activación: `autorizar-runtime-f9.sql` después de `autorizar-runtime-f7.sql`; política definitiva de retención de auditoría y medición en producción (Fase 10); lector de pantalla | `docs/SEGURIDAD.md` §10.y |
 | General | MFA de ADMIN activo, rendimiento (RNF-06/07), backup y restauración (RNF-09), monitoreo | Fase 10 |
 
 ## 2. Orden de unidades ODD
