@@ -4,6 +4,7 @@ import { SesionSinVerificar } from '@/features/auth/api';
 import { clearPrivateState, endSession, identityInDoubt, resetSessionCache, sessionKey } from '@/features/auth/session';
 import { subscribeSessionSignals } from '@/features/auth/sessionSync';
 import { setSessionEventListener, setWriteBarrier } from '@/lib/http';
+import { ThemeProvider } from '@/lib/theme';
 
 export function createQueryClient(): QueryClient {
   return new QueryClient({
@@ -52,5 +53,9 @@ export function AppProviders({ children, client }: { children: ReactNode; client
     };
   }, [queryClient]);
 
-  return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+  return (
+    <ThemeProvider>
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    </ThemeProvider>
+  );
 }
