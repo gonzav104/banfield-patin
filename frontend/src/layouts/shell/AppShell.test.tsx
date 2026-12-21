@@ -93,6 +93,26 @@ describe('AppShell · desktop', () => {
     expect(screen.getByRole('button', { name: 'Gestión de personas' })).toHaveAttribute('aria-expanded', 'true');
   });
 
+  it('ignores unknown or malformed stored preferences and starts expanded with every group open', () => {
+    localStorage.setItem('bp-nav', 'gigante');
+    localStorage.setItem('bp-nav-grupos', '{"docs":"no","otro":1');
+    renderShell();
+    expect(screen.getByRole('button', { name: 'Contraer el menú' })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: 'Documentación' })).toHaveAttribute('aria-expanded', 'true');
+    localStorage.setItem('bp-nav-grupos', '[1,2]');
+    renderShell();
+    expect(screen.getAllByRole('button', { name: 'Documentación' }).every((button) => button.getAttribute('aria-expanded') === 'true')).toBe(true);
+  });
+
+  it('keeps working for the visit when the browser blocks storage', async () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked'); });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked'); });
+    const user = userEvent.setup();
+    renderShell();
+    await user.click(screen.getByRole('button', { name: 'Contraer el menú' }));
+    expect(screen.getByRole('button', { name: 'Expandir el menú' })).toBeInTheDocument();
+  });
+
   it('shows where you are, with the current crumb marked', () => {
     renderShell('/x/personas/7');
     const crumbs = screen.getByRole('navigation', { name: 'Dónde estás' });
