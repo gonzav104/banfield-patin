@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { runInNewContext } from 'node:vm';
+import { THEME_STORAGE_KEY } from '@/lib/theme';
 import { describe, expect, it } from 'vitest';
 import { BrandMark, BrandName } from './brand';
 
@@ -62,5 +63,16 @@ describe('theme-init.js', () => {
     expect(run('sistema', true)).toEqual(['oscuro', 'sistema']);
     expect(run(null, true)).toEqual(['oscuro', 'sistema']);
     expect(run('basura', false)).toEqual(['claro', 'sistema']);
+  });
+
+  it('reads the same storage key and accepts the same values as the ThemeProvider (they must not drift apart)', () => {
+    const seen: string[] = [];
+    runInNewContext(script, {
+      localStorage: { getItem: (key: string) => (seen.push(key), null) },
+      matchMedia: () => ({ matches: false }),
+      document: { documentElement: { dataset: {} } },
+    });
+    expect(seen).toEqual([THEME_STORAGE_KEY]);
+    for (const value of ['claro', 'oscuro', 'sistema']) expect(script).toContain(`'${value}'`);
   });
 });

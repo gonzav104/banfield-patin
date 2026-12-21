@@ -9,7 +9,7 @@ const OPTIONS: { value: ThemePreference; label: string; icon: IconName }[] = [
   { value: 'sistema', label: 'Como el dispositivo', icon: 'monitor' },
 ];
 
-/** The three appearance choices as menu items; also reused inside the account menu (unit U3). */
+/** The three appearance choices as menu items; designed to be reused inside the account menu. */
 export function ThemeOptions() {
   const { preference, setPreference } = useTheme();
   return (

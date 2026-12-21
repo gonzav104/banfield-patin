@@ -6,7 +6,6 @@ interface MenuProps {
   label: string;
   trigger: ReactNode;
   children: ReactNode;
-  /** Items with `data-closes` close the menu when activated. */
   className?: string;
   triggerClassName?: string;
   menuClassName?: string;
@@ -14,7 +13,8 @@ interface MenuProps {
 
 /**
  * Menu button (WAI-ARIA menu pattern): arrows move between items, Escape and an outside press close it and Escape returns the
- * focus to the trigger, Tab leaves it. Items are `role="menuitem*"` elements rendered by the caller.
+ * focus to the trigger, Tab leaves it. Items are `role="menuitem*"` elements rendered by the caller; an item closes the menu on
+ * activation only when it carries `data-closes` (appearance choices deliberately do not, so the change stays visible, as in the approved prototype).
  */
 export function Menu({ label, trigger, children, className, triggerClassName, menuClassName }: MenuProps) {
   const [open, setOpen] = useState(false);

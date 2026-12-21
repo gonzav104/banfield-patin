@@ -80,6 +80,12 @@ describe('theme', () => {
     expect(screen.getByTestId('probe')).toHaveTextContent('oscuro/oscuro');
   });
 
+  it('does not break on browsers whose media query has no addEventListener (it keeps the device value read at load)', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    render(<ThemeProvider><Probe /></ThemeProvider>);
+    expect(screen.getByTestId('probe')).toHaveTextContent('sistema/oscuro');
+  });
+
   it('ignores an invalid stored value and survives blocked storage', () => {
     stubDevice(false);
     localStorage.setItem(THEME_STORAGE_KEY, 'rojo');

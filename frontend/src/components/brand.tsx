@@ -5,8 +5,8 @@ const SOURCES = [64, 128, 256, 512] as const;
 const sourceFor = (px: number) => SOURCES.find((source) => source >= px) ?? 512;
 
 /**
- * Official club shield, only resized (public/brand). The round wrapper adds a light rim in dark mode, where the green ring
- * alone would sink into the background. Decorative: the club name always sits next to it.
+ * Official club shield, only resized (public/brand). The image carries a light rim (shadow ring, --aro-logo) that shows in dark
+ * mode, where the green ring alone would sink into the background. Decorative: the club name always sits next to it.
  */
 export function BrandMark({ className, size = 36 }: { className?: string; size?: number }) {
   const source = sourceFor(size);

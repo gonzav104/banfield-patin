@@ -38,7 +38,7 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
  */
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [preference, setPreferenceState] = useState<ThemePreference>(readPreference);
-  const [applied, setApplied] = useState<AppliedTheme>(() => resolve(readPreference()));
+  const [applied, setApplied] = useState<AppliedTheme>(() => resolve(preference));
 
   useEffect(() => {
     const apply = () => {
@@ -52,6 +52,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     apply();
     if (preference !== 'sistema' || typeof matchMedia !== 'function') return;
     const query = matchMedia('(prefers-color-scheme: dark)');
+    if (typeof query.addEventListener !== 'function') return; // legacy browsers: the device is read at load, not tracked live
     query.addEventListener('change', apply);
     return () => query.removeEventListener('change', apply);
   }, [preference]);

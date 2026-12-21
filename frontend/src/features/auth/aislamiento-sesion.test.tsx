@@ -348,7 +348,7 @@ describe('H4: los otros puntos señalados y el segundo factor', () => {
     await prepararYPerderLaSesion(queryClient, pulsar('Confirmar observación'));
     expect(despachos(/\/revision$/)).toHaveLength(0);
     // the club shield (/brand/…) is part of every screen's chrome; any other image would be the private document
-    expect(document.querySelector('dialog, img:not([src^="/brand/"])')).toBeNull();
+    expect(document.querySelector('dialog, img:not([src^="/brand/logo-"])')).toBeNull();
     expect(ubicacion()).toBe('/admin/login');
   });
 
