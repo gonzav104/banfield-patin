@@ -610,7 +610,7 @@ describe('new athlete: unsaved changes, identity and privacy (mock backend)', ()
     await user.click(within(panel).getByRole('button', { name: 'Seguir editando' }));
     expect(screen.queryByRole('group', { name: 'Cambios sin guardar' })).not.toBeInTheDocument();
     expect(screen.getByLabelText(/^Nombre/)).toHaveValue('Borrador');
-    await user.click(screen.getByRole('link', { name: 'Deportistas' }));
+    await user.click(within(screen.getByRole('navigation', { name: 'Principal' })).getByRole('link', { name: 'Deportistas' }));
     await user.click(within(await screen.findByRole('group', { name: 'Cambios sin guardar' })).getByRole('button', { name: 'Descartar y salir' }));
     expect(await screen.findByRole('heading', { name: 'Deportistas' })).toBeInTheDocument();
     expect(posts()).toHaveLength(0);

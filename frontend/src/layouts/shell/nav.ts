@@ -1,0 +1,58 @@
+import type { IconName } from '@/components/ui/icon';
+
+export interface NavItem {
+  to: string;
+  label: string;
+  icon: IconName;
+  /** Matches the path exactly (for a section root such as «Inicio»). */
+  end?: boolean;
+  /** Pending items. Hidden when it is 0 or missing; wiring it to real data is the job of the portal that owns the entry. */
+  badge?: number;
+}
+
+export interface NavGroup {
+  id: string;
+  title: string;
+  items: NavItem[];
+}
+
+/** Everything that differs between portals; the shell itself (AppShell) is common. */
+export interface ShellConfig {
+  groups: NavGroup[];
+  /** Accessible name of the navigation landmark. */
+  navLabel: string;
+  /** Breadcrumb shown when the path belongs to no entry. */
+  rootLabel: string;
+  isCurrent: (item: NavItem, pathname: string) => boolean;
+  /** Last crumb of a page nested under an entry (for example «Ficha» under «Deportistas»). */
+  detailLabel: (item: NavItem) => string;
+}
+
+export interface Crumb {
+  label: string;
+  to?: string;
+}
+
+const trimSlash = (path: string) => (path.length > 1 ? path.replace(/\/+$/, '') : path);
+
+function locate(config: ShellConfig, pathname: string): { group: NavGroup; item: NavItem } | undefined {
+  for (const group of config.groups) {
+    const item = group.items.find((candidate) => config.isCurrent(candidate, pathname));
+    if (item) return { group, item };
+  }
+  return undefined;
+}
+
+export function groupContaining(config: ShellConfig, pathname: string): string | undefined {
+  return locate(config, pathname)?.group.id;
+}
+
+/** group › entry [› detail]. The entry links back to its section when the page is nested below it. */
+export function breadcrumbTrail(config: ShellConfig, pathname: string): Crumb[] {
+  const found = locate(config, pathname);
+  if (!found) return [{ label: config.rootLabel }];
+  const nested = trimSlash(pathname) !== found.item.to;
+  const trail: Crumb[] = [{ label: found.group.title }, nested ? { label: found.item.label, to: found.item.to } : { label: found.item.label }];
+  if (nested) trail.push({ label: config.detailLabel(found.item) });
+  return trail;
+}

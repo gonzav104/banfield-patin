@@ -1,7 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { admin, createBackend, family, newAdmin, renderApp } from '@/test/render';
+import { admin, createBackend, family, newAdmin, renderApp, signOutFromAccountMenu } from '@/test/render';
 import { FAKE_SECRET, VALID_TOTP, type FakeBackend } from '@/test/fakeBackend';
 import { http } from '@/lib/http';
 import { sessionKey } from './session';
@@ -303,7 +303,7 @@ describe('admin login and MFA (mock backend)', () => {
     await user.type(await screen.findByLabelText(/^Código de 6 dígitos/), VALID_TOTP);
     await user.click(screen.getByRole('button', { name: 'Verificar e ingresar' }));
     await screen.findByRole('heading', { name: 'Hola, Marcos' });
-    await user.click(screen.getByRole('button', { name: 'Cerrar sesión' }));
+    await signOutFromAccountMenu(user);
     await screen.findByRole('heading', { name: 'Acceso administrativo' });
 
     const tokens = backend.writes().map((r) => r.csrfHeader);
@@ -342,7 +342,7 @@ describe('admin login and MFA (mock backend)', () => {
     expect(within(nav).getByRole('link', { name: 'Inicio' })).toBeInTheDocument();
     expect(screen.getAllByText('Administrador').length).toBeGreaterThan(0);
 
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Cerrar sesión' }));
+    await signOutFromAccountMenu(userEvent.setup());
     expect(await screen.findByRole('heading', { name: 'Acceso administrativo' })).toBeInTheDocument();
   });
 
