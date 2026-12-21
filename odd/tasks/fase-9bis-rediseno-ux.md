@@ -60,3 +60,10 @@ Usuario: «Apruebo la propuesta visual de la Fase 9-BIS. […] Tengo un único c
   - `42d5bc8` (14 archivos, 108 líneas, high por `AdminMfaPage.tsx`): revisada, aprobada y reconocida; el límite revisado avanza a `42d5bc8`.
   - `42d5bc8..HEAD` (4 commits de refactor, test, docs, lint): medium/`under_budget`, `review_due=false`, pendiente por contrato hasta un commit high-risk o pedido del usuario.
   - Acumulado `bd7f342..HEAD` da high (mismo hot path, ya revisado en `42d5bc8`).
+
+### L6 — 2026-12-20 (revisión nativa de bd7f342, pedida por el usuario)
+- Consentimiento `granted` (candidato medium, 25 archivos, 838 líneas; lentes risk, reliability, readability). Resultado **approved**, autoridad quemada. Lente risk (seguridad, CSP de `theme-init.js`, persistencia, auth): sin hallazgos. Con esto `bd7f342` y `42d5bc8` quedan revisados; el resto de la rama es medium/`under_budget`.
+- 10 hallazgos informativos; verificados antes de actuar:
+  - Corregidos: R2-001/002/003 (comentarios), R2-004 (una sola lectura de almacenamiento), R2-005 (test que ata clave y valores de `theme-init.js` a los del proveedor), R2-007 (excepción de imágenes limitada a `/brand/logo-`), R3-002 (navegadores sin `MediaQueryList.addEventListener`; test RED con `TypeError`, luego verde).
+  - Sin cambio: R2-006 (falso: `restoreMocks: true` en `vite.config.ts` restaura los espías); R3-001 (las opciones de aspecto no cierran el menú a propósito, igual que el prototipo aprobado, donde solo «Cerrar sesión» lleva `data-cierra`; ahora documentado); R3-003 (sincronizar pestañas es una mejora, no un defecto).
+- Interacción con los commits posteriores: vitest 131 archivos / 2296 tests, lint, tsc, build y la auditoría de 60 casos sobre el HEAD final (axe, desborde, fuente, errores): 0 hallazgos.
