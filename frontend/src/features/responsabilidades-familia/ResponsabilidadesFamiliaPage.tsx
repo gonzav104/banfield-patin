@@ -71,7 +71,7 @@ function Seleccion({ id, etiqueta, vacio, error, registro, opciones }: {
   return (
     <div className="space-y-1">
       <label htmlFor={id} className="block text-sm font-semibold">{etiqueta}</label>
-      <select id={id} className="min-h-11 w-full min-w-0 rounded-md border border-line bg-white px-2" defaultValue=""
+      <select id={id} className="min-h-11 w-full min-w-0 rounded-md border border-line bg-surface px-2" defaultValue=""
         aria-invalid={Boolean(error)} aria-describedby={error ? id + '-error' : undefined} {...registro}>
         <option value="">{vacio}</option>
         {opciones.map((opcion) => <option key={opcion.value} value={opcion.value}>{opcion.label}</option>)}
@@ -197,7 +197,7 @@ function Alta({ cuenta, cerrar, retenida }: { cuenta: string; cerrar: () => void
   if (recibida) return (
     <section className="space-y-3">
       <FocusIfLost as="p" role="status">Recibimos tu solicitud.</FocusIfLost>
-      <Link className="mr-3 inline-flex min-h-11 items-center font-semibold text-brand-700 underline"
+      <Link className="mr-3 inline-flex min-h-11 items-center font-semibold text-accent-fg underline"
         to={rutaPortalResponsabilidades + '/' + recibida}>Ver estado de la solicitud</Link>
       {volver}
     </section>
@@ -237,7 +237,7 @@ function Alta({ cuenta, cerrar, retenida }: { cuenta: string; cerrar: () => void
   const { tutores, deportistas } = elegibles.data;
   const sinOpciones = !tutores.length || !deportistas.length;
   return (
-    <form className="space-y-4 rounded-xl border border-line bg-white p-4" noValidate
+    <form className="space-y-4 rounded-xl border border-line bg-surface p-4" noValidate
       onSubmit={(evento) => void handleSubmit((datos) => {
         if (!tutores.some((t) => t.id === datos.tutorId) || !deportistas.some((d) => d.id === datos.deportistaId)) {
           setMensaje('Seleccioná personas de la lista.');
@@ -322,8 +322,8 @@ function ContenidoPagina({ cuenta }: { cuenta: string }) {
       {datos && datos.contenido.length > 0 && (
         <ul aria-label="Tus solicitudes de responsabilidad" className="space-y-2">
           {datos.contenido.map((solicitud) => (
-            <li key={solicitud.id} className="rounded-xl border border-line bg-white p-4">
-              <Link className="inline-flex min-h-11 flex-wrap items-center gap-2 font-semibold text-brand-700 underline"
+            <li key={solicitud.id} className="rounded-xl border border-line bg-surface p-4">
+              <Link className="inline-flex min-h-11 flex-wrap items-center gap-2 font-semibold text-accent-fg underline"
                 to={rutaPortalResponsabilidades + '/' + solicitud.id}>
                 Ver solicitud: {etiquetasEstado[solicitud.estado]} ·{' '}
                 <time dateTime={solicitud.creadaEn}>{fecha.format(new Date(solicitud.creadaEn))}</time>{' '}
@@ -355,7 +355,7 @@ export function ResponsabilidadesFamiliaPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <Link key={id ? 'lista' : 'inicio'} to={id ? rutaPortalResponsabilidades : '/familia'}
-        className="inline-flex min-h-11 items-center font-semibold text-brand-700 hover:underline">
+        className="inline-flex min-h-11 items-center font-semibold text-accent-fg hover:underline">
         {id ? 'Volver a solicitudes' : 'Volver a Mi familia'}
       </Link>
       <FocusIfLost key={id ?? 'lista'} as="h1" className="text-2xl font-extrabold">Solicitudes de responsabilidad</FocusIfLost>

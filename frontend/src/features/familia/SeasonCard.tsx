@@ -23,7 +23,7 @@ export function Row({ term, children }: { term: string; children: React.ReactNod
 export function SeasonCard({ season }: { season: CurrentSeason | null }) {
   const title = season ? `Temporada ${season.anio}` : 'Temporada vigente';
   return (
-    <section aria-labelledby="season-title" className="rounded-2xl border border-line bg-white p-5">
+    <section aria-labelledby="season-title" className="rounded-2xl border border-line bg-surface p-5">
       <h2 id="season-title" className="mb-4 text-lg font-bold">
         {title}
       </h2>

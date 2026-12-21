@@ -49,7 +49,7 @@ export function FamilyAptoSection({ identity, athleteId }: { identity: FamilyIde
   const needsUpload = apto.data ? apto.data.estado === 'FALTA' || apto.data.estado === 'OBSERVADO' : false;
 
   return (
-    <section id={APTO_SECTION_ID} tabIndex={-1} aria-labelledby={titleId} className="space-y-4 rounded-2xl border border-line bg-white p-5 outline-none">
+    <section id={APTO_SECTION_ID} tabIndex={-1} aria-labelledby={titleId} className="space-y-4 rounded-2xl border border-line bg-surface p-5 outline-none">
       <div className="space-y-2">
         <h2 id={titleId} className="text-lg font-bold">
           {APTO_TITLE}

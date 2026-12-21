@@ -16,7 +16,7 @@ function FamilyCard({ identity }: { identity: FamilyIdentity }) {
   const { nombreReferencia, tutores } = family.data;
 
   return (
-    <section aria-labelledby="family-title" className="rounded-2xl border border-line bg-white p-5">
+    <section aria-labelledby="family-title" className="rounded-2xl border border-line bg-surface p-5">
       <h2 id="family-title" className="text-lg font-bold">
         Tu familia
       </h2>
@@ -32,7 +32,7 @@ function FamilyCard({ identity }: { identity: FamilyIdentity }) {
               <Link
                 to={`/familia/tutores/${tutor.id}`}
                 aria-label={`Documentos de ${tutor.nombre} ${tutor.apellido}`}
-                className="ml-3 inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 hover:underline"
+                className="ml-3 inline-flex min-h-11 items-center text-sm font-semibold text-accent-fg hover:underline"
               >
                 Documentos
               </Link>
@@ -49,7 +49,7 @@ function FamilyCard({ identity }: { identity: FamilyIdentity }) {
 /** Entry to «Mis datos»: short, in plain words; the detail lives on its own screen. */
 function MyDataCard() {
   return (
-    <section aria-labelledby="my-data-title" className="rounded-2xl border border-line bg-white p-5">
+    <section aria-labelledby="my-data-title" className="rounded-2xl border border-line bg-surface p-5">
       <h2 id="my-data-title" className="text-lg font-bold">
         Mis datos
       </h2>
@@ -64,7 +64,7 @@ function MyDataCard() {
 /** Entry to «Otros adultos»: adding an adult never gives access to athletes, and the card says so. */
 function OtherAdultsCard() {
   return (
-    <section aria-labelledby="other-adults-title" className="rounded-2xl border border-line bg-white p-5">
+    <section aria-labelledby="other-adults-title" className="rounded-2xl border border-line bg-surface p-5">
       <h2 id="other-adults-title" className="text-lg font-bold">
         Otros adultos
       </h2>
@@ -116,7 +116,7 @@ function FamilySections({ identity }: { identity: FamilyIdentity }) {
       <FamilyCard identity={identity} />
       <MyDataCard />
       <OtherAdultsCard />
-      <section className="rounded-2xl border border-line bg-white p-5">
+      <section className="rounded-2xl border border-line bg-surface p-5">
         <h2 className="text-lg font-bold">Responsabilidades</h2>
         <p className="mt-1 text-sm text-muted">Solicitá y consultá responsabilidades familiares.</p>
         <Button asChild variant="outline" className="mt-3">
@@ -124,14 +124,14 @@ function FamilySections({ identity }: { identity: FamilyIdentity }) {
         </Button>
       </section>
       <AthletesSummary identity={identity} />
-      <section aria-labelledby="correcciones-title" className="rounded-2xl border border-line bg-white p-5">
+      <section aria-labelledby="correcciones-title" className="rounded-2xl border border-line bg-surface p-5">
         <h2 id="correcciones-title" className="text-lg font-bold">Correcciones de datos</h2>
         <p className="mt-1 text-sm text-muted">Seguí tus pedidos para corregir datos de un deportista.</p>
         <Button asChild variant="outline" className="mt-3">
           <Link to="/familia/correcciones">Ver solicitudes de corrección</Link>
         </Button>
       </section>
-      <section aria-labelledby="solicitudes-title" className="rounded-2xl border border-line bg-white p-5">
+      <section aria-labelledby="solicitudes-title" className="rounded-2xl border border-line bg-surface p-5">
         <h2 id="solicitudes-title" className="text-lg font-bold">Solicitudes de deportistas</h2>
         <p className="mt-1 text-sm text-muted">Consultá el estado de tus pedidos de incorporación.</p>
         <Button asChild variant="outline" className="mt-3">
@@ -150,7 +150,7 @@ export function FamilyDashboardPage() {
   return (
     <div className="space-y-6">
       <section>
-        <p className="text-sm font-semibold text-brand-700">Portal de familias</p>
+        <p className="text-sm font-semibold text-accent-fg">Portal de familias</p>
         <h1 className="mt-1 break-words text-3xl font-extrabold tracking-tight">Hola, {account.user.nombre}</h1>
         <p className="mt-2 text-muted">Acá ves un resumen de tu familia en la escuela.</p>
       </section>

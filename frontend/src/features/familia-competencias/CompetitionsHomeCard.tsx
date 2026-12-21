@@ -13,7 +13,7 @@ export function CompetitionsHomeCard({ identity }: { identity: FamilyIdentity })
   const pending = data ? countPending(data.contenido) : 0;
 
   return (
-    <section aria-labelledby="competitions-title" className={cn('rounded-2xl border bg-white p-5', pending > 0 ? 'border-2 border-amber-600' : 'border-line')}>
+    <section aria-labelledby="competitions-title" className={cn('rounded-2xl border bg-surface p-5', pending > 0 ? 'border-2 border-amber-600' : 'border-line')}>
       <h2 id="competitions-title" className="text-lg font-bold">
         {SECTION_TITLE}
       </h2>

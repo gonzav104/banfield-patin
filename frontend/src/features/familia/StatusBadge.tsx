@@ -3,8 +3,8 @@ import { cn } from '@/lib/utils';
 export type BadgeTone = 'positive' | 'neutral' | 'warning';
 
 const tones: Record<BadgeTone, string> = {
-  positive: 'border-brand-700 bg-brand-50 text-brand-900',
-  neutral: 'border-neutral-400 bg-neutral-100 text-neutral-800',
+  positive: 'border-accent bg-accent-soft text-accent-strong',
+  neutral: 'border-line-strong bg-surface-2 text-ink',
   warning: 'border-amber-600 bg-amber-50 text-amber-900',
 };
 

@@ -132,7 +132,7 @@ export function FamilyEnrollmentSection({ identity, athleteId }: { identity: Fam
   if (chosen === null && (seasons.isPending || (seasonId !== null && enrollment.isPending))) return null;
 
   return (
-    <section id={ENROLLMENT_SECTION_ID} tabIndex={-1} aria-labelledby="enrollment-title" className="space-y-4 rounded-2xl border border-line bg-white p-5 outline-none">
+    <section id={ENROLLMENT_SECTION_ID} tabIndex={-1} aria-labelledby="enrollment-title" className="space-y-4 rounded-2xl border border-line bg-surface p-5 outline-none">
       <div className="space-y-2">
         <h2 id="enrollment-title" className="text-lg font-bold">
           {SECTION_TITLE}

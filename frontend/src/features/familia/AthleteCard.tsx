@@ -20,11 +20,11 @@ export function AthleteCard({ athlete, summaryIdentity }: { athlete: Athlete; su
     <li>
       <Link
         to={`/familia/deportistas/${athlete.id}`}
-        className="flex min-h-11 items-center gap-3 rounded-2xl border border-line bg-white p-4 transition-colors hover:bg-brand-50"
+        className="flex min-h-11 items-center gap-3 rounded-2xl border border-line bg-surface p-4 transition-colors hover:bg-accent-soft"
       >
         <span
           aria-hidden="true"
-          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand-50 text-sm font-extrabold text-brand-800"
+          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent-soft text-sm font-extrabold text-accent-strong"
         >
           {initials(athlete)}
         </span>
