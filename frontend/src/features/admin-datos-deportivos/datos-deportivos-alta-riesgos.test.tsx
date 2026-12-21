@@ -6,7 +6,7 @@ import { App } from '@/app/App';
 import { AppProviders, createQueryClient } from '@/app/providers';
 import { sessionKey } from '@/features/auth/session';
 import type { FakeBackend } from '@/test/fakeBackend';
-import { admin, createBackend, renderApp } from '@/test/render';
+import { admin, createBackend, renderApp, SHELL_READS } from '@/test/render';
 
 // MOCK backend. Real-backend evidence lives in e2e/deportistas-datos-deportivos-alta.real.spec.ts.
 let backend: FakeBackend;
@@ -218,7 +218,7 @@ describe('load sports data: privacy', () => {
       expect(logged, `console: ${secret}`).not.toContain(secret);
       expect(stored, `storage: ${secret}`).not.toContain(secret);
     }
-    const urls = backend.requests.filter((r) => !r.url.startsWith('/auth/')).map((r) => r.url);
+    const urls = backend.requests.filter((r) => !SHELL_READS.test(r.url)).map((r) => r.url);
     for (const secret of ['Sub 14', 'Femenino', 'Zeta', '0042', DNI, CUIL]) expect(urls.join(' ')).not.toContain(secret);
     expect(JSON.stringify(posts().map((r) => r.body))).not.toMatch(new RegExp(`${DNI}|${CUIL}|Calle Falsa|Lucía`));
     expect(JSON.stringify(queryClient.getQueryCache().getAll().map((q) => q.state.data))).not.toContain(DNI);
@@ -234,7 +234,7 @@ describe('load sports data: privacy', () => {
     await user.click(submitButton());
     await screen.findByRole('heading', { level: 1, name: 'Temporada 2027' });
 
-    const sent = backend.requests.filter((r) => !r.url.startsWith('/auth/')).map((r) => `${r.method} ${r.url.replace(athlete.id, ':id')}`);
+    const sent = backend.requests.filter((r) => !SHELL_READS.test(r.url)).map((r) => `${r.method} ${r.url.replace(athlete.id, ':id')}`);
     const allowed = new Set(['get /admin/deportistas/:id', 'get /admin/deportistas/:id/temporadas', 'get /admin/temporadas?page=0&size=100', 'post /admin/deportistas/:id/temporadas']);
     for (const request of sent) {
       const normalized = request.replace(/\/temporadas\/[^/\s]+$/, '/temporadas/:season');

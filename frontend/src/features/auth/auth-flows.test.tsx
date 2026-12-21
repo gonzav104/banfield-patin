@@ -76,7 +76,8 @@ describe('family login (mock backend)', () => {
     await user.click(screen.getByRole('button', { name: 'Ingresar' }));
 
     expect(await screen.findByRole('heading', { name: 'Hola, Lucía' })).toBeInTheDocument();
-    expect(screen.getAllByText('lucia@example.com').length).toBeGreaterThan(0);
+    await user.click(screen.getByRole('button', { name: /^Cuenta de / })); // the identity lives in the account menu
+    expect(within(screen.getByRole('menu')).getByText('lucia@example.com')).toBeInTheDocument();
     expectNothingSensitiveInBrowserStorage();
     // The login write carried a CSRF header that matched the cookie at that moment.
     expect(backend.writes()[0]).toMatchObject({ url: '/auth/login' });
@@ -113,7 +114,7 @@ describe('family login (mock backend)', () => {
     backend.signIn('lucia@example.com');
     renderApp('/familia');
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: 'Cerrar sesión' }));
+    await signOutFromAccountMenu(user);
 
     expect(await screen.findByRole('heading', { name: 'Ingresá a tu portal' })).toBeInTheDocument();
     const logout = backend.writes().find((r) => r.url === '/auth/logout');
@@ -130,7 +131,7 @@ describe('family login (mock backend)', () => {
     renderApp('/familia');
     const user = userEvent.setup();
     backend.override('post', '/auth/logout', { status: 503, body: { codigo: 'SERVICIO_NO_DISPONIBLE', mensaje: 'x' } });
-    await user.click(await screen.findByRole('button', { name: 'Cerrar sesión' }));
+    await signOutFromAccountMenu(user);
 
     expect(await screen.findByRole('alert')).toHaveTextContent('no está disponible');
     expect(screen.getByRole('heading', { name: 'Hola, Lucía' })).toBeInTheDocument();

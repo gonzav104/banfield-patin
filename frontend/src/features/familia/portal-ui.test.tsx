@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { sessionKey } from '@/features/auth/session';
 import type { FakeBackend } from '@/test/fakeBackend';
-import { createBackend, family, renderApp } from '@/test/render';
+import { createBackend, family, renderApp, signOutFromAccountMenu } from '@/test/render';
 
 // MOCK backend (src/test/fakeBackend.ts). Real-backend evidence lives in e2e/portal.real.spec.ts.
 let backend: FakeBackend;
@@ -310,13 +310,15 @@ describe('navigation', () => {
     renderApp('/familia');
     await screen.findByRole('navigation', { name: 'Principal' });
 
-    await user.tab(); // the appearance control comes first in the header
-    expect(screen.getByRole('button', { name: /Cambiar el aspecto/ })).toHaveFocus();
+    await user.tab(); // the first stop skips the whole menu
+    expect(screen.getByRole('link', { name: 'Saltar al contenido' })).toHaveFocus();
     await user.tab();
     expect(screen.getByRole('link', { name: 'Inicio' })).toHaveFocus();
+    await user.tab(); // the group title folds its entries
     await user.tab();
-    expect(screen.getByRole('link', { name: 'Deportistas' })).toHaveFocus();
-    expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument();
+    expect(within(screen.getByRole('navigation', { name: 'Principal' })).getByRole('link', { name: 'Deportistas' })).toHaveFocus();
+    // Sign out lives in the account menu, always in the header.
+    expect(screen.getByRole('button', { name: /^Cuenta de / })).toBeInTheDocument();
   });
 
   it('sends unknown /familia/* paths back to the dashboard', async () => {
@@ -350,7 +352,7 @@ describe('isolation between families in the same browser', () => {
     await screen.findByText('Propia Gómez');
     expect(queryClient.getQueryCache().getAll().some((q) => q.queryKey[0] === 'familia')).toBe(true);
 
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Cerrar sesión' }));
+    await signOutFromAccountMenu(userEvent.setup());
 
     expect(await screen.findByRole('heading', { name: 'Ingresá a tu portal' })).toBeInTheDocument();
     expect(queryClient.getQueryCache().getAll().some((q) => q.queryKey[0] === 'familia')).toBe(false);

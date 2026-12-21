@@ -60,3 +60,6 @@ export async function signOutFromAccountMenu(user: ReturnType<typeof userEvent.s
   await user.click(await screen.findByRole('button', { name: /^Cuenta de / }));
   await user.click(await screen.findByRole('menuitem', { name: 'Cerrar sesión' }));
 }
+
+/** Requests the application shell makes on its own (session, and the administration menu counters), not the screen under test. */
+export const SHELL_READS = /^\/(auth\/|admin\/inicio$)/;

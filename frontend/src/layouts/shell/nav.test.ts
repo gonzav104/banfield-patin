@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { breadcrumbTrail, groupContaining, type ShellConfig } from './nav';
+import { breadcrumbTrail, groupContaining, withBadges, type ShellConfig } from './nav';
 
 const isCurrent: ShellConfig['isCurrent'] = (item, pathname) =>
   item.end ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`);
@@ -35,5 +35,27 @@ describe('groupContaining', () => {
   it('finds the group of the current entry and nothing for an unknown path', () => {
     expect(groupContaining(config, '/x/otros')).toBe('people');
     expect(groupContaining(config, '/nada')).toBeUndefined();
+  });
+});
+
+describe('withBadges', () => {
+  const first = config.groups[1]!.items[0]!;
+  const badgeOf = (result: ShellConfig) => result.groups.flatMap((group) => group.items).map((item) => item.badge);
+
+  it('adds the count to the matching entry only', () => {
+    const result = withBadges(config, { [first.to]: 3 });
+    expect(result.groups[1]!.items[0]!.badge).toBe(3);
+    expect(badgeOf(result).filter((badge) => badge !== undefined)).toEqual([3]);
+  });
+
+  it('shows nothing for zero, negative, missing, null or invalid counts', () => {
+    for (const count of [0, -2, null, undefined, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(badgeOf(withBadges(config, { [first.to]: count })).every((badge) => badge === undefined)).toBe(true);
+    }
+  });
+
+  it('does not change the original configuration', () => {
+    withBadges(config, { [first.to]: 5 });
+    expect(first.badge).toBeUndefined();
   });
 });
