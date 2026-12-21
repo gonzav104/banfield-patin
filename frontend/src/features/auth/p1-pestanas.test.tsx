@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { broadcastSessionSignal } from '@/features/auth/sessionSync';
 import { apiGetBlob, http } from '@/lib/http';
 import { fail, harness, ok, recheckSession, settle, type Reply } from '@/test/adapterHarness';
-import { admin, family, newAdmin, renderApp } from '@/test/render';
+import { admin, family, newAdmin, renderApp, signOutFromAccountMenu } from '@/test/render';
 
 const otraAdmin = { ...admin, id: 'u-admin-b', email: 'b-admin@example.com', nombre: 'Bruna', apellido: 'Otra' };
 const sinMfa = { ...newAdmin, id: 'u-admin-c', email: 'c-admin@example.com' };
@@ -197,7 +197,7 @@ describe('P1: alta de familia entre cuentas', () => {
 describe('P1: la sesión cerrada no deja rastro en la siguiente', () => {
   it.each<[string, () => Promise<unknown>]>([
     ['en otra pestaña', otraPestanaCierra],
-    ['en esta pestaña', async () => userEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }))],
+    ['en esta pestaña', async () => signOutFromAccountMenu(userEvent.setup())],
   ])('tras el cierre %s, la cuenta siguiente no hereda la ruta', async (_, cerrar) => {
     const creada = h.backend.addFamily(privado);
     h.backend.signIn(admin.email);

@@ -30,12 +30,12 @@ async function open(path = '/admin/tutores/por-verificar') {
 }
 
 describe('Tutores por verificar (mock backend)', () => {
-  it('has a menu entry next to «Documentos pendientes» and keeps the previous entries', async () => {
+  it('has a menu entry and keeps the previous ones', async () => {
     renderApp('/admin/documentos/pendientes');
     const nav = await screen.findByRole('navigation', { name: 'Principal' });
     const labels = within(nav).getAllByRole('link').map((a) => a.textContent);
     expect(labels).toContain('Documentos pendientes');
-    expect(labels.indexOf('Tutores por verificar')).toBe(labels.indexOf('Documentos pendientes') + 1);
+    expect(labels).toContain('Tutores por verificar'); // the approved grouping (9-BIS) lists it under «Gestión de personas»
     expect(labels).toEqual(expect.arrayContaining(['Familias', 'Deportistas', 'Temporadas', 'Invitaciones']));
   });
 

@@ -39,8 +39,14 @@ async function submitTotp(page: Page, buttonName: string): Promise<void> {
   await page.getByRole('button', { name: buttonName }).click();
 }
 
-async function logoutViaUi(page: Page, expectedUrl: RegExp): Promise<void> {
-  await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+async function logoutViaUi(page: Page, expectedUrl: RegExp, portal: 'admin' | 'familia' = 'familia'): Promise<void> {
+  // ADMIN signs out from the account menu (top right); FAMILIA keeps its own button until its layout joins the shared shell.
+  if (portal === 'admin') {
+    await page.getByRole('button', { name: /^Cuenta de / }).click();
+    await page.getByRole('menuitem', { name: 'Cerrar sesión' }).click();
+  } else {
+    await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+  }
   await expect(page).toHaveURL(expectedUrl);
 }
 
@@ -144,7 +150,7 @@ test.describe('administrator (real backend)', () => {
     await page.screenshot({ path: `${ARTIFACTS}/admin-home-mobile.png`, fullPage: true });
     await page.setViewportSize({ width: 1280, height: 720 });
 
-    await logoutViaUi(page, /\/admin\/login$/);
+    await logoutViaUi(page, /\/admin\/login$/, 'admin');
     expect((await page.request.get('/api/auth/me')).status()).toBe(401);
     await page.goto('/admin');
     await expect(page).toHaveURL(/\/admin\/login$/);

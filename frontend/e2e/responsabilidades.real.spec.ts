@@ -307,7 +307,8 @@ test('P1: el alta de familia a medio escribir no queda accesible para otra cuent
 
     const segunda = await propio.newPage();
     await segunda.goto('/admin');
-    await segunda.getByRole('button', { name: 'Cerrar sesión' }).first().click();
+    await segunda.getByRole('button', { name: /^Cuenta de / }).click();
+    await segunda.getByRole('menuitem', { name: 'Cerrar sesión' }).click();
     await expect(segunda).toHaveURL(/\/admin\/login$/);
     await expect(primera).toHaveURL(/\/admin\/login$/);
     expect(await primera.content()).not.toContain(escrito);
@@ -322,7 +323,10 @@ test('P1: el alta de familia a medio escribir no queda accesible para otra cuent
     await primera.getByLabel(/^Código de 6 dígitos/).fill((await freshCode(secreto, null)).code);
     await primera.getByRole('button', { name: 'Confirmar y activar' }).click();
     await expect(primera).toHaveURL(/\/admin$/);
-    await expect(primera.getByRole('complementary').getByText(otraCuenta)).toBeVisible();
+    // The shell shows who is signed in inside the account menu.
+    await primera.getByRole('button', { name: /^Cuenta de / }).click();
+    await expect(primera.getByRole('menu').getByText(otraCuenta)).toBeVisible();
+    await primera.keyboard.press('Escape');
     await primera.getByRole('link', { name: 'Familias', exact: true }).first().click();
     await primera.getByRole('link', { name: 'Nueva familia' }).click();
     await expect(primera.getByLabel(/^Nombre de referencia/)).toHaveValue('');

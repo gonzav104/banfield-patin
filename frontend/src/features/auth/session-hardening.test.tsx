@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AppProviders, createQueryClient } from '@/app/providers';
 import type { FakeBackend } from '@/test/fakeBackend';
-import { createBackend, renderApp } from '@/test/render';
+import { createBackend, renderApp, signOutFromAccountMenu } from '@/test/render';
 import { sessionKey } from './session';
 
 // H-04 (MOCK backend). Real-backend evidence lives in the Playwright specs.
@@ -135,7 +135,7 @@ describe('logout is synchronised across tabs', () => {
     );
 
     renderApp('/admin');
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'Cerrar sesión' }));
+    await signOutFromAccountMenu(userEvent.setup());
     await screen.findByRole('heading', { name: 'Acceso administrativo' });
 
     await waitFor(() => expect(otherTab.getQueryData(sessionKey)).toBeNull());

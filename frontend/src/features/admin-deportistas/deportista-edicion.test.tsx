@@ -595,7 +595,7 @@ describe('edit athlete: unsaved changes, identity and privacy (mock backend)', (
     const panel = await screen.findByRole('group', { name: 'Cambios sin guardar' });
     await user.click(within(panel).getByRole('button', { name: 'Seguir editando' }));
     expect(screen.getByLabelText(LABELS.nombre)).toHaveValue('Borrador');
-    await user.click(screen.getByRole('link', { name: 'Deportistas' }));
+    await user.click(within(screen.getByRole('navigation', { name: 'Principal' })).getByRole('link', { name: 'Deportistas' }));
     await user.click(within(await screen.findByRole('group', { name: 'Cambios sin guardar' })).getByRole('button', { name: 'Descartar y salir' }));
     expect(await screen.findByRole('heading', { name: 'Deportistas' })).toBeInTheDocument();
     expect(puts()).toHaveLength(0);
