@@ -108,7 +108,7 @@ test.describe('family portal (real backend)', () => {
     const primeraPagina = page.waitForResponse(
       (r) => new URL(r.url()).pathname === '/api/familia/deportistas' && r.url().includes('size=10') && r.request().method() === 'GET',
     );
-    await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Deportistas' }).click();
+    await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Deportistas', exact: true }).click();
     await expect(page).toHaveURL(/\/familia\/deportistas$/);
 
     // The age on screen is the one the SERVER computed: the client has no birth date to calculate with.
@@ -235,12 +235,12 @@ test.describe('family portal (real backend)', () => {
     const nav = panel.getByRole('navigation', { name: 'Principal' });
     await expect(nav.getByRole('link', { name: 'Inicio' })).toHaveAttribute('aria-current', 'page');
 
-    await nav.getByRole('link', { name: 'Deportistas' }).click();
+    await nav.getByRole('link', { name: 'Deportistas', exact: true }).click();
     await expect(page.getByText('Página 1 de 2 · 12 en total')).toBeVisible();
     await expect(panel).toBeHidden(); // navigating folds the panel
     expect(await noHorizontalOverflow(page)).toBe(true);
     await toggle.click();
-    await expect(nav.getByRole('link', { name: 'Deportistas' })).toHaveAttribute('aria-current', 'page');
+    await expect(nav.getByRole('link', { name: 'Deportistas', exact: true })).toHaveAttribute('aria-current', 'page');
     await page.keyboard.press('Escape');
 
     // Sign-out sits in the account menu and nothing covers it.
@@ -260,7 +260,7 @@ test.describe('family portal (real backend)', () => {
     const { context, page } = await newContext();
     await page.setViewportSize({ width: 1280, height: 800 });
     await loginFamilyUi(page, familyA);
-    await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Deportistas' }).click();
+    await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Deportistas', exact: true }).click();
     await expect(page.getByText('Página 1 de 2 · 12 en total')).toBeVisible();
 
     const nav = (await page.getByRole('navigation', { name: 'Principal' }).boundingBox())!;
@@ -350,7 +350,7 @@ test.describe('family portal (real backend)', () => {
     const { context, page } = await newContext();
     await loginFamilyUi(page, familyA);
     await page.route('**/api/familia/deportistas?page=0&size=10', (route) => route.abort('connectionrefused'));
-    await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Deportistas' }).click();
+    await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Deportistas', exact: true }).click();
 
     await expect(page.getByText(/No pudimos conectar con el servidor/)).toBeVisible();
     await expectSignedIn(page); // still signed in

@@ -220,7 +220,10 @@ test.describe('the administrator reviews the requests (C5-3)', () => {
     await admin.getByRole('combobox', { name: 'Estado' }).selectOption('PENDIENTE');
     await expect(admin).toHaveURL(/estado=PENDIENTE/);
     await expect(admin).toHaveURL(/tipo=CORRECCION_IDENTIDAD/);
-    await admin.getByRole('link', { name: new RegExp(`Revisar solicitud de ${familyA.name}`) }).click();
+    // The URL changes before the filtered list arrives: wait for the list to settle (only the pending request) before opening it.
+    const pendingRequest = admin.getByRole('link', { name: new RegExp(`Revisar solicitud de ${familyA.name}`) });
+    await expect(pendingRequest).toHaveCount(1);
+    await pendingRequest.click();
     await expect(admin.getByRole('group', { name: 'DNI' })).toContainText(newDni);
     await expect(admin.getByRole('group', { name: 'Nombre' })).toContainText(`Irene${suffix}`);
     await expect(admin.getByText('Si el frente o el dorso del DNI estaban aprobados, volverán a revisión.')).toBeVisible();
@@ -361,7 +364,10 @@ test.describe('the administrator reviews the requests (C5-3)', () => {
     await admin.goto(inbox);
     await admin.getByRole('combobox', { name: 'Tipo de solicitud' }).selectOption('CORRECCION_IDENTIDAD_ADULTO');
     await expect(admin).toHaveURL(/tipo=CORRECCION_IDENTIDAD_ADULTO/);
-    await admin.getByRole('link', { name: new RegExp(`Revisar solicitud de ${familyA.name}`) }).click();
+    // The URL changes before the filtered list arrives: wait for the list to settle (only the pending request) before opening it.
+    const pendingRequest = admin.getByRole('link', { name: new RegExp(`Revisar solicitud de ${familyA.name}`) });
+    await expect(pendingRequest).toHaveCount(1);
+    await pendingRequest.click();
     await expect(admin.getByRole('group', { name: 'DNI' })).toContainText(newDni);
     await expect(admin.getByRole('group', { name: 'Nombre' })).toContainText(`Vera${suffix}`);
     await expect(admin.getByText('Si el frente o el dorso del DNI estaban aprobados, volverán a revisión.')).toBeVisible();

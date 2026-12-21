@@ -3,7 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { expect, request as playwrightRequest, test, type APIRequestContext, type Page } from '@playwright/test';
 import { adminCredentials, loadState, saveState } from './support/state';
 import { freshCode } from './support/totp';
-import { logoutFromMenu } from './support/menu';
+import { accountButton, logoutFromMenu } from './support/menu';
 
 /**
  * REAL flows: browser -> Vite proxy -> Spring backend -> PostgreSQL. Tests run in order and share one
@@ -180,7 +180,9 @@ test.describe('family (real backend)', () => {
     await page.getByRole('button', { name: 'Ingresar' }).click();
     await expect(page).toHaveURL(/\/familia$/);
     await expect(page.getByRole('heading', { name: `Hola, ${family.nombre}` })).toBeVisible();
-    await expect(page.getByText(family.email).first()).toBeVisible();
+    await accountButton(page).click(); // the identity is inside the account menu
+    await expect(page.getByRole('menu').getByText(family.email)).toBeVisible();
+    await page.keyboard.press('Escape');
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.screenshot({ path: `${ARTIFACTS}/familia-home-mobile.png`, fullPage: true });

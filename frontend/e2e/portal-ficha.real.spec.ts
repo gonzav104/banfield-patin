@@ -166,7 +166,7 @@ test.describe('flow of a family: list, sheet, back', () => {
   test('from the list to the sheet of the athlete, with the current season and the runner number as text', async () => {
     const { context, page } = await newContext();
     await loginFamilyUi(page, familyA);
-    await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Deportistas' }).click();
+    await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Deportistas', exact: true }).click();
     await expect(page.getByText(/en total/)).toBeVisible();
 
     await page.getByRole('link', { name: new RegExp(CASES.complete.name) }).click();

@@ -75,7 +75,7 @@ export function AppShell({ config, account, logoutRedirect, notice, contentWidth
   return (
     <TooltipProvider>
       {/* First stop of the page: it skips the whole menu. */}
-      <a href="#contenido" className="sr-only z-[80] rounded-lg bg-surface px-4 py-2 font-bold focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Saltar al contenido</a>
+      <a href="#contenido" className="fixed left-3 top-3 z-[80] inline-flex min-h-11 -translate-y-[200%] items-center rounded-lg bg-surface px-4 font-bold focus:translate-y-0">Saltar al contenido</a>
       <div className="flex min-h-dvh">
         {drawer ? (
           <ShellAside {...{ config, account, compact, drawer, drawerOpen: open, isOpen, setFlag, fold, panelRef: panel, logout: { run: () => logout.mutate(), pending: logout.isPending } }} />
