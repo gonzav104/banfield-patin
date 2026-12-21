@@ -29,7 +29,7 @@ Worktree `~/worktrees/banfield-9bis` (detached, `origin/main` 3afba2d) · sin co
 - [x] U2.1 · S9 · Button (danger, soft, icon, loading) y Textarea compatibles; Status (insignia icono + texto) · inline
 - [x] U2.2 · S9 · Tabs ARIA con flechas/Home/End; Tooltip (portal, hover+foco, Escape) · inline
 - [x] U2.3 · S9 · Dialog sobre `<dialog>` nativo (foco, Escape, devolución de foco) y Toast (`role=status`) · inline
-- [ ] U2.4 · S9 · verificación: suite, diferencial de pantallas actuales (antes/después), arnés visual vs prototipo (claro/oscuro, 3 anchos), axe · inline
+- [x] U2.4 · S9 · verificación: suite, diferencial de pantallas actuales (antes/después), arnés visual vs prototipo (claro/oscuro, 3 anchos), axe · inline
 - [ ] U2.5 · S9 · RDD, PR y CI (sin integrar hasta aprobación) · inline
 
 ### L1 — 2026-12-18 (pedido original, tal como llegó)
@@ -78,3 +78,4 @@ Usuario: «Apruebo la propuesta visual de la Fase 9-BIS. […] Tengo un único c
 - Fidelidad: `danger` y `soft` replican las variantes del prototipo (contorno rojo / texto verde sin relleno). Desvío deliberado: en `loading` el botón conserva la etiqueta visible junto al spinner (el prototipo la oculta) para que la acción siga legible.
 - Hallazgos propios: un primer `danger` sólido fallaba contraste en oscuro (2,73:1) → se adoptó la variante del prototipo y no se agregaron tokens; el Tooltip se salía de pantalla en 390 px → se invierte a la izquierda (test).
 - Evidencia: tests RED (módulos ausentes / variantes inexistentes) y luego verdes; vitest 138 archivos / 2323 tests, lint, tsc, build. Arnés visual fuera del repo (`~/banfield-patin-evidencias/9bis/u2/`): 4 anchos (1440, 820, 390 y 640×360 a 2x) × claro/oscuro: axe 0, sin desborde, objetivos ≥ 44 px, Escape cierra el diálogo. Diferencial de las 6 pantallas reales × 3 anchos × 2 temas + zoom 200 % (60 capturas) byte a byte contra U1: 0 diferencias.
+- Verificación independiente (Risk: item 3 por tocar Button/Field compartidos): 30 240 combinaciones de props sobre ~419 usos reales, HTML viejo vs nuevo: 0 diferencias salvo el orden de `px-4` dentro del atributo `class` (mismo conjunto de clases; twMerge sigue dejando ganar a `px-2`/`px-0`/`p-6`). `asChild` + `disabled`/`type`, ref y `aria-busy` sin fugas. Suite 138/2323 verde. Sin scratch residual. RDD: `assess` medium, `under_budget`, `review_due=false` (pendiente por contrato; se revisa solo si el usuario lo pide).
