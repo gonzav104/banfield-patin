@@ -25,9 +25,13 @@ Worktree `~/worktrees/banfield-9bis` (detached, `origin/main` 3afba2d) · sin co
 - [x] U1.2 · S9 S4 · tokens de diseño claro/oscuro (Tailwind `@theme`), ThemeProvider (`bp-tema`), `/theme-init.js` sin inline script, ThemeSelect + Menu + Icon · inline
 - [x] U1.3 · S9 · migración mecánica de clases de color a tokens semánticos y selector en AuthShell/AdminLayout/FamiliaLayout (la navegación unificada llega en U3/U4) · inline
 - [x] U1.4 · S9 · verificación: tests unitarios, tsc, eslint, build, axe/overflow claro+oscuro en 390/820/1440 y zoom 200 % (equivalente), capturas comparativas · inline
-- [ ] U1.5 · S9 · commits, CI, assess RDD, PR (sin integrar hasta confirmación) · inline
+- [x] U1.5 · S9 · commits, CI, assess RDD, PR (sin integrar hasta confirmación) · inline
+- [x] U2.1 · S9 · Button (danger, soft, icon, loading) y Textarea compatibles; Status (insignia icono + texto) · inline
+- [x] U2.2 · S9 · Tabs ARIA con flechas/Home/End; Tooltip (portal, hover+foco, Escape) · inline
+- [x] U2.3 · S9 · Dialog sobre `<dialog>` nativo (foco, Escape, devolución de foco) y Toast (`role=status`) · inline
+- [x] U2.4 · S9 · verificación: suite, diferencial de pantallas actuales (antes/después), arnés visual vs prototipo (claro/oscuro, 3 anchos), axe · inline
+- [ ] U2.5 · S9 · RDD, PR y CI (sin integrar hasta aprobación) · inline
 
-## Log
 ### L1 — 2026-12-18 (pedido original, tal como llegó)
 Fase 9-BIS completa: «Quiero una renovación visual y funcional de la experiencia de usuario de toda la aplicación, antes de comenzar la Fase 10. Busco una plataforma de gestión deportiva profesional, moderna, intuitiva y con identidad propia de Banfield San Pedro.» (Descubrimiento, identidad visual, navegación prioridad alta, rediseño de pantallas, responsive obligatorio, restricciones y «Primera entrega autorizada» según S1–S8.) Decisiones adicionales: identidad visual del logo, navegación administrativa con acordeón, responsive integral y validación según S1, S3, S6.
 Nota de contexto: `PRODUCT.md` del checkout principal (sin versionar) menciona rifas, retiradas del alcance (Fase 8); no se reincorporan.
@@ -67,3 +71,11 @@ Usuario: «Apruebo la propuesta visual de la Fase 9-BIS. […] Tengo un único c
   - Corregidos: R2-001/002/003 (comentarios), R2-004 (una sola lectura de almacenamiento), R2-005 (test que ata clave y valores de `theme-init.js` a los del proveedor), R2-007 (excepción de imágenes limitada a `/brand/logo-`), R3-002 (navegadores sin `MediaQueryList.addEventListener`; test RED con `TypeError`, luego verde).
   - Sin cambio: R2-006 (falso: `restoreMocks: true` en `vite.config.ts` restaura los espías); R3-001 (las opciones de aspecto no cierran el menú a propósito, igual que el prototipo aprobado, donde solo «Cerrar sesión» lleva `data-cierra`; ahora documentado); R3-003 (sincronizar pestañas es una mejora, no un defecto).
 - Interacción con los commits posteriores: vitest 131 archivos / 2296 tests, lint, tsc, build y la auditoría de 60 casos sobre el HEAD final (axe, desborde, fuente, errores): 0 hallazgos.
+
+### L7 — 2026-12-21 (U1 integrada; U2 implementada)
+- U1: PR #151 integrado por merge commit `ffc2989` con 18/18 checks. CI de main: el shard 1 de e2e falló en `npx playwright install --with-deps chromium` (paso de instalación, 9 s, sin relación con el código); se reintentó solo el job fallido y pasó, run en success.
+- U2 (ruta inline, rama `feat/9bis-u2-primitivas-ui`): Button (danger, soft, size=icon, loading), Textarea, Status, Tabs, Tooltip, Dialog y Toast en `components/ui`, API previa intacta; ninguna pantalla existente las consume todavía (lo hacen U3+).
+- Fidelidad: `danger` y `soft` replican las variantes del prototipo (contorno rojo / texto verde sin relleno). Desvío deliberado: en `loading` el botón conserva la etiqueta visible junto al spinner (el prototipo la oculta) para que la acción siga legible.
+- Hallazgos propios: un primer `danger` sólido fallaba contraste en oscuro (2,73:1) → se adoptó la variante del prototipo y no se agregaron tokens; el Tooltip se salía de pantalla en 390 px → se invierte a la izquierda (test).
+- Evidencia: tests RED (módulos ausentes / variantes inexistentes) y luego verdes; vitest 138 archivos / 2323 tests, lint, tsc, build. Arnés visual fuera del repo (`~/banfield-patin-evidencias/9bis/u2/`): 4 anchos (1440, 820, 390 y 640×360 a 2x) × claro/oscuro: axe 0, sin desborde, objetivos ≥ 44 px, Escape cierra el diálogo. Diferencial de las 6 pantallas reales × 3 anchos × 2 temas + zoom 200 % (60 capturas) byte a byte contra U1: 0 diferencias.
+- Verificación independiente (Risk: item 3 por tocar Button/Field compartidos): 30 240 combinaciones de props sobre ~419 usos reales, HTML viejo vs nuevo: 0 diferencias salvo el orden de `px-4` dentro del atributo `class` (mismo conjunto de clases; twMerge sigue dejando ganar a `px-2`/`px-0`/`p-6`). `asChild` + `disabled`/`type`, ref y `aria-busy` sin fugas. Suite 138/2323 verde. Sin scratch residual. RDD: `assess` medium, `under_budget`, `review_due=false` (pendiente por contrato; se revisa solo si el usuario lo pide).
