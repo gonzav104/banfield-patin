@@ -39,14 +39,14 @@ export function FamilyPicker({ value, onChange, error }: FamilyPickerProps) {
       ) : items.length === 0 ? (
         <p role="status" className="text-sm text-muted">No encontramos familias con ese nombre.</p>
       ) : (
-        <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-white">
+        <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
           {items.map((family) => (
             <li key={family.id}>
-              <label className="flex min-h-11 cursor-pointer items-center gap-3 px-3 py-2 text-sm has-[:checked]:bg-brand-50">
+              <label className="flex min-h-11 cursor-pointer items-center gap-3 px-3 py-2 text-sm has-[:checked]:bg-accent-soft">
                 <input
                   type="radio"
                   name="family"
-                  className="size-4 accent-brand-700"
+                  className="size-4 accent-accent"
                   checked={value === family.id}
                   onChange={() => onChange(family.id)}
                 />

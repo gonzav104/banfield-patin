@@ -1,5 +1,6 @@
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { BrandMark, BrandName } from '@/components/brand';
+import { ThemeSelect } from '@/components/theme/ThemeSelect';
 import { Alert } from '@/components/ui/alert';
 import { useSession } from '@/features/auth/session';
 import { cn } from '@/lib/utils';
@@ -47,9 +48,9 @@ export function AdminLayout() {
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_1fr]">
-      <aside className="flex flex-col gap-4 bg-ink px-4 py-4 text-white lg:min-h-dvh lg:gap-8 lg:py-6">
+      <aside className="flex flex-col gap-4 bg-night px-4 py-4 text-white lg:min-h-dvh lg:gap-8 lg:py-6">
         <div className="flex items-center gap-3">
-          <BrandMark className="size-9" />
+          <BrandMark size={40} />
           <BrandName />
         </div>
         <nav aria-label="Principal" className="flex flex-wrap gap-1 lg:flex-col">
@@ -62,7 +63,7 @@ export function AdminLayout() {
                 aria-current={current ? 'page' : undefined}
                 className={cn(
                   'flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold',
-                  current ? 'bg-brand-700 text-white' : 'text-white/80 hover:bg-white/10',
+                  current ? 'bg-accent text-white' : 'text-white/80 hover:bg-white/10',
                 )}
               >
                 {item.label}
@@ -80,7 +81,10 @@ export function AdminLayout() {
               Administrador
             </p>
           </div>
-          <LogoutButton redirectTo="/admin/login" variant="outline" className="w-full border-white/30 bg-transparent text-white hover:bg-white/10" />
+          <div className="flex items-center gap-2">
+            <LogoutButton redirectTo="/admin/login" variant="outline" className="flex-1 border-white/30 bg-transparent text-white hover:bg-white/10" />
+            <ThemeSelect tone="onBrand" />
+          </div>
         </div>
       </aside>
       <main className="min-w-0 bg-paper px-4 py-6 lg:px-10 lg:py-10">

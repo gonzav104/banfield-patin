@@ -1,5 +1,6 @@
 import { NavLink, Outlet, useMatch } from 'react-router-dom';
 import { BrandMark, BrandName } from '@/components/brand';
+import { ThemeSelect } from '@/components/theme/ThemeSelect';
 import { Alert } from '@/components/ui/alert';
 import { useSession } from '@/features/auth/session';
 import { useFamilyAccount } from '@/features/familia/account';
@@ -44,8 +45,11 @@ export function FamiliaLayout() {
     <div className="flex min-h-dvh flex-col">
       <header className="bg-brand-800 pt-[env(safe-area-inset-top)] text-white">
         <div className="mx-auto flex w-full max-w-5xl items-center gap-3 py-3 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
-          <BrandMark className="size-8" />
+          <BrandMark size={36} />
           <BrandName />
+          <span className="ml-auto">
+            <ThemeSelect tone="onBrand" />
+          </span>
         </div>
       </header>
 
@@ -54,7 +58,7 @@ export function FamiliaLayout() {
           aria-label="Principal"
           data-bottom-nav=""
           className={cn(
-            'fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]',
+            'fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]',
             'md:static md:z-auto md:w-52 md:shrink-0 md:border-t-0 md:bg-transparent md:p-0 md:py-6',
           )}
         >
@@ -68,7 +72,7 @@ export function FamiliaLayout() {
                     cn(
                       'flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-xs font-semibold transition-colors',
                       'md:min-h-11 md:flex-row md:justify-start md:gap-3 md:rounded-lg md:px-3 md:text-sm',
-                      isActive ? 'text-brand-800 md:bg-brand-50' : 'text-muted hover:text-ink md:hover:bg-black/5',
+                      isActive ? 'text-accent-strong md:bg-accent-soft' : 'text-muted hover:text-ink md:hover:bg-ink/5',
                     )
                   }
                 >
@@ -91,7 +95,7 @@ export function FamiliaLayout() {
       </div>
 
       {/* Bottom padding reserves the height of the fixed bar so it never covers "Cerrar sesión". */}
-      <footer className="border-t border-line bg-white pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
+      <footer className="border-t border-line bg-surface pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
         <div className="mx-auto flex w-full max-w-5xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="min-w-0 break-words text-sm text-muted">
             Sesión de <strong className="text-ink">{session.user.email}</strong>

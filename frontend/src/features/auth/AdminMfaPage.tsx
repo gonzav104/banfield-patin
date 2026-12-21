@@ -148,7 +148,7 @@ function SecondFactor() {
             <p className="mt-2 break-all font-mono text-base font-bold tracking-wider" data-testid="mfa-secret">
               {groupSecret(enrollment.secretoBase32)}
             </p>
-            <a className="mt-2 inline-block font-semibold text-brand-800 underline" href={enrollment.otpauthUri}>
+            <a className="mt-2 inline-block font-semibold text-accent-strong underline" href={enrollment.otpauthUri}>
               Abrir en mi app autenticadora
             </a>
           </div>

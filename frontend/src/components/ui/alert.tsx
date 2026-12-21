@@ -5,9 +5,9 @@ type Tone = 'error' | 'info' | 'warning' | 'success';
 
 const tones: Record<Tone, string> = {
   error: 'border-red-300 bg-red-50 text-red-900',
-  info: 'border-brand-200 bg-brand-50 text-brand-900',
+  info: 'border-accent-line bg-accent-soft text-accent-strong',
   warning: 'border-amber-300 bg-amber-50 text-amber-950',
-  success: 'border-brand-500 bg-brand-50 text-brand-900',
+  success: 'border-brand-500 bg-accent-soft text-accent-strong',
 };
 
 interface AlertProps extends HTMLAttributes<HTMLDivElement> {

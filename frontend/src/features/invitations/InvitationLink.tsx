@@ -35,7 +35,7 @@ export function InvitationLink({ created, onDone }: InvitationLinkProps) {
   }
 
   return (
-    <section aria-labelledby="created-title" className="space-y-4 rounded-2xl border-2 border-brand-700 bg-white p-5">
+    <section aria-labelledby="created-title" className="space-y-4 rounded-2xl border-2 border-accent bg-surface p-5">
       <div>
         <h2 id="created-title" className="text-lg font-bold">Invitación creada</h2>
         <p className="mt-1 text-sm text-muted">
@@ -57,7 +57,7 @@ export function InvitationLink({ created, onDone }: InvitationLinkProps) {
           readOnly
           value={url}
           onFocus={(event) => event.currentTarget.select()}
-          className="block min-h-11 w-full rounded-lg border border-neutral-400 bg-paper px-3 font-mono text-sm"
+          className="block min-h-11 w-full rounded-lg border border-line-strong bg-paper px-3 font-mono text-sm"
         />
         {!fromBackend ? (
           <p className="text-sm text-muted">
@@ -72,7 +72,7 @@ export function InvitationLink({ created, onDone }: InvitationLinkProps) {
           Listo, ya lo copié
         </Button>
       </div>
-      <p role="status" className="min-h-5 text-sm font-medium text-brand-800">
+      <p role="status" className="min-h-5 text-sm font-medium text-accent-strong">
         {copyState === 'copied' ? 'Enlace copiado al portapapeles.' : null}
         {copyState === 'manual' ? 'No pudimos copiar automáticamente: el enlace quedó seleccionado, copialo con Ctrl+C.' : null}
       </p>
