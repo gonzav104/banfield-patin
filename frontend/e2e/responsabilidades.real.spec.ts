@@ -223,7 +223,7 @@ test('respuesta perdida: reenvío confirmado con la misma clave, una sola solici
   expect(lista.contenido[0]?.estado).toBe('CANCELADA');
 });
 
-test('teclado en un teléfono de 320×568: la barra inferior no tapa el control enfocado', async () => {
+test('teclado en un teléfono de 320×568: la cabecera fija no tapa el control enfocado', async () => {
   const tapados: string[] = [];
   const recorrer = async () => {
     expect(await sinDesborde(pagina)).toBe(true);
