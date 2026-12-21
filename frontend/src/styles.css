@@ -57,6 +57,10 @@
     --info-borde: #a6c3ee;
     --info-texto: #1d4a8a;
     --aro-logo: transparent;
+    --nav-fondo: #ffffff;
+    --activo-fondo: #eaf5ee;
+    --scrim: rgb(8 20 14 / 0.45);
+    --sombra-pop: 0 8px 24px rgb(12 40 26 / 0.14), 0 2px 6px rgb(12 40 26 / 0.08);
   }
   :root[data-tema='oscuro'] {
     color-scheme: dark;
@@ -91,6 +95,10 @@
     --info-borde: #345a96;
     --info-texto: #a9c9fb;
     --aro-logo: rgb(255 255 255 / 0.22);
+    --nav-fondo: #0f1913;
+    --activo-fondo: #17402a;
+    --scrim: rgb(0 0 0 / 0.6);
+    --sombra-pop: 0 10px 30px rgb(0 0 0 / 0.55), 0 2px 6px rgb(0 0 0 / 0.4);
   }
 }
 
@@ -124,6 +132,11 @@
   --color-accent-strong: var(--acento-fuerte);
   --color-accent-soft: var(--acento-suave);
   --color-accent-line: var(--acento-linea);
+  /* Navigation (AppShell). */
+  --color-nav: var(--nav-fondo);
+  --color-nav-active: var(--activo-fondo);
+  --color-scrim: var(--scrim);
+  --shadow-pop: var(--sombra-pop);
   /* Always-dark chrome (admin sidebar, admin sign-in): does not flip with the theme. */
   --color-night: #0c1511;
   --color-night-soft: #17251d;
@@ -153,6 +166,8 @@
   html {
     -webkit-text-size-adjust: 100%;
     accent-color: var(--acento);
+    /* The sticky top bar (3.75 rem) must never cover a focused control when the browser scrolls to it. */
+    scroll-padding-top: 5rem;
   }
   /* Below `md` the family portal fixes its navigation to the bottom: scrolling to a focused control must clear it. */
   @media (width < 48rem) {

@@ -1,5 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import type userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { App } from '@/app/App';
 import { AppProviders, createQueryClient } from '@/app/providers';
@@ -52,4 +53,10 @@ export function renderApp(path: string): { queryClient: QueryClient } {
     </AppProviders>,
   );
   return { queryClient };
+}
+
+/** Signs out of the administration portal through its account menu (top right), as a person does. */
+export async function signOutFromAccountMenu(user: ReturnType<typeof userEvent.setup>): Promise<void> {
+  await user.click(await screen.findByRole('button', { name: /^Cuenta de / }));
+  await user.click(await screen.findByRole('menuitem', { name: 'Cerrar sesión' }));
 }
