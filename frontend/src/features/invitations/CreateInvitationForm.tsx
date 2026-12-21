@@ -100,7 +100,7 @@ export function CreateInvitationForm({ onCreated, onCancel }: CreateInvitationFo
               key={value}
               className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-line px-3 text-sm font-medium has-[:checked]:border-accent has-[:checked]:bg-accent-soft"
             >
-              <input type="radio" value={value} className="size-4 accent-accent" {...register('mode')} />
+              <input type="radio" value={value} className="size-4" {...register('mode')} />
               {label}
             </label>
           ))}

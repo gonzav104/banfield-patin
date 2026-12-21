@@ -46,7 +46,7 @@ export function FamilyPicker({ value, onChange, error }: FamilyPickerProps) {
                 <input
                   type="radio"
                   name="family"
-                  className="size-4 accent-accent"
+                  className="size-4"
                   checked={value === family.id}
                   onChange={() => onChange(family.id)}
                 />
