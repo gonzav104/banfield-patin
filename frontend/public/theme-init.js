@@ -7,7 +7,7 @@
     var r = document.documentElement;
     r.dataset.tema = dark ? 'oscuro' : 'claro';
     r.dataset.preferencia = p;
-  } catch (e) {
+  } catch {
     document.documentElement.dataset.tema = 'claro';
   }
 })();
