@@ -54,7 +54,7 @@ export function AptoPresentationSection({ athleteId, seasonId }: { athleteId: st
       {query.isPending ? (
         <LoadingBlock label="Cargando la presentación del apto…" />
       ) : notOpened ? (
-        <div className="space-y-3 rounded-2xl border border-dashed border-line bg-white p-4">
+        <div className="space-y-3 rounded-2xl border border-dashed border-line bg-surface p-4">
           <p className="text-sm">{NOT_OPENED_TEXT}</p>
           <Button type="button" disabled={busy} onClick={() => guard((done) => open.mutate(undefined, done))}>{OPEN_ACTION}</Button>
         </div>
@@ -64,7 +64,7 @@ export function AptoPresentationSection({ athleteId, seasonId }: { athleteId: st
           <Button variant="outline" onClick={() => void query.refetch()}>Reintentar</Button>
         </div>
       ) : presentation ? (
-        <div className="space-y-4 rounded-2xl border border-line bg-white p-4">
+        <div className="space-y-4 rounded-2xl border border-line bg-surface p-4">
           <p className="text-lg font-bold">{STATE_LABELS[presentation.estado]}</p>
           <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
             {presentation.fechaEmision ? (
@@ -88,7 +88,7 @@ export function AptoPresentationSection({ athleteId, seasonId }: { athleteId: st
               <div>
                 <label htmlFor="apto-observation" className="mb-1 block text-sm font-semibold">{OBSERVATION_LABEL}</label>
                 <textarea id="apto-observation" rows={2} maxLength={500} value={observation} disabled={busy} onChange={(e) => setObservation(e.target.value)}
-                  className="w-full rounded-lg border border-neutral-400 bg-white p-2 text-sm focus-visible:outline-2 focus-visible:outline-brand-700" />
+                  className="w-full rounded-lg border border-line-strong bg-surface p-2 text-sm focus-visible:outline-2 focus-visible:outline-accent" />
               </div>
               <div className="flex flex-wrap gap-2">
                 {ACTIONS_BY_STATE[presentation.estado].map((action, index) => (

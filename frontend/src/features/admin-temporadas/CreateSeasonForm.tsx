@@ -72,7 +72,7 @@ export function CreateSeasonForm({ disabled, refresh }: { disabled: boolean; ref
   }
 
   return (
-    <section aria-labelledby="create-season-heading" className="space-y-4 rounded-2xl border border-line bg-white p-5">
+    <section aria-labelledby="create-season-heading" className="space-y-4 rounded-2xl border border-line bg-surface p-5">
       <h2 id="create-season-heading" className="text-lg font-bold">{CREATE_HEADING}</h2>
       <form noValidate onSubmit={submit} className="space-y-4" aria-busy={busy}>
         <Field label={YEAR_LABEL} hint={YEAR_HINT} inputMode="numeric" autoComplete="off" value={text} error={fieldError || undefined}

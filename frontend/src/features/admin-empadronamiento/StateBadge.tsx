@@ -4,7 +4,7 @@ import type { TramiteState } from './schemas';
 
 /** The label is always text (the colour only reinforces it). */
 const TONES: Record<TramiteState, string> = {
-  SIN_TRAMITE: 'border-line bg-neutral-100 text-muted',
+  SIN_TRAMITE: 'border-line bg-surface-2 text-muted',
   PENDIENTE: 'border-amber-300 bg-amber-50 text-amber-900',
   LISTO_PARA_PRESENTAR: 'border-sky-300 bg-sky-50 text-sky-900',
   PRESENTADO: 'border-indigo-300 bg-indigo-50 text-indigo-900',

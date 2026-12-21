@@ -37,7 +37,7 @@ function TariffRow({ seasonId, type, tariff, busy, onBusy }: { seasonId: string;
   }
 
   return (
-    <li className="space-y-3 rounded-2xl border border-line bg-white p-4">
+    <li className="space-y-3 rounded-2xl border border-line bg-surface p-4">
       <h2 className="text-lg font-bold">Licencia {TYPE_LABELS[type]}</h2>
       <p className="text-sm">
         <span className="text-muted">Arancel vigente: </span>
@@ -49,7 +49,7 @@ function TariffRow({ seasonId, type, tariff, busy, onBusy }: { seasonId: string;
         <div>
           <label htmlFor={id} className="mb-1 block text-sm font-semibold">{TARIFF_AMOUNT_LABEL}</label>
           <input id={id} inputMode="decimal" autoComplete="off" value={text} disabled={busy} onChange={(e) => setText(e.target.value)}
-            className="min-h-11 w-44 rounded-lg border border-neutral-400 bg-white px-3 text-sm" />
+            className="min-h-11 w-44 rounded-lg border border-line-strong bg-surface px-3 text-sm" />
         </div>
         <Button type="button" disabled={busy} onClick={submit}>{TARIFF_SAVE}</Button>
       </div>
@@ -69,9 +69,9 @@ function Tariffs({ seasonId }: { seasonId: string }) {
 
   return (
     <div className="max-w-3xl space-y-6">
-      <Link to="/admin/empadronamiento" className="text-sm font-semibold text-brand-700 underline-offset-4 hover:underline">Volver al panel de empadronamiento</Link>
+      <Link to="/admin/empadronamiento" className="text-sm font-semibold text-accent-fg underline-offset-4 hover:underline">Volver al panel de empadronamiento</Link>
       <header>
-        <p className="text-sm font-semibold text-brand-700">Administración{season ? ` · Temporada ${season.anio}` : ''}</p>
+        <p className="text-sm font-semibold text-accent-fg">Administración{season ? ` · Temporada ${season.anio}` : ''}</p>
         <h1 tabIndex={-1} className="mt-1 text-3xl font-extrabold tracking-tight">{TARIFFS_TITLE}</h1>
         <p className="mt-2 text-muted">{TARIFFS_INTRO}</p>
       </header>
@@ -97,8 +97,8 @@ function Tariffs({ seasonId }: { seasonId: string }) {
 function Absent() {
   return (
     <div className="max-w-2xl space-y-4">
-      <Link to="/admin/empadronamiento" className="text-sm font-semibold text-brand-700 underline-offset-4 hover:underline">Volver al panel</Link>
-      <div className="space-y-2 rounded-2xl border border-dashed border-line bg-white p-6">
+      <Link to="/admin/empadronamiento" className="text-sm font-semibold text-accent-fg underline-offset-4 hover:underline">Volver al panel</Link>
+      <div className="space-y-2 rounded-2xl border border-dashed border-line bg-surface p-6">
         <h1 tabIndex={-1} className="text-xl font-bold">{NOT_FOUND_TITLE}</h1>
         <p className="text-sm text-muted">{NOT_FOUND_TEXT}</p>
       </div>

@@ -18,9 +18,9 @@ import {
 } from './messages';
 import { PROCEDURES, type Field, type Preparation, type Procedure, type Result, type Submission } from './schemas';
 
-const linkClass = 'text-sm font-semibold text-brand-700 underline-offset-4 hover:underline';
-const boxClass = 'space-y-3 rounded-2xl border border-line bg-white p-4';
-const textareaClass = 'w-full rounded-lg border border-neutral-400 bg-white p-2 text-sm focus-visible:outline-2 focus-visible:outline-brand-700';
+const linkClass = 'text-sm font-semibold text-accent-fg underline-offset-4 hover:underline';
+const boxClass = 'space-y-3 rounded-2xl border border-line bg-surface p-4';
+const textareaClass = 'w-full rounded-lg border border-line-strong bg-surface p-2 text-sm focus-visible:outline-2 focus-visible:outline-accent';
 
 const isOpen = (submission: Submission | null | undefined) => submission?.estado === 'EN_ENVIO' || submission?.estado === 'INCIERTO';
 
@@ -329,7 +329,7 @@ function Sections({ target, preparation, stale }: { target: Target; preparation:
       {preparation.secciones.map((section) => (
         <section key={section.titulo} aria-label={section.titulo} className="space-y-2">
           <h3 className="font-bold">{section.titulo}</h3>
-          <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
+          <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
             {section.campos.map((field) => (
               <FieldRow key={`${field.codigo}:${field.valor ?? ''}`} field={field} canCopy={canCopy} busy={busy} onDownload={(f) => void run(() => downloadDocument(f))} />
             ))}
@@ -353,7 +353,7 @@ function Screen({ target }: { target: Target }) {
     <div className="max-w-4xl space-y-6">
       <Link to={back} className={linkClass}>Volver al trámite</Link>
       <header>
-        <p className="text-sm font-semibold text-brand-700">{PROCEDURE_TITLES[target.procedure]}{preparation ? ` · Temporada ${preparation.anio}` : ''}</p>
+        <p className="text-sm font-semibold text-accent-fg">{PROCEDURE_TITLES[target.procedure]}{preparation ? ` · Temporada ${preparation.anio}` : ''}</p>
         <h1 tabIndex={-1} className="mt-1 break-words text-3xl font-extrabold tracking-tight">
           {header.data ? `${header.data.apellido}, ${header.data.nombre}` : 'Deportista'}
         </h1>

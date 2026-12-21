@@ -110,16 +110,16 @@ function Panel() {
     <div className="max-w-5xl space-y-6">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-sm font-semibold text-brand-700">Administración</p>
+          <p className="text-sm font-semibold text-accent-fg">Administración</p>
           <h1 className="mt-1 text-3xl font-extrabold tracking-tight">Empadronamiento</h1>
           <p className="mt-2 text-muted">Seguí el trámite federativo de los deportistas de la temporada. El DNI se muestra parcialmente.</p>
           {season ? (
             <p className="mt-2 text-sm">
-              <Link to={`/admin/temporadas/${encodeURIComponent(season.id)}/aranceles`} className="font-semibold text-brand-700 underline-offset-4 hover:underline">
+              <Link to={`/admin/temporadas/${encodeURIComponent(season.id)}/aranceles`} className="font-semibold text-accent-fg underline-offset-4 hover:underline">
                 Configurar los aranceles de la temporada
               </Link>
               {' · '}
-              <Link to={`/admin/temporadas/${encodeURIComponent(season.id)}/transferencias`} className="font-semibold text-brand-700 underline-offset-4 hover:underline">
+              <Link to={`/admin/temporadas/${encodeURIComponent(season.id)}/transferencias`} className="font-semibold text-accent-fg underline-offset-4 hover:underline">
                 Resumen económico y transferencias
               </Link>
             </p>
@@ -134,7 +134,7 @@ function Panel() {
               id="panel-season"
               value={season?.id ?? ''}
               onChange={(event) => go({ season: event.target.value, estado: 'TODOS', page: 0 })}
-              className="min-h-11 w-full rounded-lg border border-neutral-400 bg-white px-3 text-sm sm:w-40"
+              className="min-h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm sm:w-40"
             >
               {[...seasons.data].sort((a, b) => b.anio - a.anio).map((s) => (
                 <option key={s.id} value={s.id}>
@@ -157,7 +157,7 @@ function Panel() {
       ) : seasons.isPending ? (
         <LoadingBlock label="Cargando temporadas…" />
       ) : !season ? (
-        <div className="space-y-3 rounded-2xl border border-dashed border-line bg-white p-6 text-sm text-muted">
+        <div className="space-y-3 rounded-2xl border border-dashed border-line bg-surface p-6 text-sm text-muted">
           <p className="font-semibold text-ink">{NO_SEASONS_TITLE}</p>
           <p>{NO_SEASONS_TEXT}</p>
           <Button asChild variant="outline">
@@ -217,14 +217,14 @@ function Panel() {
             ) : panel.isPending || !data ? (
               <LoadingBlock label="Cargando deportistas…" />
             ) : data.deportistas.contenido.length === 0 && data.deportistas.totalElementos > 0 ? (
-              <div className="space-y-3 rounded-2xl border border-dashed border-line bg-white p-6 text-sm text-muted">
+              <div className="space-y-3 rounded-2xl border border-dashed border-line bg-surface p-6 text-sm text-muted">
                 <p>Esa página ya no existe.</p>
                 <Button variant="outline" onClick={() => go({ page: 0 })}>
                   Volver a la primera página
                 </Button>
               </div>
             ) : data.deportistas.contenido.length === 0 ? (
-              <div className="space-y-3 rounded-2xl border border-dashed border-line bg-white p-6 text-sm text-muted">
+              <div className="space-y-3 rounded-2xl border border-dashed border-line bg-surface p-6 text-sm text-muted">
                 <p>{filtering ? 'No encontramos deportistas con esos criterios.' : 'Esta temporada todavía no tiene deportistas activos cargados.'}</p>
                 {filtering ? (
                   <Button variant="outline" onClick={clearFilters}>
@@ -237,7 +237,7 @@ function Panel() {
                 <p role="status" className="text-sm text-muted">
                   {data.deportistas.totalElementos} {data.deportistas.totalElementos === 1 ? 'deportista' : 'deportistas'}
                 </p>
-                <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
+                <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
                   {data.deportistas.contenido.map((row) => (
                     <Row key={row.deportistaId} row={row} seasonId={season.id} />
                   ))}
