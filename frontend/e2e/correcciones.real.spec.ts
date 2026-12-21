@@ -215,7 +215,10 @@ test.describe('the administrator reviews the requests (C5-3)', () => {
     const id = await ask(athlete, 'CORRECCION_IDENTIDAD', { nombre: `Ines${suffix}`, dni: newDni });
 
     await admin.goto(inbox);
+    // The URL changes before the screen renders it: wait for the filtered read, so the next filter starts from the rendered one.
+    const filtered = admin.waitForResponse((r) => r.request().method() === 'GET' && r.url().includes('tipo=CORRECCION_IDENTIDAD'));
     await admin.getByRole('combobox', { name: 'Tipo de solicitud' }).selectOption('CORRECCION_IDENTIDAD');
+    await filtered;
     await expect(admin).toHaveURL(/tipo=CORRECCION_IDENTIDAD/);
     await admin.getByRole('combobox', { name: 'Estado' }).selectOption('PENDIENTE');
     await expect(admin).toHaveURL(/estado=PENDIENTE/);

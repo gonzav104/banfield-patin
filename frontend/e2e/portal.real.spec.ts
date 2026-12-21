@@ -332,6 +332,8 @@ test.describe('family portal (real backend)', () => {
     await page.goto('/familia/deportistas');
     await expect(page.getByText('Página 1 de 2 · 12 en total')).toBeVisible();
 
+    // The menu may still be reading its own counters: let them finish, so the 401 comes from the click below and not from them.
+    await page.waitForLoadState('networkidle');
     await context.clearCookies(); // the session is gone on the server's side as far as the browser is concerned
     await page.getByRole('button', { name: 'Siguiente' }).click(); // a new request: 401 NO_AUTENTICADO
 
