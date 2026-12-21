@@ -31,7 +31,7 @@ export function CompetenciaNuevaPage() {
   return (
     <div className="max-w-3xl space-y-6">
       <header>
-        <p className="text-sm"><Link to="/admin/competencias" className="font-semibold text-brand-700 underline-offset-4 hover:underline">Volver a competencias</Link></p>
+        <p className="text-sm"><Link to="/admin/competencias" className="font-semibold text-accent-fg underline-offset-4 hover:underline">Volver a competencias</Link></p>
         <h1 className="mt-2 text-3xl font-extrabold tracking-tight">Nueva competencia</h1>
         <p className="mt-2 text-muted">Se crea como borrador: las familias no la ven hasta que la publiques.</p>
       </header>

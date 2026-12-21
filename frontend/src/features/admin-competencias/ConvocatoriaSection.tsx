@@ -65,7 +65,7 @@ export function ConvocatoriaSection({ competitionId }: { competitionId: string }
       {run.data ? <Result result={run.data} /> : null}
       <PagedList query={candidates} page={page} onPage={setPage} label="Cargando deportistas…" empty="Todavía no hay deportistas cargados.">
         {(items) => (
-          <ul aria-label="Deportistas para convocar" className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
+          <ul aria-label="Deportistas para convocar" className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
             {items.map((c) => <CandidateRow key={c.deportistaId} candidate={c} checked={selected.has(c.deportistaId)} onToggle={() => toggle(c.deportistaId)} />)}
           </ul>
         )}

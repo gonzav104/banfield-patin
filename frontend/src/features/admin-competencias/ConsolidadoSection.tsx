@@ -19,7 +19,7 @@ export function TotalsList({ totals }: { totals: Totals }) {
   return (
     <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
       {items.map(([label, value]) => (
-        <div key={label} className="rounded-xl border border-line bg-white p-3">
+        <div key={label} className="rounded-xl border border-line bg-surface p-3">
           <dt className="text-sm text-muted">{label}</dt>
           <dd className="text-2xl font-bold">{value}</dd>
         </div>
@@ -166,7 +166,7 @@ export function ConsolidadoSection({ competitionId, state }: { competitionId: st
       <PagedList query={{ ...consolidated, data: data?.filas }} page={page} onPage={setPage} label="Cargando convocados…"
         empty={uncalled ? 'No hay desconvocados con ese filtro.' : response ? 'No hay convocados con esa respuesta.' : 'Todavía no hay convocados.'}>
         {(rows) => (
-          <ul aria-label="Listado de convocados" className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
+          <ul aria-label="Listado de convocados" className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
             {rows.map((row) => {
               const name = `${row.apellido}, ${row.nombre}`;
               return (

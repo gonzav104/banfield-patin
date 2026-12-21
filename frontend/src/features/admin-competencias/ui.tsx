@@ -8,11 +8,11 @@ import { PAGE_SIZE } from './api';
 import { readErrorMessage, STATE_LABELS, WARNING_LABELS } from './messages';
 import type { CompetitionState } from './schemas';
 
-export const selectClass = 'min-h-11 w-full rounded-lg border border-neutral-400 bg-white px-3 text-base text-ink disabled:bg-neutral-100 aria-[invalid=true]:border-red-700';
-export const textareaClass = 'w-full rounded-lg border border-neutral-400 bg-white p-2 text-base text-ink aria-[invalid=true]:border-red-700';
+export const selectClass = 'min-h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-base text-ink disabled:bg-surface-2 aria-[invalid=true]:border-red-700';
+export const textareaClass = 'w-full rounded-lg border border-line-strong bg-surface p-2 text-base text-ink aria-[invalid=true]:border-red-700';
 
 export function StateBadge({ state }: { state: CompetitionState }) {
-  return <span className="inline-flex w-fit items-center rounded-full border border-line bg-white px-2.5 py-0.5 text-xs font-semibold">{STATE_LABELS[state]}</span>;
+  return <span className="inline-flex w-fit items-center rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs font-semibold">{STATE_LABELS[state]}</span>;
 }
 
 export function Warnings({ codes }: { codes: string[] }) {
@@ -57,7 +57,7 @@ export function PagedList<T>({ query, page, onPage, label, empty, children }: {
       </div>
     );
   }
-  if (contenido.length === 0) return <div className="rounded-2xl border border-dashed border-line bg-white p-6 text-sm text-muted">{empty}</div>;
+  if (contenido.length === 0) return <div className="rounded-2xl border border-dashed border-line bg-surface p-6 text-sm text-muted">{empty}</div>;
   const totalPages = Math.max(1, Math.ceil(totalElementos / PAGE_SIZE));
   return (
     <div className="space-y-3">

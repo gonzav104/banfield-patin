@@ -27,7 +27,7 @@ function readable(value: string): string {
 
 const when = new Intl.DateTimeFormat('es-AR', { dateStyle: 'short', timeStyle: 'medium', timeZone: 'America/Argentina/Buenos_Aires' });
 
-const FIELD = 'min-h-11 w-full rounded-lg border border-neutral-400 bg-white px-3 text-sm';
+const FIELD = 'min-h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm';
 
 export function AuditoriaPage() {
   const [draft, setDraft] = useState<AuditCriteria>(EMPTY_CRITERIA);
@@ -64,12 +64,12 @@ export function AuditoriaPage() {
   return (
     <div className="max-w-5xl space-y-6">
       <header>
-        <p className="text-sm font-semibold text-brand-700">Administración</p>
+        <p className="text-sm font-semibold text-accent-fg">Administración</p>
         <h1 className="mt-1 text-3xl font-extrabold tracking-tight">Auditoría</h1>
         <p className="mt-2 text-muted">Acciones sensibles registradas en tu escuela. Esta consulta también queda registrada.</p>
       </header>
 
-      <form onSubmit={apply} className="grid gap-3 rounded-2xl border border-line bg-white p-5 sm:grid-cols-2 lg:grid-cols-3">
+      <form onSubmit={apply} className="grid gap-3 rounded-2xl border border-line bg-surface p-5 sm:grid-cols-2 lg:grid-cols-3">
         <label className="text-sm font-semibold">
           Desde
           <input type="date" className={FIELD} value={draft.desde} onChange={set('desde')} />
@@ -120,7 +120,7 @@ export function AuditoriaPage() {
           </Button>
         </div>
         {invalidRange ? (
-          <p role="alert" className="text-sm font-semibold text-brand-900 sm:col-span-2 lg:col-span-3">
+          <p role="alert" className="text-sm font-semibold text-accent-strong sm:col-span-2 lg:col-span-3">
             «Desde» no puede ser posterior a «Hasta».
           </p>
         ) : null}
@@ -135,9 +135,9 @@ export function AuditoriaPage() {
           </Button>
         </div>
       ) : null}
-      {data && data.totalElementos === 0 ? <p className="rounded-2xl border border-line bg-white p-5">No hay eventos con esos filtros.</p> : null}
+      {data && data.totalElementos === 0 ? <p className="rounded-2xl border border-line bg-surface p-5">No hay eventos con esos filtros.</p> : null}
       {data && data.contenido.length > 0 ? (
-        <ul className="divide-y divide-line rounded-2xl border border-line bg-white">
+        <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">
           {data.contenido.map((row) => (
             <li key={row.id} className="grid gap-1 px-4 py-3 text-sm md:grid-cols-[10rem_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1.3fr)] md:gap-3">
               <time dateTime={row.fecha}>{when.format(new Date(row.fecha))}</time>

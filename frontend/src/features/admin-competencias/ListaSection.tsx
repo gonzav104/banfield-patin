@@ -14,7 +14,7 @@ import {
 import { writeErrorMessage } from './messages';
 import { ReadFailure, selectClass, useDialog, Warnings } from './ui';
 
-const inputClass = 'min-h-11 w-full rounded-lg border border-neutral-400 bg-white px-3 text-base text-ink';
+const inputClass = 'min-h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-base text-ink';
 const CATEGORY_LABELS: Record<string, string> = {
   MAYOR: 'Mayor', JUVENIL: 'Juvenil', CUARTA: 'Cuarta', QUINTA: 'Quinta', SEXTA: 'Sexta', PROMOCIONAL: 'Promocional',
 };
@@ -136,7 +136,7 @@ function StaffForm({ competitionId, role, current, onError, onSaved }: {
   const incomplete = last.trim() === '' || first.trim() === '';
 
   return (
-    <fieldset className="space-y-3 rounded-2xl border border-line bg-white p-4">
+    <fieldset className="space-y-3 rounded-2xl border border-line bg-surface p-4">
       <legend className="px-1 font-bold">{ROLE_NAMES[role]}</legend>
       <p className="text-sm text-muted">{current ? (own ? 'Solo para esta competencia' : 'Predeterminado del club') : 'Sin designar'}</p>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -160,7 +160,7 @@ function StaffForm({ competitionId, role, current, onError, onSaved }: {
 function Participants({ competitionId, participants, onError }: { competitionId: string; participants: Participant[]; onError: (text: string | null) => void }) {
   const write = useWrite(({ p, value }: { p: Participant; value: string }) => setCategory(competitionId, p.convocatoriaId, value || null, p.version));
   return (
-    <ol aria-label="Lista de confirmados" className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
+    <ol aria-label="Lista de confirmados" className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
       {participants.map((p, index) => (
         <li key={p.convocatoriaId} className="grid gap-2 px-4 py-3 text-sm sm:grid-cols-[1fr_14rem] sm:items-center">
           <div className="break-words">
@@ -193,7 +193,7 @@ function Versions({ competitionId, onError }: { competitionId: string; onError: 
       {versions.isError ? <ReadFailure error={versions.error} onRetry={() => void versions.refetch()} /> : null}
       {versions.data?.length === 0 ? <p className="text-sm text-muted">Todavía no hay versiones confirmadas.</p> : null}
       {versions.data && versions.data.length > 0 ? (
-        <ul aria-label="Versiones" className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
+        <ul aria-label="Versiones" className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
           {versions.data.map((v) => (
             <li key={v.numero} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
               <span><span className="font-semibold">Versión {v.numero}</span> · {v.participantes} deportistas · {formatInstant(v.confirmadaEn)}</span>
