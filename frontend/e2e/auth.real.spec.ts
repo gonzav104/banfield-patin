@@ -66,7 +66,7 @@ test.describe('administrator (real backend)', () => {
     await submitTotp(page, 'Confirmar y activar');
     await expect(page).toHaveURL(/\/admin$/);
     await expect(page.getByRole('heading', { name: 'Hola, Admin' })).toBeVisible();
-    await expect(page.getByText('Activa')).toBeVisible();
+    await expect(page.getByText('Activa', { exact: true })).toBeVisible();
 
     // Seed a family user the only way the backend allows: admin invitation + registration by token.
     const api = page.context().request;
