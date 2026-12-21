@@ -50,7 +50,7 @@ export function AdminAptoSection({ athleteId }: { athleteId: string }) {
   const correctable = !!doc && isSafeRevision(doc.revision) && (doc.estado === 'CARGADO' || doc.estado === 'APROBADO');
 
   return (
-    <section id={ADMIN_APTO_SECTION_ID} tabIndex={-1} aria-labelledby={titleId} className="space-y-3 rounded-2xl border border-line bg-white p-5 outline-none">
+    <section id={ADMIN_APTO_SECTION_ID} tabIndex={-1} aria-labelledby={titleId} className="space-y-3 rounded-2xl border border-line bg-surface p-5 outline-none">
       <h2 id={titleId} className="text-base font-bold">
         {APTO_TITLE}
       </h2>
@@ -65,7 +65,7 @@ export function AdminAptoSection({ athleteId }: { athleteId: string }) {
       {options.length > 0 ? (
         <div className="space-y-1">
           <label htmlFor={selectId} className="block text-sm font-semibold">{SEASON_LABEL}</label>
-          <select id={selectId} value={seasonId ?? ''} onChange={(event) => setChosen(event.target.value)} className="min-h-11 rounded-md border border-line bg-white px-3 text-base">
+          <select id={selectId} value={seasonId ?? ''} onChange={(event) => setChosen(event.target.value)} className="min-h-11 rounded-md border border-line bg-surface px-3 text-base">
             {options.map((season) => (
               <option key={season.id} value={season.id}>{season.anio}{season.activa ? ' (actual)' : ''}</option>
             ))}

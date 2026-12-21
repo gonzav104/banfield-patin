@@ -28,7 +28,7 @@ const newestFirst = (rows: SportsRow[]) => [...rows].sort((a, b) => b.anio - a.a
 
 function SeasonItem({ athleteId, row }: { athleteId: string; row: SportsRow }) {
   return (
-    <li className="rounded-2xl border border-line bg-white p-5">
+    <li className="rounded-2xl border border-line bg-surface p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-bold">Temporada {row.anio}</h2>
         <SportsLink to={sportsRowPath(athleteId, row.temporadaId)}>Ver detalle de la temporada {row.anio}</SportsLink>

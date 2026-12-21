@@ -105,7 +105,7 @@ export function CompetitionCard(props: Omit<AthleteRowProps, 'athlete'>) {
   const pending = competition.deportistas.some(isPending);
 
   return (
-    <article aria-labelledby={titleId} className={cn('space-y-3 rounded-2xl border bg-white p-4 sm:p-5', pending ? 'border-2 border-amber-600' : 'border-line')}>
+    <article aria-labelledby={titleId} className={cn('space-y-3 rounded-2xl border bg-surface p-4 sm:p-5', pending ? 'border-2 border-amber-600' : 'border-line')}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h2 id={titleId} className="min-w-0 break-words text-lg font-bold">
           {competition.nombre}

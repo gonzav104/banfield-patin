@@ -14,7 +14,7 @@ export function ResponsablesSection({ identity, athleteId }: { identity: FamilyI
   // A failed refresh (for example the 404 after the link was revoked) must not leave the previous list on screen: only the error is drawn.
   const rows = query.isError ? undefined : query.data;
   return (
-    <section aria-labelledby="responsables-title" className="space-y-4 rounded-2xl border border-line bg-white p-5">
+    <section aria-labelledby="responsables-title" className="space-y-4 rounded-2xl border border-line bg-surface p-5">
       <div className="space-y-2">
         <h2 id="responsables-title" className="text-lg font-bold">
           {RESPONSABLES_TITLE}

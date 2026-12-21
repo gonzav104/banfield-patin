@@ -19,7 +19,7 @@ export function SeasonSelect({ options, value, onChange, label = 'Temporada' }: 
         id={selectId}
         value={value ?? ''}
         onChange={(event) => onChange(event.target.value)}
-        className="min-h-11 w-full rounded-md border border-line bg-white px-3 text-base sm:w-auto"
+        className="min-h-11 w-full rounded-md border border-line bg-surface px-3 text-base sm:w-auto"
       >
         {options.map((season) => (
           <option key={season.id} value={season.id}>

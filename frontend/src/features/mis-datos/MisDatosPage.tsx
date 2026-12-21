@@ -90,7 +90,7 @@ function ClaimList({ identity, people, onNone, onNotice, onStale }: { identity: 
     <section aria-labelledby="claim-title" className="space-y-4">
       <h2 id="claim-title" className="text-lg font-bold">¿Sos alguna de estas personas?</h2>
       <p className="text-sm text-muted">El club ya tiene estas personas en tu familia. Si alguna sos vos, tocá «Soy yo» y no hace falta cargar tus datos de nuevo.</p>
-      <ul aria-label="Personas de tu familia" className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
+      <ul aria-label="Personas de tu familia" className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
         {people.map((person) => (
           <li key={person.tutorId} className="flex flex-wrap items-center justify-between gap-3 px-4 py-4">
             <p className="min-w-0 break-words font-semibold">
@@ -220,11 +220,11 @@ export function MisDatosPage() {
   if (!account || !account.familyId) return null;
   return (
     <div className="max-w-2xl space-y-6">
-      <Link to="/familia" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 hover:underline">
+      <Link to="/familia" className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-fg hover:underline">
         ← Volver al inicio
       </Link>
       <header className="space-y-1">
-        <p className="text-sm font-semibold text-brand-700">Mi familia</p>
+        <p className="text-sm font-semibold text-accent-fg">Mi familia</p>
         <h1 className="text-3xl font-extrabold tracking-tight">Mis datos</h1>
         <p className="text-muted">Tus datos de contacto, para que el club pueda comunicarse con vos.</p>
       </header>

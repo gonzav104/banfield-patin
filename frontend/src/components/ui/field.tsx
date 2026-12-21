@@ -10,7 +10,7 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
       ref={ref}
       type={type}
       className={cn(
-        'block min-h-11 w-full rounded-lg border border-neutral-400 bg-white px-3 text-base text-ink placeholder:text-neutral-500 aria-[invalid=true]:border-red-700 disabled:bg-neutral-100',
+        'block min-h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-base text-ink placeholder:text-muted aria-[invalid=true]:border-red-700 disabled:bg-surface-2',
         className,
       )}
       {...props}
@@ -61,7 +61,7 @@ export const Field = forwardRef<HTMLInputElement, FieldProps>(function Field(
             type="button"
             onClick={() => setRevealed((value) => !value)}
             aria-pressed={revealed}
-            className="absolute inset-y-0 right-0 min-w-16 rounded-r-lg px-3 text-sm font-semibold text-brand-800 hover:underline"
+            className="absolute inset-y-0 right-0 min-w-16 rounded-r-lg px-3 text-sm font-semibold text-accent-strong hover:underline"
           >
             {revealed ? 'Ocultar' : 'Mostrar'}
           </button>

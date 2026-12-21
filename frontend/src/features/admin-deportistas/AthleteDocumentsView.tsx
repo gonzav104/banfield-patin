@@ -64,7 +64,7 @@ export function DocumentPreview({ state, onClose, onDownload }: { state: Exclude
   // Focus follows what was just opened (or what failed), so a keyboard or screen-reader user lands on it.
   useEffect(() => region.current?.focus(), [state]);
   return (
-    <div ref={region} tabIndex={-1} role="region" aria-label={`Documento abierto: ${label}`} className="space-y-3 rounded-xl border border-line p-4 outline-none focus-visible:ring-2 focus-visible:ring-brand-700">
+    <div ref={region} tabIndex={-1} role="region" aria-label={`Documento abierto: ${label}`} className="space-y-3 rounded-xl border border-line p-4 outline-none focus-visible:ring-2 focus-visible:ring-accent">
       <h3 className="break-words text-sm font-bold">Documento abierto: {label}</h3>
       {state.status === 'error' ? <Alert tone="error">{state.message}</Alert> : null}
       {state.status === 'image' ? <img src={state.url} alt={`Documento: ${label}`} className="max-h-[70vh] w-full rounded-lg border border-line object-contain" /> : null}
@@ -119,7 +119,7 @@ export function AthleteDocumentsView({ documents, loading, listError, onRetryLis
   }, [viewer]);
 
   return (
-    <section id={owner === 'deportista' ? ADMIN_DOCUMENTS_SECTION_ID : undefined} tabIndex={owner === 'deportista' ? -1 : undefined} aria-label={DOCUMENTS_TITLE} className={cn('space-y-3 rounded-2xl border border-line bg-white p-5', owner === 'deportista' && 'outline-none')}>
+    <section id={owner === 'deportista' ? ADMIN_DOCUMENTS_SECTION_ID : undefined} tabIndex={owner === 'deportista' ? -1 : undefined} aria-label={DOCUMENTS_TITLE} className={cn('space-y-3 rounded-2xl border border-line bg-surface p-5', owner === 'deportista' && 'outline-none')}>
       <h2 className="text-base font-bold">{DOCUMENTS_TITLE}</h2>
       <p className="text-sm text-muted">{DOCUMENTS_NOTE}</p>
       {reviewFeedback ? (

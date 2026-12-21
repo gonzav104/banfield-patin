@@ -51,7 +51,7 @@ function Listado({ cuenta }: { cuenta: string }) {
         <ul aria-label="Tus solicitudes" className="space-y-3">
           {consultas.data.map((solicitud) => (
             <li key={solicitud.id}>
-              <Link className="block rounded-xl border border-line bg-white px-4 py-3 hover:underline focus-visible:outline-2"
+              <Link className="block rounded-xl border border-line bg-surface px-4 py-3 hover:underline focus-visible:outline-2"
                 to={rutaPortalSolicitudes + '/' + solicitud.id}>
                 <span className="block font-semibold">{etiquetasEstado[solicitud.estado]}</span>
                 <span className="block text-sm text-muted">
@@ -82,7 +82,7 @@ function Detalle({ cuenta, id }: { cuenta: string; id: string }) {
   const nombreCompleto = [nombre, apellido].filter(Boolean).join(' ');
   const motivo = motivoCodigo ? motivos.get(motivoCodigo) : undefined;
   return (
-    <section aria-labelledby="titulo-solicitud" className="min-w-0 space-y-2 rounded-xl border border-line bg-white p-4">
+    <section aria-labelledby="titulo-solicitud" className="min-w-0 space-y-2 rounded-xl border border-line bg-surface p-4">
       <h2 id="titulo-solicitud" className="break-words text-xl font-bold">{nombreCompleto || 'Solicitud de incorporación'}</h2>
       <p><strong>Estado:</strong> {etiquetasEstado[estado]}</p>
       {dniEnmascarado && <p>DNI: {dniEnmascarado}</p>}
@@ -102,7 +102,7 @@ export function SolicitudesFamiliaPage() {
   const identidad = identityKey(cuenta.identity);
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <Link className="inline-flex min-h-11 items-center font-semibold text-brand-700 hover:underline"
+      <Link className="inline-flex min-h-11 items-center font-semibold text-accent-fg hover:underline"
         to={solicitudId ? rutaPortalSolicitudes : '/familia'}>
         {solicitudId ? 'Volver a solicitudes' : 'Volver a Mi familia'}
       </Link>

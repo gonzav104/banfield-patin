@@ -92,7 +92,7 @@ function Bandeja({ cuenta }: { cuenta: string }) {
       <section aria-label="Filtros de solicitudes" className="flex flex-wrap items-end gap-3">
         <div>
           <label htmlFor="estado-bandeja" className="block text-sm font-semibold">Estado</label>
-          <select id="estado-bandeja" className="min-h-11 rounded-lg border border-line bg-white px-2" value={filtros.estado}
+          <select id="estado-bandeja" className="min-h-11 rounded-lg border border-line bg-surface px-2" value={filtros.estado}
             onChange={(e) => filtrar({ pagina: 0, estado: estadoSolicitud.safeParse(e.target.value).data ?? '' })}>
             <option value="">Todos</option>
             {estadoSolicitud.options.map((estado) => <option key={estado} value={estado}>{etiquetasEstado[estado]}</option>)}
@@ -106,7 +106,7 @@ function Bandeja({ cuenta }: { cuenta: string }) {
         </div>
         <div>
           <label htmlFor="tipo-bandeja" className="block text-sm font-semibold">Tipo de solicitud</label>
-          <select id="tipo-bandeja" value={filtros.tipo} className="min-h-11 rounded-lg border border-line bg-white px-2"
+          <select id="tipo-bandeja" value={filtros.tipo} className="min-h-11 rounded-lg border border-line bg-surface px-2"
             onChange={(e) => filtrar({ pagina: 0, tipo: tipoDe(e.target.value) })}>
             {tiposSolicitud.options.map((tipo) => <option key={tipo} value={tipo}>{etiquetasTipoBandeja[tipo]}</option>)}
           </select>
@@ -122,7 +122,7 @@ function Bandeja({ cuenta }: { cuenta: string }) {
         <section aria-label="Resultados" className="space-y-3">
           <p role="status">{pagina.pendientes === 1 ? '1 pendiente de revisión' : pagina.pendientes + ' pendientes de revisión'}</p>
           {!pagina.contenido.length ? <p>No hay solicitudes para estos filtros.</p> : (
-            <ul className="divide-y divide-line rounded-xl border border-line bg-white">
+            <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
               {pagina.contenido.map((fila) => (
                 <li key={fila.id} className="grid gap-2 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                   <div className="min-w-0 break-words">
@@ -194,12 +194,12 @@ function InfoSolicitud({ detalle, releer }: { detalle: DetalleAdminSolicitud; re
     <div className="space-y-4">
       <h2 className="break-words text-xl font-bold">{solicitud.familiaNombre}</h2>
       <p><strong>Estado:</strong> {etiquetasEstado[solicitud.estado]}</p>
-      <section aria-labelledby="datos-solicitud-admin" className="space-y-3 rounded-xl border border-line bg-white p-4">
+      <section aria-labelledby="datos-solicitud-admin" className="space-y-3 rounded-xl border border-line bg-surface p-4">
         <h3 id="datos-solicitud-admin" className="font-bold">Datos declarados por la familia</h3>
         {datosDeclarados ? <Datos datos={datosDeclarados} /> : <p>No hay datos declarados para mostrar.</p>}
         {relacionDeclarada && <p className="break-words text-sm"><strong>Relación declarada:</strong> {relacionDeclarada}</p>}
       </section>
-      {datosDeclarados && <section aria-labelledby="coincidencia-solicitud-admin" className="space-y-3 rounded-xl border border-line bg-white p-4">
+      {datosDeclarados && <section aria-labelledby="coincidencia-solicitud-admin" className="space-y-3 rounded-xl border border-line bg-surface p-4">
         <h3 id="coincidencia-solicitud-admin" className="font-bold">Coincidencia por DNI</h3>
         {coincidencia ? (
           <>
@@ -265,7 +265,7 @@ export function SolicitudesAdminPage() {
   if (sesion.status !== 'authenticated' || sesion.user.rol !== 'ADMIN') return null;
   const cuenta = JSON.stringify([sesion.user.id, sesion.user.escuelaId ?? null]);
   return <div className="max-w-5xl space-y-4">
-    {solicitudId && <Link className="inline-flex min-h-11 items-center font-semibold text-brand-700 hover:underline"
+    {solicitudId && <Link className="inline-flex min-h-11 items-center font-semibold text-accent-fg hover:underline"
       to={{ pathname: rutaAdminSolicitudes, search: params.toString() }}>Volver a solicitudes</Link>}
     <FocusIfLost key={solicitudId ?? 'bandeja'} as="h1" active={vistaCuidadosa} className="text-2xl font-extrabold">
       Solicitudes familiares

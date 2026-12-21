@@ -310,6 +310,8 @@ describe('navigation', () => {
     renderApp('/familia');
     await screen.findByRole('navigation', { name: 'Principal' });
 
+    await user.tab(); // the appearance control comes first in the header
+    expect(screen.getByRole('button', { name: /Cambiar el aspecto/ })).toHaveFocus();
     await user.tab();
     expect(screen.getByRole('link', { name: 'Inicio' })).toHaveFocus();
     await user.tab();

@@ -22,11 +22,11 @@ export function AdminHomePage() {
   return (
     <div className="max-w-4xl space-y-6">
       <section>
-        <p className="text-sm font-semibold text-brand-700">Panel administrativo</p>
+        <p className="text-sm font-semibold text-accent-fg">Panel administrativo</p>
         <h1 className="mt-1 text-3xl font-extrabold tracking-tight">Hola, {user.nombre}</h1>
       </section>
       <AdminIndicators />
-      <section aria-labelledby="account" className="rounded-2xl border border-line bg-white p-6">
+      <section aria-labelledby="account" className="rounded-2xl border border-line bg-surface p-6">
         <h2 id="account" className="mb-4 text-lg font-bold">
           Tu sesión
         </h2>

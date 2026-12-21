@@ -39,11 +39,11 @@ function NuevaFamilia() {
   return (
     <div className="max-w-2xl space-y-6">
       <header>
-        <p className="text-sm font-semibold text-brand-700">Familias</p>
+        <p className="text-sm font-semibold text-accent-fg">Familias</p>
         <h1 className="mt-1 text-3xl font-extrabold tracking-tight">Nueva familia</h1>
         <p className="mt-2 text-muted">
           Crear una familia no genera una cuenta de usuario. Para que alguien acceda al portal, enviá una invitación desde{' '}
-          <Link to="/admin/invitaciones" className="font-semibold text-brand-700 underline underline-offset-4">
+          <Link to="/admin/invitaciones" className="font-semibold text-accent-fg underline underline-offset-4">
             Invitaciones
           </Link>
           .
@@ -61,7 +61,7 @@ function NuevaFamilia() {
             });
           })(event)
         }
-        className="space-y-5 rounded-2xl border border-line bg-white p-5"
+        className="space-y-5 rounded-2xl border border-line bg-surface p-5"
       >
         {failure ? (
           <Alert tone="error">

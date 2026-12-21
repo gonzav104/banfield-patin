@@ -77,7 +77,7 @@ export function AthletesPage() {
   return (
     <div className="space-y-6">
       <section>
-        <p className="text-sm font-semibold text-brand-700">Portal de familias</p>
+        <p className="text-sm font-semibold text-accent-fg">Portal de familias</p>
         <h1 className="mt-1 text-3xl font-extrabold tracking-tight">Deportistas</h1>
         <p className="mt-2 text-muted">Los deportistas vinculados a tu familia.</p>
       </section>

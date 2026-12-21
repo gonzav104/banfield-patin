@@ -14,8 +14,8 @@ import { revokeErrorMessage } from './messages';
 import type { CreatedInvitation, Invitation, InvitationStatus } from './schemas';
 
 const statusStyle: Record<InvitationStatus, string> = {
-  PENDIENTE: 'border-brand-700 bg-brand-50 text-brand-900',
-  USADA: 'border-ink bg-ink text-white',
+  PENDIENTE: 'border-accent bg-accent-soft text-accent-strong',
+  USADA: 'border-night bg-night text-white',
   REVOCADA: 'border-red-300 bg-red-50 text-red-900',
   EXPIRADA: 'border-amber-300 bg-amber-50 text-amber-950',
 };
@@ -144,7 +144,7 @@ function Invitations() {
     <div className="max-w-4xl space-y-6">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-sm font-semibold text-brand-700">Familias</p>
+          <p className="text-sm font-semibold text-accent-fg">Familias</p>
           <h1 className="mt-1 text-3xl font-extrabold tracking-tight">Invitaciones</h1>
           <p className="mt-2 text-muted">Las familias se registran solo con un enlace de invitación emitido por un administrador.</p>
         </div>
@@ -184,7 +184,7 @@ function Invitations() {
                 setStatus(event.target.value as InvitationStatus | '');
                 setPage(0);
               }}
-              className="min-h-11 rounded-lg border border-neutral-400 bg-white px-3 text-sm"
+              className="min-h-11 rounded-lg border border-line-strong bg-surface px-3 text-sm"
             >
               {FILTERS.map((filter) => (
                 <option key={filter.value} value={filter.value}>
@@ -208,11 +208,11 @@ function Invitations() {
             </Button>
           </div>
         ) : invitations.isPending ? (
-          <p role="status" className="rounded-2xl border border-line bg-white p-6 text-sm text-muted">
+          <p role="status" className="rounded-2xl border border-line bg-surface p-6 text-sm text-muted">
             Cargando invitaciones…
           </p>
         ) : data && data.contenido.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-line bg-white p-6 text-sm text-muted">
+          <p className="rounded-2xl border border-dashed border-line bg-surface p-6 text-sm text-muted">
             {status
               ? 'No hay invitaciones con ese estado.'
               : 'Todavía no creaste invitaciones. Usá «Nueva invitación» para invitar a una familia.'}
@@ -222,7 +222,7 @@ function Invitations() {
             {invitations.isError ? (
               <Alert tone="warning">No pudimos actualizar el listado. Mostramos la última información disponible.</Alert>
             ) : null}
-            <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white" aria-busy={invitations.isFetching}>
+            <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface" aria-busy={invitations.isFetching}>
               {data.contenido.map((invitation) => (
                 <InvitationRow key={invitation.id} invitation={invitation} />
               ))}

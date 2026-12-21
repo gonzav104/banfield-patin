@@ -23,7 +23,7 @@ const formatInstant = (value: string | null) => (value === null || Number.isNaN(
 
 const REQUIREMENT_TONE: Record<string, string> = {
   CUMPLIDO: 'border-emerald-300 bg-emerald-50 text-emerald-900',
-  NO_APLICA: 'border-line bg-neutral-100 text-muted',
+  NO_APLICA: 'border-line bg-surface-2 text-muted',
   EN_REVISION: 'border-sky-300 bg-sky-50 text-sky-900',
   FALTA: 'border-red-300 bg-red-50 text-red-900',
   VENCIDO: 'border-red-300 bg-red-50 text-red-900',
@@ -40,7 +40,7 @@ function ChecklistSection({ checklist }: { checklist: Checklist }) {
       </p>
       {checklist.desactualizado ? <Alert tone="error">{CHECKLIST_OUTDATED}</Alert> : null}
       {checklist.incidencia ? <Alert tone="error">{CHECKLIST_INCIDENCE}</Alert> : null}
-      <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
+      <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
         {checklist.requisitos.map((requirement) => (
           <li key={requirement.codigo} className="grid gap-2 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
             <div className="min-w-0">
@@ -76,7 +76,7 @@ function HistorySection({ enrollment }: { enrollment: Enrollment }) {
       {entries.length === 0 ? (
         <p className="text-sm text-muted">Todavía no hay movimientos.</p>
       ) : (
-        <ol className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
+        <ol className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
           {entries.map((entry, index) => (
             <li key={`${entry.ocurridoEn}-${index}`} className="px-4 py-3 text-sm">
               <p className="font-semibold">
@@ -129,7 +129,7 @@ function ProcedureSection({ athleteId, seasonId, enrollment, checklist }: { athl
   return (
     <section aria-labelledby="procedure-title" className="space-y-4">
       <h2 id="procedure-title" className="text-xl font-bold">Trámite</h2>
-      <dl className="grid gap-x-6 gap-y-2 rounded-2xl border border-line bg-white p-4 text-sm sm:grid-cols-2">
+      <dl className="grid gap-x-6 gap-y-2 rounded-2xl border border-line bg-surface p-4 text-sm sm:grid-cols-2">
         <div>
           <dt className="text-muted">Estado</dt>
           <dd className="font-semibold">{PROCEDURE_LABELS[enrollment.estado]}</dd>
@@ -155,7 +155,7 @@ function ProcedureSection({ athleteId, seasonId, enrollment, checklist }: { athl
       {actions.length === 0 ? (
         <p className="text-sm text-muted">{FINAL_STATE_TEXT}</p>
       ) : (
-        <div className="space-y-3 rounded-2xl border border-line bg-white p-4">
+        <div className="space-y-3 rounded-2xl border border-line bg-surface p-4">
           <div>
             <label htmlFor="transition-observation" className="mb-1 block text-sm font-semibold">
               Observación {actions.includes('REGISTRAR_OBSERVACION') ? '(obligatoria para registrar una observación)' : '(opcional)'}
@@ -167,7 +167,7 @@ function ProcedureSection({ athleteId, seasonId, enrollment, checklist }: { athl
               value={observation}
               disabled={busy}
               onChange={(event) => setObservation(event.target.value)}
-              className="w-full rounded-lg border border-neutral-400 bg-white p-2 text-sm focus-visible:outline-2 focus-visible:outline-brand-700"
+              className="w-full rounded-lg border border-line-strong bg-surface p-2 text-sm focus-visible:outline-2 focus-visible:outline-accent"
             />
           </div>
           <div className="flex flex-wrap gap-2">
@@ -213,7 +213,7 @@ function OpenSection({ athleteId, seasonId }: { athleteId: string; seasonId: str
   const open = useOpenEnrollment(athleteId, seasonId);
   const [message, setMessage] = useState<string | null>(null);
   return (
-    <section aria-labelledby="open-title" className="space-y-3 rounded-2xl border border-dashed border-line bg-white p-6">
+    <section aria-labelledby="open-title" className="space-y-3 rounded-2xl border border-dashed border-line bg-surface p-6">
       <h2 id="open-title" className="text-xl font-bold">{NOT_OPENED_TITLE}</h2>
       <p className="text-sm text-muted">{NOT_OPENED_TEXT}</p>
       {message ? <Alert tone="error">{message}</Alert> : null}
@@ -235,8 +235,8 @@ function OpenSection({ athleteId, seasonId }: { athleteId: string; seasonId: str
 function Absent() {
   return (
     <div className="max-w-2xl space-y-4">
-      <Link to="/admin/empadronamiento" className="text-sm font-semibold text-brand-700 underline-offset-4 hover:underline">Volver al panel</Link>
-      <div className="space-y-2 rounded-2xl border border-dashed border-line bg-white p-6">
+      <Link to="/admin/empadronamiento" className="text-sm font-semibold text-accent-fg underline-offset-4 hover:underline">Volver al panel</Link>
+      <div className="space-y-2 rounded-2xl border border-dashed border-line bg-surface p-6">
         <h1 tabIndex={-1} className="text-xl font-bold">{NOT_FOUND_PROCEDURE_TITLE}</h1>
         <p className="text-sm text-muted">{NOT_FOUND_PROCEDURE_TEXT}</p>
       </div>
@@ -261,24 +261,24 @@ function Ficha({ athleteId, seasonId }: { athleteId: string; seasonId: string })
 
   return (
     <div className="max-w-4xl space-y-6">
-      <Link to="/admin/empadronamiento" className="text-sm font-semibold text-brand-700 underline-offset-4 hover:underline">
+      <Link to="/admin/empadronamiento" className="text-sm font-semibold text-accent-fg underline-offset-4 hover:underline">
         Volver al panel
       </Link>
       <header>
-        <p className="text-sm font-semibold text-brand-700">Empadronamiento{season ? ` · Temporada ${season.anio}` : ''}</p>
+        <p className="text-sm font-semibold text-accent-fg">Empadronamiento{season ? ` · Temporada ${season.anio}` : ''}</p>
         <h1 tabIndex={-1} className="mt-1 break-words text-3xl font-extrabold tracking-tight">{title}</h1>
         <p className="mt-2 text-sm">
-          <Link to={`/admin/deportistas/${encodeURIComponent(athleteId)}/temporadas/${encodeURIComponent(seasonId)}/licencias`} className="font-semibold text-brand-700 underline-offset-4 hover:underline">
+          <Link to={`/admin/deportistas/${encodeURIComponent(athleteId)}/temporadas/${encodeURIComponent(seasonId)}/licencias`} className="font-semibold text-accent-fg underline-offset-4 hover:underline">
             Gestionar licencias de la temporada
           </Link>
         </p>
         {enrollment.data ? (
           <p className="mt-1 flex flex-wrap gap-x-4 text-sm">
-            <Link to={`/admin/deportistas/${encodeURIComponent(athleteId)}/temporadas/${encodeURIComponent(seasonId)}/presentacion-federativa/EMPADRONAMIENTO`} className="font-semibold text-brand-700 underline-offset-4 hover:underline">
+            <Link to={`/admin/deportistas/${encodeURIComponent(athleteId)}/temporadas/${encodeURIComponent(seasonId)}/presentacion-federativa/EMPADRONAMIENTO`} className="font-semibold text-accent-fg underline-offset-4 hover:underline">
               Preparar la presentación del empadronamiento
             </Link>
             {enrollment.data.estado === 'EMPADRONADO' ? (
-              <Link to={`/admin/deportistas/${encodeURIComponent(athleteId)}/temporadas/${encodeURIComponent(seasonId)}/presentacion-federativa/APTO`} className="font-semibold text-brand-700 underline-offset-4 hover:underline">
+              <Link to={`/admin/deportistas/${encodeURIComponent(athleteId)}/temporadas/${encodeURIComponent(seasonId)}/presentacion-federativa/APTO`} className="font-semibold text-accent-fg underline-offset-4 hover:underline">
                 Preparar la presentación del apto físico
               </Link>
             ) : null}

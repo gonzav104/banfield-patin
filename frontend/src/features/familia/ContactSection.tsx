@@ -132,7 +132,7 @@ export function ContactSection({ identity, athleteId }: { identity: FamilyIdenti
   const heading = useRef<HTMLHeadingElement>(null);
   const focusTitle = () => heading.current?.focus();
   return (
-    <section aria-labelledby="contact-title" className="space-y-4 rounded-2xl border border-line bg-white p-5">
+    <section aria-labelledby="contact-title" className="space-y-4 rounded-2xl border border-line bg-surface p-5">
       <h2 id="contact-title" ref={heading} tabIndex={-1} className="text-lg font-bold outline-none">
         Datos de contacto
       </h2>

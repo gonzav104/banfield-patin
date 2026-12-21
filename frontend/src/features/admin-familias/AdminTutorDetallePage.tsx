@@ -19,7 +19,7 @@ export function BackToFamily({ familyId }: { familyId: string | undefined }) {
   return (
     <Link
       to={`/admin/familias/${encodeURIComponent(familyId)}`}
-      className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 underline-offset-4 hover:underline"
+      className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-fg underline-offset-4 hover:underline"
     >
       Volver a la familia
     </Link>
@@ -30,7 +30,7 @@ export function TutorNotFound({ familyId }: { familyId: string | undefined }) {
   return (
     <div className="max-w-2xl space-y-4">
       <BackToFamily familyId={familyId} />
-      <section className="rounded-2xl border border-dashed border-line bg-white p-6">
+      <section className="rounded-2xl border border-dashed border-line bg-surface p-6">
         <h1 className="text-xl font-bold">{TUTOR_NOT_FOUND_TITLE}</h1>
         <p className="mt-2 text-sm leading-relaxed text-muted">{TUTOR_NOT_FOUND_TEXT}</p>
       </section>
@@ -68,16 +68,16 @@ function Detail({ tutor, familyId, saved }: { tutor: TutorDetail; familyId: stri
         </Alert>
       ) : null}
       <header className="space-y-2">
-        <p className="text-sm font-semibold text-brand-700">Tutor</p>
+        <p className="text-sm font-semibold text-accent-fg">Tutor</p>
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="min-w-0 break-words text-3xl font-extrabold tracking-tight">
             {tutor.nombre} {tutor.apellido}
           </h1>
           {tutor.activo ? null : (
-            <span className="rounded-full border border-neutral-400 bg-neutral-100 px-2.5 py-0.5 text-xs font-bold text-neutral-800">Inactivo</span>
+            <span className="rounded-full border border-line-strong bg-surface-2 px-2.5 py-0.5 text-xs font-bold text-ink">Inactivo</span>
           )}
           {VERIFICATION_TEXT[tutor.verificacion ?? ''] ? (
-            <span className="rounded-full border border-neutral-400 bg-neutral-100 px-2.5 py-0.5 text-xs font-bold text-neutral-800">
+            <span className="rounded-full border border-line-strong bg-surface-2 px-2.5 py-0.5 text-xs font-bold text-ink">
               {VERIFICATION_TEXT[tutor.verificacion ?? '']}
             </span>
           ) : null}
@@ -88,7 +88,7 @@ function Detail({ tutor, familyId, saved }: { tutor: TutorDetail; familyId: stri
           <Link to={`/admin/familias/${encodeURIComponent(familyId)}/tutores/${encodeURIComponent(tutor.id)}/editar`}>Editar tutor</Link>
         </Button>
       </header>
-      <section aria-label="Datos del tutor" className="rounded-2xl border border-line bg-white p-5">
+      <section aria-label="Datos del tutor" className="rounded-2xl border border-line bg-surface p-5">
         <dl className="grid gap-3 text-sm sm:grid-cols-2">
           <Row label="Parentesco">{tutor.parentesco}</Row>
           <Row label="DNI">{tutor.dni}</Row>

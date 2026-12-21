@@ -50,7 +50,7 @@ import { Notice, ReadError, Row, SportsLink, SportsStatusBadge, textOrNotInforme
 /** `editing`: the form can be sent. `uncertain`: a load whose result is unknown, resend blocked until the administrator verifies. `verified`: they saw the reading. */
 type Phase = 'editing' | 'uncertain' | 'verified';
 
-const SELECT_CLASS = 'block min-h-11 w-full rounded-lg border border-neutral-400 bg-white px-3 text-base text-ink aria-[invalid=true]:border-red-700 disabled:bg-neutral-100';
+const SELECT_CLASS = 'block min-h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-base text-ink aria-[invalid=true]:border-red-700 disabled:bg-surface-2';
 
 const STATUS_OPTIONS = sportsStatusSchema.options;
 
@@ -281,7 +281,7 @@ function LoadForm({ athlete, available }: { athlete: AthleteHeader; available: S
       <BackToHistory athleteId={athlete.id} />
       <Header athlete={athlete} />
 
-      <form noValidate aria-label="Cargar datos deportivos" onSubmit={submit} className="space-y-5 rounded-2xl border border-line bg-white p-5">
+      <form noValidate aria-label="Cargar datos deportivos" onSubmit={submit} className="space-y-5 rounded-2xl border border-line bg-surface p-5">
         {guard.panel}
         {alert}
         {showDuplicateHint ? <Alert tone="warning">{DUPLICATE_AFTER_UNCERTAIN_TEXT}</Alert> : null}
@@ -320,7 +320,7 @@ function LoadForm({ athlete, available }: { athlete: AthleteHeader; available: S
               <>
                 <VerifiedRow row={verified.row} sent={sent} />
                 <div className="flex flex-col gap-2 sm:flex-row">
-                  <Link to={sportsRowPath(athlete.id, verified.row.temporadaId)} className="inline-flex min-h-11 items-center font-semibold text-brand-700 underline underline-offset-4">
+                  <Link to={sportsRowPath(athlete.id, verified.row.temporadaId)} className="inline-flex min-h-11 items-center font-semibold text-accent-fg underline underline-offset-4">
                     Ver los datos de la temporada {verified.row.anio}
                   </Link>
                   <Button variant="outline" onClick={chooseAnother}>

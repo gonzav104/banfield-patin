@@ -41,13 +41,13 @@ function Totals({ summary }: { summary: Summary }) {
     <div className="space-y-3">
       <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Totales de la temporada">
         {items.map(([label, value]) => (
-          <div key={label} className="rounded-2xl border border-line bg-white p-4">
+          <div key={label} className="rounded-2xl border border-line bg-surface p-4">
             <dt className="text-sm text-muted">{label}</dt>
             <dd className="mt-1 text-xl font-extrabold">{formatMoney(value)}</dd>
           </div>
         ))}
       </dl>
-      <dl aria-label="Cambios de licencia pendientes de cobro" className="rounded-2xl border border-line bg-white p-4">
+      <dl aria-label="Cambios de licencia pendientes de cobro" className="rounded-2xl border border-line bg-surface p-4">
         <dt className="text-sm text-muted">{CHANGE_PENDING_LABEL}</dt>
         <dd className="mt-1 text-xl font-extrabold">{formatMoney(summary.pendienteCambio)}</dd>
         <dd className="mt-1 text-sm leading-relaxed text-muted">{CHANGE_PENDING_NOTE}</dd>
@@ -61,8 +61,8 @@ type Dialog = { kind: 'register' | 'annul'; row: LicenseRow } | null;
 function Absent() {
   return (
     <div className="max-w-2xl space-y-4">
-      <Link to="/admin/empadronamiento" className="text-sm font-semibold text-brand-700 underline-offset-4 hover:underline">Volver al panel</Link>
-      <div className="space-y-2 rounded-2xl border border-dashed border-line bg-white p-6">
+      <Link to="/admin/empadronamiento" className="text-sm font-semibold text-accent-fg underline-offset-4 hover:underline">Volver al panel</Link>
+      <div className="space-y-2 rounded-2xl border border-dashed border-line bg-surface p-6">
         <h1 tabIndex={-1} className="text-xl font-bold">{NOT_FOUND_TITLE}</h1>
         <p className="text-sm text-muted">{NOT_FOUND_TEXT}</p>
       </div>
@@ -127,9 +127,9 @@ function Transfers({ seasonId }: { seasonId: string }) {
 
   return (
     <div className="max-w-5xl space-y-6">
-      <Link to="/admin/empadronamiento" className="text-sm font-semibold text-brand-700 underline-offset-4 hover:underline">Volver al panel de empadronamiento</Link>
+      <Link to="/admin/empadronamiento" className="text-sm font-semibold text-accent-fg underline-offset-4 hover:underline">Volver al panel de empadronamiento</Link>
       <header>
-        <p className="text-sm font-semibold text-brand-700">Administración{season ? ` · Temporada ${season.anio}` : ''}</p>
+        <p className="text-sm font-semibold text-accent-fg">Administración{season ? ` · Temporada ${season.anio}` : ''}</p>
         <h1 tabIndex={-1} className="mt-1 text-3xl font-extrabold tracking-tight">{PAGE_TITLE}</h1>
         <p className="mt-2 text-muted">{PAGE_INTRO}</p>
       </header>
@@ -146,7 +146,7 @@ function Transfers({ seasonId }: { seasonId: string }) {
           <Totals summary={summary.data} />
           {message ? <Alert tone="error">{message}</Alert> : null}
           {rows.length === 0 ? (
-            <div className="space-y-2 rounded-2xl border border-dashed border-line bg-white p-6">
+            <div className="space-y-2 rounded-2xl border border-dashed border-line bg-surface p-6">
               <h2 className="text-xl font-bold">{EMPTY_TITLE}</h2>
               <p className="text-sm text-muted">{EMPTY_TEXT}</p>
             </div>
@@ -157,7 +157,7 @@ function Transfers({ seasonId }: { seasonId: string }) {
                 <div>
                   <label htmlFor="transfer-filter" className="mb-1 block text-sm font-semibold">Estado</label>
                   <select id="transfer-filter" value={filter} onChange={(e) => setFilter(e.target.value as TransferState | 'TODAS')}
-                    className="min-h-11 rounded-lg border border-neutral-400 bg-white px-3 text-sm">
+                    className="min-h-11 rounded-lg border border-line-strong bg-surface px-3 text-sm">
                     <option value="TODAS">Todas</option>
                     {TRANSFER_STATES.map((s) => <option key={s} value={s}>{STATE_LABELS[s]}</option>)}
                   </select>
@@ -167,7 +167,7 @@ function Transfers({ seasonId }: { seasonId: string }) {
               {visible.length === 0 ? <p className="text-sm text-muted">{NO_MATCH_TEXT}</p> : (
                 <ul className="space-y-3">
                   {visible.map((row) => (
-                    <li key={row.licenciaId} className="space-y-2 rounded-2xl border border-line bg-white p-4">
+                    <li key={row.licenciaId} className="space-y-2 rounded-2xl border border-line bg-surface p-4">
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="break-words text-lg font-bold">{row.apellido}, {row.nombre}</h3>
                         <span className={cn('inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold', STATE_TONE[row.estado])}>{STATE_LABELS[row.estado]}</span>
@@ -185,7 +185,7 @@ function Transfers({ seasonId }: { seasonId: string }) {
                           <Button type="button" variant="outline" disabled={busy} aria-label={`${ANNUL_ACTION}: ${row.apellido}, ${row.nombre}`} onClick={(e) => open('annul', row, e.currentTarget)}>{ANNUL_ACTION}</Button>
                         ) : null}
                         <Link to={`/admin/deportistas/${encodeURIComponent(row.deportistaId)}/temporadas/${encodeURIComponent(seasonId)}/licencias`}
-                          className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 underline-offset-4 hover:underline">Ver licencias</Link>
+                          className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-fg underline-offset-4 hover:underline">Ver licencias</Link>
                       </div>
                     </li>
                   ))}
@@ -202,12 +202,12 @@ function Transfers({ seasonId }: { seasonId: string }) {
           <div>
             <label htmlFor="transfer-date" className="mb-1 block text-sm font-semibold">{DATE_LABEL}</label>
             <input id="transfer-date" type="date" value={date} max={today()} disabled={busy} onChange={(e) => setDate(e.target.value)}
-              className="min-h-11 w-full rounded-lg border border-neutral-400 bg-white px-3 text-sm" />
+              className="min-h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm" />
           </div>
           <div>
             <label htmlFor="transfer-note" className="mb-1 block text-sm font-semibold">{NOTE_LABEL}</label>
             <textarea id="transfer-note" rows={2} maxLength={500} value={note} disabled={busy} onChange={(e) => setNote(e.target.value)}
-              className="w-full rounded-lg border border-neutral-400 bg-white p-2 text-sm" />
+              className="w-full rounded-lg border border-line-strong bg-surface p-2 text-sm" />
             <p className="mt-1 text-xs text-muted">{NOTE_HINT}</p>
           </div>
           <Button type="button" disabled={busy} onClick={submit}>{REGISTER_ACTION}</Button>
@@ -219,7 +219,7 @@ function Transfers({ seasonId }: { seasonId: string }) {
           <div>
             <label htmlFor="annul-reason" className="mb-1 block text-sm font-semibold">{REASON_LABEL}</label>
             <textarea id="annul-reason" rows={3} maxLength={500} value={reason} disabled={busy} onChange={(e) => setReason(e.target.value)}
-              className="w-full rounded-lg border border-neutral-400 bg-white p-2 text-sm" />
+              className="w-full rounded-lg border border-line-strong bg-surface p-2 text-sm" />
           </div>
           <Button type="button" disabled={busy} onClick={submit}>{ANNUL_ACTION}</Button>
         </ConfirmDialog>

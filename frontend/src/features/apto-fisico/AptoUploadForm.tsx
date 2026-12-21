@@ -16,7 +16,7 @@ export interface AptoUpload {
 }
 
 const inputClass =
-  'min-h-11 w-full rounded-md border border-line bg-white px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-60';
+  'min-h-11 w-full rounded-md border border-line bg-surface px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60';
 
 function Field({ label, error, children, id }: { label: string; error: string | undefined; children: React.ReactNode; id: string }) {
   return (

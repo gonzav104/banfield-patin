@@ -23,7 +23,7 @@ export function FiltroFamilia({ cuenta, elegir, cerrar }: {
   const resultados = familias.data;
   const totalPaginas = resultados ? Math.max(1, Math.ceil(resultados.totalElementos / resultados.tamanio)) : 1;
   return (
-    <section aria-label="Elegir familia" className="space-y-3 rounded-xl border border-line bg-white p-4">
+    <section aria-label="Elegir familia" className="space-y-3 rounded-xl border border-line bg-surface p-4">
       <Field label="Buscar familia por nombre" type="search" maxLength={SEARCH_MAX_LENGTH} autoComplete="off" value={busqueda}
         onChange={(evento) => { cambiarBusqueda(evento.target.value); cambiarPagina(0); }} />
       {familias.isPending ? <LoadingBlock label="Buscando familias…" />

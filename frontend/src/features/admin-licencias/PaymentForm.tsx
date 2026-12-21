@@ -111,7 +111,7 @@ export function PaymentForm({ athleteId, seasonId, license, busy, onBusy }: {
 
   const id = `pay-${license.id}`;
   return (
-    <section aria-labelledby={`${id}-title`} className="space-y-3 rounded-xl border border-line bg-neutral-50 p-4">
+    <section aria-labelledby={`${id}-title`} className="space-y-3 rounded-xl border border-line bg-surface-2 p-4">
       <h4 id={`${id}-title`} className="font-bold">{PAYMENT_TITLE}</h4>
       <p className="text-sm text-muted">{PAYMENT_TEXT}</p>
       <p className="text-sm">Importe a pagar: <strong>{formatMoney(license.importe)}</strong></p>
@@ -120,7 +120,7 @@ export function PaymentForm({ athleteId, seasonId, license, busy, onBusy }: {
         <div>
           <label htmlFor={`${id}-date`} className="mb-1 block text-sm font-semibold">{PAYMENT_DATE_LABEL}</label>
           <input id={`${id}-date`} type="date" value={date} max={today()} disabled={busy} onChange={(e) => setDate(e.target.value)}
-            className="min-h-11 w-full rounded-lg border border-neutral-400 bg-white px-3 text-sm" />
+            className="min-h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm" />
         </div>
         <div>
           <label htmlFor={`${id}-file`} className="mb-1 block text-sm font-semibold">{PAYMENT_FILE_LABEL}</label>

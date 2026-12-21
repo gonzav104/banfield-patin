@@ -60,7 +60,7 @@ function CompetitionList({ identity }: { identity: FamilyIdentity }) {
       {!habilitado ? (
         <Alert tone="info">{DISABLED_TEXT}</Alert>
       ) : contenido.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-line bg-white p-6 text-center text-sm text-muted">{EMPTY_TEXT}</p>
+        <p className="rounded-2xl border border-dashed border-line bg-surface p-6 text-center text-sm text-muted">{EMPTY_TEXT}</p>
       ) : (
         <>
           {pending > 0 ? <p className="font-semibold text-amber-900">{pendingText(pending)}</p> : null}
@@ -97,7 +97,7 @@ export function CompetitionsPage() {
   return (
     <div className="space-y-6">
       <section>
-        <p className="text-sm font-semibold text-brand-700">Portal de familias</p>
+        <p className="text-sm font-semibold text-accent-fg">Portal de familias</p>
         <h1 className="mt-1 text-3xl font-extrabold tracking-tight">{SECTION_TITLE}</h1>
         <p className="mt-2 text-muted">{SECTION_INTRO}</p>
       </section>

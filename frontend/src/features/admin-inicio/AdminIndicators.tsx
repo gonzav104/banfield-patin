@@ -65,7 +65,7 @@ export function AdminIndicators() {
       {home.data.temporada === null ? (
         <p className="text-sm text-muted">
           No hay una temporada activa.{' '}
-          <Link to="/admin/temporadas" className="font-semibold text-brand-700 underline">
+          <Link to="/admin/temporadas" className="font-semibold text-accent-fg underline">
             Ir a temporadas
           </Link>
         </p>
@@ -73,7 +73,7 @@ export function AdminIndicators() {
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {indicators(home.data).map((item) => (
           <li key={item.label}>
-            <Link to={item.to} className="flex h-full min-w-0 flex-col gap-1 rounded-2xl border border-line bg-white p-5 hover:border-brand-700">
+            <Link to={item.to} className="flex h-full min-w-0 flex-col gap-1 rounded-2xl border border-line bg-surface p-5 hover:border-accent">
               <span className="text-sm font-semibold text-muted">{item.label}</span>
               <span className="break-words text-2xl font-extrabold">{item.value}</span>
               {item.detail ? <span className="break-words text-sm text-muted">{item.detail}</span> : null}

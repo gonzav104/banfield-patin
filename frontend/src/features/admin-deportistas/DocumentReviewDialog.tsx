@@ -58,7 +58,7 @@ export function DocumentReviewDialog({ document, action, pending, onCancel, onCo
             <label htmlFor={reason} className="block text-sm font-semibold">Motivo de la observación</label>
             <textarea id={reason} rows={4} disabled={pending} aria-required="true"
               aria-invalid={!!formState.errors.motivo} aria-describedby={formState.errors.motivo ? error : hint}
-              className="w-full rounded-md border border-line p-2 focus-visible:outline-2 focus-visible:outline-brand-700"
+              className="w-full rounded-md border border-line p-2 focus-visible:outline-2 focus-visible:outline-accent"
               {...register('motivo')} />
             {formState.errors.motivo ? <p id={error} role="alert" className="text-sm">{formState.errors.motivo.message}</p> : null}
           </div>

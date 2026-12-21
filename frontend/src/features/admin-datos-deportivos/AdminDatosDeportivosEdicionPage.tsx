@@ -64,7 +64,7 @@ type Phase = 'editing' | 'stale' | 'uncertain' | 'reviewing';
 type Purpose = 'review' | 'verify';
 type Gone = 'athlete' | 'season' | 'row';
 
-const SELECT_CLASS = 'block min-h-11 w-full rounded-lg border border-neutral-400 bg-white px-3 text-base text-ink disabled:bg-neutral-100';
+const SELECT_CLASS = 'block min-h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-base text-ink disabled:bg-surface-2';
 
 function display(field: EditField, value: string): string {
   if (field === 'estadoDeportivo') return SPORTS_STATUS_LABEL[value as SportsStatus] ?? value;
@@ -256,7 +256,7 @@ function EditForm({ athlete, row }: { athlete: AthleteHeader; row: SportsRow }) 
         <p className="min-w-0 break-words text-lg font-semibold">
           {athlete.nombre} {athlete.apellido}
         </p>
-        <p className="text-base font-semibold text-brand-700">Temporada {row.anio}</p>
+        <p className="text-base font-semibold text-accent-fg">Temporada {row.anio}</p>
         <dl className="text-sm">
           <Row label="Estado en la escuela">
             <AthleteStatusBadge active={athlete.activo} />
@@ -265,7 +265,7 @@ function EditForm({ athlete, row }: { athlete: AthleteHeader; row: SportsRow }) 
         <p className="text-sm text-muted">{EDIT_INTRO}</p>
       </header>
 
-      <form noValidate aria-label="Editar datos deportivos" onSubmit={submit} className="space-y-5 rounded-2xl border border-line bg-white p-5">
+      <form noValidate aria-label="Editar datos deportivos" onSubmit={submit} className="space-y-5 rounded-2xl border border-line bg-surface p-5">
         {guard.panel}
 
         {failure && phase !== 'reviewing' && failure.kind !== 'numberTaken' ? <Alert tone="error">{editErrorMessage(failure.kind, failure.error)}</Alert> : null}

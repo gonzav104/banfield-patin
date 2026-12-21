@@ -21,7 +21,7 @@ export function PrincipalBadge({ children }: { children: string }) {
 
 /** A neutral card for «there is nothing here»: one sentence, with no action to create anything. */
 export function LinksNotice({ children }: { children: ReactNode }) {
-  return <p className="rounded-2xl border border-dashed border-line bg-white p-5 text-sm leading-relaxed text-muted">{children}</p>;
+  return <p className="rounded-2xl border border-dashed border-line bg-surface p-5 text-sm leading-relaxed text-muted">{children}</p>;
 }
 
 /** A failed read with its fixed message and an explicit retry. A refresh that fails never gets here while data is on screen. */
@@ -50,7 +50,7 @@ function Group({ title, level, rows, renderItem }: { title: string; level: 'h2' 
   return (
     <div className="space-y-2">
       <Heading className="text-base font-bold">{title}</Heading>
-      <ul aria-label={title} className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
+      <ul aria-label={title} className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
         {rows.map((row) => (
           <li key={row.vinculoId} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-4">
             {renderItem(row)}

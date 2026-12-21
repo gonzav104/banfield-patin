@@ -168,7 +168,7 @@ function DetallePropio({ cuenta, id }: { cuenta: string; id: string }) {
 
   if (!valido) return <p role="status">{NO_ENCONTRADO}</p>;
   return (
-    <section aria-labelledby="estado-pedido" className="min-w-0 space-y-3 rounded-xl border border-line bg-white p-4">
+    <section aria-labelledby="estado-pedido" className="min-w-0 space-y-3 rounded-xl border border-line bg-surface p-4">
       <h2 id="estado-pedido" ref={titulo} tabIndex={-1} className="text-lg font-bold">Estado del pedido</h2>
       {mensaje && (mensaje.error ? <ErrorNotice>{mensaje.texto}</ErrorNotice> : <Alert tone="success">{mensaje.texto}</Alert>)}
       {query.isPending && <LoadingBlock label="Cargando el pedido…" />}

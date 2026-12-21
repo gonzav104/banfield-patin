@@ -89,7 +89,7 @@ function FamilyList() {
     <div className="max-w-4xl space-y-6">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-sm font-semibold text-brand-700">Administración</p>
+          <p className="text-sm font-semibold text-accent-fg">Administración</p>
           <h1 className="mt-1 text-3xl font-extrabold tracking-tight">Familias</h1>
           <p className="mt-2 text-muted">Consultá las familias de la escuela y cuántos tutores y deportistas activos tiene cada una.</p>
         </div>
@@ -124,7 +124,7 @@ function FamilyList() {
             id="family-status-filter"
             value={estado}
             onChange={(event) => go({ estado: readStatus(event.target.value), page: 0 })}
-            className="min-h-11 w-full rounded-lg border border-neutral-400 bg-white px-3 text-sm"
+            className="min-h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm"
           >
             {STATUS_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -146,14 +146,14 @@ function FamilyList() {
         ) : families.isPending || !data ? (
           <LoadingBlock label="Cargando familias…" />
         ) : data.contenido.length === 0 && data.totalElementos > 0 ? (
-          <div className="space-y-3 rounded-2xl border border-dashed border-line bg-white p-6 text-sm text-muted">
+          <div className="space-y-3 rounded-2xl border border-dashed border-line bg-surface p-6 text-sm text-muted">
             <p>Esa página ya no existe.</p>
             <Button variant="outline" onClick={() => go({ page: 0 })}>
               Volver a la primera página
             </Button>
           </div>
         ) : data.contenido.length === 0 ? (
-          <div className="space-y-3 rounded-2xl border border-dashed border-line bg-white p-6 text-sm text-muted">
+          <div className="space-y-3 rounded-2xl border border-dashed border-line bg-surface p-6 text-sm text-muted">
             <p>{filtering ? 'No encontramos familias con esos criterios.' : 'Todavía no hay familias registradas.'}</p>
             {filtering ? (
               <Button variant="outline" onClick={clearFilters}>
@@ -166,7 +166,7 @@ function FamilyList() {
             <p role="status" className="text-sm text-muted">
               {data.totalElementos} {data.totalElementos === 1 ? 'familia' : 'familias'}
             </p>
-            <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
+            <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
               {data.contenido.map((family) => (
                 <FamilyRow key={family.id} family={family} />
               ))}

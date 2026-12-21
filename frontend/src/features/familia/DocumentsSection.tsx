@@ -49,7 +49,7 @@ export function DocumentsSection({ identity, athleteId, kind = 'deportista' }: {
   const unavailableText = availability.isError ? AVAILABILITY_UNKNOWN_TEXT : availability.data && !maxBytes ? UPLOAD_DISABLED_TEXT : null;
 
   return (
-    <section id={tutor ? undefined : DOCUMENTS_SECTION_ID} tabIndex={tutor ? undefined : -1} aria-labelledby="documents-title" className={cn('space-y-4 rounded-2xl border border-line bg-white p-5', !tutor && 'outline-none')}>
+    <section id={tutor ? undefined : DOCUMENTS_SECTION_ID} tabIndex={tutor ? undefined : -1} aria-labelledby="documents-title" className={cn('space-y-4 rounded-2xl border border-line bg-surface p-5', !tutor && 'outline-none')}>
       <div className="space-y-2">
         <h2 id="documents-title" className="text-lg font-bold">
           {tutor ? 'Documentos del tutor' : 'Documentos del deportista'}

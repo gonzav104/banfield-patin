@@ -16,7 +16,7 @@ import {
 
 function Notice({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section role="status" className="rounded-2xl border border-dashed border-line bg-white p-6 text-center">
+    <section role="status" className="rounded-2xl border border-dashed border-line bg-surface p-6 text-center">
       <h2 className="text-lg font-bold">{title}</h2>
       <p className="mt-2 text-sm leading-relaxed text-muted">{children}</p>
     </section>
@@ -50,8 +50,8 @@ export function TutorNotFoundNotice() {
 
 export function LoadingBlock({ label }: { label: string }) {
   return (
-    <p role="status" className="flex items-center gap-3 rounded-2xl border border-line bg-white p-5 text-sm text-muted">
-      <span aria-hidden="true" className="size-5 shrink-0 animate-spin rounded-full border-2 border-brand-200 border-t-brand-700" />
+    <p role="status" className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-5 text-sm text-muted">
+      <span aria-hidden="true" className="size-5 shrink-0 animate-spin rounded-full border-2 border-accent-line border-t-accent" />
       {label}
     </p>
   );

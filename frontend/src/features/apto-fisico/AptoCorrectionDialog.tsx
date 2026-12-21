@@ -40,7 +40,7 @@ export function AptoCorrectionDialog({ document, pending, error, onCancel, onCon
     };
   }, []);
 
-  const input = 'min-h-11 w-full rounded-md border border-line px-3 text-base focus-visible:outline-2 focus-visible:outline-brand-700';
+  const input = 'min-h-11 w-full rounded-md border border-line px-3 text-base focus-visible:outline-2 focus-visible:outline-accent';
   const field = (name: keyof AptoData, label: string, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
     <div className="space-y-1">
       <label htmlFor={`${id}-${name}`} className="block text-sm font-semibold">

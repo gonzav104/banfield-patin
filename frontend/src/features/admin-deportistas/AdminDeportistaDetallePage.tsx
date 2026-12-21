@@ -38,7 +38,7 @@ export function formatBirthDate(iso: string | null | undefined): string | null {
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section aria-label={title} className="rounded-2xl border border-line bg-white p-5">
+    <section aria-label={title} className="rounded-2xl border border-line bg-surface p-5">
       <h2 className="mb-3 text-base font-bold">{title}</h2>
       <dl className="grid gap-3 text-sm sm:grid-cols-2">{children}</dl>
     </section>
@@ -63,7 +63,7 @@ function Detail({ athlete, notice: initialNotice, reload }: { athlete: AthleteDe
         </Alert>
       ) : null}
       <header className="space-y-2">
-        <p className="text-sm font-semibold text-brand-700">Deportista</p>
+        <p className="text-sm font-semibold text-accent-fg">Deportista</p>
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="min-w-0 break-words text-3xl font-extrabold tracking-tight">
             {athlete.nombre} {athlete.apellido}

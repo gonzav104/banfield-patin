@@ -68,7 +68,7 @@ function ObservePanel({ id, name, busy, onSend, onCancel }: { id: string; name: 
           setReason(event.target.value);
           setError(null);
         }}
-        className="block w-full rounded-lg border border-neutral-400 bg-white px-3 py-2 text-base"
+        className="block w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-base"
       />
       {error ? <p id={`reason-error-${id}`} className="text-sm text-red-800">{error}</p> : null}
       <div className="flex flex-wrap gap-3">
@@ -96,7 +96,7 @@ function TutorRow({ tutor, selected, busy, onSelect, onVerify, onObserve }: { tu
           </p>
           <p className="text-sm text-muted">
             Familia:{' '}
-            <Link to={familyTutorPath(tutor)} aria-label={`Ver la ficha de ${name}`} className="font-semibold text-brand-700 underline-offset-4 hover:underline">
+            <Link to={familyTutorPath(tutor)} aria-label={`Ver la ficha de ${name}`} className="font-semibold text-accent-fg underline-offset-4 hover:underline">
               {tutor.familiaNombre ?? 'Ver la familia'}
             </Link>
           </p>
@@ -134,14 +134,14 @@ function TutorRow({ tutor, selected, busy, onSelect, onVerify, onObserve }: { tu
 function BatchResults({ outcome, onClose }: { outcome: BatchOutcome; onClose: () => void }) {
   const done = outcome.filter((item) => batchResultOk(item.result)).length;
   return (
-    <section aria-label="Resultado de la verificación en lote" aria-live="polite" className="space-y-3 rounded-2xl border border-line bg-white p-4">
+    <section aria-label="Resultado de la verificación en lote" aria-live="polite" className="space-y-3 rounded-2xl border border-line bg-surface p-4">
       <h2 className="text-base font-bold">Resultado de cada persona</h2>
       <p className="text-sm text-muted">{done} de {outcome.length} quedaron verificadas.</p>
       <ul className="divide-y divide-line text-sm">
         {outcome.map((item, index) => (
           <li key={index} className="flex flex-wrap justify-between gap-2 py-2">
             <span className="break-words font-semibold">{item.name}</span>
-            <span className={batchResultOk(item.result) ? 'text-brand-900' : 'text-red-800'}>{batchResultText(item.result)}</span>
+            <span className={batchResultOk(item.result) ? 'text-accent-strong' : 'text-red-800'}>{batchResultText(item.result)}</span>
           </li>
         ))}
       </ul>
@@ -246,7 +246,7 @@ function PendingList() {
   return (
     <div className="max-w-4xl space-y-6">
       <header>
-        <p className="text-sm font-semibold text-brand-700">Administración</p>
+        <p className="text-sm font-semibold text-accent-fg">Administración</p>
         <h1 tabIndex={-1} className="mt-1 text-3xl font-extrabold tracking-tight">Tutores por verificar</h1>
         <p className="mt-2 text-muted">Datos que las familias declararon sobre otros adultos, del más antiguo al más reciente. Verificalos o pedí una corrección: no hace falta volver a escribirlos.</p>
         <p className="mt-2 text-sm text-muted">{DNI_IMAGE_NOTE}</p>
@@ -254,7 +254,7 @@ function PendingList() {
 
       <section aria-label="Filtros" className="sm:max-w-xs">
         <label htmlFor="verification-filter" className="mb-1 block text-sm font-semibold">Mostrar</label>
-        <select id="verification-filter" value={estado} onChange={(event) => go({ estado: readFilter(event.target.value) })} className="min-h-11 w-full rounded-lg border border-neutral-400 bg-white px-3 text-sm">
+        <select id="verification-filter" value={estado} onChange={(event) => go({ estado: readFilter(event.target.value) })} className="min-h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm">
           {FILTER_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
         </select>
       </section>
@@ -271,12 +271,12 @@ function PendingList() {
         ) : query.isPending || !data ? (
           <LoadingBlock label="Cargando los tutores por verificar…" />
         ) : data.contenido.length === 0 && data.totalElementos > 0 ? (
-          <div className="space-y-3 rounded-2xl border border-dashed border-line bg-white p-6 text-sm text-muted">
+          <div className="space-y-3 rounded-2xl border border-dashed border-line bg-surface p-6 text-sm text-muted">
             <p>Esa página ya no existe.</p>
             <Button variant="outline" onClick={() => go({ page: 0 })}>Volver a la primera página</Button>
           </div>
         ) : data.contenido.length === 0 ? (
-          <p role="status" className="rounded-2xl border border-dashed border-line bg-white p-6 text-sm text-muted">
+          <p role="status" className="rounded-2xl border border-dashed border-line bg-surface p-6 text-sm text-muted">
             {estado === 'DECLARADO' ? 'No hay tutores pendientes de verificar.' : 'No hay tutores observados esperando a la familia.'}
           </p>
         ) : (
@@ -294,7 +294,7 @@ function PendingList() {
                 </div>
               ) : null}
             </div>
-            <ul aria-label="Tutores por verificar" className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
+            <ul aria-label="Tutores por verificar" className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
               {data.contenido.map((tutor) => (
                 <TutorRow
                   key={`${tutor.tutorId}:${tutor.version}`}

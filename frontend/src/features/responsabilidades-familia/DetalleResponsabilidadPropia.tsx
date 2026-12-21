@@ -49,7 +49,7 @@ function Corregir({ tipo, elegir, enviar, cerrar, ocupado }: {
     <form className="space-y-3" onSubmit={(evento) => { evento.preventDefault(); enviar(); }}>
       <div>
         <label htmlFor="correccion-tipo" className="block text-sm font-semibold">Tipo de responsabilidad</label>
-        <select id="correccion-tipo" className="min-h-11 w-full rounded-md border border-line bg-white px-2 sm:w-auto"
+        <select id="correccion-tipo" className="min-h-11 w-full rounded-md border border-line bg-surface px-2 sm:w-auto"
           value={tipo} disabled={ocupado} onChange={(evento) => elegir(responsableTipoSchema.parse(evento.target.value))}>
           {responsableTipoSchema.options.map((opcion) => <option key={opcion} value={opcion}>{tipoLabel(opcion)}</option>)}
         </select>
@@ -185,7 +185,7 @@ function DetallePorCuenta({ cuenta, id }: { cuenta: string; id: string }) {
   }
 
   return (
-    <section aria-labelledby="seguimiento-c4" className="space-y-3 rounded-xl border border-line bg-white p-4">
+    <section aria-labelledby="seguimiento-c4" className="space-y-3 rounded-xl border border-line bg-surface p-4">
       <h2 id="seguimiento-c4" ref={panel} tabIndex={-1} className="text-lg font-bold">Estado de la solicitud</h2>
       {mensaje && <div ref={aviso} tabIndex={-1}><Alert tone={mensaje.error ? 'error' : 'success'}>{mensaje.texto}</Alert></div>}
       {!z.uuid().safeParse(id).success && <Alert tone="error">No encontramos la solicitud.</Alert>}

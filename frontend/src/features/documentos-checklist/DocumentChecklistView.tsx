@@ -35,7 +35,7 @@ export function goTo(id: string) {
 export function DocumentChecklistView({ checklist, loading, error, onRetry, actionsId, actionsLabel = 'Ir a los documentos', actionStates = FAMILY_ACTION_STATES }: DocumentChecklistViewProps) {
   const actionable = checklist?.requisitos.some((r) => actionStates.includes(r.estado)) ?? false;
   return (
-    <section aria-labelledby="document-checklist-title" aria-busy={loading} className="space-y-3 rounded-2xl border border-line bg-white p-5">
+    <section aria-labelledby="document-checklist-title" aria-busy={loading} className="space-y-3 rounded-2xl border border-line bg-surface p-5">
       <h2 id="document-checklist-title" className="text-lg font-bold">
         {CHECKLIST_TITLE}
       </h2>

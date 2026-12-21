@@ -45,7 +45,7 @@ function AccountItem({ account, canManage, busy, onAction }: { account: FamilyAc
           {account.activa ? (
             <span className="rounded-full border border-emerald-600 bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-800">Puede ingresar</span>
           ) : (
-            <span className="rounded-full border border-neutral-400 bg-neutral-100 px-2.5 py-0.5 text-xs font-bold text-neutral-800">Sin acceso</span>
+            <span className="rounded-full border border-line-strong bg-surface-2 px-2.5 py-0.5 text-xs font-bold text-ink">Sin acceso</span>
           )}
         </div>
         <p className="break-all text-sm text-muted">{account.email}</p>
@@ -126,11 +126,11 @@ export function FamilyAccountsSection({ familyId }: { familyId: string }) {
         <>
           {accounts.data.gestionHabilitada ? null : <p className="text-sm text-muted">{DISABLED}</p>}
           {accounts.data.cuentas.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-line bg-white p-6 text-sm text-muted">
+            <div className="rounded-2xl border border-dashed border-line bg-surface p-6 text-sm text-muted">
               <p>Todavía nadie de esta familia tiene cuenta. Para que alguien pueda ingresar, enviale una invitación.</p>
             </div>
           ) : (
-            <ul aria-label="Cuentas de acceso" className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
+            <ul aria-label="Cuentas de acceso" className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
               {accounts.data.cuentas.map((account) => (
                 <AccountItem key={account.id} account={account} canManage={accounts.data.gestionHabilitada} busy={change.isPending} onAction={openDialog} />
               ))}
@@ -141,7 +141,7 @@ export function FamilyAccountsSection({ familyId }: { familyId: string }) {
       {pending.length > 0 ? (
         <div className="space-y-2">
           <h3 className="text-base font-bold">Invitaciones sin usar</h3>
-          <ul aria-label="Invitaciones sin usar" className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white text-sm">
+          <ul aria-label="Invitaciones sin usar" className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface text-sm">
             {pending.map((invitation) => (
               <li key={invitation.id} className="px-4 py-3">
                 <p className="break-all font-semibold">{invitation.emailSugerido || 'Sin correo sugerido'}</p>
@@ -151,7 +151,7 @@ export function FamilyAccountsSection({ familyId }: { familyId: string }) {
           </ul>
           {(invitations.data?.totalElementos ?? 0) > pending.length ? (
             <p className="text-sm text-muted">
-              Se muestran las {pending.length} más recientes de {invitations.data?.totalElementos}. <Link to="/admin/invitaciones" className="font-semibold text-brand-700 underline underline-offset-4">Ver todas</Link>
+              Se muestran las {pending.length} más recientes de {invitations.data?.totalElementos}. <Link to="/admin/invitaciones" className="font-semibold text-accent-fg underline underline-offset-4">Ver todas</Link>
             </p>
           ) : null}
         </div>

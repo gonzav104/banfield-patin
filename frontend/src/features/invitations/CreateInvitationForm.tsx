@@ -82,7 +82,7 @@ export function CreateInvitationForm({ onCreated, onCancel }: CreateInvitationFo
       onSubmit={(event) =>
         void handleSubmit((values) => create.mutate(toInput(values), { onSuccess: onCreated }))(event)
       }
-      className="space-y-5 rounded-2xl border border-line bg-white p-5"
+      className="space-y-5 rounded-2xl border border-line bg-surface p-5"
     >
       <h2 className="text-lg font-bold">Nueva invitación</h2>
       {create.error ? <Alert tone="error">{createInvitationErrorMessage(create.error)}</Alert> : null}
@@ -98,9 +98,9 @@ export function CreateInvitationForm({ onCreated, onCancel }: CreateInvitationFo
           ).map(([value, label]) => (
             <label
               key={value}
-              className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-line px-3 text-sm font-medium has-[:checked]:border-brand-700 has-[:checked]:bg-brand-50"
+              className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-line px-3 text-sm font-medium has-[:checked]:border-accent has-[:checked]:bg-accent-soft"
             >
-              <input type="radio" value={value} className="size-4 accent-brand-700" {...register('mode')} />
+              <input type="radio" value={value} className="size-4" {...register('mode')} />
               {label}
             </label>
           ))}
@@ -140,7 +140,7 @@ export function CreateInvitationForm({ onCreated, onCancel }: CreateInvitationFo
           </label>
           <select
             id="invitation-person"
-            className="block min-h-11 w-full rounded-lg border border-neutral-400 bg-white px-3 text-base text-ink"
+            className="block min-h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-base text-ink"
             {...register('tutorId')}
           >
             <option value="">Una persona nueva</option>

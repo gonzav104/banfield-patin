@@ -30,9 +30,9 @@ function Listado({ cuenta }: { cuenta: string }) {
     <>
       <p className="text-sm text-muted">
         Para pedir una corrección, abrí la ficha desde{' '}
-        <Link className="font-semibold text-brand-700 underline" to="/familia/deportistas">tus deportistas</Link>. Para la de un
-        adulto verificado, entrá a <Link className="font-semibold text-brand-700 underline" to="/familia/adultos">otros adultos</Link> o,
-        si son tus datos, a <Link className="font-semibold text-brand-700 underline" to="/familia/mis-datos">mis datos</Link>.
+        <Link className="font-semibold text-accent-fg underline" to="/familia/deportistas">tus deportistas</Link>. Para la de un
+        adulto verificado, entrá a <Link className="font-semibold text-accent-fg underline" to="/familia/adultos">otros adultos</Link> o,
+        si son tus datos, a <Link className="font-semibold text-accent-fg underline" to="/familia/mis-datos">mis datos</Link>.
       </p>
       {lista.isError && <div className="space-y-3"><Alert tone="error">{mensajeCorreccion(lista.error, 'lectura')}</Alert>{reintentar}</div>}
       {datos && datos.contenido.length === 0 && <p role="status">Todavía no tenés solicitudes de corrección.</p>}
@@ -40,7 +40,7 @@ function Listado({ cuenta }: { cuenta: string }) {
         <ul aria-label="Tus solicitudes de corrección" className="space-y-3">
           {datos.contenido.map((solicitud) => (
             <li key={solicitud.id}>
-              <Link className="block min-w-0 rounded-xl border border-line bg-white px-4 py-3 hover:underline focus-visible:outline-2"
+              <Link className="block min-w-0 rounded-xl border border-line bg-surface px-4 py-3 hover:underline focus-visible:outline-2"
                 to={`${portalCorrecciones}/${solicitud.id}`}>
                 <span className="block font-semibold">{etiquetasEstado[solicitud.estado]}</span>
                 <span className="block break-words text-sm">
@@ -72,7 +72,7 @@ export function CorreccionesFamiliaPage() {
   const identidad = identityKey(cuenta.identity);
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <Link key={id ? 'lista' : 'inicio'} className="inline-flex min-h-11 items-center font-semibold text-brand-700 hover:underline"
+      <Link key={id ? 'lista' : 'inicio'} className="inline-flex min-h-11 items-center font-semibold text-accent-fg hover:underline"
         to={id ? portalCorrecciones : '/familia'}>
         {id ? 'Volver a solicitudes' : 'Volver a Mi familia'}
       </Link>

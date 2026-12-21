@@ -23,8 +23,8 @@ import { LICENSE_TYPES, type License, type LicenseAction, type LicenseType } fro
 const SITUATION_TONE: Record<string, string> = {
   VIGENTE: 'border-emerald-300 bg-emerald-50 text-emerald-900',
   PENDIENTE_REEMPLAZO: 'border-sky-300 bg-sky-50 text-sky-900',
-  REEMPLAZADA: 'border-line bg-neutral-100 text-muted',
-  CANCELADA: 'border-line bg-neutral-100 text-muted',
+  REEMPLAZADA: 'border-line bg-surface-2 text-muted',
+  CANCELADA: 'border-line bg-surface-2 text-muted',
 };
 
 function Pill({ tone, children }: { tone: string; children: string }) {
@@ -98,11 +98,11 @@ function LicenseCard({ license, athleteId, seasonId, previous, onBusy, busy }: {
   }
 
   return (
-    <li className="space-y-3 rounded-2xl border border-line bg-white p-4">
+    <li className="space-y-3 rounded-2xl border border-line bg-surface p-4">
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="text-lg font-bold">Licencia {TYPE_LABELS[license.tipo]}</h3>
         <Pill tone={SITUATION_TONE[license.situacion] ?? ''}>{SITUATION_LABELS[license.situacion]}</Pill>
-        <Pill tone="border-line bg-white text-ink">{STATE_LABELS[license.estado]}</Pill>
+        <Pill tone="border-line bg-surface text-ink">{STATE_LABELS[license.estado]}</Pill>
       </div>
       <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
         <div className="flex gap-1">
@@ -131,7 +131,7 @@ function LicenseCard({ license, athleteId, seasonId, previous, onBusy, busy }: {
             <div>
               <label htmlFor={`obs-${license.id}`} className="mb-1 block text-sm font-semibold">Observación (obligatoria para registrar una observación)</label>
               <textarea id={`obs-${license.id}`} rows={2} maxLength={500} value={observation} disabled={busy} onChange={(e) => setObservation(e.target.value)}
-                className="w-full rounded-lg border border-neutral-400 bg-white p-2 text-sm focus-visible:outline-2 focus-visible:outline-brand-700" />
+                className="w-full rounded-lg border border-line-strong bg-surface p-2 text-sm focus-visible:outline-2 focus-visible:outline-accent" />
             </div>
           ) : null}
           <div className="flex flex-wrap gap-2">
@@ -176,7 +176,7 @@ function LicenseCard({ license, athleteId, seasonId, previous, onBusy, busy }: {
           <div>
             <label htmlFor={`reason-${license.id}`} className="mb-1 block text-sm font-semibold">{CANCEL_REASON_LABEL}</label>
             <textarea id={`reason-${license.id}`} rows={3} maxLength={500} value={reason} disabled={busy} onChange={(e) => setReason(e.target.value)}
-              className="w-full rounded-lg border border-neutral-400 bg-white p-2 text-sm focus-visible:outline-2 focus-visible:outline-brand-700" />
+              className="w-full rounded-lg border border-line-strong bg-surface p-2 text-sm focus-visible:outline-2 focus-visible:outline-accent" />
           </div>
           {reason.trim() === '' && message === CANCEL_REASON_REQUIRED ? <Alert tone="error">{CANCEL_REASON_REQUIRED}</Alert> : null}
           <Button type="button" disabled={busy} onClick={() => {
@@ -197,7 +197,7 @@ function RegisterSection({ athleteId, seasonId, busy, onBusy }: { athleteId: str
   const [type, setType] = useState<LicenseType>('FEDERATIVA');
   const [message, setMessage] = useState<string | null>(null);
   return (
-    <section aria-labelledby="register-title" className="space-y-3 rounded-2xl border border-dashed border-line bg-white p-6">
+    <section aria-labelledby="register-title" className="space-y-3 rounded-2xl border border-dashed border-line bg-surface p-6">
       <h2 id="register-title" className="text-xl font-bold">{NO_LICENSE_TITLE}</h2>
       <p className="text-sm text-muted">{NO_LICENSE_TEXT}</p>
       {message ? <Alert tone="error">{message}</Alert> : null}
@@ -205,7 +205,7 @@ function RegisterSection({ athleteId, seasonId, busy, onBusy }: { athleteId: str
         <div>
           <label htmlFor="license-type" className="mb-1 block text-sm font-semibold">Tipo de licencia</label>
           <select id="license-type" value={type} disabled={busy} onChange={(e) => setType(e.target.value as LicenseType)}
-            className="min-h-11 rounded-lg border border-neutral-400 bg-white px-3 text-sm">
+            className="min-h-11 rounded-lg border border-line-strong bg-surface px-3 text-sm">
             {LICENSE_TYPES.map((t) => <option key={t} value={t}>{TYPE_LABELS[t]}</option>)}
           </select>
         </div>
@@ -242,8 +242,8 @@ function ChangeSection({ athleteId, seasonId, busy, onBusy }: { athleteId: strin
 function Absent() {
   return (
     <div className="max-w-2xl space-y-4">
-      <Link to="/admin/empadronamiento" className="text-sm font-semibold text-brand-700 underline-offset-4 hover:underline">Volver al panel</Link>
-      <div className="space-y-2 rounded-2xl border border-dashed border-line bg-white p-6">
+      <Link to="/admin/empadronamiento" className="text-sm font-semibold text-accent-fg underline-offset-4 hover:underline">Volver al panel</Link>
+      <div className="space-y-2 rounded-2xl border border-dashed border-line bg-surface p-6">
         <h1 tabIndex={-1} className="text-xl font-bold">{NOT_FOUND_TITLE}</h1>
         <p className="text-sm text-muted">{NOT_FOUND_TEXT}</p>
       </div>
@@ -271,9 +271,9 @@ function Licenses({ athleteId, seasonId }: { athleteId: string; seasonId: string
 
   return (
     <div className="max-w-4xl space-y-6">
-      <Link to={ficha} className="text-sm font-semibold text-brand-700 underline-offset-4 hover:underline">Volver a la ficha de empadronamiento</Link>
+      <Link to={ficha} className="text-sm font-semibold text-accent-fg underline-offset-4 hover:underline">Volver a la ficha de empadronamiento</Link>
       <header>
-        <p className="text-sm font-semibold text-brand-700">{PAGE_TITLE}{season ? ` · Temporada ${season.anio}` : ''}</p>
+        <p className="text-sm font-semibold text-accent-fg">{PAGE_TITLE}{season ? ` · Temporada ${season.anio}` : ''}</p>
         <h1 tabIndex={-1} className="mt-1 break-words text-3xl font-extrabold tracking-tight">{title}</h1>
       </header>
 

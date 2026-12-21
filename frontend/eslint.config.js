@@ -21,4 +21,11 @@ export default tseslint.config(
     },
   },
   { files: ['eslint.config.js'], ...tseslint.configs.disableTypeChecked },
+  // Static browser scripts served as-is from public/ (for example theme-init.js): classic scripts, no TypeScript project, still linted.
+  {
+    files: ['public/**/*.js'],
+    ...tseslint.configs.disableTypeChecked,
+    languageOptions: { sourceType: 'script', globals: globals.browser },
+    rules: { ...tseslint.configs.disableTypeChecked.rules, 'no-var': 'off' },
+  },
 );

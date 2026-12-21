@@ -30,7 +30,7 @@ export function CompetenciasPage() {
     <div className="max-w-5xl space-y-6">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-sm font-semibold text-brand-700">Administración</p>
+          <p className="text-sm font-semibold text-accent-fg">Administración</p>
           <h1 tabIndex={-1} className="mt-1 text-3xl font-extrabold tracking-tight">Competencias</h1>
           <p className="mt-2 text-muted">Creá competencias, convocá deportistas y seguí las confirmaciones.</p>
         </div>
@@ -60,7 +60,7 @@ export function CompetenciasPage() {
         <PagedList query={competitions} page={page} onPage={(next) => go({ page: next })} label="Cargando competencias…"
           empty={temporadaId || estado ? 'No hay competencias con esos filtros.' : 'Todavía no hay competencias.'}>
           {(items) => (
-            <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
+            <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
               {items.map((c) => (
                 <li key={c.id} className="grid gap-2 px-4 py-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
                   <div className="min-w-0 break-words">

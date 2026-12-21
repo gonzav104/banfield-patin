@@ -8,8 +8,8 @@ import { useLogout } from './session';
 function Frame({ title, children }: { title: string; children: ReactNode }) {
   return (
     <main className="flex min-h-dvh items-center justify-center bg-paper px-4 py-10">
-      <div className="w-full max-w-md rounded-2xl border border-line bg-white p-8 text-center shadow-sm">
-        <BrandMark className="mx-auto mb-4 size-12" />
+      <div className="w-full max-w-md rounded-2xl border border-line bg-surface p-8 text-center shadow-sm">
+        <BrandMark size={56} className="mx-auto mb-4" />
         <h1 className="text-xl font-extrabold tracking-tight">{title}</h1>
         <div className="mt-3 space-y-4 text-sm leading-relaxed text-muted">{children}</div>
       </div>
@@ -21,7 +21,7 @@ export function LoadingScreen() {
   return (
     <main className="flex min-h-dvh items-center justify-center bg-paper" aria-busy="true">
       <p role="status" className="flex items-center gap-3 text-sm font-semibold text-muted">
-        <span aria-hidden="true" className="size-5 animate-spin rounded-full border-2 border-brand-200 border-t-brand-700" />
+        <span aria-hidden="true" className="size-5 animate-spin rounded-full border-2 border-accent-line border-t-accent" />
         Verificando tu sesión…
       </p>
     </main>

@@ -39,7 +39,7 @@ function ChangeHistory({ competitionId, seasons }: { competitionId: string; seas
       <h2 id="changes-title" className="text-xl font-bold">Historial de cambios</h2>
       <PagedList query={changes} page={page} onPage={setPage} label="Cargando historial…" empty="Todavía no hay cambios.">
         {(items) => (
-          <ol aria-label="Cambios" className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
+          <ol aria-label="Cambios" className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
             {items.map((change) => (
               <li key={`${change.version}-${change.campo}`} className="break-words px-4 py-3 text-sm">
                 <p className="font-semibold">{FIELD_LABELS[change.campo] ?? change.campo}</p>
@@ -165,7 +165,7 @@ function Detail({ id }: { id: string }) {
   useEffect(() => {
     if (state && document.activeElement === document.body) title.current?.focus();
   }, [state]);
-  const back = <p className="text-sm"><Link to="/admin/competencias" className="font-semibold text-brand-700 underline-offset-4 hover:underline">Volver a competencias</Link></p>;
+  const back = <p className="text-sm"><Link to="/admin/competencias" className="font-semibold text-accent-fg underline-offset-4 hover:underline">Volver a competencias</Link></p>;
 
   if (query.isPending) return <LoadingBlock label="Cargando la competencia…" />;
   if (!query.data) {
@@ -192,7 +192,7 @@ function Detail({ id }: { id: string }) {
         {back}
         <h1 ref={title} tabIndex={-1} className="break-words text-3xl font-extrabold tracking-tight">{competition.nombre}</h1>
         <StateBadge state={competition.estado} />
-        <dl className="grid gap-x-6 gap-y-2 rounded-2xl border border-line bg-white p-4 text-sm sm:grid-cols-2">
+        <dl className="grid gap-x-6 gap-y-2 rounded-2xl border border-line bg-surface p-4 text-sm sm:grid-cols-2">
           {facts.map(([label, value]) => (
             <div key={label}>
               <dt className="text-muted">{label}</dt>

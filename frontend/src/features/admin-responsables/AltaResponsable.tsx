@@ -167,7 +167,7 @@ export function AltaResponsable({ athleteId, athleteActive, disabled, onDone }: 
               <p className="break-words font-semibold">{step.request.observation.candidate.nombre} {step.request.observation.candidate.apellido}</p>
               <div className="space-y-1">
                 <label htmlFor={tipoId} className="block text-sm font-semibold">{ADD_TIPO_LABEL}</label>
-                <select id={tipoId} className="min-h-11 w-full rounded-lg border border-line bg-white px-3" disabled={busy} value={step.request.tipo ?? ''}
+                <select id={tipoId} className="min-h-11 w-full rounded-lg border border-line bg-surface px-3" disabled={busy} value={step.request.tipo ?? ''}
                   onChange={(event) => setStep({ name: 'confirm', request: { ...step.request, tipo: tipoFromValue(event.target.value) } })}>
                   {TIPO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                 </select>

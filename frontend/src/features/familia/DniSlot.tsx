@@ -34,7 +34,7 @@ export interface SlotUpload {
 }
 
 const pickerLabel =
-  'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg px-4 text-sm font-semibold peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-700';
+  'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg px-4 text-sm font-semibold peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent';
 
 export function Pickers({ title, onFile }: { title: string; onFile: (file: File) => void }) {
   const id = useId();
@@ -47,13 +47,13 @@ export function Pickers({ title, onFile }: { title: string; onFile: (file: File)
     <div className="flex flex-wrap gap-2">
       <span>
         <input id={`${id}-camera`} type="file" accept="image/*" capture="environment" className="peer sr-only" onChange={handle} />
-        <label htmlFor={`${id}-camera`} className={cn(pickerLabel, 'bg-brand-700 text-white hover:bg-brand-800')}>
+        <label htmlFor={`${id}-camera`} className={cn(pickerLabel, 'bg-accent text-white hover:bg-accent-hover')}>
           Sacar foto<span className="sr-only"> del {title}</span>
         </label>
       </span>
       <span>
         <input id={`${id}-file`} type="file" accept="image/*,application/pdf" className="peer sr-only" onChange={handle} />
-        <label htmlFor={`${id}-file`} className={cn(pickerLabel, 'border border-line bg-white text-ink hover:bg-brand-50')}>
+        <label htmlFor={`${id}-file`} className={cn(pickerLabel, 'border border-line bg-surface text-ink hover:bg-accent-soft')}>
           Elegir archivo<span className="sr-only"> para el {title}</span>
         </label>
       </span>

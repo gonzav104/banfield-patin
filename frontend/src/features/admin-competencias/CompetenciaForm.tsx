@@ -91,7 +91,7 @@ export function CompetenciaForm({ seasons, competition, busy, submitLabel, reaso
   }
 
   return (
-    <form noValidate onSubmit={(event) => void handleSubmit(submit)(event)} className="space-y-4 rounded-2xl border border-line bg-white p-4">
+    <form noValidate onSubmit={(event) => void handleSubmit(submit)(event)} className="space-y-4 rounded-2xl border border-line bg-surface p-4">
       {published ? <p className="text-sm text-muted">La competencia está publicada: las familias verán lo que cambies. El tipo y la temporada no se modifican y las respuestas se conservan.</p> : null}
       <div className="grid gap-4 sm:grid-cols-2">
         <Labelled label="Temporada" error={errors.temporadaId?.message}>

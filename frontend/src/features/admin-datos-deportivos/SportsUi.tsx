@@ -9,7 +9,7 @@ import type { ApiError } from '@/lib/api-error';
 import { sportsErrorMessage } from './messages';
 import { forwardedListState } from './navigation';
 
-const LINK_CLASS = 'inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 underline-offset-4 hover:underline';
+const LINK_CLASS = 'inline-flex min-h-11 items-center text-sm font-semibold text-accent-fg underline-offset-4 hover:underline';
 const STATUS_TONE: Record<SportsStatus, BadgeTone> = { ACTIVO: 'positive', INACTIVO: 'neutral', SUSPENDIDO: 'warning' };
 
 /** A link that carries the list the administrator came from (filter and page only) to the next sports screen. */
@@ -46,7 +46,7 @@ export function textOrNotInformed(value: string | null | undefined): string {
 /** A neutral card for «there is nothing here»: a title and one sentence, with no action to create anything. */
 export function Notice({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="rounded-2xl border border-dashed border-line bg-white p-6">
+    <section className="rounded-2xl border border-dashed border-line bg-surface p-6">
       <h2 className="text-lg font-bold">{title}</h2>
       <p className="mt-2 text-sm leading-relaxed text-muted">{children}</p>
     </section>

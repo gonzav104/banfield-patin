@@ -30,19 +30,19 @@ function AthleteSheet({ identity, athleteId }: { identity: FamilyIdentity | null
 
   return (
     <div className="space-y-6">
-      <Link to="/familia/deportistas" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-brand-700 hover:underline">
+      <Link to="/familia/deportistas" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent-fg hover:underline">
         <span aria-hidden="true">←</span> Volver a deportistas
       </Link>
 
       {state.status === 'ready' ? (
         <>
           <section>
-            <p className="text-sm font-semibold text-brand-700">Ficha del deportista</p>
+            <p className="text-sm font-semibold text-accent-fg">Ficha del deportista</p>
             <h1 ref={heading} tabIndex={-1} className="mt-1 break-words text-3xl font-extrabold tracking-tight outline-none">
               {state.ficha.nombre} {state.ficha.apellido}
             </h1>
           </section>
-          <section aria-labelledby="athlete-data-title" className="rounded-2xl border border-line bg-white p-5">
+          <section aria-labelledby="athlete-data-title" className="rounded-2xl border border-line bg-surface p-5">
             <h2 id="athlete-data-title" className="mb-4 text-lg font-bold">
               Datos del deportista
             </h2>

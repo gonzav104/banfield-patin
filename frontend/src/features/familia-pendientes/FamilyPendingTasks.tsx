@@ -43,11 +43,11 @@ export function FamilyPendingTasks({ identity }: { identity: FamilyIdentity }) {
   const { habilitado, deportistas } = pending.data;
   if (!habilitado) return null;
   return (
-    <section aria-labelledby="pending-title" className="space-y-3 rounded-2xl border border-line bg-white p-5">
+    <section aria-labelledby="pending-title" className="space-y-3 rounded-2xl border border-line bg-surface p-5">
       <h2 id="pending-title" className="text-lg font-bold">
         Tus pendientes
       </h2>
-      {deportistas.length === 0 ? <p className="text-sm font-semibold text-brand-900">Está todo al día.</p> : null}
+      {deportistas.length === 0 ? <p className="text-sm font-semibold text-accent-strong">Está todo al día.</p> : null}
       {deportistas.map((athlete) => (
         <div key={athlete.deportistaId}>
           <h3 className="break-words font-semibold">
@@ -56,7 +56,7 @@ export function FamilyPendingTasks({ identity }: { identity: FamilyIdentity }) {
           <ul className="mt-1 divide-y divide-line">
             {athlete.tareas.map((task, index) => (
               <li key={`${task.tipo}-${index}`}>
-                <Link to={taskPath(athlete.deportistaId, task)} className="flex min-h-11 items-center break-words py-1 text-sm font-semibold text-brand-700 underline">
+                <Link to={taskPath(athlete.deportistaId, task)} className="flex min-h-11 items-center break-words py-1 text-sm font-semibold text-accent-fg underline">
                   {taskText(task)}
                 </Link>
               </li>

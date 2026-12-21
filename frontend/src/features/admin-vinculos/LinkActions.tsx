@@ -31,7 +31,7 @@ function Confirmation({ intent, busy, onCancel, children, returnFocus }: { inten
   }, [returnFocus]);
   return (
     <dialog ref={modal} aria-labelledby={heading} aria-describedby={description} aria-modal="true"
-      className="m-auto w-[calc(100%_-_2rem)] max-w-lg rounded-xl border border-line bg-white p-6 text-ink shadow-lg backdrop:bg-black/50"
+      className="m-auto w-[calc(100%_-_2rem)] max-w-lg rounded-xl border border-line bg-surface p-6 text-ink shadow-lg backdrop:bg-black/50"
       onKeyDown={(event) => {
         if (event.key !== 'Tab') return;
         const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'));

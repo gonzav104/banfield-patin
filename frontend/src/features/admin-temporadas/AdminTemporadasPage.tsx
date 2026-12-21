@@ -35,7 +35,7 @@ function Seasons({ seasons, disabled, refresh }: { seasons: Season[]; disabled: 
       </header>
       <CreateSeasonForm disabled={disabled} refresh={refresh} />
       {seasons.length === 0 ? (
-        <section role="status" className="rounded-2xl border border-dashed border-line bg-white p-6">
+        <section role="status" className="rounded-2xl border border-dashed border-line bg-surface p-6">
           <h2 className="text-lg font-bold">{NO_SEASONS_TITLE}</h2>
           <p className="mt-2 text-sm leading-relaxed text-muted">{NO_SEASONS_TEXT}</p>
         </section>
@@ -46,15 +46,15 @@ function Seasons({ seasons, disabled, refresh }: { seasons: Season[]; disabled: 
               <div className="space-y-2">
                 <h2 className="text-base font-bold">{ACTIVE_HEADING}</h2>
                 {active ? (
-                  <ul aria-label={ACTIVE_HEADING} className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
+                  <ul aria-label={ACTIVE_HEADING} className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
                     <SeasonRow season={active} action={null} />
                   </ul>
-                ) : <p className="rounded-2xl border border-dashed border-line bg-white p-5 text-sm leading-relaxed text-muted">{NO_ACTIVE_TEXT}</p>}
+                ) : <p className="rounded-2xl border border-dashed border-line bg-surface p-5 text-sm leading-relaxed text-muted">{NO_ACTIVE_TEXT}</p>}
               </div>
               {others.length > 0 ? (
                 <div className="space-y-2">
                   <h2 className="text-base font-bold">{OTHER_HEADING}</h2>
-                  <ul aria-label={OTHER_HEADING} className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
+                  <ul aria-label={OTHER_HEADING} className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
                     {others.map((season) => <SeasonRow key={season.id} season={season} action={action(season)} />)}
                   </ul>
                 </div>

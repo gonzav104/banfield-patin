@@ -16,7 +16,7 @@ export function AptosPendientesPage() {
   return (
     <div className="max-w-4xl space-y-6">
       <header>
-        <p className="text-sm font-semibold text-brand-700">Administración</p>
+        <p className="text-sm font-semibold text-accent-fg">Administración</p>
         <h1 className="mt-1 text-3xl font-extrabold tracking-tight">Aptos pendientes</h1>
         <p className="mt-2 text-muted">Deportistas activos sin apto aprobado y vigente en la temporada actual.</p>
       </header>
@@ -29,12 +29,12 @@ export function AptosPendientesPage() {
           </Button>
         </div>
       ) : null}
-      {data && data.totalElementos === 0 ? <p className="rounded-2xl border border-line bg-white p-5">No hay aptos pendientes.</p> : null}
+      {data && data.totalElementos === 0 ? <p className="rounded-2xl border border-line bg-surface p-5">No hay aptos pendientes.</p> : null}
       {data && data.contenido.length > 0 ? (
-        <ul className="divide-y divide-line rounded-2xl border border-line bg-white">
+        <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">
           {data.contenido.map((row) => (
             <li key={row.deportistaId} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-              <Link to={`/admin/deportistas/${encodeURIComponent(row.deportistaId)}`} className="min-w-0 break-words font-semibold text-brand-700 underline">
+              <Link to={`/admin/deportistas/${encodeURIComponent(row.deportistaId)}`} className="min-w-0 break-words font-semibold text-accent-fg underline">
                 {row.apellido}, {row.nombre}
               </Link>
               <span className="text-sm">{STATES[row.estado] ?? row.estado}</span>

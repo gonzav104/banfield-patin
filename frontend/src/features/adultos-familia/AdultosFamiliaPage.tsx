@@ -135,7 +135,7 @@ function AddAdultForm({ identity, onNotice, onRefresh, onClose }: FormCommon) {
   }
 
   return (
-    <form onSubmit={submit} noValidate aria-labelledby="add-title" className="space-y-5 rounded-2xl border border-line bg-white p-5">
+    <form onSubmit={submit} noValidate aria-labelledby="add-title" className="space-y-5 rounded-2xl border border-line bg-surface p-5">
       <h2 id="add-title" className="text-lg font-bold">Agregar otro adulto</h2>
       <p className="text-sm text-muted">No hace falta que tenga una cuenta. {NO_ACCESS_TEXT} El club revisa los datos que cargues.</p>
       <AdultFields values={values} errors={errors} lockedIdentity={false} maskedDni={null} onChange={change} />
@@ -247,7 +247,7 @@ function AdultCard({ adult, identity, canWrite, editing, onEdit, onClose, onNoti
         ) : null}
       </div>
       {adult.esMiPerfil ? (
-        <p className="text-sm text-muted">Tus propios datos se cambian desde <Link className="font-semibold text-brand-700 hover:underline" to="/familia/mis-datos">Mis datos</Link>.</p>
+        <p className="text-sm text-muted">Tus propios datos se cambian desde <Link className="font-semibold text-accent-fg hover:underline" to="/familia/mis-datos">Mis datos</Link>.</p>
       ) : null}
       {editing ? <EditAdultForm adult={adult} identity={identity} onClose={onClose} onNotice={onNotice} onRefresh={onRefresh} /> : null}
     </li>
@@ -271,9 +271,9 @@ function Content({ identity }: { identity: FamilyIdentity }) {
       {habilitado ? null : <Alert tone="info">{DISABLED_TEXT}</Alert>}
       {notice ? <Alert tone={notice.tone} role={notice.tone === 'error' ? 'alert' : 'status'}>{notice.text}</Alert> : null}
       {adultos.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-line bg-white p-6 text-sm text-muted">Todavía no hay otros adultos cargados en tu familia.</p>
+        <p className="rounded-2xl border border-dashed border-line bg-surface p-6 text-sm text-muted">Todavía no hay otros adultos cargados en tu familia.</p>
       ) : (
-        <ul aria-label="Adultos de tu familia" className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
+        <ul aria-label="Adultos de tu familia" className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
           {adultos.map((adult) => (
             <AdultCard
               key={`${adult.id}:${adult.version}`}
@@ -321,11 +321,11 @@ export function AdultosFamiliaPage() {
   if (!account || !account.familyId) return null;
   return (
     <div className="max-w-2xl space-y-6">
-      <Link to="/familia" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 hover:underline">
+      <Link to="/familia" className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-fg hover:underline">
         ← Volver al inicio
       </Link>
       <header className="space-y-1">
-        <p className="text-sm font-semibold text-brand-700">Mi familia</p>
+        <p className="text-sm font-semibold text-accent-fg">Mi familia</p>
         <h1 className="text-3xl font-extrabold tracking-tight">Otros adultos</h1>
         <p className="text-muted">Los adultos de tu familia que el club conoce. No necesitan una cuenta. {NO_ACCESS_TEXT}</p>
       </header>
