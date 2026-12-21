@@ -21,10 +21,10 @@ Worktree `~/worktrees/banfield-9bis` (detached, `origin/main` 3afba2d) · sin co
 - [x] T6 · S6 · verificación de viewports, axe, teclado, foco + capturas comparativas · inline
 - [x] T7 · S7 · plan de unidades ODD · inline
 - [x] T8 · cierre, reporte y mirror Engram · inline
-- [ ] U1.1 · S9 S1 S4 · activos del logo oficial, favicon y Figtree en `frontend/public` · inline
-- [ ] U1.2 · S9 S4 · tokens de diseño claro/oscuro (Tailwind `@theme`), ThemeProvider (`bp-tema`), `/theme-init.js` sin inline script, ThemeSelect + Menu + Icon · inline
-- [ ] U1.3 · S9 · migración mecánica de clases de color a tokens semánticos y selector en AuthShell/AdminLayout/FamiliaLayout (la navegación unificada llega en U3/U4) · inline
-- [ ] U1.4 · S9 · verificación: tests unitarios, tsc, eslint, build, axe/overflow claro+oscuro en 390/820/1440 y zoom 200 % (equivalente), capturas comparativas · inline
+- [x] U1.1 · S9 S1 S4 · activos del logo oficial, favicon y Figtree en `frontend/public` · inline
+- [x] U1.2 · S9 S4 · tokens de diseño claro/oscuro (Tailwind `@theme`), ThemeProvider (`bp-tema`), `/theme-init.js` sin inline script, ThemeSelect + Menu + Icon · inline
+- [x] U1.3 · S9 · migración mecánica de clases de color a tokens semánticos y selector en AuthShell/AdminLayout/FamiliaLayout (la navegación unificada llega en U3/U4) · inline
+- [x] U1.4 · S9 · verificación: tests unitarios, tsc, eslint, build, axe/overflow claro+oscuro en 390/820/1440 y zoom 200 % (equivalente), capturas comparativas · inline
 - [ ] U1.5 · S9 · commits, CI, assess RDD, PR (sin integrar hasta confirmación) · inline
 
 ## Log
@@ -44,3 +44,10 @@ Usuario: «Apruebo la propuesta visual de la Fase 9-BIS. […] Tengo un único c
 - Hecho: `shell/AppShell.tsx` único para ambos roles + `CONFIG` por rol; eliminados `AdminShell`/`FamiliaShell` y el CSS de barra inferior/cabecera familiar. Docs 02/03/04 actualizados (U3 = AppShell compartido; U4 = FamiliaLayout + contadores reales, con ítems de riesgo 2/3).
 - Evidencia: verificación de dos roles → NAV 75/75, overflow 0, objetivos < 44 px 0, axe 0, consola 0; incluye viewports equivalentes a zoom 200 %. `tsc` limpio.
 - Límite honesto: axe se corrió en 390/820/1440; los viewports de zoom se verificaron por desbordamiento y objetivos, no por axe. El zoom real del navegador no se emuló (equivalencia por tamaño de viewport).
+
+### L4 — 2026-12-20 (U1 implementada)
+- Ruta: inline (una unidad coherente; sin motivo de escritor delegado). Rama `feat/9bis-u1-identidad-visual` desde origin/main 3afba2d. El prototipo se movió a `~/worktrees/banfield-9bis-prototipo` (puerto 5190) para no mezclarlo con el candidato.
+- Commits: docs; feat(identidad, tokens, tema); 5 refactor por áreas (tokens semánticos); test del selector. Risk: item 3 acotado (clases compartidas, sin cambio de contrato) y hot path `auth` solo en nombres de clase (`AdminMfaPage.tsx`).
+- RDD: assess `high` (hot_path auth). Candidato completo excedía el presupuesto de lentes (`lens_context_budget_exceeded`) → se partió el refactor en 5 commits. Revisión nativa del commit 42d5bc8 (14 archivos, 108 líneas) con consentimiento `granted`: lentes readability + reliability, **approved**, autoridad quemada. 6 hallazgos informativos (no bloqueantes): R2-001 mezcla de familias de tokens en `alert.tsx`; R2-002 `accent-accent` (corregido); R2-003 tamaños numéricos de `BrandMark` (documentado en prototipo/doc 03); R2-004 envoltorio del selector distinto por layout (desaparece en U3/U4); R3-001 sin test de ubicación del selector (agregado); R3-002 contraste del formulario familiar en oscuro (axe 0 hallazgos en claro/oscuro).
+- Evidencia: vitest 130 archivos / 2290 tests (más los nuevos), tsc, eslint, build; axe + desborde + fuente en 6 pantallas × 3 anchos × 2 temas + equivalentes a zoom 200 % (640×360 y 512×384 a escala 2): 0 hallazgos. Capturas: `~/banfield-patin-evidencias/9bis/u1/comparativas/`.
+- Pendiente: CI en el PR (incluye e2e reales, no ejecutados localmente: Docker no disponible), zoom 200 % real en navegador con ventana (se validó por equivalencia de viewport), aprobación del usuario antes de integrar.
