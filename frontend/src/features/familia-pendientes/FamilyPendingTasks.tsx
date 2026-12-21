@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
 import type { FamilyIdentity } from '@/features/familia/identity';
 import { fetchFamilyPending, type FamilyPending } from './api';
+import { familyPendingKey } from './key';
 
 type Task = FamilyPending['deportistas'][number]['tareas'][number];
 
@@ -28,7 +29,7 @@ const taskPath = (athleteId: string, task: Task) =>
 
 /** RF-24: what the family can do now, grouped by athlete. Hidden when every source module is off. */
 export function FamilyPendingTasks({ identity }: { identity: FamilyIdentity }) {
-  const pending = useQuery({ queryKey: ['familia', identity.userId, identity.familyId, 'pending'], queryFn: fetchFamilyPending, gcTime: 0 });
+  const pending = useQuery({ queryKey: familyPendingKey(identity), queryFn: fetchFamilyPending, gcTime: 0 });
   if (pending.isPending) return <LoadingBlock label="Cargando tus pendientes…" />;
   if (!pending.data) {
     return (
