@@ -4,6 +4,7 @@ import { dbQuery, hasDisposableDb } from './support/db';
 import { AdminSeed, loginAdminUi, type SeededFamily } from './support/seed';
 import { adminCredentials } from './support/state';
 import { freshCode } from './support/totp';
+import { accountButton, logoutFromMenu } from './support/menu';
 
 /**
  * Responsibility requests (U21-BIS C4) and session isolation across tabs (P1), against the real backend and a
@@ -74,7 +75,7 @@ const sinDesborde = (page: Page) => page.evaluate(() => document.documentElement
 const marcarCarga = (page: Page) => page.evaluate(() => { document.documentElement.dataset.mismaCarga = 'si'; });
 const esLaMismaCarga = (page: Page) => page.evaluate(() => document.documentElement.dataset.mismaCarga === 'si');
 
-/** Walks the page with the keyboard and returns the focused controls that the fixed bottom bar covers, even partly. */
+/** Walks the page with the keyboard and returns the focused controls that the sticky top bar covers, even partly. */
 async function tapadosPorLaBarra(page: Page, tecla: 'Tab' | 'Shift+Tab'): Promise<string[]> {
   await page.waitForLoadState('networkidle');
   const tapados: string[] = [];
@@ -83,11 +84,12 @@ async function tapadosPorLaBarra(page: Page, tecla: 'Tab' | 'Shift+Tab'): Promis
     await page.keyboard.press(tecla);
     const foco = await page.evaluate(() => {
       const elemento = document.activeElement;
-      const barra = document.querySelector('nav[aria-label="Principal"]');
+      const barra = document.querySelector('header');
       if (!elemento || elemento === document.body || !barra) return null;
       const indice = Array.from(document.querySelectorAll('*')).indexOf(elemento);
       const caja = elemento.getBoundingClientRect();
-      const tapado = !barra.contains(elemento) && (caja.bottom > barra.getBoundingClientRect().top || caja.top < 0);
+      const fueraDelContenido = barra.contains(elemento) || elemento.matches('a[href="#contenido"]') || !!elemento.closest('aside'); // the menu and the skip link are not page content
+      const tapado = !fueraDelContenido && caja.top < barra.getBoundingClientRect().bottom;
       return { indice, tapado, nombre: `${elemento.tagName} ${(elemento.textContent ?? '').trim().slice(0, 40)}` };
     });
     if (!foco) continue;
@@ -248,7 +250,7 @@ test('teclado en un teléfono de 320×568: la barra inferior no tapa el control 
   await recorrer();
   expect(tapados).toEqual([]);
 
-  // From the lateral navigation on, nothing is reserved at the bottom.
+  // The bar is at the top now: nothing is reserved at the bottom.
   const reserva = () => pagina.evaluate(() => getComputedStyle(document.documentElement).scrollPaddingBottom);
   await pagina.setViewportSize({ width: 1280, height: 800 });
   expect(await reserva()).toBe('auto');
@@ -269,7 +271,7 @@ test('P1: cerrar sesión en otra pestaña retira los datos familiares y la cuent
 
   const segunda = await familia.newPage();
   await segunda.goto('/familia');
-  await segunda.getByRole('button', { name: 'Cerrar sesión' }).click();
+  await logoutFromMenu(segunda);
   await expect(segunda).toHaveURL(/\/login$/);
 
   await expect(pagina).toHaveURL(/\/login$/);
@@ -307,8 +309,7 @@ test('P1: el alta de familia a medio escribir no queda accesible para otra cuent
 
     const segunda = await propio.newPage();
     await segunda.goto('/admin');
-    await segunda.getByRole('button', { name: /^Cuenta de / }).click();
-    await segunda.getByRole('menuitem', { name: 'Cerrar sesión' }).click();
+    await logoutFromMenu(segunda);
     await expect(segunda).toHaveURL(/\/admin\/login$/);
     await expect(primera).toHaveURL(/\/admin\/login$/);
     expect(await primera.content()).not.toContain(escrito);
@@ -324,7 +325,7 @@ test('P1: el alta de familia a medio escribir no queda accesible para otra cuent
     await primera.getByRole('button', { name: 'Confirmar y activar' }).click();
     await expect(primera).toHaveURL(/\/admin$/);
     // The shell shows who is signed in inside the account menu.
-    await primera.getByRole('button', { name: /^Cuenta de / }).click();
+    await accountButton(primera).click();
     await expect(primera.getByRole('menu').getByText(otraCuenta)).toBeVisible();
     await primera.keyboard.press('Escape');
     await primera.getByRole('link', { name: 'Familias', exact: true }).first().click();

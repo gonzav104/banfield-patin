@@ -4,6 +4,7 @@ import { athleteFichaSchema } from '../src/features/familia/schemas';
 import { dbQuery, hasDisposableDb, updatedRows } from './support/db';
 import { leakPattern } from './support/leak';
 import { AdminSeed, birthDateForAge, dateForms, loginAdminUi, schoolToday, type SeededFamily } from './support/seed';
+import { expectSignedIn, logoutFromMenu, openMenuLink } from './support/menu';
 
 /**
  * REAL flows of the athlete sheet (FE-04): browser -> Vite proxy -> Spring backend -> PostgreSQL. Requires the
@@ -480,7 +481,7 @@ test.describe('sessions and identity changes', () => {
     await openSheet(page, familyA, 'complete');
     await expect(row(section(page, `Temporada ${YEAR}`), 'Número de corredor')).toHaveText('007');
 
-    await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+    await logoutFromMenu(page);
     await expect(page).toHaveURL(/\/login$/);
     // The URL changes before the screen does: wait for the login screen to be on show, and only then say nothing of A remains.
     await expect(page.getByRole('heading', { name: 'Ingresá a tu portal' })).toBeVisible();
@@ -600,7 +601,7 @@ test.describe('sessions and identity changes', () => {
     const switching = await slowSheet(page, 'complete', 1500);
     await page.goto(sheetUrl('complete'));
     await expect(page.getByText('Cargando la ficha…')).toBeVisible();
-    await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+    await logoutFromMenu(page);
     await expect(page).toHaveURL(/\/login$/);
     await loginFamilyUi(page, familyB);
     await expect.poll(() => switching.outcomes.length, { timeout: 6000 }).toBeGreaterThan(0);
@@ -617,7 +618,7 @@ test.describe('sessions and identity changes', () => {
     await page.goto(sheetUrl('complete'));
 
     await expect(page.getByText(/No pudimos conectar con el servidor/)).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Cerrar sesión' })).toBeVisible(); // still signed in
+    await expectSignedIn(page); // still signed in
     expect(await page.locator('main').innerText()).not.toContain(CASES.complete.name);
 
     await page.unroute(`**${fichaApi(ids.complete)}`);
@@ -635,7 +636,7 @@ test.describe('mobile', () => {
       await loginFamilyUi(page, familyA);
       expect(await noHorizontalOverflow(page)).toBe(true);
 
-      await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Deportistas' }).click();
+      await openMenuLink(page, 'Deportistas');
       await expect(page.getByText(/en total/)).toBeVisible();
       expect(await noHorizontalOverflow(page)).toBe(true);
 
