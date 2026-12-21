@@ -1,21 +1,22 @@
-import { forwardRef, useId, useState, type InputHTMLAttributes, type ReactNode } from 'react';
+import { forwardRef, useId, useState, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react';
 import { cn } from '@/lib/utils';
+
+const controlClass =
+  'block min-h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-base text-ink placeholder:text-muted aria-[invalid=true]:border-red-700 disabled:bg-surface-2';
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input(
   { className, type = 'text', ...props },
   ref,
 ) {
-  return (
-    <input
-      ref={ref}
-      type={type}
-      className={cn(
-        'block min-h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-base text-ink placeholder:text-muted aria-[invalid=true]:border-red-700 disabled:bg-surface-2',
-        className,
-      )}
-      {...props}
-    />
-  );
+  return <input ref={ref} type={type} className={cn(controlClass, className)} {...props} />;
+});
+
+/** Multi-line twin of `Input`: same border, radius, invalid and disabled states. */
+export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(function Textarea(
+  { className, ...props },
+  ref,
+) {
+  return <textarea ref={ref} className={cn(controlClass, 'py-2', className)} {...props} />;
 });
 
 interface FieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'id'> {
