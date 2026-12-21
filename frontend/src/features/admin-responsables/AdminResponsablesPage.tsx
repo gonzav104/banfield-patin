@@ -86,7 +86,7 @@ function PagedList({ athleteId, historial, empty, onDone }: { athleteId: string;
       {data.contenido.length === 0 ? (
         <LinksNotice>{empty}</LinksNotice>
       ) : (
-        <ul className="divide-y divide-line rounded-2xl border border-line bg-white p-5">
+        <ul className="divide-y divide-line rounded-2xl border border-line bg-surface p-5">
           {data.contenido.map((item) => (
             <Item key={item.id} item={item} history={historial}
               actions={!historial && onDone && item.cerradoEn === null ? <ResponsableRowActions athleteId={athleteId} row={item} disabled={query.isFetching} onDone={onDone} /> : undefined} />

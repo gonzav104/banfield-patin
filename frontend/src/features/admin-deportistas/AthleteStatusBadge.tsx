@@ -6,7 +6,7 @@ export function AthleteStatusBadge({ active }: { active: boolean }) {
     <span
       className={cn(
         'inline-block rounded-full border px-2.5 py-0.5 text-xs font-bold',
-        active ? 'border-brand-700 bg-brand-50 text-brand-900' : 'border-neutral-400 bg-neutral-100 text-neutral-800',
+        active ? 'border-accent bg-accent-soft text-accent-strong' : 'border-line-strong bg-surface-2 text-ink',
       )}
     >
       {active ? 'Activo' : 'Inactivo'}

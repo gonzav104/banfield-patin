@@ -94,7 +94,7 @@ export function ResponsableRowActions({ athleteId, row, disabled, onDone }: { at
           {!issue && mode === 'edit' ? (
             <div className="space-y-1">
               <label htmlFor={tipoId} className="block text-sm font-semibold">{EDIT_LABEL}</label>
-              <select id={tipoId} className="min-h-11 w-full rounded-lg border border-line bg-white px-3" disabled={busy} value={tipo ?? ''} onChange={(event) => setTipo(tipoFromValue(event.target.value))}>
+              <select id={tipoId} className="min-h-11 w-full rounded-lg border border-line bg-surface px-3" disabled={busy} value={tipo ?? ''} onChange={(event) => setTipo(tipoFromValue(event.target.value))}>
                 {TIPO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
               </select>
               {unchanged ? <p className="text-sm text-muted">{EDIT_UNCHANGED}</p> : null}

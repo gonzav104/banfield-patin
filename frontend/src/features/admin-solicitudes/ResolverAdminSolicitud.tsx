@@ -52,7 +52,7 @@ function MotivoFormulario({ observar, estricto, inicial, alCambiar, ocupado, sin
       </FocusIfLost>
       <label htmlFor="motivo-resolucion" className="block text-sm font-semibold">Motivo</label>
       <select id="motivo-resolucion" {...form.register('motivo')} required disabled={ocupado} aria-invalid={Boolean(errors.motivo)}
-        aria-describedby={errors.motivo ? 'error-motivo-resolucion' : undefined} className="min-h-11 w-full rounded-lg border border-line bg-white px-2">
+        aria-describedby={errors.motivo ? 'error-motivo-resolucion' : undefined} className="min-h-11 w-full rounded-lg border border-line bg-surface px-2">
         <option value="">Elegí un motivo</option>
         {motivosResolucion.options.map((motivo) => <option value={motivo} key={motivo}>{nombresMotivo[motivo]}</option>)}
       </select>
@@ -67,7 +67,7 @@ function MotivoFormulario({ observar, estricto, inicial, alCambiar, ocupado, sin
           <textarea id="detalle-resolucion" {...form.register('detalle')} required disabled={ocupado} rows={4}
             maxLength={estricto ? undefined : 500}
             aria-invalid={Boolean(errors.detalle)} aria-describedby={'ayuda-resolucion' + (errors.detalle ? ' error-detalle-resolucion' : '')}
-            className="w-full rounded-lg border border-line bg-white p-2" />
+            className="w-full rounded-lg border border-line bg-surface p-2" />
           {errors.detalle && <p id="error-detalle-resolucion" role="alert" className="text-sm text-red-800">{errors.detalle.message}</p>}
         </>
       ) : <p className="text-sm text-muted">La familia verá el motivo seleccionado, sin texto adicional.</p>}
@@ -361,7 +361,7 @@ export function ResolverAdminSolicitud({ detalle, cuenta, lecturaBloqueada, acce
       {mensaje && <div ref={aviso} tabIndex={-1}><Alert tone={mensaje.error ? 'error' : 'success'}>{mensaje.texto}</Alert></div>}
       {ocupado && <p role="status">Actualizando la solicitud…</p>}
       {disponible && (
-        <div className="space-y-3 rounded-xl border border-line bg-white p-4">
+        <div className="space-y-3 rounded-xl border border-line bg-surface p-4">
           {!seleccion ? (
             <div ref={acciones} className="flex flex-wrap gap-3">
               {confirmable &&

@@ -39,7 +39,7 @@ function BatchDialog({ intent, busy, onClose, trigger, children }: { intent: Int
     if (!busy) ref.current?.querySelector<HTMLButtonElement>('[data-primary]:not(:disabled), [data-cancel]:not(:disabled)')?.focus();
   }, [intent.phase, busy]);
   return <dialog ref={ref} tabIndex={-1} aria-modal="true" aria-labelledby={title} aria-describedby={description}
-    className="m-auto max-h-[90vh] w-[calc(100%_-_2rem)] max-w-xl overflow-y-auto rounded-xl border border-line bg-white p-6 text-ink shadow-lg backdrop:bg-black/50"
+    className="m-auto max-h-[90vh] w-[calc(100%_-_2rem)] max-w-xl overflow-y-auto rounded-xl border border-line bg-surface p-6 text-ink shadow-lg backdrop:bg-black/50"
     onCancel={(event) => { event.preventDefault(); if (!busy) onClose(); }}
     onKeyDown={(event) => {
       if (event.key !== 'Tab') return;

@@ -43,7 +43,7 @@ function Card({ title, status, children }: { title: string; status: string; chil
   );
 }
 
-const LINK = 'text-sm font-semibold text-brand-700 underline';
+const LINK = 'text-sm font-semibold text-accent-fg underline';
 
 function Blocks({ athleteId, data }: { athleteId: string; data: AthleteSummaryData }) {
   const season = data.temporadaId;
@@ -125,14 +125,14 @@ export function AthleteSummary({ athleteId }: { athleteId: string }) {
     gcTime: 0,
   });
   return (
-    <section aria-label="Resumen" className="space-y-4 rounded-2xl border border-line bg-white p-5">
+    <section aria-label="Resumen" className="space-y-4 rounded-2xl border border-line bg-surface p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-base font-bold">Resumen</h2>
         {summary.data && summary.data.temporadas.length > 0 ? (
           <label className="flex items-center gap-2 text-sm font-semibold">
             Temporada
             <select
-              className="rounded-lg border border-line bg-white px-3 py-2 font-normal"
+              className="rounded-lg border border-line bg-surface px-3 py-2 font-normal"
               value={seasonId ?? summary.data.temporadaId ?? ''}
               onChange={(event) => setSeasonId(event.target.value || null)}
             >

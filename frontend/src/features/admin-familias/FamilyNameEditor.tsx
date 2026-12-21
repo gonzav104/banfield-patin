@@ -75,7 +75,7 @@ export function FamilyNameEditor({ family, reload, onClose }: FamilyNameEditorPr
   const alreadySaved = phase === 'reviewing' && family.nombreReferencia === draft.trim();
 
   return (
-    <form noValidate aria-label="Editar nombre de la familia" onSubmit={submit} className="space-y-4 rounded-2xl border border-line bg-white p-5">
+    <form noValidate aria-label="Editar nombre de la familia" onSubmit={submit} className="space-y-4 rounded-2xl border border-line bg-surface p-5">
       <h2 className="text-lg font-bold">Editar nombre</h2>
       {guard.panel}
 

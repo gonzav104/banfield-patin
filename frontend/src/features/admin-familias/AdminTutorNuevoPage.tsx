@@ -139,15 +139,15 @@ function TutorForm({ family, reload }: TutorFormProps) {
 
   return (
     <div className="max-w-2xl space-y-6">
-      <Link to={familyPath} className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 underline-offset-4 hover:underline">
+      <Link to={familyPath} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-fg underline-offset-4 hover:underline">
         Volver a la familia
       </Link>
       <header>
-        <p className="text-sm font-semibold text-brand-700">Familia: {family.nombreReferencia}</p>
+        <p className="text-sm font-semibold text-accent-fg">Familia: {family.nombreReferencia}</p>
         <h1 className="mt-1 text-3xl font-extrabold tracking-tight">Nuevo tutor</h1>
         <p className="mt-2 text-muted">
           Crear un tutor no genera una cuenta de usuario ni una invitación. El acceso de la familia se gestiona con{' '}
-          <Link to="/admin/invitaciones" className="font-semibold text-brand-700 underline underline-offset-4">
+          <Link to="/admin/invitaciones" className="font-semibold text-accent-fg underline underline-offset-4">
             Invitaciones
           </Link>
           .
@@ -162,7 +162,7 @@ function TutorForm({ family, reload }: TutorFormProps) {
           </Link>
         </Alert>
       ) : (
-        <form noValidate aria-label="Nuevo tutor" onSubmit={submit} className="space-y-5 rounded-2xl border border-line bg-white p-5">
+        <form noValidate aria-label="Nuevo tutor" onSubmit={submit} className="space-y-5 rounded-2xl border border-line bg-surface p-5">
           {guard.panel}
 
           {failure && (phase === 'editing' || phase === 'stale' || phase === 'inactive' || phase === 'uncertain') ? (

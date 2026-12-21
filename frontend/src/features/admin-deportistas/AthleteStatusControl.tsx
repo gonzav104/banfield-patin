@@ -115,7 +115,7 @@ export function AthleteStatusControl({ athlete, onNotice, reload }: AthleteStatu
   const name = `${athlete.nombre} ${athlete.apellido}`;
 
   return (
-    <section aria-labelledby="athlete-status-title" className="space-y-3 rounded-2xl border border-line bg-white p-5">
+    <section aria-labelledby="athlete-status-title" className="space-y-3 rounded-2xl border border-line bg-surface p-5">
       <h2 id="athlete-status-title" className="text-base font-bold">
         Estado
       </h2>

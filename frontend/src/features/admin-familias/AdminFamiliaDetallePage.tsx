@@ -29,7 +29,7 @@ function TutorItem({ tutor, familyId }: { tutor: FamilyTutor; familyId: string }
           </Link>
         </p>
         {tutor.activo ? null : (
-          <span className="rounded-full border border-neutral-400 bg-neutral-100 px-2.5 py-0.5 text-xs font-bold text-neutral-800">Inactivo</span>
+          <span className="rounded-full border border-line-strong bg-surface-2 px-2.5 py-0.5 text-xs font-bold text-ink">Inactivo</span>
         )}
       </div>
       <dl className="grid gap-x-6 gap-y-1 text-sm text-muted sm:grid-cols-2">
@@ -64,7 +64,7 @@ function Detail({ family, created, tutorCreated, reload }: { family: FamilyDetai
     <div className="max-w-3xl space-y-6">
       <BackToListLink />
       <header className="space-y-2">
-        <p className="text-sm font-semibold text-brand-700">Familia</p>
+        <p className="text-sm font-semibold text-accent-fg">Familia</p>
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="min-w-0 break-words text-3xl font-extrabold tracking-tight">{family.nombreReferencia}</h1>
           <FamilyStatusBadge active={family.activa} />
@@ -123,14 +123,14 @@ function Detail({ family, created, tutorCreated, reload }: { family: FamilyDetai
         </div>
         {family.activa ? null : <p className="text-sm text-muted">La familia está inactiva: reactivala para agregar tutores.</p>}
         {family.tutores.length === 0 ? (
-          <div className="space-y-3 rounded-2xl border border-dashed border-line bg-white p-6 text-sm text-muted">
+          <div className="space-y-3 rounded-2xl border border-dashed border-line bg-surface p-6 text-sm text-muted">
             <p>Esta familia todavía no tiene tutores registrados.</p>
             <p>
-              El acceso de las familias se gestiona con invitaciones. <Link to="/admin/invitaciones" className="font-semibold text-brand-700 underline underline-offset-4">Ir a Invitaciones</Link>
+              El acceso de las familias se gestiona con invitaciones. <Link to="/admin/invitaciones" className="font-semibold text-accent-fg underline underline-offset-4">Ir a Invitaciones</Link>
             </p>
           </div>
         ) : (
-          <ul aria-label="Tutores" className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
+          <ul aria-label="Tutores" className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
             {family.tutores.map((tutor) => (
               <TutorItem key={tutor.id} tutor={tutor} familyId={family.id} />
             ))}

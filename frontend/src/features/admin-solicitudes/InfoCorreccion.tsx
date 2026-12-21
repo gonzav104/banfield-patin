@@ -5,11 +5,11 @@ import type { DetalleAdminAdulto, DetalleAdminCorreccion } from './api';
 import { cambiaAlAdulto, cambiaAlgo, duplicadoEnFamilia, filasAdulto, filasComparadas, REVISION_DNI, type FilaComparada } from './comparacion';
 import { motivosResolucion, nombresMotivo } from './resolucion-api';
 
-const enlace = 'font-semibold text-brand-700 underline';
+const enlace = 'font-semibold text-accent-fg underline';
 
 function Coincidencias({ detalle }: { detalle: DetalleAdminCorreccion }) {
   return (
-    <section aria-labelledby="coincidencias-correccion" className="space-y-2 rounded-xl border border-line bg-white p-4">
+    <section aria-labelledby="coincidencias-correccion" className="space-y-2 rounded-xl border border-line bg-surface p-4">
       <h3 id="coincidencias-correccion" className="font-bold">Coincidencias con otros deportistas</h3>
       {detalle.coincidencias.length ? (
         <>
@@ -41,7 +41,7 @@ function Motivo({ codigo, detalle }: { codigo: string | null | undefined; detall
 
 function Comparacion({ filas }: { filas: FilaComparada[] }) {
   return (
-    <section aria-labelledby="comparacion-correccion" className="space-y-3 rounded-xl border border-line bg-white p-4">
+    <section aria-labelledby="comparacion-correccion" className="space-y-3 rounded-xl border border-line bg-surface p-4">
       <h3 id="comparacion-correccion" className="font-bold">Cambios pedidos</h3>
       <div className="divide-y divide-line">
         {filas.map((fila) => (
@@ -96,7 +96,7 @@ export function InfoCorreccionAdulto({ detalle }: { detalle: DetalleAdminAdulto 
       )}
       <Motivo codigo={detalle.motivoCodigo} detalle={detalle.motivoDetalle} />
       <Comparacion filas={filasAdulto(detalle)} />
-      <section aria-labelledby="coincidencias-adulto" className="space-y-2 rounded-xl border border-line bg-white p-4">
+      <section aria-labelledby="coincidencias-adulto" className="space-y-2 rounded-xl border border-line bg-surface p-4">
         <h3 id="coincidencias-adulto" className="font-bold">Coincidencias con otros adultos</h3>
         {coincidencias.length ? (
           <ul className="space-y-1">
