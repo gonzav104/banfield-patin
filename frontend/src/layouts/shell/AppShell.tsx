@@ -100,7 +100,7 @@ export function AppShell({ config, account, logoutRedirect, notice }: AppShellPr
               <Icon name={toggleIcon} className="size-6" />
             </button>
             {drawer ? (
-              <div className="flex min-w-0 flex-1 items-center gap-2"><BrandMark size={32} /><BrandName className="truncate" /></div>
+              <div className="flex min-w-0 flex-1 items-center gap-2"><BrandMark size={32} /><BrandName tone="dark" className="truncate" /></div>
             ) : (
               <div className="min-w-0 flex-1"><Breadcrumbs config={config} /></div>
             )}
@@ -155,7 +155,7 @@ function ShellAside({ config, account, compact, expandedRail = false, drawer = f
     >
       <div className={cn('flex min-h-[3.75rem] flex-none items-center gap-3 border-b border-line px-4', compact && 'justify-center px-0')}>
         <BrandMark size={compact ? 36 : 40} />
-        {compact ? null : <BrandName />}
+        {compact ? null : <BrandName tone="dark" />}
         {drawer ? (
           <button type="button" aria-label="Cerrar el menú" data-initial-focus onClick={fold} className="ml-auto inline-flex size-11 items-center justify-center rounded-lg text-accent-fg hover:bg-accent-soft">
             <Icon name="x" className="size-6" />
@@ -170,7 +170,8 @@ function ShellAside({ config, account, compact, expandedRail = false, drawer = f
           <section aria-label="Cuenta" className="mt-2 border-t border-line pt-2">
             <h2 className="px-3 pb-1 pt-3 text-xs font-extrabold uppercase tracking-wider text-muted">Cuenta</h2>
             <Identity account={account} />
-            <div role="group" aria-label="Preferencias visuales" className="grid gap-0.5"><ThemeOptions /></div>
+            {/* The options are menu items (they share the account menu's markup), so they need a menu parent. */}
+            <div role="menu" aria-label="Preferencias visuales" className="grid gap-0.5"><ThemeOptions /></div>
             <button type="button" disabled={logout.pending} onClick={logout.run} className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-semibold text-ink-soft hover:bg-surface-2">
               <Icon name="log-out" />
               {logout.pending ? 'Cerrando sesión…' : 'Cerrar sesión'}
