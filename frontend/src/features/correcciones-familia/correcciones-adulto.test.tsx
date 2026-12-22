@@ -180,7 +180,11 @@ describe('follow up', () => {
     await userEvent.click(await screen.findByRole('link', { name: /Identidad de un adulto · Adulto no disponible/ }));
     expect(await screen.findByText('Los datos de este pedido ya no están disponibles.')).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Corregir pedido' })).toBeNull();
-    expect(screen.queryByText(/Vera|999/)).toBeNull();
+    // Nothing about the adult anywhere on screen. The test's own address probe is left out of the text search because
+    // the request id is random and may contain «999»; the address is checked on its own.
+    expect(screen.queryByText(/Vera|999/, { ignore: 'script, style, [data-testid="location"]' })).toBeNull();
+    expect(screen.getByTestId('location')).toHaveTextContent(`${portal}/${id}`);
+    expect(screen.getByTestId('location').textContent).not.toContain('Vera');
     await click('Retirar pedido');
     await click('Sí, retirar pedido');
     expect(await screen.findByText('Retiramos el pedido.')).toBeVisible();
