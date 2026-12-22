@@ -194,3 +194,6 @@ El usuario: «Apruebo la ampliación del contrato backend propuesta para complet
 
 Verificador independiente: tres bloqueos en especificaciones E2E que esperaban el inicio anterior, corregidos. RDD: #161 y #160 revisados (`approved` y confirmados), solo avisos; se aplicaron los de cobertura y un comentario. Pendiente: CI, propuesta de «Actividad reciente» y aprobación visual.
 
+### L17 — 2026-12-22
+
+La CI (shard 1) rechazó la clave `dni` en `/api/familia/pendientes`: las pruebas de privacidad del portal la prohíben. El campo pasa a llamarse `estadoDni`; las pruebas de privacidad no se modifican.

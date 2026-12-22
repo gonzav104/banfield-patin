@@ -8,7 +8,7 @@ const pendingSchema = z.object({
     .array(
       z.object({
         deportistaId: z.string(),
-        dni: z.enum(['CUMPLIDO', 'EN_REVISION', 'OBSERVADO', 'FALTA']).nullable(),
+        estadoDni: z.enum(['CUMPLIDO', 'EN_REVISION', 'OBSERVADO', 'FALTA']).nullable(),
         apto: z.enum(['CUMPLIDO', 'EN_REVISION', 'OBSERVADO', 'FALTA', 'VENCIDO']).nullable(),
         empadronamiento: z.enum(['SIN_INICIAR', 'PENDIENTE', 'LISTO_PARA_PRESENTAR', 'PRESENTADO', 'EMPADRONADO', 'OBSERVADO']).nullable(),
       }),
