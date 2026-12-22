@@ -27,6 +27,7 @@ Solo FAMILIA. `estados` tiene una entrada por deportista activo con vínculo act
 - Documentos está disponible con `banfield.documentos.storage.habilitado` o `banfield.documentos.carga.habilitada`.
 - `habilitado` sigue refiriéndose solo a las tareas (carga o competencias). Con `false` no se informan tareas, pero sí los estados disponibles.
 - No se informa ningún motivo escrito por ADMIN.
+- Una tarea `COMPETENCIA_SIN_RESPONDER` lleva `competenciaId`, el identificador público de `GET /api/familia/competencias/{id}`, que vuelve a autorizar a la familia en cada lectura. Las demás tareas no traen el campo. Un portal que no lo conozca lo ignora; uno nuevo contra un backend anterior enlaza al listado.
 - La cantidad de sentencias SQL no depende de la cantidad de deportistas (hay una prueba que lo exige).
 
 ## Despliegue

@@ -60,6 +60,9 @@ public class PendientesFamiliaService {
 		this.reloj = reloj;
 	}
 
+	private record Convocatoria(UUID competencia, String nombre) {
+	}
+
 	private record Atleta(UUID id, String nombre, String apellido) {
 	}
 
@@ -103,7 +106,7 @@ public class PendientesFamiliaService {
 		Map<UUID, EstadoTramiteDeFamilia> tramites = empadronamiento.habilitado() && temporada != null
 				? tramites(escuela, temporada.id(), ids, inscriptos)
 				: Map.of();
-		Map<UUID, List<String>> sinResponder = competencias.habilitado() ? sinResponder(escuela, ids) : Map.of();
+		Map<UUID, List<Convocatoria>> sinResponder = competencias.habilitado() ? sinResponder(escuela, ids) : Map.of();
 
 		var conTareas = new ArrayList<PendientesFamilia.DeportistaPendiente>();
 		var estados = new ArrayList<PendientesFamilia.EstadoDeportista>();
@@ -116,8 +119,9 @@ public class PendientesFamiliaService {
 			if (carga) {
 				tareasDocumentales(requisitos, apto, tareas);
 			}
-			sinResponder.getOrDefault(atleta.id(), List.of()).forEach(nombre -> tareas
-					.add(new PendientesFamilia.Tarea(PendientesFamilia.Tipo.COMPETENCIA_SIN_RESPONDER, nombre)));
+			sinResponder.getOrDefault(atleta.id(), List.of()).forEach(abierta -> tareas
+					.add(new PendientesFamilia.Tarea(PendientesFamilia.Tipo.COMPETENCIA_SIN_RESPONDER, abierta.nombre(),
+							abierta.competencia())));
 			if (!tareas.isEmpty()) {
 				conTareas.add(new PendientesFamilia.DeportistaPendiente(atleta.id(), atleta.nombre(), atleta.apellido(), tareas));
 			}
@@ -204,16 +208,17 @@ public class PendientesFamiliaService {
 	}
 
 	/** Same conditions under which the portal lets the family answer. */
-	private Map<UUID, List<String>> sinResponder(UUID escuela, List<UUID> ids) {
+	private Map<UUID, List<Convocatoria>> sinResponder(UUID escuela, List<UUID> ids) {
 		return jdbc.sql("""
-				SELECT i.deportista_id, c.nombre
+				SELECT i.deportista_id, c.id AS competencia_id, c.nombre
 				FROM gestion_patin.inscripcion_competencia i
 				JOIN gestion_patin.competencia c ON c.id = i.competencia_id AND c.escuela_id = i.escuela_id
 				WHERE i.escuela_id = :e AND i.deportista_id IN (:ids) AND i.desconvocado_en IS NULL AND i.estado = 'SIN_RESPONDER'
 				  AND c.estado = 'ABIERTA' AND c.publicada_en IS NOT NULL AND clock_timestamp() <= c.fecha_limite_confirmacion
 				ORDER BY c.fecha_limite_confirmacion, c.id
 				""").param("e", escuela).param("ids", ids)
-				.query((rs, n) -> new Fila<>(rs.getObject("deportista_id", UUID.class), rs.getString("nombre"))).list()
+				.query((rs, n) -> new Fila<>(rs.getObject("deportista_id", UUID.class),
+						new Convocatoria(rs.getObject("competencia_id", UUID.class), rs.getString("nombre")))).list()
 				.stream().collect(Collectors.groupingBy(Fila::deportista, Collectors.mapping(Fila::valor, Collectors.toList())));
 	}
 }
