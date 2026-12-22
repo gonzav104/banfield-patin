@@ -157,9 +157,9 @@ export function AdminIndicators({ children }: { children?: React.ReactNode }) {
         <div className="grid min-w-0 gap-6">
           <Season home={home.data} />
           <NextCompetition home={home.data} />
+          {children}
         </div>
       </section>
-      {children ? <div className="min-w-0 lg:col-start-2">{children}</div> : null}
     </div>
   );
 }
