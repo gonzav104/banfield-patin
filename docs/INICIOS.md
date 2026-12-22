@@ -20,7 +20,7 @@ Solo FAMILIA. `estados` tiene una entrada por deportista activo con vínculo act
 
 | Campo | Valores | `null` cuando |
 |---|---|---|
-| `dni` | `CUMPLIDO`, `EN_REVISION`, `OBSERVADO`, `FALTA` (el peor de frente y dorso) | documentos apagados |
+| `estadoDni` | `CUMPLIDO`, `EN_REVISION`, `OBSERVADO`, `FALTA` (el peor de frente y dorso) | documentos apagados |
 | `apto` | `CUMPLIDO`, `EN_REVISION`, `OBSERVADO`, `FALTA`, `VENCIDO` | documentos apagados, sin temporada o sin datos del deportista en ella |
 | `empadronamiento` | `SIN_INICIAR` y los estados del trámite | empadronamiento apagado, sin temporada o sin datos del deportista en ella |
 
