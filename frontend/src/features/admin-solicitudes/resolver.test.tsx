@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { apiGet } from '@/lib/http';
@@ -109,4 +109,28 @@ it('informa la indisponibilidad de la resolución sin reintentar ni confirmar un
   expect(await screen.findByText('No se puede resolver la solicitud por ahora. Volvé a intentar más tarde.')).toBeVisible();
   await waitFor(() => expect(escrituras()).toHaveLength(1));
   expect(screen.queryByText(/Error interno no visible|Se creó el deportista/)).not.toBeInTheDocument();
+});
+
+it('actualiza el contador del menú al resolver la solicitud', async () => {
+  await abrir();
+  const menu = within(screen.getByRole('navigation', { name: 'Principal' }));
+  expect(await menu.findByRole('link', { name: 'Solicitudes familiares, 1 por atender' })).toBeVisible();
+  await userEvent.click(screen.getByRole('button', { name: 'Crear y vincular' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Confirmar creación y vínculo' }));
+  expect(await menu.findByRole('link', { name: 'Solicitudes familiares' })).toBeVisible();
+  expect(menu.queryByRole('link', { name: /Solicitudes familiares, / })).not.toBeInTheDocument();
+});
+
+it('relee el contador aunque la resolución falle porque la solicitud cambió', async () => {
+  await abrir();
+  const menu = within(screen.getByRole('navigation', { name: 'Principal' }));
+  await menu.findByRole('link', { name: 'Solicitudes familiares, 1 por atender' });
+  const lecturas = () => backend.requests.filter((r) => r.url === '/admin/inicio').length;
+  const antes = lecturas();
+  // Someone else touched the request after it was loaded: the revision no longer matches (409).
+  backend.agregarSolicitudAdmin(familiaId, { ...base, version: '9007199254740994' }, { datosDeclarados: datos });
+  await userEvent.click(screen.getByRole('button', { name: 'Crear y vincular' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Confirmar creación y vínculo' }));
+  expect(await screen.findByText('La solicitud cambió. Revisá los datos actualizados antes de volver a decidir.')).toBeVisible();
+  await waitFor(() => expect(lecturas()).toBeGreaterThan(antes));
 });

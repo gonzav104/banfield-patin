@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { fetchAdminHome } from '@/features/admin-inicio/api';
+import { adminHomeKey } from '@/features/admin-inicio/key';
 import { useSession } from '@/features/auth/session';
 import { fetchFamilyPending } from '@/features/familia-pendientes/api';
 import { familyPendingKey } from '@/features/familia-pendientes/key';
@@ -13,13 +14,13 @@ const COUNTER_STALE_MS = 60_000;
 
 /**
  * Administration menu with its pending counters. One read, the same one the home panel makes (`GET /admin/inicio`, same query
- * key, so it is shared and not repeated): `documentosPorRevisar` and `aptosPendientes` are already `null` when the module is
- * off, so a disabled module has neither number nor extra request. No polling.
+ * key, so it is shared and not repeated): `solicitudesFamiliaresPendientes`, `documentosPorRevisar` and `aptosPendientes` are already
+ * `null` when the module is off, so a disabled module has neither number nor extra request. No polling.
  */
 export function useAdminShell(): ShellConfig {
   const session = useSession();
   const home = useQuery({
-    queryKey: ['admin', 'home'],
+    queryKey: adminHomeKey,
     queryFn: fetchAdminHome,
     enabled: session.status === 'authenticated' && session.user.rol === 'ADMIN',
     staleTime: COUNTER_STALE_MS,
@@ -27,9 +28,14 @@ export function useAdminShell(): ShellConfig {
   });
   const documents = home.data?.documentosPorRevisar;
   const aptos = home.data?.aptosPendientes;
+  const requests = home.data?.solicitudesFamiliaresPendientes;
   return useMemo(
-    () => withBadges(ADMIN_SHELL, { '/admin/documentos/pendientes': documents, '/admin/aptos/pendientes': aptos }),
-    [documents, aptos],
+    () => withBadges(ADMIN_SHELL, {
+      '/admin/solicitudes-familiares': requests,
+      '/admin/documentos/pendientes': documents,
+      '/admin/aptos/pendientes': aptos,
+    }),
+    [requests, documents, aptos],
   );
 }
 

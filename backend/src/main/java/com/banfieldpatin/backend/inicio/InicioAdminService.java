@@ -23,6 +23,7 @@ import com.banfieldpatin.backend.documentos.apto.CalculadoraEstadoApto;
 import com.banfieldpatin.backend.documentos.apto.EstadoApto;
 import com.banfieldpatin.backend.documentos.apto.ReglaVigenciaApto;
 import com.banfieldpatin.backend.empadronamiento.EmpadronamientoPropiedades;
+import com.banfieldpatin.backend.familias.solicitudes.PendientesSolicitudesAdmin;
 import com.banfieldpatin.backend.seguridad.UsuarioAutenticado;
 import com.banfieldpatin.backend.usuarios.Rol;
 
@@ -31,6 +32,7 @@ public class InicioAdminService {
 
 	private final JdbcClient jdbc;
 	private final DocumentoPendienteService pendientes;
+	private final PendientesSolicitudesAdmin solicitudes;
 	private final EmpadronamientoPropiedades empadronamiento;
 	private final CompetenciasPropiedades competencias;
 	private final boolean documentos;
@@ -38,11 +40,13 @@ public class InicioAdminService {
 
 	public InicioAdminService(JdbcClient jdbc, DocumentoPendienteService pendientes,
 			EmpadronamientoPropiedades empadronamiento, CompetenciasPropiedades competencias,
+			PendientesSolicitudesAdmin solicitudes,
 			@Value("${banfield.documentos.storage.habilitado:false}") boolean documentos, Clock reloj) {
 		this.jdbc = jdbc;
 		this.pendientes = pendientes;
 		this.empadronamiento = empadronamiento;
 		this.competencias = competencias;
+		this.solicitudes = solicitudes;
 		this.documentos = documentos;
 		this.reloj = reloj;
 	}
@@ -58,7 +62,8 @@ public class InicioAdminService {
 		Long aptos = documentos && temporada != null ? (long) aptosDe(escuela, temporada).size() : null;
 		Long sinTerminar = empadronamiento.habilitado() && temporada != null ? sinTerminar(escuela, temporada.id()) : null;
 		return new InicioAdmin(activos, temporada, porRevisar, aptos, sinTerminar,
-				competencias.habilitado() ? new InicioAdmin.Competencias(proxima(escuela)) : null);
+				competencias.habilitado() ? new InicioAdmin.Competencias(proxima(escuela)) : null,
+				solicitudes.contar(escuela));
 	}
 
 	/** Active athletes whose medical clearance for the active season is not fulfilled; empty when documents are off. */

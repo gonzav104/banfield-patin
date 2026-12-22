@@ -64,6 +64,14 @@ class SolicitudesAdminRepository {
 		return new Bandeja(contenido, pagina.getPageNumber(), pagina.getPageSize(), conteos.total(), conteos.pendientes());
 	}
 
+	long contarPendientes(UUID escuela, List<Tipo> tipos) {
+		return jdbc.sql("""
+				SELECT count(*) FROM gestion_patin.solicitud_familiar
+				WHERE escuela_id = :escuela AND estado = 'PENDIENTE' AND tipo IN (:tipos)
+				""").param("escuela", escuela).param("tipos", tipos.stream().map(Tipo::name).toList())
+				.query(Long.class).single();
+	}
+
 	Optional<DetalleBase> detalle(UUID escuela, UUID id) {
 		return jdbc.sql("SELECT " + CAMPOS_RESUMEN + """
 				, s.solicitante_id, s.motivo_codigo, s.resultado_deportista_id, v.id AS resultado_vinculo_id,

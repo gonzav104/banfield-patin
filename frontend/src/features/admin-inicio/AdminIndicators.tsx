@@ -4,6 +4,7 @@ import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
 import { fetchAdminHome, type AdminHome } from './api';
+import { adminHomeKey } from './key';
 
 const day = (iso: string) => iso.split('-').reverse().join('/');
 
@@ -48,7 +49,7 @@ function indicators(home: AdminHome): Indicator[] {
 
 /** RF-24: each number is the way into its own list. Disabled modules are not shown. */
 export function AdminIndicators() {
-  const home = useQuery({ queryKey: ['admin', 'home'], queryFn: fetchAdminHome });
+  const home = useQuery({ queryKey: adminHomeKey, queryFn: fetchAdminHome });
   if (home.isPending) return <LoadingBlock label="Cargando el resumen…" />;
   if (!home.data) {
     return (

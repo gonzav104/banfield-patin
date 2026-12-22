@@ -10,6 +10,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.FilterType;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.test.context.TestPropertySource;
@@ -19,6 +22,10 @@ import com.banfieldpatin.backend.compartido.error.ExcepcionNegocio;
 import com.banfieldpatin.backend.documentos.DocumentoPendienteService;
 import com.banfieldpatin.backend.empadronamiento.EmpadronamientoPropiedades;
 import com.banfieldpatin.backend.empadronamiento.panel.PanelEmpadronamientoService;
+import com.banfieldpatin.backend.familias.solicitudes.PendientesSolicitudesAdmin;
+import com.banfieldpatin.backend.familias.solicitudes.SolicitudesCorreccionesPropiedades;
+import com.banfieldpatin.backend.familias.solicitudes.SolicitudesFamiliaPropiedades;
+import com.banfieldpatin.backend.familias.solicitudes.SolicitudesResponsabilidadesPropiedades;
 import com.banfieldpatin.backend.inicio.InicioAdminService;
 import com.banfieldpatin.backend.seguridad.UsuarioAutenticado;
 import com.banfieldpatin.backend.usuarios.Rol;
@@ -29,8 +36,19 @@ import com.banfieldpatin.backend.usuarios.Rol;
 		"banfield.documentos.storage.habilitado=true" })
 @EnableConfigurationProperties({ CompetenciasPropiedades.class, EmpadronamientoPropiedades.class })
 @Import({ ConfigFamiliasAdminDb.class, DocumentoPendienteService.class, PanelEmpadronamientoService.class,
-		InicioAdminService.class })
+		InicioAdminService.class, InicioAdminDbTest.SolicitudesPendientes.class })
 class InicioAdminDbTest extends BaseVinculosDb {
+
+	/** The pending-request counter and its repository, with every request module off (the default). */
+	@TestConfiguration
+	@EnableConfigurationProperties({ SolicitudesFamiliaPropiedades.class, SolicitudesResponsabilidadesPropiedades.class,
+			SolicitudesCorreccionesPropiedades.class })
+	@ComponentScan(basePackageClasses = PendientesSolicitudesAdmin.class, useDefaultFilters = false,
+			includeFilters = @ComponentScan.Filter(type = FilterType.REGEX,
+					pattern = ".*\\.(PendientesSolicitudesAdmin|SolicitudesAdminRepository)"))
+	static class SolicitudesPendientes {
+	}
+
 	@Autowired
 	InicioAdminService inicio;
 	@Autowired
@@ -58,6 +76,7 @@ class InicioAdminDbTest extends BaseVinculosDb {
 		assertThat(vista.aptosPendientes()).isEqualTo(1);
 		assertThat(vista.empadronamientosSinTerminar()).isEqualTo(1);
 		assertThat(vista.competencias().proxima()).isNull();
+		assertThat(vista.solicitudesFamiliaresPendientes()).isNull(); // every request module is off
 		assertThat(inicio.aptosPendientes(admin, PageRequest.of(0, 20)).contenido()).singleElement()
 				.satisfies(a -> assertThat(a.estado()).isEqualTo("FALTA"));
 		assertThat(panel.consultar(admin, temporada, "SIN_TERMINAR", "", PageRequest.of(0, 20)).deportistas()
