@@ -64,6 +64,12 @@ ADMIN: «Priorizar las tareas que requieren intervención.» «Indicadores claro
 
 «Mantener compatibilidad con respuestas anteriores.» «Actualizar OpenAPI y las pruebas correspondientes.» «Incluir pruebas con competencias de nombre idéntico, más de 50 competencias y pérdida de autorización.»
 
+### S22 — U7: listado y ficha integral de deportistas (pedido del usuario)
+
+«Comenzá U7 — Listado y ficha integral de deportistas.» Prioridades: «Fidelidad visual al prototipo aprobado. Listado profesional con búsqueda, filtros plegables y paginación. Visualización de categoría, divisional, documentación, apto y empadronamiento. Estados identificables mediante texto, colores e iconos. Ficha organizada mediante pestañas y resumen general. Preservar la temporada seleccionada y los filtros al navegar. Mejorar los formularios de creación y edición. Mantener el DNI enmascarado en los listados. Respetar permisos, privacidad y feature flags. Evitar consultas N+1. Garantizar responsive integral, accesibilidad y ambos temas.»
+
+«No eliminar funcionalidades existentes ni modificar reglas de negocio.» «Si necesitás ampliar contratos backend, presentame previamente la propuesta y su impacto.» «Dejá una versión navegable y comparativas visuales para mi revisión antes de integrar.»
+
 ## Tasks
 - [x] T1 · S1 · activos del logo (optimización, favicon, paleta, claro/oscuro) · inline
 - [x] T2 · S2 · auditoría con Playwright de la demo actual + capturas «actual» · inline
@@ -117,6 +123,10 @@ ADMIN: «Priorizar las tareas que requieren intervención.» «Indicadores claro
 - [x] U6.4 · S14–S16 · expansión en el inicio, competencia por `id` y acciones según `disponibilidad` (inicio y ficha), sin cambio de contrato · inline · f8f089c y el `fix(familia)` siguiente
 - [x] U6.5 · S17 · contrato cerrado sin datos personales en `PendientesFamiliaDbTest` · inline · d68e613
 - [x] U6.6 · S18–S21 · `competenciaId` en la tarea (contrato aditivo, PR #161) y enlace directo (PR #160) · inline
+- [ ] U7.1 · S22 · ficha con resumen general y pestañas; pestaña y temporada en la URL · inline
+- [ ] U7.2 · S22 · listado: filtros plegables, estados con texto, color e icono, regreso con los filtros · inline
+- [ ] U7.3 · S22 · formularios de alta y edición · inline
+- [ ] U7.4 · S22 · columnas y filtro que requieren contrato: propuesta al usuario antes de tocar el backend
 
 ### L1 — 2026-12-18 (pedido original, tal como llegó)
 Fase 9-BIS completa: «Quiero una renovación visual y funcional de la experiencia de usuario de toda la aplicación, antes de comenzar la Fase 10. Busco una plataforma de gestión deportiva profesional, moderna, intuitiva y con identidad propia de Banfield San Pedro.» (Descubrimiento, identidad visual, navegación prioridad alta, rediseño de pantallas, responsive obligatorio, restricciones y «Primera entrega autorizada» según S1–S8.) Decisiones adicionales: identidad visual del logo, navegación administrativa con acordeón, responsive integral y validación según S1, S3, S6.
@@ -263,3 +273,6 @@ El usuario aprueba U6 y autoriza integrar con merge commit #161 y después #160,
 
 Pendiente para U10 (pedido del usuario): «resolver el límite de 50 competencias y garantizar la coherencia entre los contadores y «Tus pendientes»».
 
+### L21 — 2026-12-22
+
+#160 integrado. La prueba intermitente se corrige en el PR #162 (solo la prueba: el foco se mueve en un efecto y se afirmaba sin esperarlo). Comienza U7 en `feat/9bis-u7-ficha`. Relevamiento: el listado no puede mostrar categoría, divisional, documentación, apto ni empadronamiento sin ampliar el contrato (hoy sería una consulta por fila).
