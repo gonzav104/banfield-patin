@@ -249,6 +249,8 @@ abstract class BaseOpenApiWebMvc {
 	@MockitoBean
 	protected com.banfieldpatin.backend.familias.solicitudes.ResolucionCorreccionService resolucionCorreccion;
 	@MockitoBean
+	protected com.banfieldpatin.backend.familias.solicitudes.BandejaUnificadaService bandejaUnificada;
+	@MockitoBean
 	protected com.banfieldpatin.backend.familias.tutores.verificacion.VerificacionTutoresService verificacionTutoresService;
 	@MockitoBean
 	protected com.banfieldpatin.backend.empadronamiento.EmpadronamientoAdminService empadronamientoAdminService;

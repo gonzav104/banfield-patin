@@ -86,6 +86,9 @@ class SolicitudesCorreccionesDeshabilitadasHttpDbTest extends BaseDbTest {
 					.param("k", UUID.randomUUID()).query(UUID.class).single();
 			var sesion = new Cookie("BP_SESION", tokens.emitir(admin, Rol.ADMIN, escuela, null, 0));
 			var ruta = "/api/admin/solicitudes-familiares";
+			// With every module off the unified inbox is closed too.
+			mvc.perform(get(ruta).param("tipo", "TODAS").cookie(sesion)).andExpect(status().isServiceUnavailable())
+					.andExpect(jsonPath("$.codigo").value("AUTOSERVICIO_SOLICITUDES_DESHABILITADO"));
 			for (var pedido : List.of(get(ruta).param("tipo", "CORRECCION_IDENTIDAD"),
 					get(ruta).param("tipo", "CORRECCION_CONTACTO"), get(ruta + "/" + id),
 					get(ruta).param("tipo", "CORRECCION_IDENTIDAD_ADULTO"), get(ruta + "/" + deAdulto),

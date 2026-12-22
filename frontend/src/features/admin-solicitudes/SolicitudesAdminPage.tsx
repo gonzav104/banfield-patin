@@ -15,8 +15,8 @@ import { tipoLabel } from '@/features/responsables/tipo';
 import { etiquetasEstado, estadoSolicitud } from '@/features/solicitudes-familia/lectura';
 import { ApiError } from '@/lib/api-error';
 import { claveAdminSolicitudes, consultarBandeja, consultarDetalleAdmin, esCorreccion, esCorreccionAdulto, esResponsabilidad,
-  esTipoCorreccion, rutaAdminSolicitudes, tiposSolicitud, uuidSolicitud, type DatosDeclarados, type DetalleAdminResponsabilidad,
-  type DetalleAdminSolicitud, type FiltrosBandeja, type TipoSolicitud } from './api';
+  esTipoCorreccion, filtrosTipo, rutaAdminSolicitudes, uuidSolicitud, type DatosDeclarados, type DetalleAdminResponsabilidad,
+  type DetalleAdminSolicitud, type FiltroTipo, type FiltrosBandeja, type TipoSolicitud } from './api';
 import { InfoCorreccion, InfoCorreccionAdulto } from './InfoCorreccion';
 import { FiltroFamilia } from './FiltroFamilia';
 import { claveResolucion, ResolverAdminSolicitud } from './ResolverAdminSolicitud';
@@ -37,7 +37,9 @@ const etiquetasTipoBandeja: Record<TipoSolicitud, string> = {
   CORRECCION_CONTACTO: 'Corrección de contacto',
   CORRECCION_IDENTIDAD_ADULTO: 'Corrección de identidad de adulto',
 };
-const tipoDe = (valor: string | null): TipoSolicitud => tiposSolicitud.safeParse(valor).data ?? 'ALTA_DEPORTISTA';
+const etiquetasFiltroTipo: Record<FiltroTipo, string> = { TODAS: 'Todas las solicitudes', ...etiquetasTipoBandeja };
+// A URL without a type keeps meaning incorporation, as saved links expect; the menu asks for TODAS explicitly.
+const tipoDe = (valor: string | null): FiltroTipo => filtrosTipo.safeParse(valor).data ?? 'ALTA_DEPORTISTA';
 
 function banderaApagada(error: unknown) {
   const codigo = ApiError.from(error).code;
@@ -108,7 +110,7 @@ function Bandeja({ cuenta }: { cuenta: string }) {
           <label htmlFor="tipo-bandeja" className="block text-sm font-semibold">Tipo de solicitud</label>
           <select id="tipo-bandeja" value={filtros.tipo} className="min-h-11 rounded-lg border border-line bg-surface px-2"
             onChange={(e) => filtrar({ pagina: 0, tipo: tipoDe(e.target.value) })}>
-            {tiposSolicitud.options.map((tipo) => <option key={tipo} value={tipo}>{etiquetasTipoBandeja[tipo]}</option>)}
+            {filtrosTipo.options.map((tipo) => <option key={tipo} value={tipo}>{etiquetasFiltroTipo[tipo]}</option>)}
           </select>
         </div>
       </section>
@@ -127,12 +129,13 @@ function Bandeja({ cuenta }: { cuenta: string }) {
                 <li key={fila.id} className="grid gap-2 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                   <div className="min-w-0 break-words">
                     <p className="font-semibold">{fila.familiaNombre}</p>
+                    <p id={'tipo-' + fila.id} className="text-sm font-semibold text-ink-soft">{etiquetasTipoBandeja[fila.tipo]}</p>
                     <p className="text-sm text-muted">
                       {etiquetasEstado[fila.estado]} · <time dateTime={fila.creadaEn}>{fecha.format(new Date(fila.creadaEn))}</time>
                     </p>
                   </div>
                   <Button asChild variant="outline">
-                    <Link aria-label={'Revisar solicitud de ' + fila.familiaNombre + ', ' + fecha.format(new Date(fila.creadaEn))}
+                    <Link aria-describedby={'tipo-' + fila.id} aria-label={'Revisar solicitud de ' + fila.familiaNombre + ', ' + fecha.format(new Date(fila.creadaEn))}
                       to={{ pathname: rutaAdminSolicitudes + '/' + fila.id, search: params.toString() }}>Revisar solicitud</Link>
                   </Button>
                 </li>
@@ -259,7 +262,8 @@ export function SolicitudesAdminPage() {
   const { solicitudId } = useParams();
   const [params] = useSearchParams();
   const tipo = params.get('tipo');
-  const vistaCuidadosa = tipo === 'RESPONSABILIDAD' || esTipoCorreccion(tipo);
+  // TODAS mixes every type, so it takes the careful focus handling before the request itself is read.
+  const vistaCuidadosa = tipo === 'TODAS' || tipo === 'RESPONSABILIDAD' || esTipoCorreccion(tipo);
   const cambioDeCuenta = useAccountChanged(
     sesion.status === 'authenticated' ? JSON.stringify([sesion.user.id, sesion.user.escuelaId ?? null]) : null);
   if (sesion.status !== 'authenticated' || sesion.user.rol !== 'ADMIN') return null;

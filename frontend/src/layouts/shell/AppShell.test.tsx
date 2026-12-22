@@ -29,14 +29,14 @@ function stubViewport(width: number) {
   });
 }
 
-function renderShell(path = '/x/personas') {
+function renderShell(path = '/x/personas', shell: ShellConfig = config) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
       <ThemeProvider>
         <MemoryRouter initialEntries={[path]}>
           <Routes>
-            <Route element={<AppShell config={config} account={account} logoutRedirect="/x/login" />}>
+            <Route element={<AppShell config={shell} account={account} logoutRedirect="/x/login" />}>
               <Route path="/x/*" element={<h1>Contenido</h1>} />
             </Route>
           </Routes>
@@ -142,22 +142,22 @@ describe('AppShell · tablet', () => {
   it('is a compact rail; «Abrir el menú» expands it over the content and Escape folds it back to the button', async () => {
     const user = userEvent.setup();
     renderShell();
-    const open = screen.getByRole('button', { name: 'Abrir el menú' });
+    const open = screen.getByRole('button', { name: /^Abrir el menú/ });
     expect(open).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByRole('button', { name: 'Gestión de personas' })).toBeNull();
     await user.click(open);
     expect(screen.getByRole('button', { name: 'Cerrar el menú' })).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('button', { name: 'Gestión de personas' })).toBeInTheDocument();
     await user.keyboard('{Escape}');
-    expect(screen.getByRole('button', { name: 'Abrir el menú' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: /^Abrir el menú/ })).toHaveFocus();
   });
 
   it('navigating from the expanded rail folds it', async () => {
     const user = userEvent.setup();
     renderShell('/x');
-    await user.click(screen.getByRole('button', { name: 'Abrir el menú' }));
+    await user.click(screen.getByRole('button', { name: /^Abrir el menú/ }));
     await user.click(screen.getByRole('link', { name: 'Documentos' }));
-    expect(screen.getByRole('button', { name: 'Abrir el menú' })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('button', { name: /^Abrir el menú/ })).toHaveAttribute('aria-expanded', 'false');
   });
 });
 
@@ -168,13 +168,13 @@ describe('AppShell · mobile', () => {
     renderShell();
     const aside = document.querySelector('aside');
     expect(aside).toHaveAttribute('inert');
-    expect(screen.getByRole('button', { name: 'Abrir el menú' })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('button', { name: /^Abrir el menú/ })).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('opens as a modal with the focus inside, traps Tab, closes on Escape returning the focus, and on navigating', async () => {
     const user = userEvent.setup();
     renderShell('/x');
-    const open = screen.getByRole('button', { name: 'Abrir el menú' });
+    const open = screen.getByRole('button', { name: /^Abrir el menú/ });
     await user.click(open);
     const drawer = screen.getByRole('dialog', { name: 'Menú principal' });
     expect(drawer).not.toHaveAttribute('inert');
@@ -194,7 +194,7 @@ describe('AppShell · mobile', () => {
   it('the drawer also carries the account: identity, appearance and logout', async () => {
     const user = userEvent.setup();
     renderShell();
-    await user.click(screen.getByRole('button', { name: 'Abrir el menú' }));
+    await user.click(screen.getByRole('button', { name: /^Abrir el menú/ }));
     const drawer = screen.getByRole('dialog', { name: 'Menú principal' });
     expect(drawer).toHaveTextContent('marcos@example.com');
     expect(within(drawer).getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument();
@@ -204,7 +204,7 @@ describe('AppShell · mobile', () => {
   it('locks the page scroll while the drawer is open and releases it after', async () => {
     const user = userEvent.setup();
     renderShell();
-    await user.click(screen.getByRole('button', { name: 'Abrir el menú' }));
+    await user.click(screen.getByRole('button', { name: /^Abrir el menú/ }));
     expect(document.body.style.overflow).toBe('hidden');
     await user.keyboard('{Escape}');
     await act(() => Promise.resolve());
@@ -216,5 +216,49 @@ describe('AppShell · without matchMedia', () => {
   it('falls back to the desktop structure (older browsers, test environments)', () => {
     renderShell();
     expect(screen.getByRole('button', { name: 'Contraer el menú' })).toBeInTheDocument();
+  });
+});
+
+describe('AppShell · pending counters without hover', () => {
+  it('compact rail: the number is painted on the icon and the link keeps its spoken name', () => {
+    stubViewport(820);
+    renderShell();
+    const link = screen.getByRole('link', { name: 'Personas, 3 por atender' });
+    expect(within(link).getByText('3')).toBeVisible();
+    expect(within(link).getByText('3')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByRole('link', { name: 'Otros' })).toHaveTextContent(''); // nothing pending, nothing painted
+  });
+
+  it.each([[99, '99'], [100, '99+']])('%i pending: exact where there is room, short only on an icon', (count, corner) => {
+    const many = { ...config, groups: config.groups.map((g) => ({ ...g, items: g.items.map((i) => (i.badge ? { ...i, badge: count } : i)) })) };
+    stubViewport(1440);
+    const { unmount } = renderShell('/x', many);
+    expect(screen.getByRole('link', { name: new RegExp(`Personas\\s*, ${count} por atender`) })).toHaveTextContent(String(count));
+    unmount();
+    stubViewport(820);
+    renderShell('/x', many);
+    expect(within(screen.getByRole('link', { name: `Personas, ${corner} por atender` })).getByText(corner)).toBeVisible();
+  });
+
+  it('a closed group shows what it hides, and stops doing it when opened', async () => {
+    stubViewport(1440);
+    const user = userEvent.setup();
+    renderShell('/x/docs');
+    await user.click(screen.getByRole('button', { name: 'Gestión de personas' }));
+    const closed = screen.getByRole('button', { name: /Gestión de personas\s*, 3 por atender/ });
+    expect(within(closed).getByText('3')).toBeVisible();
+    await user.click(closed);
+    expect(screen.getByRole('button', { name: 'Gestión de personas' })).toBeInTheDocument();
+  });
+
+  it('phone: the closed menu button shows the total and says it in its name', async () => {
+    stubViewport(390);
+    const user = userEvent.setup();
+    renderShell();
+    // The painted text is part of the name (label in name).
+    const toggle = screen.getByRole('button', { name: 'Abrir el menú, 3 por atender' });
+    expect(within(toggle).getByText('3')).toBeVisible();
+    await user.click(toggle);
+    expect(screen.queryByRole('button', { name: /por atender/ })).toBeNull();
   });
 });

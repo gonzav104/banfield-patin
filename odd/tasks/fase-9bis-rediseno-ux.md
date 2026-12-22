@@ -16,6 +16,14 @@ Worktree `~/worktrees/banfield-9bis` (detached, `origin/main` 3afba2d) · sin co
 
 «Contabilizar exclusivamente solicitudes que requieren intervención administrativa.» «Respetar permisos, aislamiento por escuela y feature flags.» «Ocultar el contador cuando sea cero o el módulo esté deshabilitado.» «Evitar consultas HTTP adicionales y problemas de rendimiento.» «Actualizar el contador después de las operaciones que modifican los pendientes.» «Mantener compatibilidad con los contratos existentes.» «Incorporar pruebas de backend, frontend, aislamiento y accesibilidad.»
 
+### S11 — U4-TER: coherencia de bandeja y contadores compactos (pedido del usuario)
+
+Bandeja: «Incorporar una opción «Todas las solicitudes».» «Mostrar inicialmente todas las solicitudes pendientes de los tipos habilitados.» «Mantener los filtros individuales existentes.» «Respetar filtros explícitos, permisos, aislamiento por escuela y feature flags.» «Garantizar coherencia entre contador, listado y paginación.» «Evitar múltiples consultas HTTP innecesarias.» «Si requiere modificar el contrato backend, presentame primero la propuesta técnica y su impacto.»
+
+Contadores: «Garantizar que los pendientes sean identificables también en dispositivos táctiles.» «No depender exclusivamente del hover.» «Mantener accesibilidad, legibilidad y coherencia visual.»
+
+Actualización: «Acepto la estrategia actual de actualización de 60 segundos, sin incorporar sondeo periódico.»
+
 ## Tasks
 - [x] T1 · S1 · activos del logo (optimización, favicon, paleta, claro/oscuro) · inline
 - [x] T2 · S2 · auditoría con Playwright de la demo actual + capturas «actual» · inline
@@ -51,6 +59,10 @@ Worktree `~/worktrees/banfield-9bis` (detached, `origin/main` 3afba2d) · sin co
 - [x] U4B.1 · S9 S10 · backend: `solicitudesFamiliaresPendientes` en `GET /admin/inicio` (`PendientesSolicitudesAdmin`, solo `PENDIENTE`, por escuela y por bandera; `null` con todo apagado) con tests unitarios y de base · inline
 - [x] U4B.2 · S9 S10 · frontend: contador en «Solicitudes familiares», relectura al resolver, tests y e2e con axe · inline
 - [x] U4B.3 · S10 · verificador independiente, assess RDD, PR y CI (sin integrar hasta aprobación) · inline
+
+- [x] U4T.1 · S11 · contadores visibles sin hover (riel compacto, grupo cerrado, botón del menú en móvil) · inline
+- [x] U4T.2 · S11 · bandeja «Todas las solicitudes» (`tipo=TODAS`), contrato aprobado · inline
+- [x] U4T.3 · S11 · verificador independiente, assess RDD, PR #156 y CI 18/18 (`b23e082`) · inline
 
 ### L1 — 2026-12-18 (pedido original, tal como llegó)
 Fase 9-BIS completa: «Quiero una renovación visual y funcional de la experiencia de usuario de toda la aplicación, antes de comenzar la Fase 10. Busco una plataforma de gestión deportiva profesional, moderna, intuitiva y con identidad propia de Banfield San Pedro.» (Descubrimiento, identidad visual, navegación prioridad alta, rediseño de pantallas, responsive obligatorio, restricciones y «Primera entrega autorizada» según S1–S8.) Decisiones adicionales: identidad visual del logo, navegación administrativa con acordeón, responsive integral y validación según S1, S3, S6.
@@ -124,3 +136,19 @@ U4 integrada (`285c4c8`); CI de `main` en verde. U4-BIS en la rama `feat/9bis-u4
 Decisiones: «requiere intervención administrativa» = estado `PENDIENTE` (una observada espera a la familia). Se suman solo los tipos cuyo módulo está encendido (alta, responsabilidad, correcciones). Campo nuevo y opcional en el contrato. La relectura ocurre al resolver (con éxito o error); los cambios hechos por las familias se ven al vencer los 60 s y volver a la ventana o recargar, sin sondeo.
 
 Evidencia (PR #155, sin integrar): backend `3d57684` + `07f4670`, frontend `554a4ee` + `ee54fc1` + `8eb37f3`. RED: 2 tests de contador fallaban antes de implementar; el test del 409 falla si se quita la relectura. Verificador independiente: encontró que el test de base cambiaba el estado por SQL (lo rechaza el trigger), corregido. Revisión nativa (riesgo y confiabilidad) aprobada y reconocida. CI 18/18.
+
+### L11 — 2026-12-22
+
+El usuario autorizó integrar el PR #155 (hecho: `678ad8d`) y la unidad U4-TER antes de U5; presentar el resultado antes de integrarla. La CI del cierre documental tuvo un fallo intermitente en `link-athletes.test.tsx` («Página 2 de 2»), verde al reejecutar el job.
+
+U4T.1: auditoría en Chromium (6 vistas × 2 temas, axe, recorte y desborde) sin hallazgos; las capturas mostraron que el número tapaba el icono y que «99+» se recortaba, corregido antes del commit.
+
+U4T.2: requiere un valor nuevo `tipo=TODAS` en `GET /admin/solicitudes-familiares`; propuesta presentada, sin código.
+
+Aprobación del contrato (2026-12-22, literal): «Apruebo el cambio de contrato con tipo=TODAS para completar U4-TER.» Condiciones: «Mantener la compatibilidad del endpoint cuando se omite tipo.» «Mostrar únicamente solicitudes de módulos habilitados.» «Mantener permisos y aislamiento por escuela.» «Utilizar una única consulta paginada con orden determinista.» «Garantizar coherencia entre el contador y la bandeja.» «Mostrar el tipo de solicitud en cada fila.» «Actualizar OpenAPI y la documentación correspondiente.» Navegación: «Al ingresar desde el menú, abrir explícitamente con tipo=TODAS y estado=PENDIENTE.» «Conservar el comportamiento anterior de los enlaces guardados que tengan únicamente tipo=X, mostrando todos los estados.» «Respetar los filtros explícitos de la URL.» «Mantener los filtros al regresar desde el detalle de una solicitud.» «Documentá el orden de despliegue, primero backend y después frontend.»
+
+Verificador independiente U4-TER (2026-12-22): tres bloqueos, corregidos en una tanda: la limpieza de dos tests de base de datos no borraba las tablas de corrección, y la miga de pan perdía el filtro «incorporación, todos los estados». Frontend 2369 tests; `./mvnw verify` verde; tests `db` y Playwright solo en CI.
+
+RDD U4-TER (2026-12-22): revisión riesgo + confiabilidad aprobada y confirmada (linaje review-2f04320a6e5b2856). Un aviso no bloqueante (R3-001, tope «99+» en el menú abierto) corregido después: número exacto donde hay lugar, «99+» solo sobre un icono. La CI tuvo un fallo intermitente ajeno en `correcciones-adulto.test.tsx` (el UUID aleatorio contenía «999»).
+
+Cierre U4-TER (2026-12-22): el usuario la aprobó («Apruebo U4-TER.») y autorizó integrar el PR #156 con merge commit tras el cierre ODD y la CI en verde. Pendiente aparte: corregir las pruebas intermitentes `link-athletes` y `correcciones-adulto` en un PR propio, antes de U5.

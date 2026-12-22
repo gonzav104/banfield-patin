@@ -35,7 +35,7 @@ class SolicitudesAdminRepository {
 	private static final String FILTRO_BANDEJA = """
 			FROM gestion_patin.solicitud_familiar s
 			JOIN gestion_patin.familia f ON f.id = s.familia_id AND f.escuela_id = s.escuela_id
-			WHERE s.escuela_id = :escuela AND s.tipo = :tipo
+			WHERE s.escuela_id = :escuela AND s.tipo IN (:tipos)
 			  AND s.familia_id = coalesce(:familia, s.familia_id)
 			""";
 
@@ -50,16 +50,21 @@ class SolicitudesAdminRepository {
 	}
 
 	Bandeja listar(UUID escuela, UUID familia, Estado estado, Pageable pagina, Tipo tipo) {
+		return listar(escuela, familia, estado, pagina, List.of(tipo));
+	}
+
+	/** One page across {@code tipos}, oldest first with the id as tie break, so pages never overlap. */
+	Bandeja listar(UUID escuela, UUID familia, Estado estado, Pageable pagina, List<Tipo> tipos) {
 		var filtroEstado = estado == null ? null : estado.name();
 		var conteos = filtro("""
 				SELECT count(*) FILTER (WHERE s.estado = coalesce(:estado, s.estado)) AS total,
 				       count(*) FILTER (WHERE s.estado = 'PENDIENTE') AS pendientes
-				""" + FILTRO_BANDEJA, escuela, familia, filtroEstado, tipo)
+				""" + FILTRO_BANDEJA, escuela, familia, filtroEstado, tipos)
 				.query((rs, n) -> new Conteos(rs.getLong("total"), rs.getLong("pendientes"))).single();
 		var contenido = filtro("SELECT " + CAMPOS_RESUMEN + FILTRO_BANDEJA + """
 				  AND s.estado = coalesce(:estado, s.estado)
 				ORDER BY s.creada_en, s.id LIMIT :limite OFFSET :desplazamiento
-				""", escuela, familia, filtroEstado, tipo).param("limite", pagina.getPageSize())
+				""", escuela, familia, filtroEstado, tipos).param("limite", pagina.getPageSize())
 				.param("desplazamiento", pagina.getOffset()).query((rs, n) -> resumen(rs)).list();
 		return new Bandeja(contenido, pagina.getPageNumber(), pagina.getPageSize(), conteos.total(), conteos.pendientes());
 	}
@@ -351,9 +356,9 @@ class SolicitudesAdminRepository {
 				.param("vinculo", vinculo, Types.OTHER).query(Boolean.class).single();
 	}
 
-	private JdbcClient.StatementSpec filtro(String sql, UUID escuela, UUID familia, String estado, Tipo tipo) {
+	private JdbcClient.StatementSpec filtro(String sql, UUID escuela, UUID familia, String estado, List<Tipo> tipos) {
 		return jdbc.sql(sql).param("escuela", escuela).param("familia", familia, Types.OTHER)
-				.param("estado", estado, Types.VARCHAR).param("tipo", tipo.name());
+				.param("estado", estado, Types.VARCHAR).param("tipos", tipos.stream().map(Tipo::name).toList());
 	}
 
 	private static Resumen resumen(ResultSet rs) throws SQLException {

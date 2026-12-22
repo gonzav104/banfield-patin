@@ -37,7 +37,13 @@ it('llega desde el menú y muestra datos declarados y coincidencia solo al abrir
   await userEvent.click(await screen.findByRole('link', { name: 'Solicitudes familiares' }));
   expect(await screen.findByText('1 pendiente de revisión')).toBeVisible();
   expect(screen.queryByText('45123456')).not.toBeInTheDocument();
-  expect(lecturas().map((r) => r.url)).toEqual([ruta + '?tipo=ALTA_DEPORTISTA&page=0&size=20']);
+  // The menu asks for every type, pending only, with a single read.
+  expect(screen.getByTestId('location')).toHaveTextContent(ruta + '?tipo=TODAS&estado=PENDIENTE');
+  expect(screen.getByRole('combobox', { name: 'Tipo de solicitud' })).toHaveDisplayValue('Todas las solicitudes');
+  expect(screen.getByRole('combobox', { name: 'Estado' })).toHaveDisplayValue('En revisión');
+  expect(lecturas().map((r) => r.url)).toEqual([ruta + '?tipo=TODAS&page=0&size=20&estado=PENDIENTE']);
+  expect(screen.getByRole('link', { name: /Revisar solicitud de Referente ficticio/ }))
+    .toHaveAccessibleDescription('Incorporación de deportista');
   await userEvent.click(screen.getByRole('link', { name: /Revisar solicitud de Referente ficticio/ }));
   const declaracion = await screen.findByRole('region', { name: 'Datos declarados por la familia' });
   expect(within(declaracion).getByText('Alex')).toBeVisible();
@@ -45,6 +51,36 @@ it('llega desde el menú y muestra datos declarados y coincidencia solo al abrir
   expect(within(await screen.findByRole('region', { name: 'Coincidencia por DNI' })).getByText('Alejandro')).toBeVisible();
   expect(screen.getByText('Esta familia tiene un vínculo revocado.')).toBeVisible();
   expect(screen.queryByText(base.version)).not.toBeInTheDocument();
+});
+
+it('un enlace guardado solo con tipo muestra todos los estados, y los filtros de la URL se respetan', async () => {
+  familia(familiaId, 'Referente ficticio');
+  backend.habilitarSolicitudesFamilia().agregarSolicitudAdmin(familiaId, base, { datosDeclarados: declarados });
+  renderApp(ruta + '?tipo=ALTA_DEPORTISTA');
+  await screen.findByText('1 pendiente de revisión');
+  expect(screen.getByRole('combobox', { name: 'Estado' })).toHaveDisplayValue('Todos');
+  expect(lecturas().at(-1)?.url).toBe(ruta + '?tipo=ALTA_DEPORTISTA&page=0&size=20');
+  cleanup();
+  renderApp(ruta + '?tipo=TODAS&estado=OBSERVADA');
+  await screen.findByText('No hay solicitudes para estos filtros.');
+  expect(lecturas().at(-1)?.url).toBe(ruta + '?tipo=TODAS&page=0&size=20&estado=OBSERVADA');
+});
+
+it.each(['Volver a solicitudes', 'Solicitudes familiares'].flatMap((vuelta) => [
+  [vuelta, '?tipo=TODAS&familiaId=' + familiaId],
+  [vuelta, ''], // incorporation, every state: an empty query is a filter too
+]))('al volver del detalle con «%s» conserva los filtros «%s»', async (vuelta, query) => {
+  familia(familiaId, 'Referente ficticio');
+  backend.habilitarSolicitudesFamilia()
+    .agregarSolicitudAdmin(familiaId, base, { datosDeclarados: declarados, relacionDeclarada: 'Madre', coincidencia });
+  const filtrada = ruta + query;
+  renderApp(filtrada);
+  await userEvent.click(await screen.findByRole('link', { name: /Revisar solicitud de/ }));
+  await screen.findByRole('region', { name: 'Datos declarados por la familia' });
+  const donde = vuelta === 'Volver a solicitudes' ? screen.getByRole('main') : screen.getByRole('navigation', { name: 'Dónde estás' });
+  await userEvent.click(within(donde).getByRole('link', { name: vuelta }));
+  await screen.findByRole('combobox', { name: 'Tipo de solicitud' });
+  expect(screen.getByTestId('location').textContent).toBe(filtrada);
 });
 
 it('pagina del lado del servidor y conserva el contador de pendientes al filtrar por estado', async () => {

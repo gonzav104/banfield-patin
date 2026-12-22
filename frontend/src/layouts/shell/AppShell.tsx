@@ -12,7 +12,7 @@ import { AccountMenu, Identity, type ShellAccount } from './AccountMenu';
 import { Breadcrumbs } from './Breadcrumbs';
 import { useModalFocus, usePersistedChoice, usePersistedFlags, useScrollLock, useShellMode } from './hooks';
 import { groupContaining, type ShellConfig } from './nav';
-import { NavList } from './NavList';
+import { countText, NavList, PendingCount } from './NavList';
 
 interface AppShellProps {
   config: ShellConfig;
@@ -70,6 +70,10 @@ export function AppShell({ config, account, logoutRedirect, notice, contentWidth
   const fold = () => setOpen(false);
 
   const expandedRail = mode === 'tablet' && open;
+  // On a phone the whole menu is closed: its button carries the total, so nothing pending goes unnoticed.
+  const pendingBehindMenu = drawer && !open
+    ? config.groups.reduce((total, group) => total + group.items.reduce((sum, item) => sum + (item.badge ?? 0), 0), 0)
+    : 0;
   const logoutError = logout.error ? (commonErrorMessage(logout.error) ?? 'No pudimos cerrar la sesión. Intentá de nuevo.') : null;
 
   return (
@@ -94,13 +98,14 @@ export function AppShell({ config, account, logoutRedirect, notice, contentWidth
             <button
               ref={toggle}
               type="button"
-              aria-label={toggleLabel}
+              aria-label={pendingBehindMenu ? `${toggleLabel}, ${countText(pendingBehindMenu)} por atender` : toggleLabel}
               aria-expanded={mode === 'desktop' ? nav === 'expandido' : open}
               onClick={onToggle}
               {...toggleTip}
-              className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-accent-fg transition-colors hover:bg-accent-soft"
+              className="relative inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-accent-fg transition-colors hover:bg-accent-soft"
             >
               <Icon name={toggleIcon} className="size-6" />
+              {pendingBehindMenu ? <PendingCount count={pendingBehindMenu} corner className="-top-1 left-7" /> : null}
             </button>
             {drawer ? (
               <div className="flex min-w-0 flex-1 items-center gap-2"><BrandMark size={32} /><BrandName tone="dark" className="truncate" /></div>

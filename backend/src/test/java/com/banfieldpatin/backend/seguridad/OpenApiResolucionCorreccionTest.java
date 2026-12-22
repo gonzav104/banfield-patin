@@ -65,6 +65,8 @@ class OpenApiResolucionCorreccionTest extends BaseOpenApiWebMvc {
 				.contains("SolicitudAdminDetalleCorreccionAdulto");
 		assertThat(arbol.path("paths").path(RUTA).path("get").path("parameters").toString())
 				.contains("CORRECCION_IDENTIDAD_ADULTO");
+		assertThat(arbol.path("paths").path(RUTA).path("get").path("parameters").toString())
+				.contains("TODAS", "Si se omite, ALTA_DEPORTISTA");
 	}
 
 	@Test

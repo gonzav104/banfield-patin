@@ -28,6 +28,16 @@ public final class SolicitudAdminDtos {
 		}
 	}
 
+	/** What the inbox can be asked for: one persisted {@link Tipo}, or all the enabled ones at once. Never stored. */
+	public enum FiltroTipo {
+		ALTA_DEPORTISTA, RESPONSABILIDAD, CORRECCION_IDENTIDAD, CORRECCION_CONTACTO, CORRECCION_IDENTIDAD_ADULTO, TODAS;
+
+		/** The single type asked for; not meaningful for {@link #TODAS}. */
+		public Tipo tipo() {
+			return Tipo.valueOf(name());
+		}
+	}
+
 	public enum Accion { CREAR_Y_VINCULAR, VINCULAR_EXISTENTE, OBSERVAR, RECHAZAR }
 
 	public enum Motivo { DATOS_INCOMPLETOS, NO_PUDIMOS_VERIFICAR, CONTACTE_AL_CLUB }

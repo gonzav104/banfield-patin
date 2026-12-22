@@ -4,8 +4,8 @@ import { breadcrumbTrail, type ShellConfig } from './nav';
 
 /** Where you are: group › entry › detail. Only the last crumb is the current page; the entry links back to its section. */
 export function Breadcrumbs({ config }: { config: ShellConfig }) {
-  const { pathname } = useLocation();
-  const trail = breadcrumbTrail(config, pathname);
+  const { pathname, search } = useLocation();
+  const trail = breadcrumbTrail(config, pathname, search);
   return (
     <nav aria-label="Dónde estás" className="min-w-0">
       <div className="flex min-w-0 items-center gap-2 overflow-hidden text-sm text-muted">
@@ -17,7 +17,7 @@ export function Breadcrumbs({ config }: { config: ShellConfig }) {
               {last ? (
                 <span aria-current="page" className="truncate font-extrabold text-ink">{crumb.label}</span>
               ) : crumb.to ? (
-                <Link to={crumb.to} className="inline-flex min-h-11 items-center whitespace-nowrap font-semibold hover:text-ink hover:underline">{crumb.label}</Link>
+                <Link to={{ pathname: crumb.to, search: crumb.search }} className="inline-flex min-h-11 items-center whitespace-nowrap font-semibold hover:text-ink hover:underline">{crumb.label}</Link>
               ) : (
                 <span className="whitespace-nowrap">{crumb.label}</span>
               )}
