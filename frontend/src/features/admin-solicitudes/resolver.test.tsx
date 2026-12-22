@@ -120,3 +120,17 @@ it('actualiza el contador del menú al resolver la solicitud', async () => {
   expect(await menu.findByRole('link', { name: 'Solicitudes familiares' })).toBeVisible();
   expect(menu.queryByRole('link', { name: /Solicitudes familiares, / })).not.toBeInTheDocument();
 });
+
+it('relee el contador aunque la resolución falle porque la solicitud cambió', async () => {
+  await abrir();
+  const menu = within(screen.getByRole('navigation', { name: 'Principal' }));
+  await menu.findByRole('link', { name: 'Solicitudes familiares, 1 por atender' });
+  const lecturas = () => backend.requests.filter((r) => r.url === '/admin/inicio').length;
+  const antes = lecturas();
+  // Someone else touched the request after it was loaded: the revision no longer matches (409).
+  backend.agregarSolicitudAdmin(familiaId, { ...base, version: '9007199254740994' }, { datosDeclarados: datos });
+  await userEvent.click(screen.getByRole('button', { name: 'Crear y vincular' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Confirmar creación y vínculo' }));
+  expect(await screen.findByText('La solicitud cambió. Revisá los datos actualizados antes de volver a decidir.')).toBeVisible();
+  await waitFor(() => expect(lecturas()).toBeGreaterThan(antes));
+});
