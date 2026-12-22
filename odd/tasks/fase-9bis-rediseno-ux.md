@@ -28,6 +28,10 @@ Actualización: «Acepto la estrategia actual de actualización de 60 segundos, 
 
 «Login administrativo y familiar.» «Autenticación de doble factor.» «Registro mediante invitación.» «Fidelidad al prototipo aprobado.» «Logo oficial y temas claro, oscuro y automático.» «Formularios responsive, accesibles y compatibles con gestores de contraseñas.» «Estados de carga, validación, error y éxito.» «Preservación íntegra de los mecanismos de autenticación y seguridad.» Restricciones: «No avances con U6, no actives banderas, no despliegues ni inicies Fase 10.» Revisión visual antes de integrar.
 
+### S13 — U6: inicios de administración y familias (pedido del usuario)
+
+ADMIN: «Priorizar las tareas que requieren intervención.» «Indicadores claros, accionables y vinculados a sus respectivos listados.» «Documentos, solicitudes familiares, aptos y empadronamientos pendientes.» «Resumen de temporada.» «Próximas competencias y respuestas pendientes.» FAMILIA: «Saludo personalizado.» «Tareas pendientes agrupadas por deportista.» «Acceso rápido a las fichas.» «Estados de documentación, apto y empadronamiento.» «Competencias pendientes de confirmación.» «Mensajes claros cuando no existan pendientes o deportistas vinculados.» Generales: «Utilizar exclusivamente datos reales disponibles en la aplicación.» «Si alguna funcionalidad requiere modificar contratos backend, presentame primero la propuesta y su impacto.» «No integres U6 sin mi aprobación.» «No avances con U7.»
+
 ## Tasks
 - [x] T1 · S1 · activos del logo (optimización, favicon, paleta, claro/oscuro) · inline
 - [x] T2 · S2 · auditoría con Playwright de la demo actual + capturas «actual» · inline
@@ -72,6 +76,12 @@ Actualización: «Acepto la estrategia actual de actualización de 60 segundos, 
 
 - [x] U5.1 · S12 · marco de acceso, logins, MFA y registro (solo presentación) · inline
 - [x] U5.2 · S12 · verificador independiente, assess RDD, PR #158 y CI · inline
+
+
+
+- [ ] U6.1 · S13 · inicios con los datos existentes · inline
+- [ ] U6.2 · S13 · datos que requieren ampliar el contrato (propuesta pendiente de aprobación) · inline
+- [ ] U6.3 · S13 · verificador independiente, assess RDD y CI · inline
 
 ### L1 — 2026-12-18 (pedido original, tal como llegó)
 Fase 9-BIS completa: «Quiero una renovación visual y funcional de la experiencia de usuario de toda la aplicación, antes de comenzar la Fase 10. Busco una plataforma de gestión deportiva profesional, moderna, intuitiva y con identidad propia de Banfield San Pedro.» (Descubrimiento, identidad visual, navegación prioridad alta, rediseño de pantallas, responsive obligatorio, restricciones y «Primera entrega autorizada» según S1–S8.) Decisiones adicionales: identidad visual del logo, navegación administrativa con acordeón, responsive integral y validación según S1, S3, S6.
@@ -171,3 +181,7 @@ U5: el prototipo enlaza el acceso administrativo desde el login familiar; la apl
 ### L13 — 2026-12-22
 
 El usuario aprobó U5 con dos decisiones: «Mantener separado el acceso administrativo del login familiar.» y «Reemplazar la frase sobre la carga de documentos por «Gestioná la información de tus deportistas desde cualquier dispositivo».» Autorizó integrar el PR #158 con la CI en verde, corregir `ContactoDeportistaHttpDbTest` en un PR propio y comenzar U6.
+
+### L14 — 2026-12-22
+
+El usuario autorizó U6 (implementación, commits y PR; sin integrar; sin U7). PR #158 integrado (`dd1e3af`). La prueba intermitente quedó en el PR #159 (CI 18/18), sin autorización para integrarlo. U6.1 implementado con datos existentes; lo que falta del pedido y del prototipo (estados por deportista, familias, desglose de empadronamiento) necesita ampliar contratos y se presentó como propuesta. El verificador y la revisión nativa se harán con el alcance ya decidido.
