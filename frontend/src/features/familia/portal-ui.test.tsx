@@ -86,6 +86,7 @@ describe('family dashboard (/familia)', () => {
     renderApp('/familia');
 
     expect(await screen.findByText('Todavía no hay deportistas vinculados a tu familia')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Tus pendientes' })).not.toBeInTheDocument();
     expect(screen.queryByText('Tu cuenta todavía no está asociada a una familia')).not.toBeInTheDocument();
     expect(screen.queryByText('No pudimos encontrar tu familia')).not.toBeInTheDocument();
   });

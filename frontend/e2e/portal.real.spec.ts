@@ -188,6 +188,7 @@ test.describe('family portal (real backend)', () => {
     const bodies = captured.map((r) => r.body ?? '');
     // The athlete states are part of what is swept, and they are nothing more than the closed contract.
     const { estados } = JSON.parse(captured.find((r) => r.url === '/api/familia/pendientes')?.body ?? 'null') as { estados: object[] };
+    expect(estados.length).toBeGreaterThanOrEqual(3); // one per linked active athlete: an empty list would check nothing
     for (const estado of estados) expect(Object.keys(estado).sort()).toEqual(['apto', 'deportistaId', 'dni', 'empadronamiento']);
 
     const everything = `${bodies.join('\n')}\n${await page.content()}\n${await page.locator('body').innerText()}`;

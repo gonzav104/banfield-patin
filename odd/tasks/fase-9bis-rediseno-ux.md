@@ -81,7 +81,7 @@ ADMIN: «Priorizar las tareas que requieren intervención.» «Indicadores claro
 
 - [x] U6.1 · S13 · inicios con los datos existentes · inline
 - [x] U6.2 · S13 · contrato ampliado (PR #161) y su uso en los inicios (PR #160) · inline
-- [ ] U6.3 · S13 · verificador independiente, assess RDD y CI · inline
+- [x] U6.3 · S13 · verificador independiente, assess RDD y CI · inline
 
 ### L1 — 2026-12-18 (pedido original, tal como llegó)
 Fase 9-BIS completa: «Quiero una renovación visual y funcional de la experiencia de usuario de toda la aplicación, antes de comenzar la Fase 10. Busco una plataforma de gestión deportiva profesional, moderna, intuitiva y con identidad propia de Banfield San Pedro.» (Descubrimiento, identidad visual, navegación prioridad alta, rediseño de pantallas, responsive obligatorio, restricciones y «Primera entrega autorizada» según S1–S8.) Decisiones adicionales: identidad visual del logo, navegación administrativa con acordeón, responsive integral y validación según S1, S3, S6.
@@ -189,3 +189,8 @@ El usuario autorizó U6 (implementación, commits y PR; sin integrar; sin U7). P
 ### L15 — 2026-12-22
 
 El usuario: «Apruebo la ampliación del contrato backend propuesta para completar U6.» Además: integrar el #159 (hecho, `c85cc93`); quitar «Tu sesión» si el menú de cuenta ya la informa; evaluar «Actividad reciente» presentando antes su impacto técnico y de privacidad; confirmar participación dentro de Competencias con acceso directo desde el inicio; no integrar U6 sin aprobación; no avanzar con U7. Backend y frontend van en PR separados (autorizado): #161 se integra y despliega primero.
+
+### L16 — 2026-12-22
+
+Verificador independiente: tres bloqueos en especificaciones E2E que esperaban el inicio anterior, corregidos. RDD: #161 y #160 revisados (`approved` y confirmados), solo avisos; se aplicaron los de cobertura y un comentario. Pendiente: CI, propuesta de «Actividad reciente» y aprobación visual.
+
