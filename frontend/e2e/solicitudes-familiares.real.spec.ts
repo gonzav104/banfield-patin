@@ -94,8 +94,9 @@ async function pendientesDelClub() {
 
 /** The menu link by its accessible name: with a number only while something is waiting. */
 function enlaceDelMenu(pendientes: number) {
-  const nombre = pendientes ? `Solicitudes familiares, ${pendientes} por atender` : 'Solicitudes familiares';
-  return gestion.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: nombre, exact: true });
+  // Chromium puts a space before the comma: the number is announced from a separate, visually hidden node.
+  const nombre = pendientes ? new RegExp(`^Solicitudes familiares ?, ${pendientes} por atender$`) : /^Solicitudes familiares$/;
+  return gestion.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: nombre });
 }
 
 test('alta móvil, aislamiento y creación administrativa a partir de datos declarados', async ({ browser, baseURL }) => {
