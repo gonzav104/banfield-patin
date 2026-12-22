@@ -1,5 +1,18 @@
 package com.banfieldpatin.backend.db;
 
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.mockingDetails;
+
+import java.util.List;
+
+import org.junit.jupiter.api.AfterEach;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+
+import com.banfieldpatin.backend.documentos.EstadoRequisito;
+import com.banfieldpatin.backend.documentos.apto.EstadoApto;
+import com.banfieldpatin.backend.empadronamiento.EmpadronamientoPropiedades;
+import com.banfieldpatin.backend.familias.portal.empadronamiento.EstadoTramiteDeFamilia;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -13,8 +26,6 @@ import org.springframework.test.context.TestPropertySource;
 
 import com.banfieldpatin.backend.competencias.CompetenciasPropiedades;
 import com.banfieldpatin.backend.compartido.error.ExcepcionNegocio;
-import com.banfieldpatin.backend.documentos.ChecklistDocumentalService;
-import com.banfieldpatin.backend.documentos.apto.AptoFisicoService;
 import com.banfieldpatin.backend.inicio.PendientesFamilia;
 import com.banfieldpatin.backend.inicio.PendientesFamiliaService;
 import com.banfieldpatin.backend.seguridad.UsuarioAutenticado;
@@ -22,13 +33,22 @@ import com.banfieldpatin.backend.usuarios.Rol;
 
 /** FAMILIA tasks against PostgreSQL: only its own active athletes, only what it can act on. */
 @PruebaDb
-@TestPropertySource(properties = { "banfield.competencias.habilitado=true", "banfield.documentos.carga.habilitada=true" })
-@EnableConfigurationProperties(CompetenciasPropiedades.class)
-@Import({ ConfigFamiliasAdminDb.class, ChecklistDocumentalService.class, AptoFisicoService.class,
-		PendientesFamiliaService.class })
+@TestPropertySource(properties = { "banfield.competencias.habilitado=true", "banfield.documentos.carga.habilitada=true",
+		"banfield.empadronamiento.habilitado=true" })
+@EnableConfigurationProperties({ CompetenciasPropiedades.class, EmpadronamientoPropiedades.class })
+@Import({ ConfigFamiliasAdminDb.class, PendientesFamiliaService.class })
 class PendientesFamiliaDbTest extends BaseVinculosDb {
 	@Autowired
 	PendientesFamiliaService pendientes;
+	@MockitoSpyBean
+	JdbcClient consultas;
+
+	@AfterEach
+	void limpiar() {
+		for (UUID escuela : List.of(escuelaA, escuelaB)) {
+			jdbc.sql("DELETE FROM gestion_patin.deportista_temporada WHERE escuela_id = :e").param("e", escuela).update();
+		}
+	}
 
 	@Test
 	void listsOwnAthleteTasksAndNothingFromOtherFamilies() {
@@ -56,6 +76,59 @@ class PendientesFamiliaDbTest extends BaseVinculosDb {
 					PendientesFamilia.Tipo.DOCUMENTO_FALTANTE, PendientesFamilia.Tipo.DOCUMENTO_FALTANTE,
 					PendientesFamilia.Tipo.APTO_PENDIENTE);
 		});
+	}
+
+	@Test
+	void reportsTheStateOfEveryOwnAthleteAndOnlyOwnOnes() {
+		UUID temporada = datos.temporada(escuelaA, 2026, true);
+		UUID familia = datos.familia(escuelaA, "Familia estados", true);
+		UUID conDatos = vinculado(familia, "Ana", "ACTIVO");
+		UUID sinTemporada = vinculado(familia, "Bea", "ACTIVO");
+		vinculado(familia, "Revocada", "REVOCADO");
+		inscribir(temporada, conDatos);
+		var usuario = new UsuarioAutenticado(UUID.randomUUID(), escuelaA, familia, Rol.FAMILIA);
+
+		assertThat(pendientes.consultar(usuario).estados()).containsExactly(
+				new PendientesFamilia.EstadoDeportista(conDatos, EstadoRequisito.FALTA, EstadoApto.FALTA,
+						EstadoTramiteDeFamilia.SIN_INICIAR),
+				// No sports row in the active season: not available, never «nothing missing».
+				new PendientesFamilia.EstadoDeportista(sinTemporada, EstadoRequisito.FALTA, null, null));
+		var deOtraEscuela = new UsuarioAutenticado(UUID.randomUUID(), escuelaB, familia, Rol.FAMILIA);
+		assertThat(pendientes.consultar(deOtraEscuela).estados()).isEmpty();
+		assertThat(pendientes.consultar(deOtraEscuela).deportistas()).isEmpty();
+	}
+
+	@Test
+	void theNumberOfQueriesDoesNotGrowWithTheAthletes() {
+		UUID temporada = datos.temporada(escuelaA, 2026, true);
+		UUID familia = datos.familia(escuelaA, "Familia numerosa", true);
+		inscribir(temporada, vinculado(familia, "Uno", "ACTIVO"));
+		var usuario = new UsuarioAutenticado(UUID.randomUUID(), escuelaA, familia, Rol.FAMILIA);
+
+		long conUno = sentenciasSql(usuario);
+		for (int i = 0; i < 9; i++) {
+			inscribir(temporada, vinculado(familia, "Hijo" + i, "ACTIVO"));
+		}
+
+		assertThat(sentenciasSql(usuario)).isEqualTo(conUno);
+		assertThat(pendientes.consultar(usuario).estados()).hasSize(10);
+	}
+
+	private UUID vinculado(UUID familia, String nombre, String estado) {
+		UUID id = deportista(nombre);
+		datos.vinculo(escuelaA, familia, id, estado, false, adminId);
+		return id;
+	}
+
+	private void inscribir(UUID temporada, UUID deportista) {
+		jdbc.sql("INSERT INTO gestion_patin.deportista_temporada(escuela_id, deportista_id, temporada_id) VALUES (:e, :d, :t)")
+				.param("e", escuelaA).param("d", deportista).param("t", temporada).update();
+	}
+
+	private long sentenciasSql(UsuarioAutenticado usuario) {
+		clearInvocations(consultas);
+		pendientes.consultar(usuario);
+		return mockingDetails(consultas).getInvocations().stream().filter(i -> i.getMethod().getName().equals("sql")).count();
 	}
 
 	@Test
