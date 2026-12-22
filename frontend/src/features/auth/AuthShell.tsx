@@ -15,7 +15,7 @@ const PRESENTATION = {
   family: {
     heading: 'El portal de las familias de Banfield San Pedro',
     points: [
-      'Subí los documentos de tus hijos desde el celular.',
+      'Gestioná la información de tus deportistas desde cualquier dispositivo.',
       'Confirmá si participan en cada competencia.',
       'Mirá en qué estado está cada trámite.',
     ],
