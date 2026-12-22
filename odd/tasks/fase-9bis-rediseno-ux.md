@@ -70,8 +70,8 @@ Actualización: «Acepto la estrategia actual de actualización de 60 segundos, 
 
 
 
-- [ ] U5.1 · S12 · marco de acceso, logins, MFA y registro (solo presentación) · inline
-- [ ] U5.2 · S12 · verificador independiente, assess RDD, PR y CI · inline
+- [x] U5.1 · S12 · marco de acceso, logins, MFA y registro (solo presentación) · inline
+- [x] U5.2 · S12 · verificador independiente, assess RDD, PR #158 y CI · inline
 
 ### L1 — 2026-12-18 (pedido original, tal como llegó)
 Fase 9-BIS completa: «Quiero una renovación visual y funcional de la experiencia de usuario de toda la aplicación, antes de comenzar la Fase 10. Busco una plataforma de gestión deportiva profesional, moderna, intuitiva y con identidad propia de Banfield San Pedro.» (Descubrimiento, identidad visual, navegación prioridad alta, rediseño de pantallas, responsive obligatorio, restricciones y «Primera entrega autorizada» según S1–S8.) Decisiones adicionales: identidad visual del logo, navegación administrativa con acordeón, responsive integral y validación según S1, S3, S6.
@@ -167,3 +167,7 @@ Cierre U4-TER (2026-12-22): el usuario la aprobó («Apruebo U4-TER.») y autori
 El usuario: «Apruebo U4-TER. Publicá el cierre ODD […] integrá el PR #156 […] corregí en un PR independiente las pruebas intermitentes link-athletes y correcciones-adulto […] Una vez verificado main, comenzá U5 según el plan ODD aprobado.» Hecho: #156 (`faaf99f`) y #157 (`65b7541`) integrados con `main` en verde. Causas: el selector de deportistas volvía a la página 1 a los 300 ms de abrirse; una prueba buscaba «999» y el UUID aleatorio podía contenerlo. Queda una tercera igual, sin tocar: `ContactoDeportistaHttpDbTest` busca «5555».
 
 U5: el prototipo enlaza el acceso administrativo desde el login familiar; la aplicación no lo hace por decisión previa (`docs/REQUERIMIENTOS.md`, prueba en `auth-flows.test.tsx`). Se mantiene el comportamiento actual y se consulta en la revisión. Auditoría en Chromium: 11 estados × 4 anchos × 2 temas, sin hallazgos (axe, desborde, objetivos táctiles).
+
+### L13 — 2026-12-22
+
+El usuario aprobó U5 con dos decisiones: «Mantener separado el acceso administrativo del login familiar.» y «Reemplazar la frase sobre la carga de documentos por «Gestioná la información de tus deportistas desde cualquier dispositivo».» Autorizó integrar el PR #158 con la CI en verde, corregir `ContactoDeportistaHttpDbTest` en un PR propio y comenzar U6.
