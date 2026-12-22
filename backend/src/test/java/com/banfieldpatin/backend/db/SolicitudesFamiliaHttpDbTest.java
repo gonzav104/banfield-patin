@@ -131,11 +131,7 @@ class SolicitudesFamiliaHttpDbTest extends BaseDbTest {
 				.andExpect(jsonPath("$.solicitudesFamiliaresPendientes").value(1));
 
 		// Observed: it waits for the family, not for the club.
-		jdbc.sql("""
-				UPDATE gestion_patin.solicitud_familiar SET estado = 'OBSERVADA', motivo_codigo = 'DATOS_INCOMPLETOS',
-				       resuelta_por = :admin, resuelta_en = now() WHERE id = :id
-				""").param("admin", datos.admin(propia.escuela(), UUID.randomUUID() + "@example.invalid", true))
-				.param("id", UUID.fromString(id)).update();
+		vincular(admin, id, "OBSERVAR", ",\"motivoCodigo\":\"DATOS_INCOMPLETOS\",\"motivoDetalle\":\"Revisar el nombre declarado.\"").andExpect(status().isOk());
 
 		mvc.perform(get("/api/admin/inicio").cookie(admin)).andExpect(status().isOk())
 				.andExpect(jsonPath("$.solicitudesFamiliaresPendientes").value(1));
