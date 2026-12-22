@@ -11,6 +11,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -25,6 +26,9 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import com.banfieldpatin.backend.empadronamiento.EmpadronamientoPropiedades;
+import com.banfieldpatin.backend.inicio.PendientesFamilia;
+import com.banfieldpatin.backend.inicio.PendientesFamiliaService;
 import com.banfieldpatin.backend.competencias.CompetenciaAdminService;
 import com.banfieldpatin.backend.competencias.CompetenciaFamiliaService;
 import com.banfieldpatin.backend.competencias.CompetenciasPropiedades;
@@ -64,6 +68,11 @@ class CompetenciaFamiliaRuntimeDbTest {
 			CompetenciaAdminService competencias, ConvocatoriaAdminService convocatorias,
 			CompetenciaFamiliaService portal, TransactionTemplate tx, UsuarioAutenticado admin, UsuarioAutenticado familia,
 			UsuarioAutenticado vecina, UUID vinculo) {
+
+		/** The application's own database role, the one the services run with. */
+		JdbcClient runtime() {
+			return JdbcClient.create(fuente(url, "banfield_runtime", "solo-en-testcontainers"));
+		}
 
 		<T> T en(Supplier<T> accion) {
 			return tx.execute(t -> accion.get());
@@ -205,6 +214,35 @@ class CompetenciaFamiliaRuntimeDbTest {
 			falla(() -> c.detalle(forastera, compartida), NO_ENCONTRADA);
 			falla(() -> c.responder(forastera, compartida, c.e().dep(), RespuestaFamilia.PARTICIPA, 0), NO_ENCONTRADA);
 			assertThat(c.eventos(compartida)).isZero();
+		});
+	}
+
+	@Test
+	void losPendientesLlevanElIdDeCadaCompetenciaYLoPierdenConElAcceso() throws Exception {
+		conRuntime(c -> {
+			// More than the 50 the portal used to search, all with the same name.
+			List<UUID> publicadas = new ArrayList<>();
+			for (int i = 0; i < 53; i++) {
+				publicadas.add(c.publicada(c.e().dep(), c.e().otro()));
+			}
+			var pendientes = new PendientesFamiliaService(c.runtime(), new CompetenciasPropiedades(true, Duration.ofSeconds(20)),
+					new EmpadronamientoPropiedades(false, Duration.ofSeconds(3)), false, false, Clock.systemUTC());
+
+			var vista = pendientes.consultar(c.familia());
+			assertThat(vista.deportistas()).extracting(PendientesFamilia.DeportistaPendiente::deportistaId)
+					.containsExactly(c.e().dep());
+			var tareas = vista.deportistas().getFirst().tareas();
+			assertThat(tareas).extracting(PendientesFamilia.Tarea::referencia).containsOnly("Copa");
+			assertThat(tareas).extracting(PendientesFamilia.Tarea::competenciaId)
+					.containsExactlyInAnyOrderElementsOf(publicadas);
+			assertThat(c.detalle(c.familia(), publicadas.getLast()).id()).isEqualTo(publicadas.getLast());
+
+			// The link loses its access with the family: the id alone opens nothing, the server decides again.
+			c.owner().sql("UPDATE gestion_patin.familia_deportista SET estado = 'REVOCADO', es_principal = false WHERE id = :id")
+					.param("id", c.vinculo()).update();
+			assertThat(pendientes.consultar(c.familia()).deportistas()).isEmpty();
+			falla(() -> c.detalle(c.familia(), publicadas.getFirst()), NO_ENCONTRADA);
+			falla(() -> c.participa(publicadas.getFirst(), 0), NO_ENCONTRADA);
 		});
 	}
 

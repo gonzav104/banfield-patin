@@ -160,6 +160,27 @@ class FamiliaPortalEmpadronamientoHttpDbTest extends BaseDbTest {
 	}
 
 	@Test
+	void losIniciosInformanElEstadoDelTramiteSoloDeLoPropio() throws Exception {
+		abrirTramite();
+
+		JsonNode estados = leer(pedir("/api/familia/pendientes", sesionFa1())).get("estados");
+		assertThat(estados).hasSize(1);
+		// No key is named «dni»: the portal's privacy sweeps forbid it, and this field is a status, not a number.
+		assertThat(claves(estados.get(0))).containsExactly("deportistaId", "estadoDni", "apto", "empadronamiento");
+		assertThat(estados.get(0).get("deportistaId").asText()).isEqualTo(dPropio.toString());
+		assertThat(estados.get(0).get("empadronamiento").asText()).isEqualTo("PENDIENTE");
+
+		long version = jdbc.sql("SELECT version_sesion FROM gestion_patin.usuario WHERE id = :u").param("u", adminId)
+				.query(Long.class).single();
+		JsonNode porEstado = leer(pedir("/api/admin/inicio",
+				new Cookie(COOKIE, tokens.emitir(adminId, Rol.ADMIN, escuelaA, null, version)))).get("empadronamientosPorEstado");
+		// The other family's athlete counts for the club, without a case; the other school's one does not.
+		assertThat(porEstado.get("pendiente").asInt()).isEqualTo(1);
+		assertThat(porEstado.get("sinTramite").asInt()).isEqualTo(1);
+		assertThat(porEstado.get("empadronado").asInt()).isZero();
+	}
+
+	@Test
 	void sinTramiteNiLicenciaLaFamiliaVeSinIniciarYElChecklistCompleto() throws Exception {
 		JsonNode r = leer(pedir(ruta(dPropio, t26), sesionFa1()));
 
