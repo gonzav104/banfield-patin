@@ -110,8 +110,10 @@ describe('athlete detail: data (mock backend)', () => {
     open(`/admin/deportistas/${athlete.id}`);
     await screen.findByRole('heading', { level: 1, name: 'Lucía Sintética' });
     // U11-B adds ONE access card («Familias vinculadas», a link to a read-only screen): it carries the word «familias» but no family data.
-    const access = screen.getByRole('region', { name: 'Familias vinculadas' });
-    expect(within(screen.getByRole('main')).queryAllByText(/familia|temporada|categor/i).filter((node) => !access.contains(node))).toEqual([]);
+    // U7: the sheet is tabbed; the personal data of the first tab still says nothing about family, season or category.
+    for (const name of ['Identificación', 'Contacto', 'Domicilio']) {
+      expect(within(screen.getByRole('region', { name })).queryAllByText(/familia|temporada|categor/i)).toEqual([]);
+    }
     expect(backend.requests.filter((r) => /\/vinculos$/.test(r.url))).toEqual([]);
   });
 
@@ -257,7 +259,7 @@ describe('athlete detail: privacy and identity (mock backend)', () => {
 describe('athlete detail: the «Datos deportivos» access (U10-A)', () => {
   it('adds one clearly identified section with a link to the sports history', async () => {
     const athlete = seedFull();
-    open(`/admin/deportistas/${athlete.id}`);
+    open(`/admin/deportistas/${athlete.id}?pestana=deportivos`);
 
     const section = await screen.findByRole('region', { name: 'Datos deportivos' });
     expect(within(section).getByRole('heading', { level: 2, name: 'Datos deportivos' })).toBeInTheDocument();
@@ -283,6 +285,7 @@ describe('athlete detail: the «Datos deportivos» access (U10-A)', () => {
     const user = userEvent.setup();
 
     await user.click(await screen.findByRole('link', { name: 'Sintética, Lucía' }));
+    await user.click(await screen.findByRole('tab', { name: 'Datos deportivos' }));
     await user.click(await screen.findByRole('link', { name: 'Ver datos deportivos' }));
     await screen.findByRole('heading', { level: 1, name: 'Datos deportivos' });
     expect(location()).toBe(`/admin/deportistas/${athlete.id}/temporadas`);

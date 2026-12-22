@@ -54,7 +54,7 @@ const openButton = (label: string) => within(section()).getByRole('button', { na
 
 function open(): { queryClient: QueryClient } {
   backend.signIn('marcos@example.com');
-  return renderApp(`/admin/deportistas/${athlete.id}`);
+  return renderApp(`/admin/deportistas/${athlete.id}?pestana=documentacion`);
 }
 
 async function openDetail() {
@@ -295,7 +295,7 @@ describe('athlete documents: opening a file (mock backend)', () => {
       value instanceof Blob || (typeof value === 'string' && value.startsWith('blob:')) || (typeof value === 'object' && value !== null && Object.values(value).some(containsFile));
     expect(cached.some(containsFile)).toBe(false);
     expect(queryClient.getMutationCache().getAll()).toHaveLength(0);
-    expect(screen.getByTestId('location').textContent).toBe(`/admin/deportistas/${athlete.id}`);
+    expect(screen.getByTestId('location').textContent).toBe(`/admin/deportistas/${athlete.id}?pestana=documentacion`);
     expect(localStorage.length).toBe(0);
     expect(sessionStorage.length).toBe(0);
     for (const spy of consoleSpies) {
@@ -385,7 +385,7 @@ describe('athlete documents: failures (mock backend)', () => {
   it('a FAMILIA session never reaches the page nor requests documents', async () => {
     backend.seedDocument(athlete.id, { tipo: 'DNI_DEPORTISTA_FRENTE' });
     backend.signIn('lucia@example.com');
-    renderApp(`/admin/deportistas/${athlete.id}`);
+    renderApp(`/admin/deportistas/${athlete.id}?pestana=documentacion`);
     expect(await screen.findByRole('heading', { name: 'No tenés permiso para ver esta sección' })).toBeInTheDocument();
     expect(backend.requests.filter((r) => r.url.includes('/documentos'))).toEqual([]);
   });

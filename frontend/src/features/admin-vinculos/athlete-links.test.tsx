@@ -340,9 +340,10 @@ describe('links of an athlete: navigation', () => {
 
     await screen.findByRole('heading', { level: 1, name: 'Lucía Sintética' });
     expect(linkGets()).toHaveLength(0); // the card is only an access: nothing is asked until the administrator goes in
-    const sports = screen.getByRole('region', { name: 'Datos deportivos' });
+    const tabs = screen.getAllByRole('tab').map((tab) => tab.textContent);
+    expect(tabs.indexOf('Datos deportivos')).toBeLessThan(tabs.indexOf('Familia y responsables'));
+    await user.click(screen.getByRole('tab', { name: 'Familia y responsables' }));
     const section = screen.getByRole('region', { name: 'Familias vinculadas' });
-    expect(sports.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(section).queryByRole('button')).not.toBeInTheDocument();
     const link = within(section).getByRole('link', { name: 'Ver familias vinculadas' });
     expect(link).toHaveAttribute('href', linksPath(athlete.id));
@@ -351,7 +352,7 @@ describe('links of an athlete: navigation', () => {
     expect(location()).toBe(linksPath(athlete.id));
     expect(await screen.findByRole('heading', { level: 2, name: 'Vínculos activos' })).toBeInTheDocument();
     await user.click(screen.getByRole('link', { name: 'Volver al detalle del deportista' }));
-    expect(location()).toBe(`/admin/deportistas/${athlete.id}`);
+    expect(location()).toBe(`/admin/deportistas/${athlete.id}?pestana=familia`);
   });
 
   it('keeps the list the administrator came from (filter and page only) on the way back to the athlete', async () => {
@@ -362,11 +363,12 @@ describe('links of an athlete: navigation', () => {
 
     await user.click(await screen.findByRole('link', { name: /Sintética/ }));
     await screen.findByRole('heading', { level: 1, name: 'Lucía Sintética' });
+    await user.click(screen.getByRole('tab', { name: 'Familia y responsables' }));
     await user.click(screen.getByRole('link', { name: 'Ver familias vinculadas' }));
     await screen.findByRole('heading', { level: 2, name: 'Vínculos activos' });
     await user.click(screen.getByRole('link', { name: 'Volver al detalle del deportista' }));
     await screen.findByRole('heading', { level: 1, name: 'Lucía Sintética' });
-    expect(location()).toBe(`/admin/deportistas/${athlete.id}`);
+    expect(location()).toBe(`/admin/deportistas/${athlete.id}?pestana=familia`);
     await user.click(screen.getByRole('link', { name: 'Volver al listado' }));
     expect(location()).toBe('/admin/deportistas?estado=TODOS');
   });

@@ -35,7 +35,7 @@ afterEach(() => {
 const section = () => screen.findByRole('region', { name: 'Apto físico' });
 async function openDetail() {
   backend.signIn('marcos@example.com');
-  const result = renderApp(`/admin/deportistas/${athlete.id}`);
+  const result = renderApp(`/admin/deportistas/${athlete.id}?pestana=documentacion`);
   await screen.findByRole('heading', { level: 1, name: 'Lucía Sintética' });
   return { ...result, region: await section() };
 }

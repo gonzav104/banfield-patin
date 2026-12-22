@@ -1,7 +1,10 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Status } from '@/components/ui/status';
+import { Tabs } from '@/components/ui/tabs';
+import { forwardedListState } from '@/features/admin-datos-deportivos/navigation';
 import { SportsAccess } from '@/features/admin-datos-deportivos/SportsAccess';
 import { useSession } from '@/features/auth/session';
 import { ResponsablesAccess } from '@/features/admin-responsables/ResponsablesAccess';
@@ -11,6 +14,9 @@ import { ApiError } from '@/lib/api-error';
 import { isSafeAthleteId } from './api';
 import { AdminDocumentChecklist } from './AdminDocumentChecklist';
 import { AthleteDocumentsSection } from './AthleteDocumentsSection';
+import { EnrollmentPanel } from './EnrollmentPanel';
+import { useSheetParams, type SheetTab } from './sheet-params';
+import { APTO_STATES, APTO_TONES, dniState, ENROLLMENT_STATES, ENROLLMENT_TONES, useAthleteSummary } from './summary-state';
 import { AdminAptoSection } from '@/features/apto-fisico/AdminAptoSection';
 import { AthleteNotFound, BackToListLink } from './AthleteNotFound';
 import { AthleteStatusBadge } from './AthleteStatusBadge';
@@ -47,6 +53,23 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 type Reloaded = { fresh: AthleteDetail; error?: undefined } | { error: ApiError; fresh?: undefined };
 
+/** The states at a glance, from the same summary the tabs read. A disabled module sends nothing, so it shows nothing. */
+function HeaderStates({ athleteId }: { athleteId: string }) {
+  const { seasonId } = useSheetParams();
+  const data = useAthleteSummary(athleteId, seasonId).data;
+  if (!data) return null;
+  const dni = data.documentacion ? dniState(data.documentacion) : null;
+  return (
+    <>
+      {dni ? <Status tone={dni.tone}>{dni.label}</Status> : null}
+      {data.apto ? <Status tone={APTO_TONES[data.apto] ?? 'neutral'}>Apto: {APTO_STATES[data.apto] ?? data.apto}</Status> : null}
+      {data.empadronamiento ? (
+        <Status tone={ENROLLMENT_TONES[data.empadronamiento] ?? 'neutral'}>Empadronamiento: {ENROLLMENT_STATES[data.empadronamiento] ?? data.empadronamiento}</Status>
+      ) : null}
+    </>
+  );
+}
+
 /**
  * Individual view. The only screen (with the edit form) that shows the FULL DNI and CUIL; the revision is validated and used by the
  * edit form and the status control, never shown. The notices after a creation or a saved edit travel in the navigation state: a
@@ -54,58 +77,113 @@ type Reloaded = { fresh: AthleteDetail; error?: undefined } | { error: ApiError;
  */
 function Detail({ athlete, notice: initialNotice, reload }: { athlete: AthleteDetail; notice: string | null; reload: () => Promise<Reloaded> }) {
   const [notice, setNotice] = useState<string | null>(initialNotice);
+  const { tab, setTab } = useSheetParams();
+  const location = useLocation();
+  const pendingFocus = useRef<string | null>(null);
+
+  // A «Ver …» link of the summary opens the tab and then lands on the section inside it.
+  useEffect(() => {
+    if (!pendingFocus.current) return;
+    const target = document.getElementById(pendingFocus.current);
+    pendingFocus.current = null;
+    target?.focus();
+    target?.scrollIntoView?.({ block: 'start' });
+  }, [tab]);
+  const jump = (next: SheetTab, sectionId: string) => {
+    pendingFocus.current = sectionId;
+    setTab(next);
+  };
+
+  const items = [
+    {
+      id: 'resumen',
+      label: 'Resumen',
+      content: (
+        <div className="space-y-4">
+          <AthleteSummary athleteId={athlete.id} onJump={jump} />
+          <Section title="Identificación">
+            <Row label="DNI">{athlete.dni}</Row>
+            <Row label="CUIL">{athlete.cuil}</Row>
+            <Row label="Fecha de nacimiento">{formatBirthDate(athlete.fechaNacimiento)}</Row>
+            <Row label="Nacionalidad">{athlete.nacionalidad}</Row>
+          </Section>
+          <Section title="Contacto">
+            <Row label="Teléfono">{athlete.telefonoContacto}</Row>
+            <Row label="Correo federativo" breakAll>
+              {athlete.emailFederativo}
+            </Row>
+          </Section>
+          <Section title="Domicilio">
+            <Row label="Domicilio">{athlete.domicilio}</Row>
+            <Row label="Otros datos del domicilio">{athlete.otrosDatosDomicilio}</Row>
+            <Row label="Localidad">{athlete.localidad}</Row>
+            <Row label="Partido">{athlete.partido}</Row>
+            <Row label="Código postal">{athlete.codigoPostal}</Row>
+          </Section>
+          <AthleteStatusControl athlete={athlete} onNotice={setNotice} reload={reload} />
+        </div>
+      ),
+    },
+    {
+      id: 'documentacion',
+      label: 'Documentación',
+      content: (
+        <div className="space-y-4">
+          <AdminDocumentChecklist athleteId={athlete.id} />
+          <AthleteDocumentsSection athleteId={athlete.id} />
+          <div id={ADMIN_APTO_SECTION_ID} tabIndex={-1} className="outline-none">
+            <AdminAptoSection athleteId={athlete.id} />
+          </div>
+        </div>
+      ),
+    },
+    { id: 'empadronamiento', label: 'Empadronamiento y licencia', content: <EnrollmentPanel athleteId={athlete.id} /> },
+    { id: 'deportivos', label: 'Datos deportivos', content: <SportsAccess athleteId={athlete.id} /> },
+    {
+      id: 'familia',
+      label: 'Familia y responsables',
+      content: (
+        <div className="space-y-4">
+          <div id={ADMIN_LINKS_SECTION_ID} tabIndex={-1} className="outline-none">
+            <AthleteLinksAccess athleteId={athlete.id} />
+          </div>
+          <ResponsablesAccess athleteId={athlete.id} />
+        </div>
+      ),
+    },
+  ];
+
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="max-w-5xl space-y-6">
       <BackToListLink />
       {notice ? (
         <Alert tone="success" role="status">
           {notice}
         </Alert>
       ) : null}
-      <header className="space-y-2">
-        <p className="text-sm font-semibold text-accent-fg">Deportista</p>
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="min-w-0 break-words text-3xl font-extrabold tracking-tight">
+      <header className="flex flex-wrap items-start gap-4 rounded-2xl border border-line bg-surface p-5">
+        <span aria-hidden="true" className="flex size-14 shrink-0 items-center justify-center rounded-full border border-accent-line bg-accent-soft text-lg font-extrabold uppercase text-accent-strong">
+          {athlete.nombre.charAt(0)}
+          {athlete.apellido.charAt(0)}
+        </span>
+        <div className="min-w-0 flex-1 basis-60 space-y-2">
+          <p className="text-sm font-semibold text-accent-fg">Deportista</p>
+          <h1 className="break-words text-3xl font-extrabold tracking-tight">
             {athlete.nombre} {athlete.apellido}
           </h1>
-          <AthleteStatusBadge active={athlete.activo} />
+          <div className="flex flex-wrap gap-2">
+            <AthleteStatusBadge active={athlete.activo} />
+            <HeaderStates athleteId={athlete.id} />
+          </div>
+          <p className="text-sm text-muted">{PRIVATE_DATA_NOTE}</p>
         </div>
-        <p className="text-sm text-muted">{PRIVATE_DATA_NOTE}</p>
         <Button asChild variant="outline">
-          <Link to={`/admin/deportistas/${encodeURIComponent(athlete.id)}/editar`}>Editar deportista</Link>
+          <Link to={`/admin/deportistas/${encodeURIComponent(athlete.id)}/editar`} state={forwardedListState(location.state, location.search)}>
+            Editar deportista
+          </Link>
         </Button>
       </header>
-      <AthleteStatusControl athlete={athlete} onNotice={setNotice} reload={reload} />
-      <AthleteSummary athleteId={athlete.id} />
-      <SportsAccess athleteId={athlete.id} />
-      <div id={ADMIN_LINKS_SECTION_ID} tabIndex={-1} className="outline-none">
-        <AthleteLinksAccess athleteId={athlete.id} />
-      </div>
-      <ResponsablesAccess athleteId={athlete.id} />
-      <Section title="Identificación">
-        <Row label="DNI">{athlete.dni}</Row>
-        <Row label="CUIL">{athlete.cuil}</Row>
-        <Row label="Fecha de nacimiento">{formatBirthDate(athlete.fechaNacimiento)}</Row>
-        <Row label="Nacionalidad">{athlete.nacionalidad}</Row>
-      </Section>
-      <Section title="Contacto">
-        <Row label="Teléfono">{athlete.telefonoContacto}</Row>
-        <Row label="Correo federativo" breakAll>
-          {athlete.emailFederativo}
-        </Row>
-      </Section>
-      <Section title="Domicilio">
-        <Row label="Domicilio">{athlete.domicilio}</Row>
-        <Row label="Otros datos del domicilio">{athlete.otrosDatosDomicilio}</Row>
-        <Row label="Localidad">{athlete.localidad}</Row>
-        <Row label="Partido">{athlete.partido}</Row>
-        <Row label="Código postal">{athlete.codigoPostal}</Row>
-      </Section>
-      <AdminDocumentChecklist athleteId={athlete.id} />
-      <AthleteDocumentsSection athleteId={athlete.id} />
-      <div id={ADMIN_APTO_SECTION_ID} tabIndex={-1} className="outline-none">
-        <AdminAptoSection athleteId={athlete.id} />
-      </div>
+      <Tabs label="Secciones de la ficha" items={items} value={tab} onValueChange={(id) => setTab(id as SheetTab)} />
     </div>
   );
 }

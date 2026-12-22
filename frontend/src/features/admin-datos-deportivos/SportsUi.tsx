@@ -7,7 +7,7 @@ import { StatusBadge, type BadgeTone } from '@/features/familia/StatusBadge';
 import type { SportsStatus } from '@/features/familia/schemas';
 import type { ApiError } from '@/lib/api-error';
 import { sportsErrorMessage } from './messages';
-import { forwardedListState } from './navigation';
+import { forwardedListState, withSheetState } from './navigation';
 
 const LINK_CLASS = 'inline-flex min-h-11 items-center text-sm font-semibold text-accent-fg underline-offset-4 hover:underline';
 const STATUS_TONE: Record<SportsStatus, BadgeTone> = { ACTIVO: 'positive', INACTIVO: 'neutral', SUSPENDIDO: 'warning' };
@@ -15,8 +15,10 @@ const STATUS_TONE: Record<SportsStatus, BadgeTone> = { ACTIVO: 'positive', INACT
 /** A link that carries the list the administrator came from (filter and page only) to the next sports screen. */
 export function SportsLink({ to, children, className = LINK_CLASS }: { to: string; children: ReactNode; className?: string }) {
   const location = useLocation();
+  // Leaving the sheet, its tab and season travel along; coming back to it, they return to the address.
+  const onSheet = /^\/admin\/deportistas\/[^/]+$/.test(location.pathname);
   return (
-    <Link to={to} state={forwardedListState(location.state)} className={className}>
+    <Link to={withSheetState(to, location.state)} state={forwardedListState(location.state, onSheet ? location.search : undefined)} className={className}>
       {children}
     </Link>
   );

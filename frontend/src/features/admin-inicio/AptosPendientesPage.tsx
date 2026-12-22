@@ -34,7 +34,7 @@ export function AptosPendientesPage() {
         <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">
           {data.contenido.map((row) => (
             <li key={row.deportistaId} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-              <Link to={`/admin/deportistas/${encodeURIComponent(row.deportistaId)}`} className="min-w-0 break-words font-semibold text-accent-fg underline">
+              <Link to={`/admin/deportistas/${encodeURIComponent(row.deportistaId)}?pestana=documentacion`} className="min-w-0 break-words font-semibold text-accent-fg underline">
                 {row.apellido}, {row.nombre}
               </Link>
               <span className="text-sm">{STATES[row.estado] ?? row.estado}</span>

@@ -304,6 +304,7 @@ describe('sports history: the link to load data', () => {
     const user = userEvent.setup();
 
     await user.click(await screen.findByRole('link', { name: 'Sintética, Lucía' }));
+    await user.click(await screen.findByRole('tab', { name: 'Datos deportivos' }));
     await user.click(await screen.findByRole('link', { name: 'Ver datos deportivos' }));
     await user.click(await screen.findByRole('link', { name: 'Cargar datos de una temporada' }));
     await screen.findByRole('heading', { level: 1, name: 'Cargar datos deportivos' });

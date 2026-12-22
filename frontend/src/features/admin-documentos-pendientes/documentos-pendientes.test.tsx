@@ -60,7 +60,7 @@ describe('pending documents inbox (mock backend)', () => {
   it('every row links to the ficha where the review happens: the athlete, or the tutor inside their family', async () => {
     backend.seedPendingInbox([row(), tutorRow()]);
     await open();
-    expect(await screen.findByRole('link', { name: 'Revisar DNI – frente de Lucía Sintética' })).toHaveAttribute('href', '/admin/deportistas/dep-1');
+    expect(await screen.findByRole('link', { name: 'Revisar DNI – frente de Lucía Sintética' })).toHaveAttribute('href', '/admin/deportistas/dep-1?pestana=documentacion');
     const tutorLink = screen.getByRole('link', { name: 'Revisar DNI del tutor – dorso de Rosa Sintética' });
     expect(tutorLink).toHaveAttribute('href', `/admin/familias/${FAMILY_ID}/tutores/tut-1`);
 

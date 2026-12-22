@@ -262,6 +262,7 @@ describe('links: privacy', () => {
 
     await screen.findByRole('heading', { level: 1, name: 'Lucía Sintética' });
     seen.push(location());
+    await user.click(screen.getByRole('tab', { name: 'Familia y responsables' }));
     await user.click(screen.getByRole('link', { name: 'Ver familias vinculadas' }));
     await screen.findByRole('heading', { level: 2, name: 'Vínculos activos' });
     seen.push(location());
