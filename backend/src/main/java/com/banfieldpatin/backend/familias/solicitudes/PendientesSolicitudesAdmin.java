@@ -30,6 +30,12 @@ public class PendientesSolicitudesAdmin {
 
 	/** {@code null} when every request module is off (and then nothing is queried). The caller authorizes and scopes. */
 	public Long contar(UUID escuela) {
+		var tipos = tiposHabilitados();
+		return tipos.isEmpty() ? null : repositorio.contarPendientes(escuela, tipos);
+	}
+
+	/** The types of the modules that are on: what both the counter and the unified inbox cover. */
+	List<Tipo> tiposHabilitados() {
 		List<Tipo> tipos = new ArrayList<>();
 		if (altas.habilitado()) {
 			tipos.add(Tipo.ALTA_DEPORTISTA);
@@ -40,6 +46,6 @@ public class PendientesSolicitudesAdmin {
 		if (correcciones.habilitado()) {
 			tipos.addAll(List.of(Tipo.CORRECCION_IDENTIDAD, Tipo.CORRECCION_CONTACTO, Tipo.CORRECCION_IDENTIDAD_ADULTO));
 		}
-		return tipos.isEmpty() ? null : repositorio.contarPendientes(escuela, tipos);
+		return tipos;
 	}
 }

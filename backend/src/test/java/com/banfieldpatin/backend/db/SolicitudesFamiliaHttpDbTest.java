@@ -117,6 +117,29 @@ class SolicitudesFamiliaHttpDbTest extends BaseDbTest {
 		mvc.perform(get(RUTA_ADMIN).param("estado", "DESCONOCIDO").cookie(admin)).andExpect(status().isBadRequest());
 	}
 
+	/** Only incorporation is on here: a stored correction stays out of the unified inbox and of the counter. */
+	@Test
+	void bandejaTodasMuestraSoloModulosHabilitadosYCoincideConElContador() throws Exception {
+		String propiaId = idDe(alta(propia, DNI, UUID.randomUUID()).andExpect(status().isCreated()).andReturn());
+		alta(otraEscuela, DNI, UUID.randomUUID()).andExpect(status().isCreated());
+		var admin = sesionAdmin(propia.escuela());
+		var adminId = datos.admin(propia.escuela(), UUID.randomUUID() + "@c3.invalid", true);
+		var deportista = datos.deportista(propia.escuela(), "32111222", "Persona", "Sintética");
+		datos.vinculo(propia.escuela(), propia.familia(), deportista, "ACTIVO", true, adminId);
+		jdbc.sql("""
+				SELECT id FROM gestion_patin.c5_crear_solicitud(:e,:f,:u,:d,'CORRECCION_CONTACTO','{}'::jsonb,
+				    :k,repeat('a',64),5,100,30)
+				""").param("e", propia.escuela()).param("f", propia.familia()).param("u", propia.usuario())
+				.param("d", deportista).param("k", UUID.randomUUID()).query(UUID.class).single();
+
+		mvc.perform(get(RUTA_ADMIN).param("tipo", "TODAS").param("estado", "PENDIENTE").cookie(admin))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.totalElementos").value(1))
+				.andExpect(jsonPath("$.pendientes").value(1)).andExpect(jsonPath("$.contenido[0].id").value(propiaId))
+				.andExpect(jsonPath("$.contenido[0].tipo").value("ALTA_DEPORTISTA"));
+		mvc.perform(get("/api/admin/inicio").cookie(admin))
+				.andExpect(jsonPath("$.solicitudesFamiliaresPendientes").value(1));
+	}
+
 	@Test
 	void inicioCuentaSoloLasSolicitudesPendientesDeSuEscuela() throws Exception {
 		var id = idDe(alta(propia, DNI, UUID.randomUUID()).andExpect(status().isCreated()).andReturn());

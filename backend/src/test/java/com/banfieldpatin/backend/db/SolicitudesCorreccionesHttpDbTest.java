@@ -115,6 +115,37 @@ class SolicitudesCorreccionesHttpDbTest extends BaseDbTest {
 		}
 	}
 
+	// ---------- unified inbox ----------
+
+	@Test
+	void bandejaTodasPaginaEntreTiposSinRepetirYAisladaPorEscuela() throws Exception {
+		var adulto = datos.tutor(propia.escuela(), propia.id(), "Adulta", "Sintética");
+		var contacto = jdbc.sql("""
+				SELECT id FROM gestion_patin.c5_crear_solicitud(:e,:f,:u,:d,'CORRECCION_CONTACTO','{}'::jsonb,
+				    :k,repeat('a',64),5,100,30)
+				""").param("e", propia.escuela()).param("f", propia.id()).param("u", propia.cuenta())
+				.param("d", deportista).param("k", UUID.randomUUID()).query(UUID.class).single();
+		var deAdulto = jdbc.sql("""
+				SELECT id FROM gestion_patin.c5_crear_solicitud_adulto(:e,:f,:u,:t,'{"nombre":"Otra"}'::jsonb,
+				    :k,repeat('a',64),5,100,30)
+				""").param("e", propia.escuela()).param("f", propia.id()).param("u", propia.cuenta())
+				.param("t", adulto).param("k", UUID.randomUUID()).query(UUID.class).single();
+		var sesion = new Cookie("BP_SESION", tokens.emitir(admin, Rol.ADMIN, propia.escuela(), null, 0));
+
+		for (int page = 0; page < 2; page++) {
+			mvc.perform(get(RUTA_ADMIN).param("tipo", "TODAS").param("size", "1").param("page", String.valueOf(page))
+					.cookie(sesion)).andExpect(status().isOk()).andExpect(jsonPath("$.totalElementos").value(2))
+					.andExpect(jsonPath("$.pendientes").value(2))
+					.andExpect(jsonPath("$.contenido[0].id").value((page == 0 ? contacto : deAdulto).toString()))
+					.andExpect(jsonPath("$.contenido[0].tipo")
+							.value(page == 0 ? "CORRECCION_CONTACTO" : "CORRECCION_IDENTIDAD_ADULTO"));
+		}
+		var adminExterno = datos.admin(externa.escuela(), UUID.randomUUID() + "@c5.invalid", true);
+		mvc.perform(get(RUTA_ADMIN).param("tipo", "TODAS").cookie(
+				new Cookie("BP_SESION", tokens.emitir(adminExterno, Rol.ADMIN, externa.escuela(), null, 0))))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.totalElementos").value(0));
+	}
+
 	// ---------- creation and own reading ----------
 
 	@Test
