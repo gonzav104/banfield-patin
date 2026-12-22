@@ -61,7 +61,7 @@ Actualización: «Acepto la estrategia actual de actualización de 60 segundos, 
 - [x] U4B.3 · S10 · verificador independiente, assess RDD, PR y CI (sin integrar hasta aprobación) · inline
 
 - [x] U4T.1 · S11 · contadores visibles sin hover (riel compacto, grupo cerrado, botón del menú en móvil) · inline
-- [ ] U4T.2 · S11 · bandeja «Todas las solicitudes» · espera aprobación del cambio de contrato
+- [x] U4T.2 · S11 · bandeja «Todas las solicitudes» (`tipo=TODAS`), contrato aprobado · inline
 - [ ] U4T.3 · S11 · verificador independiente, assess RDD, PR y CI · inline
 
 ### L1 — 2026-12-18 (pedido original, tal como llegó)
@@ -144,3 +144,5 @@ El usuario autorizó integrar el PR #155 (hecho: `678ad8d`) y la unidad U4-TER a
 U4T.1: auditoría en Chromium (6 vistas × 2 temas, axe, recorte y desborde) sin hallazgos; las capturas mostraron que el número tapaba el icono y que «99+» se recortaba, corregido antes del commit.
 
 U4T.2: requiere un valor nuevo `tipo=TODAS` en `GET /admin/solicitudes-familiares`; propuesta presentada, sin código.
+
+Aprobación del contrato (2026-12-22, literal): «Apruebo el cambio de contrato con tipo=TODAS para completar U4-TER.» Condiciones: «Mantener la compatibilidad del endpoint cuando se omite tipo.» «Mostrar únicamente solicitudes de módulos habilitados.» «Mantener permisos y aislamiento por escuela.» «Utilizar una única consulta paginada con orden determinista.» «Garantizar coherencia entre el contador y la bandeja.» «Mostrar el tipo de solicitud en cada fila.» «Actualizar OpenAPI y la documentación correspondiente.» Navegación: «Al ingresar desde el menú, abrir explícitamente con tipo=TODAS y estado=PENDIENTE.» «Conservar el comportamiento anterior de los enlaces guardados que tengan únicamente tipo=X, mostrando todos los estados.» «Respetar los filtros explícitos de la URL.» «Mantener los filtros al regresar desde el detalle de una solicitud.» «Documentá el orden de despliegue, primero backend y después frontend.»
