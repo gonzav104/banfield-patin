@@ -79,6 +79,12 @@ describe('family athlete selection and linking', () => {
     expect(document.body.textContent).not.toContain('35123450'); expect(JSON.stringify(queryClient.getQueryCache().getAll().map((q) => q.state.data))).not.toContain('20351234501');
     expect(backend.requests.some((r) => /^\/admin\/deportistas\/[^/]+$/.test(r.url))).toBe(false);
   });
+  it('stays on the chosen page when nothing was searched, even right after opening', async () => {
+    const { user } = await start(22);
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
+    await act(async () => { await new Promise((done) => setTimeout(done, 450)); }); // past the 300 ms search delay
+    expect(screen.getByText(/Página 2 de 2/)).toBeInTheDocument();
+  });
   it('enforces the fifty-athlete selection cap across pagination', async () => {
     const { user } = await start(51);
     for (let page = 0; page < 3; page++) {
