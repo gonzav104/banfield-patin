@@ -5,6 +5,19 @@ import { cn } from '@/lib/utils';
 import type { NavGroup, NavItem, ShellConfig } from './nav';
 
 // The shell uses no list markup on purpose: pages count `list`/`listitem` roles, and the groups are announced by their titles.
+/**
+ * The painted number of pending items. It is decorative: whoever shows it also says it in words. `corner` is the smaller one
+ * that sits on the top right of an icon without covering it.
+ */
+export function PendingCount({ count, corner, className }: { count: number; corner?: boolean; className?: string }) {
+  return (
+    <span aria-hidden="true" className={cn('rounded-full bg-accent text-center font-extrabold text-white',
+      corner ? 'pointer-events-none absolute min-w-4 px-1 text-[0.6875rem] leading-4' : 'min-w-[1.4rem] px-1.5 text-xs leading-[1.4rem]', className)}>
+      {count > 99 ? '99+' : count}
+    </span>
+  );
+}
+
 function NavLinkItem({ item, config, compact, onNavigate }: { item: NavItem; config: ShellConfig; compact: boolean; onNavigate: () => void }) {
   const { pathname } = useLocation();
   const pending = item.badge && item.badge > 0 ? item.badge : 0;
@@ -19,18 +32,20 @@ function NavLinkItem({ item, config, compact, onNavigate }: { item: NavItem; con
         onClick={onNavigate}
         {...tooltip}
         className={cn(
-          'flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-semibold transition-colors',
+          'relative flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-semibold transition-colors',
           compact && 'justify-center px-0',
           current ? 'bg-nav-active font-extrabold text-accent-strong' : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
         )}
       >
         <Icon name={item.icon} className={current ? 'text-accent-fg' : undefined} />
+        {/* A compact entry has no room for the label, but its number must not wait for a hover: touch screens have none. */}
+        {compact && pending ? <PendingCount count={pending} corner className="-top-0.5 right-0" /> : null}
         {compact ? null : (
           <>
             <span className="min-w-0 flex-1">{item.label}</span>
             {pending ? (
               <>
-                <span aria-hidden="true" className="min-w-[1.4rem] rounded-full bg-accent px-1.5 text-center text-xs font-extrabold leading-[1.4rem] text-white">{pending}</span>
+                <PendingCount count={pending} />
                 <span className="sr-only">, {pending} por atender</span>
               </>
             ) : null}
@@ -45,6 +60,8 @@ function NavGroupSection({ group, config, compact, open, onToggle, onNavigate }:
 }) {
   const single = group.items.length === 1; // «Principal» and «Sistema»: one entry, no accordion to open
   const listId = `nav-group-${group.id}`;
+  // What a closed group hides still has to be seen from outside.
+  const hidden = open ? 0 : group.items.reduce((total, item) => total + (item.badge ?? 0), 0);
   const title = 'flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-3 text-left text-xs font-extrabold uppercase tracking-wider text-muted';
   return (
     <div className={cn(compact && 'mt-2 border-t border-line pt-2 first:mt-0 first:border-t-0 first:pt-0')}>
@@ -52,7 +69,13 @@ function NavGroupSection({ group, config, compact, open, onToggle, onNavigate }:
         <p className={title}>{group.title}</p>
       ) : (
         <button type="button" aria-expanded={open} aria-controls={listId} onClick={onToggle} className={cn(title, 'hover:bg-surface-2 hover:text-ink')}>
-          <span>{group.title}</span>
+          <span className="min-w-0 flex-1">{group.title}</span>
+          {hidden ? (
+            <>
+              <PendingCount count={hidden} className="normal-case tracking-normal" />
+              <span className="sr-only">, {hidden} por atender</span>
+            </>
+          ) : null}
           <Icon name="chevron-down" className={cn('size-4 transition-transform', !open && '-rotate-90')} />
         </button>
       )}

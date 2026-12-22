@@ -218,3 +218,37 @@ describe('AppShell · without matchMedia', () => {
     expect(screen.getByRole('button', { name: 'Contraer el menú' })).toBeInTheDocument();
   });
 });
+
+describe('AppShell · pending counters without hover', () => {
+  it('compact rail: the number is painted on the icon and the link keeps its spoken name', () => {
+    stubViewport(820);
+    renderShell();
+    const link = screen.getByRole('link', { name: 'Personas, 3 por atender' });
+    expect(within(link).getByText('3')).toBeVisible();
+    expect(within(link).getByText('3')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByRole('link', { name: 'Otros' })).toHaveTextContent(''); // nothing pending, nothing painted
+  });
+
+  it('a closed group shows what it hides, and stops doing it when opened', async () => {
+    stubViewport(1440);
+    const user = userEvent.setup();
+    renderShell('/x/docs');
+    await user.click(screen.getByRole('button', { name: 'Gestión de personas' }));
+    const closed = screen.getByRole('button', { name: /Gestión de personas\s*, 3 por atender/ });
+    expect(within(closed).getByText('3')).toBeVisible();
+    await user.click(closed);
+    expect(screen.getByRole('button', { name: 'Gestión de personas' })).toBeInTheDocument();
+  });
+
+  it('phone: the closed menu button shows the total and describes it, keeping its name', async () => {
+    stubViewport(390);
+    const user = userEvent.setup();
+    renderShell();
+    const toggle = screen.getByRole('button', { name: 'Abrir el menú' });
+    expect(toggle).toHaveAccessibleDescription('3 por atender');
+    expect(within(toggle).getByText('3')).toBeVisible();
+    await user.click(toggle);
+    expect(screen.queryByRole('button', { name: 'Abrir el menú' })).toBeNull();
+    expect(screen.queryByText('3 por atender', { selector: '#menu-pendientes' })).toBeNull();
+  });
+});
