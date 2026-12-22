@@ -87,7 +87,7 @@ class SolicitudesFamiliaHttpDbTest extends BaseDbTest {
 	@AfterEach
 	void limpiar() {
 		for (UUID e : List.of(propia.escuela(), otraEscuela.escuela())) {
-			for (String t : List.of("solicitud_idempotencia", "solicitud_deportista", "solicitud_familiar")) {
+			for (String t : List.of("solicitud_correccion_clave", "solicitud_correccion", "solicitud_idempotencia", "solicitud_deportista", "solicitud_familiar")) {
 				if (jdbc.sql("SELECT to_regclass(:t) IS NOT NULL").param("t", "gestion_patin." + t).query(Boolean.class).single()) {
 					jdbc.sql("DELETE FROM gestion_patin." + t + " WHERE escuela_id=:e").param("e", e).update();
 				}

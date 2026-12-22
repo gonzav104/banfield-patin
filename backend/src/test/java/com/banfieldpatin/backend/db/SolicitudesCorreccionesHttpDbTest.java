@@ -103,7 +103,8 @@ class SolicitudesCorreccionesHttpDbTest extends BaseDbTest {
 	@AfterEach
 	void limpiar() {
 		for (var e : List.of(propia.escuela(), externa.escuela())) {
-			for (String tabla : List.of("solicitud_correccion_clave", "solicitud_correccion",
+			for (String tabla : List.of("solicitud_correccion_adulto_clave", "solicitud_correccion_adulto",
+					"solicitud_correccion_clave", "solicitud_correccion",
 					"solicitud_responsabilidad_clave", "solicitud_responsabilidad", "solicitud_idempotencia",
 					"solicitud_deportista", "solicitud_familiar")) {
 				if (jdbc.sql("SELECT to_regclass(:n) IS NOT NULL").param("n", "gestion_patin." + tabla)

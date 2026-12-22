@@ -59,7 +59,7 @@ export function breadcrumbTrail(config: ShellConfig, pathname: string, search = 
   if (!found) return [{ label: config.rootLabel }];
   const nested = trimSlash(pathname) !== found.item.to;
   const trail: Crumb[] = [{ label: found.group.title }, nested
-    ? { label: found.item.label, to: found.item.to, ...(found.item.search ? { search: search || found.item.search } : {}) }
+    ? { label: found.item.label, to: found.item.to, ...(found.item.search ? { search } : {}) }
     : { label: found.item.label }];
   if (nested) trail.push({ label: config.detailLabel(found.item) });
   return trail;

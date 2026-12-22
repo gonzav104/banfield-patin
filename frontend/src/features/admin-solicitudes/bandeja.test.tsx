@@ -66,11 +66,14 @@ it('un enlace guardado solo con tipo muestra todos los estados, y los filtros de
   expect(lecturas().at(-1)?.url).toBe(ruta + '?tipo=TODAS&page=0&size=20&estado=OBSERVADA');
 });
 
-it.each(['Volver a solicitudes', 'Solicitudes familiares'])('al volver del detalle con «%s» conserva los filtros', async (vuelta) => {
+it.each(['Volver a solicitudes', 'Solicitudes familiares'].flatMap((vuelta) => [
+  [vuelta, '?tipo=TODAS&familiaId=' + familiaId],
+  [vuelta, ''], // incorporation, every state: an empty query is a filter too
+]))('al volver del detalle con «%s» conserva los filtros «%s»', async (vuelta, query) => {
   familia(familiaId, 'Referente ficticio');
   backend.habilitarSolicitudesFamilia()
     .agregarSolicitudAdmin(familiaId, base, { datosDeclarados: declarados, relacionDeclarada: 'Madre', coincidencia });
-  const filtrada = ruta + '?tipo=TODAS&familiaId=' + familiaId;
+  const filtrada = ruta + query;
   renderApp(filtrada);
   await userEvent.click(await screen.findByRole('link', { name: /Revisar solicitud de/ }));
   await screen.findByRole('region', { name: 'Datos declarados por la familia' });
