@@ -48,9 +48,9 @@ Worktree `~/worktrees/banfield-9bis` (detached, `origin/main` 3afba2d) · sin co
 - [x] U4.4 · S9 · verificación: suite, tsc, eslint, build, auditoría 212 casos (2 roles × 8 viewports × 2 temas × estados) · inline
 - [x] U4.5 · S9 · verificador independiente, PR, CI y versión navegable de ambos portales (sin integrar hasta aprobación) · inline
 
-- [ ] U4B.1 · S9 S10 · backend: `solicitudesFamiliaresPendientes` en `GET /admin/inicio` (`PendientesSolicitudesAdmin`, solo `PENDIENTE`, por escuela y por bandera; `null` con todo apagado) con tests unitarios y de base · inline
-- [ ] U4B.2 · S9 S10 · frontend: contador en «Solicitudes familiares», relectura al resolver, tests y e2e con axe · inline
-- [ ] U4B.3 · S10 · verificador independiente, assess RDD, PR y CI (sin integrar hasta aprobación) · inline
+- [x] U4B.1 · S9 S10 · backend: `solicitudesFamiliaresPendientes` en `GET /admin/inicio` (`PendientesSolicitudesAdmin`, solo `PENDIENTE`, por escuela y por bandera; `null` con todo apagado) con tests unitarios y de base · inline
+- [x] U4B.2 · S9 S10 · frontend: contador en «Solicitudes familiares», relectura al resolver, tests y e2e con axe · inline
+- [x] U4B.3 · S10 · verificador independiente, assess RDD, PR y CI (sin integrar hasta aprobación) · inline
 
 ### L1 — 2026-12-18 (pedido original, tal como llegó)
 Fase 9-BIS completa: «Quiero una renovación visual y funcional de la experiencia de usuario de toda la aplicación, antes de comenzar la Fase 10. Busco una plataforma de gestión deportiva profesional, moderna, intuitiva y con identidad propia de Banfield San Pedro.» (Descubrimiento, identidad visual, navegación prioridad alta, rediseño de pantallas, responsive obligatorio, restricciones y «Primera entrega autorizada» según S1–S8.) Decisiones adicionales: identidad visual del logo, navegación administrativa con acordeón, responsive integral y validación según S1, S3, S6.
@@ -122,3 +122,5 @@ El usuario: «Apruebo visualmente U4. Autorizo integrar el PR #154 mediante merg
 U4 integrada (`285c4c8`); CI de `main` en verde. U4-BIS en la rama `feat/9bis-u4bis-contador-solicitudes`.
 
 Decisiones: «requiere intervención administrativa» = estado `PENDIENTE` (una observada espera a la familia). Se suman solo los tipos cuyo módulo está encendido (alta, responsabilidad, correcciones). Campo nuevo y opcional en el contrato. La relectura ocurre al resolver (con éxito o error); los cambios hechos por las familias se ven al vencer los 60 s y volver a la ventana o recargar, sin sondeo.
+
+Evidencia (PR #155, sin integrar): backend `3d57684` + `07f4670`, frontend `554a4ee` + `ee54fc1` + `8eb37f3`. RED: 2 tests de contador fallaban antes de implementar; el test del 409 falla si se quita la relectura. Verificador independiente: encontró que el test de base cambiaba el estado por SQL (lo rechaza el trigger), corregido. Revisión nativa (riesgo y confiabilidad) aprobada y reconocida. CI 18/18.
