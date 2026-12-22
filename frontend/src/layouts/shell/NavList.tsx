@@ -5,6 +5,9 @@ import { cn } from '@/lib/utils';
 import type { NavGroup, NavItem, ShellConfig } from './nav';
 
 // The shell uses no list markup on purpose: pages count `list`/`listitem` roles, and the groups are announced by their titles.
+/** How a count is written, painted or spoken: the visible text must be part of the accessible name (WCAG 2.5.3). */
+export const countText = (count: number) => (count > 99 ? '99+' : String(count));
+
 /**
  * The painted number of pending items. It is decorative: whoever shows it also says it in words. `corner` is the smaller one
  * that sits on the top right of an icon without covering it.
@@ -13,7 +16,7 @@ export function PendingCount({ count, corner, className }: { count: number; corn
   return (
     <span aria-hidden="true" className={cn('rounded-full bg-accent text-center font-extrabold text-white',
       corner ? 'pointer-events-none absolute min-w-4 px-1 text-[0.6875rem] leading-4' : 'min-w-[1.4rem] px-1.5 text-xs leading-[1.4rem]', className)}>
-      {count > 99 ? '99+' : count}
+      {countText(count)}
     </span>
   );
 }
@@ -21,7 +24,7 @@ export function PendingCount({ count, corner, className }: { count: number; corn
 function NavLinkItem({ item, config, compact, onNavigate }: { item: NavItem; config: ShellConfig; compact: boolean; onNavigate: () => void }) {
   const { pathname } = useLocation();
   const pending = item.badge && item.badge > 0 ? item.badge : 0;
-  const full = pending ? `${item.label}, ${pending} por atender` : item.label;
+  const full = pending ? `${item.label}, ${countText(pending)} por atender` : item.label;
   const tooltip = useTooltip(pending ? `${item.label} (${pending} por atender)` : item.label, compact);
   const current = config.isCurrent(item, pathname);
   return (

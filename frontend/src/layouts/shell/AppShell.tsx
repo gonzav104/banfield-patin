@@ -12,7 +12,7 @@ import { AccountMenu, Identity, type ShellAccount } from './AccountMenu';
 import { Breadcrumbs } from './Breadcrumbs';
 import { useModalFocus, usePersistedChoice, usePersistedFlags, useScrollLock, useShellMode } from './hooks';
 import { groupContaining, type ShellConfig } from './nav';
-import { NavList, PendingCount } from './NavList';
+import { countText, NavList, PendingCount } from './NavList';
 
 interface AppShellProps {
   config: ShellConfig;
@@ -98,8 +98,7 @@ export function AppShell({ config, account, logoutRedirect, notice, contentWidth
             <button
               ref={toggle}
               type="button"
-              aria-label={toggleLabel}
-              aria-describedby={pendingBehindMenu ? 'menu-pendientes' : undefined}
+              aria-label={pendingBehindMenu ? `${toggleLabel}, ${countText(pendingBehindMenu)} por atender` : toggleLabel}
               aria-expanded={mode === 'desktop' ? nav === 'expandido' : open}
               onClick={onToggle}
               {...toggleTip}
@@ -108,7 +107,6 @@ export function AppShell({ config, account, logoutRedirect, notice, contentWidth
               <Icon name={toggleIcon} className="size-6" />
               {pendingBehindMenu ? <PendingCount count={pendingBehindMenu} corner className="-top-1 left-7" /> : null}
             </button>
-            {pendingBehindMenu ? <span id="menu-pendientes" className="sr-only">{pendingBehindMenu} por atender</span> : null}
             {drawer ? (
               <div className="flex min-w-0 flex-1 items-center gap-2"><BrandMark size={32} /><BrandName tone="dark" className="truncate" /></div>
             ) : (
