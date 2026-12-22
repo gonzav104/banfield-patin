@@ -32,6 +32,22 @@ Actualización: «Acepto la estrategia actual de actualización de 60 segundos, 
 
 ADMIN: «Priorizar las tareas que requieren intervención.» «Indicadores claros, accionables y vinculados a sus respectivos listados.» «Documentos, solicitudes familiares, aptos y empadronamientos pendientes.» «Resumen de temporada.» «Próximas competencias y respuestas pendientes.» FAMILIA: «Saludo personalizado.» «Tareas pendientes agrupadas por deportista.» «Acceso rápido a las fichas.» «Estados de documentación, apto y empadronamiento.» «Competencias pendientes de confirmación.» «Mensajes claros cuando no existan pendientes o deportistas vinculados.» Generales: «Utilizar exclusivamente datos reales disponibles en la aplicación.» «Si alguna funcionalidad requiere modificar contratos backend, presentame primero la propuesta y su impacto.» «No integres U6 sin mi aprobación.» «No avances con U7.»
 
+### S14 — U6: todos los deportistas desde el inicio (pedido del usuario)
+
+«Permitir consultar desde el inicio todos los deportistas vinculados y sus estados, sin limitar permanentemente la visualización a tres. Podés utilizar «Ver todos» o expansión progresiva si mejora la experiencia.»
+
+### S15 — U6: responder la competencia pedida (pedido del usuario)
+
+«El botón «Responder» debe dirigir a la competencia correspondiente independientemente de su posición en la paginación, respetando los permisos existentes.»
+
+### S16 — U6: documentación con la carga apagada (pedido del usuario)
+
+«Cuando la carga esté deshabilitada, diferenciar claramente el estado documental de las tareas que la familia puede realizar. Evitar mensajes que generen confusión o acciones imposibles.»
+
+### S17 — U6: privacidad de `estadoDni` (pedido del usuario)
+
+«Confirmá que estadoDni contiene exclusivamente el estado documental permitido y que el cambio de nombre no oculta ningún dato personal en la respuesta.»
+
 ## Tasks
 - [x] T1 · S1 · activos del logo (optimización, favicon, paleta, claro/oscuro) · inline
 - [x] T2 · S2 · auditoría con Playwright de la demo actual + capturas «actual» · inline
@@ -82,6 +98,8 @@ ADMIN: «Priorizar las tareas que requieren intervención.» «Indicadores claro
 - [x] U6.1 · S13 · inicios con los datos existentes · inline
 - [x] U6.2 · S13 · contrato ampliado (PR #161) y su uso en los inicios (PR #160) · inline
 - [x] U6.3 · S13 · verificador independiente, assess RDD y CI · inline
+- [x] U6.4 · S14–S16 · expansión en el inicio, competencia por `id` y acciones según `disponibilidad` (inicio y ficha), sin cambio de contrato · inline · f8f089c y el `fix(familia)` siguiente
+- [x] U6.5 · S17 · contrato cerrado sin datos personales en `PendientesFamiliaDbTest` · inline · d68e613
 
 ### L1 — 2026-12-18 (pedido original, tal como llegó)
 Fase 9-BIS completa: «Quiero una renovación visual y funcional de la experiencia de usuario de toda la aplicación, antes de comenzar la Fase 10. Busco una plataforma de gestión deportiva profesional, moderna, intuitiva y con identidad propia de Banfield San Pedro.» (Descubrimiento, identidad visual, navegación prioridad alta, rediseño de pantallas, responsive obligatorio, restricciones y «Primera entrega autorizada» según S1–S8.) Decisiones adicionales: identidad visual del logo, navegación administrativa con acordeón, responsive integral y validación según S1, S3, S6.
@@ -197,3 +215,16 @@ Verificador independiente: tres bloqueos en especificaciones E2E que esperaban e
 ### L17 — 2026-12-22
 
 La CI (shard 1) rechazó la clave `dni` en `/api/familia/pendientes`: las pruebas de privacidad del portal la prohíben. El campo pasa a llamarse `estadoDni`; las pruebas de privacidad no se modifican.
+
+### L18 — 2026-12-22
+
+El usuario acepta dejar «Actividad reciente» fuera de U6 («Mantengamos intacta la política de auditoría existente») y pide S14–S17 antes de aprobar, sin integrar, sin U7, sin banderas ni despliegues. No hizo falta ampliar el contrato: ya existían `GET /api/familia/competencias/{id}` y `GET /api/familia/documentos/disponibilidad`.
+
+Verificador independiente: un bloqueo (la ficha seguía ofreciendo cargas con la carga apagada), corregido junto con sus observaciones baratas. RDD: assess `medium`, `under_budget`, sin revisión nueva. Vitest 2387, tsc, eslint y build en verde; Chromium 100 combinaciones sin hallazgos. Los tests de base corren solo en CI.
+
+S17: `estadoDni` es el enum `EstadoRequisito` (`CUMPLIDO`, `EN_REVISION`, `OBSERVADO`, `FALTA`) calculado solo con los dos lados del DNI del deportista. La respuesta lleva además `nombre` y `apellido` de los deportistas propios, como antes de U6.
+
+Límites conocidos: la tarea «Responder la convocatoria» de «Tus pendientes» solo trae el nombre; abre esa competencia cuando el nombre la identifica y si no va al listado. La expansión muestra hasta 100 deportistas.
+
+Pendiente: CI sobre los commits definitivos y aprobación visual del usuario. No integrar antes.
+
