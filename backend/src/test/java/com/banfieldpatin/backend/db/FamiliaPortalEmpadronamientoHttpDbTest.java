@@ -165,6 +165,8 @@ class FamiliaPortalEmpadronamientoHttpDbTest extends BaseDbTest {
 
 		JsonNode estados = leer(pedir("/api/familia/pendientes", sesionFa1())).get("estados");
 		assertThat(estados).hasSize(1);
+		// No key is named «dni»: the portal's privacy sweeps forbid it, and this field is a status, not a number.
+		assertThat(claves(estados.get(0))).containsExactly("deportistaId", "estadoDni", "apto", "empadronamiento");
 		assertThat(estados.get(0).get("deportistaId").asText()).isEqualTo(dPropio.toString());
 		assertThat(estados.get(0).get("empadronamiento").asText()).isEqualTo("PENDIENTE");
 

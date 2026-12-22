@@ -19,9 +19,9 @@ public record PendientesFamilia(boolean habilitado, List<DeportistaPendiente> de
 
 	/**
 	 * Where one athlete stands. {@code null} means «not available» (module off, no active season or no sports data in it),
-	 * never «nothing missing». {@code dni} covers only the two sides of the athlete's DNI: the worst of both.
+	 * never «nothing missing». {@code estadoDni} covers only the two sides of the athlete's DNI: the worst of both.
 	 */
-	public record EstadoDeportista(UUID deportistaId, EstadoRequisito dni, EstadoApto apto,
+	public record EstadoDeportista(UUID deportistaId, EstadoRequisito estadoDni, EstadoApto apto,
 			EstadoTramiteDeFamilia empadronamiento) {
 	}
 
