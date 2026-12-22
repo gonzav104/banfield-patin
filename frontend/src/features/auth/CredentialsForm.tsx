@@ -23,7 +23,6 @@ interface CredentialsFormProps {
   pendingLabel: string;
   pending: boolean;
   errorMessage?: string | null;
-  variant?: 'primary' | 'dark';
   onSubmit: (credentials: Credentials) => void;
 }
 
@@ -32,7 +31,6 @@ export function CredentialsForm({
   pendingLabel,
   pending,
   errorMessage,
-  variant = 'primary',
   onSubmit,
 }: CredentialsFormProps) {
   const {
@@ -50,6 +48,7 @@ export function CredentialsForm({
         inputMode="email"
         autoComplete="username"
         autoCapitalize="none"
+        placeholder="nombre@correo.com"
         spellCheck={false}
         required
         error={errors.email?.message}
@@ -64,7 +63,7 @@ export function CredentialsForm({
         error={errors.password?.message}
         {...register('password')}
       />
-      <Button type="submit" variant={variant} block disabled={pending} aria-busy={pending}>
+      <Button type="submit" block loading={pending} className="min-h-12">
         {pending ? pendingLabel : submitLabel}
       </Button>
     </form>

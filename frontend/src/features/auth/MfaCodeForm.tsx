@@ -52,6 +52,7 @@ export function MfaCodeForm({ submitLabel, pendingLabel, pending, errorMessage, 
         inputMode="numeric"
         autoComplete="one-time-code"
         maxLength={7}
+        placeholder="123 456"
         spellCheck={false}
         required
         hint="Es el código que muestra tu app autenticadora. Cambia cada 30 segundos."
@@ -59,7 +60,7 @@ export function MfaCodeForm({ submitLabel, pendingLabel, pending, errorMessage, 
         className="text-center text-2xl font-semibold tracking-[0.4em]"
         {...register('code')}
       />
-      <Button type="submit" variant="dark" block disabled={pending} aria-busy={pending}>
+      <Button type="submit" block loading={pending} className="min-h-12">
         {pending ? pendingLabel : submitLabel}
       </Button>
     </form>

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
 import { AuthShell } from '@/features/auth/AuthShell';
 import { commonErrorMessage } from '@/features/auth/messages';
 import { ApiError } from '@/lib/api-error';
@@ -20,7 +21,7 @@ function UnavailableInvitation({ missing }: { missing: boolean }) {
           ? 'Las cuentas de familia se crean únicamente a partir del enlace que te comparte la escuela.'
           : 'Puede que el enlace sea incorrecto, haya vencido, haya sido revocado o ya se haya utilizado.'
       }
-      footer={<a href="/login" className="font-semibold underline">Ir a ingresar</a>}
+      footer={<a href="/login" className="inline-flex min-h-11 items-center font-semibold text-accent-fg underline">Ir a ingresar</a>}
     >
       <p className="text-sm leading-relaxed text-muted">
         {missing
@@ -69,7 +70,10 @@ export function RegistrationPage() {
   if (validation.isPending) {
     return (
       <AuthShell variant="family" title="Verificando tu invitación">
-        <p role="status" className="text-sm text-muted">Un momento…</p>
+        <p role="status" className="flex items-center gap-3 text-sm text-muted">
+          <Icon name="loader-circle" className="animate-spin motion-reduce:animate-none" />
+          Un momento…
+        </p>
       </AuthShell>
     );
   }
@@ -95,7 +99,7 @@ export function RegistrationPage() {
       variant="family"
       title="Creá tu cuenta"
       description={`Te invitaron a ${validation.data.escuelaNombre}. Completá tus datos para crear tu cuenta de familia.`}
-      footer={<a href="/login" className="font-semibold underline">Ya tengo cuenta</a>}
+      footer={<a href="/login" className="inline-flex min-h-11 items-center font-semibold text-accent-fg underline">Ya tengo cuenta</a>}
     >
       <RegistrationForm
         token={token}

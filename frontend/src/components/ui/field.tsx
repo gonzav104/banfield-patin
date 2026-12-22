@@ -1,4 +1,5 @@
 import { forwardRef, useId, useState, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react';
+import { Icon } from '@/components/ui/icon';
 import { cn } from '@/lib/utils';
 
 const controlClass =
@@ -54,7 +55,7 @@ export const Field = forwardRef<HTMLInputElement, FieldProps>(function Field(
           aria-required={required || undefined}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
-          className={revealable ? 'pr-20' : undefined}
+          className={revealable ? 'pr-14' : undefined}
           {...props}
         />
         {revealable ? (
@@ -62,9 +63,10 @@ export const Field = forwardRef<HTMLInputElement, FieldProps>(function Field(
             type="button"
             onClick={() => setRevealed((value) => !value)}
             aria-pressed={revealed}
-            className="absolute inset-y-0 right-0 min-w-16 rounded-r-lg px-3 text-sm font-semibold text-accent-strong hover:underline"
+            aria-label={revealed ? 'Ocultar' : 'Mostrar'}
+            className="absolute inset-y-0 right-0 inline-flex w-12 items-center justify-center rounded-r-lg text-accent-fg hover:bg-accent-soft"
           >
-            {revealed ? 'Ocultar' : 'Mostrar'}
+            <Icon name={revealed ? 'eye-off' : 'eye'} />
           </button>
         ) : null}
       </div>
