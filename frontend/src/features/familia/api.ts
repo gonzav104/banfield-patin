@@ -24,6 +24,8 @@ import {
 /** Page size of the athletes list and of the dashboard preview (the total comes from `totalElementos`). */
 export const ATHLETES_PAGE_SIZE = 10;
 export const ATHLETES_PREVIEW_SIZE = 3;
+/** The home expanded: the server's page maximum, more than any family links. */
+export const ATHLETES_EXPANDED_SIZE = 100;
 
 function parse<T>(schema: z.ZodType<T>, data: unknown): T {
   const result = schema.safeParse(data);

@@ -3,6 +3,9 @@ import { Link } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Icon, type IconName } from '@/components/ui/icon';
+import { useCompetitionsSummary } from '@/features/familia-competencias/hooks';
+import { isPending } from '@/features/familia-competencias/messages';
+import type { FamilyCompetition } from '@/features/familia-competencias/schemas';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
 import type { FamilyIdentity } from '@/features/familia/identity';
 import { isAllClear } from './AthleteStates';
@@ -26,8 +29,12 @@ function taskText({ tipo, referencia }: Task): string {
   }
 }
 
-const taskPath = (athleteId: string, task: Task) =>
-  task.tipo === 'COMPETENCIA_SIN_RESPONDER' ? '/familia/competencias' : `/familia/deportistas/${encodeURIComponent(athleteId)}`;
+/** The task carries the competition name only: it links to that one when exactly one open call-up matches, else to the list. */
+function taskPath(athleteId: string, task: Task, competitions: FamilyCompetition[]) {
+  if (task.tipo !== 'COMPETENCIA_SIN_RESPONDER') return `/familia/deportistas/${encodeURIComponent(athleteId)}`;
+  const matches = competitions.filter((c) => c.nombre === task.referencia && c.deportistas.some((a) => a.deportistaId === athleteId && isPending(a)));
+  return matches.length === 1 ? `/familia/competencias#competencia-${matches[0]!.id}` : '/familia/competencias';
+}
 
 const TASK_ICONS: Record<Task['tipo'], IconName> = {
   DOCUMENTO_FALTANTE: 'files',
@@ -45,6 +52,7 @@ export function useFamilyPending(identity: FamilyIdentity) {
 /** RF-24: what the family can do now, grouped by athlete. Hidden when every source module is off. */
 export function FamilyPendingTasks({ identity }: { identity: FamilyIdentity }) {
   const pending = useFamilyPending(identity);
+  const competitions = useCompetitionsSummary(identity).data?.contenido ?? [];
   if (pending.isPending) return <LoadingBlock label="Cargando tus pendientes…" />;
   if (!pending.data) {
     return (
@@ -82,7 +90,7 @@ export function FamilyPendingTasks({ identity }: { identity: FamilyIdentity }) {
           <ul className="mt-1 divide-y divide-line">
             {athlete.tareas.map((task, index) => (
               <li key={`${task.tipo}-${index}`}>
-                <Link to={taskPath(athlete.deportistaId, task)} className="flex min-h-12 items-center gap-3 rounded-lg py-2 text-sm font-semibold hover:bg-accent-soft">
+                <Link to={taskPath(athlete.deportistaId, task, competitions)} className="flex min-h-12 items-center gap-3 rounded-lg py-2 text-sm font-semibold hover:bg-accent-soft">
                   <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent-strong">
                     <Icon name={TASK_ICONS[task.tipo]} />
                   </span>

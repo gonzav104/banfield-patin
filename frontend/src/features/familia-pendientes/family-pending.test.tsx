@@ -8,6 +8,13 @@ import { AthleteStates } from './AthleteStates';
 import { FamilyPendingTasks } from './FamilyPendingTasks';
 
 vi.mock('./api', () => ({ fetchFamilyPending: vi.fn() }));
+vi.mock('@/features/familia-competencias/api', () => ({
+  COMPETITIONS_SUMMARY_SIZE: 50,
+  fetchCompetitions: vi.fn(() => Promise.resolve({
+    habilitado: true,
+    contenido: [{ id: 'c9', nombre: 'Copa única', deportistas: [{ deportistaId: 'a1', respuesta: 'SIN_RESPONDER', puedeResponder: true, convocado: true }] }],
+  })),
+}));
 const fetchMock = vi.mocked(fetchFamilyPending);
 const identity = { userId: 'u1', familyId: 'f1' } as FamilyIdentity;
 
@@ -42,6 +49,16 @@ describe('family pending tasks', () => {
     expect(await screen.findByRole('heading', { name: 'Lucía Sintética' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Cargar el frente del DNI' })).toHaveAttribute('href', '/familia/deportistas/a1');
     expect(screen.getByRole('link', { name: 'Responder la convocatoria: Torneo sintético' })).toHaveAttribute('href', '/familia/competencias');
+  });
+
+  it('links a competition task to that competition when the name identifies it', async () => {
+    fetchMock.mockResolvedValue({
+      habilitado: true,
+      deportistas: [{ deportistaId: 'a1', nombre: 'Lucía', apellido: 'Sintética', tareas: [{ tipo: 'COMPETENCIA_SIN_RESPONDER', referencia: 'Copa única' }] }],
+    });
+    show();
+    const link = await screen.findByRole('link', { name: 'Responder la convocatoria: Copa única' });
+    await vi.waitFor(() => expect(link).toHaveAttribute('href', '/familia/competencias#competencia-c9'));
   });
 
   it('says clearly when everything is up to date', async () => {

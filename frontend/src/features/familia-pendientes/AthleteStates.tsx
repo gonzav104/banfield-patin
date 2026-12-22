@@ -25,13 +25,19 @@ const ENROLMENT: Record<NonNullable<AthleteState['empadronamiento']>, Label> = {
   OBSERVADO: ['Empadronamiento observado', 'warning'],
 };
 
+/** With uploads off the portal cannot receive the document: the state is information, not something to do. */
+const UNREGISTERED_DNI: Label = ['DNI sin registrar', 'neutral'];
+const UNREGISTERED_APTO: Label = ['Apto sin registrar', 'neutral'];
+
 /** Nothing the club or the family still has to do, among the states that are available. */
 export const isAllClear = (state: AthleteState) =>
   (state.estadoDni ?? 'CUMPLIDO') === 'CUMPLIDO' && (state.apto ?? 'CUMPLIDO') === 'CUMPLIDO' && (state.empadronamiento ?? 'EMPADRONADO') === 'EMPADRONADO';
 
 /** One badge per available state; an unavailable one is not shown at all. */
-export function AthleteStates({ state }: { state: AthleteState }) {
-  const labels = [state.estadoDni && DNI[state.estadoDni], state.apto && APTO[state.apto], state.empadronamiento && ENROLMENT[state.empadronamiento]].filter((label): label is Label => !!label);
+export function AthleteStates({ state, uploadEnabled = true }: { state: AthleteState; uploadEnabled?: boolean }) {
+  const dni = state.estadoDni && (state.estadoDni === 'FALTA' && !uploadEnabled ? UNREGISTERED_DNI : DNI[state.estadoDni]);
+  const apto = state.apto && (state.apto === 'FALTA' && !uploadEnabled ? UNREGISTERED_APTO : APTO[state.apto]);
+  const labels = [dni, apto, state.empadronamiento && ENROLMENT[state.empadronamiento]].filter((label): label is Label => !!label);
   if (labels.length === 0) return null;
   return (
     <span className="mt-2 flex flex-wrap gap-2">

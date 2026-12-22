@@ -53,13 +53,45 @@ describe('family dashboard (/familia)', () => {
     expect(document.body.textContent).not.toMatch(/5555|marta@/);
   });
 
+  it('expands in place to every linked athlete, each with its states', async () => {
+    const athletes = addAthletes(5);
+    backend.override('get', '/familia/pendientes', {
+      status: 200,
+      body: { habilitado: false, deportistas: [], estados: athletes.map((a) => ({ deportistaId: a.id, estadoDni: 'CUMPLIDO', apto: null, empadronamiento: null })) },
+    }, { once: false });
+    const user = userEvent.setup();
+    renderApp('/familia');
+    const rows = () => screen.getAllByRole('listitem').filter((li) => /Atleta/.test(li.textContent ?? ''));
+
+    await user.click(await screen.findByRole('button', { name: 'Mostrar todos acá (5)' }));
+    await waitFor(() => expect(rows()).toHaveLength(5));
+    for (const row of rows()) expect(await within(row).findByText('DNI al día')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Mostrar menos' }));
+    await waitFor(() => expect(rows()).toHaveLength(3));
+  });
+
+  it('with uploads off, reports the documents without asking the family for anything', async () => {
+    const athletes = addAthletes(1);
+    backend.documentUpload.enabled = false;
+    backend.override('get', '/familia/pendientes', {
+      status: 200,
+      body: { habilitado: true, deportistas: [], estados: [{ deportistaId: athletes[0]!.id, estadoDni: 'FALTA', apto: 'FALTA', empadronamiento: null }] },
+    }, { once: false });
+    renderApp('/familia');
+
+    expect(await screen.findByText('DNI sin registrar')).toBeInTheDocument();
+    expect(screen.getByText('Apto sin registrar')).toBeInTheDocument();
+    expect(screen.queryByText(/Falta el/)).not.toBeInTheDocument();
+    expect(screen.getByText(/La carga de documentos no está habilitada/)).toBeInTheDocument();
+  });
+
   it('downloads only what it shows, with no request per athlete', async () => {
     addAthletes(5);
     renderApp('/familia');
     await screen.findByText('5 vinculados');
     await waitFor(() => expect(portalUrls()).toContain('/familia/pendientes'));
 
-    expect([...portalUrls()].sort()).toEqual(['/familia/competencias?page=0&size=50', '/familia/deportistas?page=0&size=3', '/familia/mi-familia', '/familia/pendientes']);
+    expect([...portalUrls()].sort()).toEqual(['/familia/competencias?page=0&size=50', '/familia/deportistas?page=0&size=3', '/familia/documentos/disponibilidad', '/familia/mi-familia', '/familia/pendientes']);
   });
 
   it('tells an account without a family apart, and requests nothing from /api/familia', async () => {
