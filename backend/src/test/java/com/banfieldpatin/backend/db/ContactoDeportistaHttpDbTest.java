@@ -39,6 +39,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import com.banfieldpatin.backend.seguridad.ServicioTokens;
 import com.banfieldpatin.backend.usuarios.Rol;
 
+import com.jayway.jsonpath.JsonPath;
+
 import jakarta.servlet.http.Cookie;
 
 /**
@@ -129,8 +131,11 @@ class ContactoDeportistaHttpDbTest extends BaseDbTest {
 		assertThat(identidad()).isEqualTo(antes);
 		assertThat(auditorias()).isEqualTo(1);
 		String detalle = ultimaAuditoria();
-		assertThat(detalle).contains("domicilio", "localidad", "telefonoContacto", fam1.toString())
-				.doesNotContain("Sintetica", "Banfield", "5555");
+		assertThat(detalle).contains("domicilio", "localidad", "telefonoContacto", fam1.toString());
+		// Field names only: nothing else is stored. The family id is random and may contain «5555», so it is taken out
+		// before looking for the submitted values.
+		assertThat(JsonPath.<Map<String, Object>>read(detalle, "$")).containsOnlyKeys("familiaId", "camposModificados");
+		assertThat(detalle.replace(fam1.toString(), "<familia>")).doesNotContain("Sintetica", "Banfield", "5555");
 
 		// Another adult of the same family; omitted and blank fields are cleared.
 		editar(padre, fam1, deportista, "{\"localidad\":\"   \",\"versionEsperada\":\"" + version() + "\"}")
