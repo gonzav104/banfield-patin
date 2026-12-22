@@ -48,6 +48,22 @@ ADMIN: «Priorizar las tareas que requieren intervención.» «Indicadores claro
 
 «Confirmá que estadoDni contiene exclusivamente el estado documental permitido y que el cambio de nombre no oculta ningún dato personal en la respuesta.»
 
+### S18 — U6: identificador de la competencia en la tarea (pedido del usuario)
+
+«Incorporar el identificador de la competencia en la tarea pendiente correspondiente.» «Reutilizar el identificador público existente, si está disponible.»
+
+### S19 — U6: navegación directa (pedido del usuario)
+
+«Garantizar navegación directa independientemente del nombre, cantidad de competencias y paginación.» «Eliminar la dependencia de buscar por nombre entre las primeras 50 competencias.»
+
+### S20 — U6: aislamiento y autorización (pedido del usuario)
+
+«Mantener el aislamiento entre escuelas, familias y deportistas.» «Validar siempre la autorización en el servidor.» «Evitar exponer identificadores internos innecesarios.»
+
+### S21 — U6: compatibilidad y pruebas (pedido del usuario)
+
+«Mantener compatibilidad con respuestas anteriores.» «Actualizar OpenAPI y las pruebas correspondientes.» «Incluir pruebas con competencias de nombre idéntico, más de 50 competencias y pérdida de autorización.»
+
 ## Tasks
 - [x] T1 · S1 · activos del logo (optimización, favicon, paleta, claro/oscuro) · inline
 - [x] T2 · S2 · auditoría con Playwright de la demo actual + capturas «actual» · inline
@@ -100,6 +116,7 @@ ADMIN: «Priorizar las tareas que requieren intervención.» «Indicadores claro
 - [x] U6.3 · S13 · verificador independiente, assess RDD y CI · inline
 - [x] U6.4 · S14–S16 · expansión en el inicio, competencia por `id` y acciones según `disponibilidad` (inicio y ficha), sin cambio de contrato · inline · f8f089c y el `fix(familia)` siguiente
 - [x] U6.5 · S17 · contrato cerrado sin datos personales en `PendientesFamiliaDbTest` · inline · d68e613
+- [x] U6.6 · S18–S21 · `competenciaId` en la tarea (contrato aditivo, PR #161) y enlace directo (PR #160) · inline
 
 ### L1 — 2026-12-18 (pedido original, tal como llegó)
 Fase 9-BIS completa: «Quiero una renovación visual y funcional de la experiencia de usuario de toda la aplicación, antes de comenzar la Fase 10. Busco una plataforma de gestión deportiva profesional, moderna, intuitiva y con identidad propia de Banfield San Pedro.» (Descubrimiento, identidad visual, navegación prioridad alta, rediseño de pantallas, responsive obligatorio, restricciones y «Primera entrega autorizada» según S1–S8.) Decisiones adicionales: identidad visual del logo, navegación administrativa con acordeón, responsive integral y validación según S1, S3, S6.
@@ -227,4 +244,16 @@ S17: `estadoDni` es el enum `EstadoRequisito` (`CUMPLIDO`, `EN_REVISION`, `OBSER
 Límites conocidos: la tarea «Responder la convocatoria» de «Tus pendientes» solo trae el nombre; abre esa competencia cuando el nombre la identifica y si no va al listado. La expansión muestra hasta 100 deportistas.
 
 Pendiente: CI sobre los commits definitivos y aprobación visual del usuario. No integrar antes.
+
+### L19 — 2026-12-22
+
+El usuario aprueba los cuatro ajustes (S14–S17) y autoriza una última ampliación focalizada del contrato para S18–S21, en ambos PR, que quedan abiertos para la aprobación visual definitiva. Sin U7, banderas ni despliegue.
+
+`Tarea.competenciaId` es el id público de `/api/familia/competencias/{id}`; se omite en las demás tareas. El portal ya no busca por nombre; contra un backend anterior enlaza al listado. Reemplaza el límite anotado en L18.
+
+Verificador independiente: sin bloqueos. RDD: assess `medium`, `under_budget`, en las dos ramas. Vitest 2388, tsc, eslint, build y `./mvnw verify` en verde; las pruebas de base (nombres idénticos, 53 competencias, pérdida de acceso) corren solo en CI.
+
+Observado: la tarjeta «Competencias» del inicio sigue contando y listando las primeras 50 (anterior a U6.6, no afecta el enlace). La prueba `deportista-documentos` «HTTP 502 INTEGRIDAD_FALLIDA» falló una de cuatro corridas locales; U6 no toca esa área.
+
+Pendiente: CI de los commits definitivos y aprobación visual del usuario.
 
