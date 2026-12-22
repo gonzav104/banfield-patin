@@ -46,6 +46,22 @@ describe('administration counters', () => {
   });
 });
 
+describe('administration counter of family requests', () => {
+  it('shows the pending requests sent by the same home read', async () => {
+    vi.mocked(fetchAdminHome).mockResolvedValue(home({ solicitudesFamiliaresPendientes: 3 }));
+    const { result } = renderHook(() => useAdminShell(), { wrapper });
+    await waitFor(() => expect(badges(result.current)['Solicitudes familiares']).toBe(3));
+    expect(fetchAdminHome).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([0, null, undefined])('shows no number when the value is %s (none, module off or an older backend)', async (value) => {
+    vi.mocked(fetchAdminHome).mockResolvedValue(home({ solicitudesFamiliaresPendientes: value }));
+    const { result } = renderHook(() => useAdminShell(), { wrapper });
+    await waitFor(() => expect(badges(result.current)['Documentos pendientes']).toBe(4));
+    expect(badges(result.current)['Solicitudes familiares']).toBeUndefined();
+  });
+});
+
 describe('family «Competencias» counter', () => {
   const identity = { userId: 'u1', familyId: 'f1' };
   const pending = (over = {}) => ({

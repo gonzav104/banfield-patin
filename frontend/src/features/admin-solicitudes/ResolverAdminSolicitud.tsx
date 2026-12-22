@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { FocusIfLost } from '@/components/ui/focus-if-lost';
+import { adminHomeKey } from '@/features/admin-inicio/key';
 import { FIELD_LABELS } from '@/features/admin-deportistas/athlete-form';
 import { athleteChecklistKey, athleteDetailKey, athleteDocumentsKey, athleteListKey } from '@/features/admin-deportistas/hooks';
 import { familyDetailKey, tutorDetailKey } from '@/features/admin-familias/hooks';
@@ -289,6 +290,7 @@ export function ResolverAdminSolicitud({ detalle, cuenta, lecturaBloqueada, acce
       const adultoCorregido = aplicadaAdulto?.tutorId;
       await Promise.all([
         cliente.invalidateQueries({ queryKey: key }),
+        cliente.invalidateQueries({ queryKey: adminHomeKey }), // the menu counter of pending requests
         ...(corregido ? [
           athleteListKey, athleteDetailKey(corregido), athleteDocumentsKey(corregido), athleteChecklistKey(corregido),
           familyAthletesKey(solicitud.familiaId), ['admin', 'pending-documents'],
@@ -339,7 +341,8 @@ export function ResolverAdminSolicitud({ detalle, cuenta, lecturaBloqueada, acce
           ? 'No se puede resolver la solicitud por ahora. Volvé a intentar más tarde.'
           : sinResultado);
       cambiarMensaje({ texto, error: true });
-      await cliente.invalidateQueries({ queryKey: key });
+      // It may have been resolved elsewhere (409) or applied without an answer: the counter is read again too.
+      await Promise.all([key, adminHomeKey].map((queryKey) => cliente.invalidateQueries({ queryKey })));
     } finally {
       peticion.current = null;
       if (!control.signal.aborted) cambiarOcupado(false);

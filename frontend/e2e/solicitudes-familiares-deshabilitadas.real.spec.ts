@@ -26,6 +26,14 @@ test('bandera apagada: el servidor impide consultar y comenzar una solicitud', a
     await expect(page.getByRole('button', { name: 'Solicitar incorporación' })).toHaveCount(0);
     await gestion.goto('/admin/solicitudes-familiares');
     await expect(gestion.getByText('Las solicitudes familiares no están disponibles por ahora.')).toBeVisible();
+    // The home read stays a 200 and the menu shows no number for a module that is off.
+    const inicio = await admin.request.get('/api/admin/inicio');
+    expect(inicio.status()).toBe(200);
+    if (process.env.E2E_CORRECCIONES_FAMILIA === 'false') {
+      expect(await inicio.json()).toMatchObject({ solicitudesFamiliaresPendientes: null });
+      await expect(gestion.getByRole('navigation', { name: 'Principal' })
+        .getByRole('link', { name: 'Solicitudes familiares', exact: true })).toBeVisible();
+    }
     const ruta = '/api/familia/solicitudes/deportistas';
     expect((await page.request.get(ruta)).status()).toBe(503);
     expect((await admin.request.get('/api/admin/solicitudes-familiares')).status()).toBe(503);

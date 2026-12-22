@@ -2839,7 +2839,10 @@ export class FakeBackend {
       if (!this.session || !current) return this.error(401, 'NO_AUTENTICADO');
       if (this.session.pending || current.rol !== 'ADMIN') return this.error(403, 'ACCESO_DENEGADO', 'No tenés permiso para realizar esta acción.');
       const off = { temporada: null, documentosPorRevisar: null, aptosPendientes: null, empadronamientosSinTerminar: null, competencias: null };
-      return { status: 200, body: { deportistasActivos: 0, ...off } };
+      const escuela = this.identity(current, false).escuelaId;
+      const solicitudesFamiliaresPendientes = !this.solicitudesFamiliaDisponibles ? null : [...this.solicitudesFamilia.values()]
+        .filter((fila) => fila.detalle.estado === 'PENDIENTE' && this.solicitudDeEscuela(fila.detalle.id, escuela)).length;
+      return { status: 200, body: { deportistasActivos: 0, ...off, solicitudesFamiliaresPendientes } };
     }
     // Mirrors GET /admin/deportistas/{id}/resumen (F9-1) with every module off and no season; tests that need blocks override it.
     const summary = method === 'get' ? /^\/admin\/deportistas\/([^/]+)\/resumen$/.exec(path) : null;

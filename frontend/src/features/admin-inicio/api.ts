@@ -14,6 +14,8 @@ const homeSchema = z.object({
   competencias: z
     .object({ proxima: z.object({ id: z.string(), nombre: z.string(), fecha: z.string(), sinResponder: z.number() }).nullable() })
     .nullable(),
+  // Optional: absent from a backend older than this screen, `null` when every request module is off.
+  solicitudesFamiliaresPendientes: z.number().nullable().optional(),
 });
 export type AdminHome = z.infer<typeof homeSchema>;
 

@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { expect, test, type BrowserContext, type Page, type Request } from '@playwright/test';
+import { expectNoAxeViolations } from './support/axe';
 import { AdminSeed, csrfHeaders, loginAdminUi, syntheticDni, type SeededFamily } from './support/seed';
 import { dbQuery, updatedRows } from './support/db';
 
@@ -86,6 +87,17 @@ async function confirmarVistaAdmin(id: string) {
   await expect(gestion.getByRole('heading', { name: 'Datos declarados por la familia' })).toBeVisible();
 }
 
+async function pendientesDelClub() {
+  const inicio = await (await admin.request.get('/api/admin/inicio')).json() as { solicitudesFamiliaresPendientes: number };
+  return inicio.solicitudesFamiliaresPendientes;
+}
+
+/** The menu link by its accessible name: with a number only while something is waiting. */
+function enlaceDelMenu(pendientes: number) {
+  const nombre = pendientes ? `Solicitudes familiares, ${pendientes} por atender` : 'Solicitudes familiares';
+  return gestion.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: nombre, exact: true });
+}
+
 test('alta móvil, aislamiento y creación administrativa a partir de datos declarados', async ({ browser, baseURL }) => {
   const atletaExistente = await seed.createAthlete({ nombre: 'Ficha ficticia', apellido: 'Existente' });
   const otra = await sembrarFamilia('Familia B');
@@ -108,10 +120,17 @@ test('alta móvil, aislamiento y creación administrativa a partir de datos decl
     await expect(gestion.getByText(dni, { exact: true })).toHaveCount(0);
     await confirmarVistaAdmin(id);
     await expect(gestion.getByText('Alta ficticia', { exact: true })).toBeVisible();
+    // Menu counter: the number of the home read, announced in the link name, and read again after resolving (no reload).
+    const porAtender = await pendientesDelClub();
+    expect(porAtender).toBeGreaterThan(0);
+    await expect(enlaceDelMenu(porAtender)).toBeVisible();
+    await expectNoAxeViolations(gestion, 'solicitud pendiente con contador en el menú');
     await gestion.getByRole('button', { name: 'Crear y vincular' }).click();
     expect(await (await admin.request.get('/api' + bandeja + '/' + id)).json()).toMatchObject({ solicitud: { estado: 'PENDIENTE' } });
     await gestion.getByRole('button', { name: 'Confirmar creación y vínculo' }).click();
     await expect(gestion.getByText('Se creó el deportista y quedó vinculado.')).toBeVisible();
+    await expect(enlaceDelMenu(porAtender - 1)).toBeVisible();
+    expect(await pendientesDelClub()).toBe(porAtender - 1);
     const resuelta = await (await admin.request.get('/api' + bandeja + '/' + id)).json() as {
       resultadoDeportistaId: string; datosDeclarados: unknown;
     };
