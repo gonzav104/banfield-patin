@@ -29,14 +29,14 @@ function stubViewport(width: number) {
   });
 }
 
-function renderShell(path = '/x/personas') {
+function renderShell(path = '/x/personas', shell: ShellConfig = config) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
       <ThemeProvider>
         <MemoryRouter initialEntries={[path]}>
           <Routes>
-            <Route element={<AppShell config={config} account={account} logoutRedirect="/x/login" />}>
+            <Route element={<AppShell config={shell} account={account} logoutRedirect="/x/login" />}>
               <Route path="/x/*" element={<h1>Contenido</h1>} />
             </Route>
           </Routes>
@@ -227,6 +227,17 @@ describe('AppShell · pending counters without hover', () => {
     expect(within(link).getByText('3')).toBeVisible();
     expect(within(link).getByText('3')).toHaveAttribute('aria-hidden', 'true');
     expect(screen.getByRole('link', { name: 'Otros' })).toHaveTextContent(''); // nothing pending, nothing painted
+  });
+
+  it.each([[99, '99'], [100, '99+']])('%i pending: exact where there is room, short only on an icon', (count, corner) => {
+    const many = { ...config, groups: config.groups.map((g) => ({ ...g, items: g.items.map((i) => (i.badge ? { ...i, badge: count } : i)) })) };
+    stubViewport(1440);
+    const { unmount } = renderShell('/x', many);
+    expect(screen.getByRole('link', { name: new RegExp(`Personas\\s*, ${count} por atender`) })).toHaveTextContent(String(count));
+    unmount();
+    stubViewport(820);
+    renderShell('/x', many);
+    expect(within(screen.getByRole('link', { name: `Personas, ${corner} por atender` })).getByText(corner)).toBeVisible();
   });
 
   it('a closed group shows what it hides, and stops doing it when opened', async () => {

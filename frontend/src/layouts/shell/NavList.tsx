@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 import type { NavGroup, NavItem, ShellConfig } from './nav';
 
 // The shell uses no list markup on purpose: pages count `list`/`listitem` roles, and the groups are announced by their titles.
-/** How a count is written, painted or spoken: the visible text must be part of the accessible name (WCAG 2.5.3). */
+/** The short form for a corner of an icon. Where there is room the exact number is shown, so it matches what the list counts. */
 export const countText = (count: number) => (count > 99 ? '99+' : String(count));
 
 /**
@@ -16,7 +16,7 @@ export function PendingCount({ count, corner, className }: { count: number; corn
   return (
     <span aria-hidden="true" className={cn('rounded-full bg-accent text-center font-extrabold text-white',
       corner ? 'pointer-events-none absolute min-w-4 px-1 text-[0.6875rem] leading-4' : 'min-w-[1.4rem] px-1.5 text-xs leading-[1.4rem]', className)}>
-      {countText(count)}
+      {corner ? countText(count) : count}
     </span>
   );
 }
@@ -25,7 +25,7 @@ function NavLinkItem({ item, config, compact, onNavigate }: { item: NavItem; con
   const { pathname } = useLocation();
   const pending = item.badge && item.badge > 0 ? item.badge : 0;
   const full = pending ? `${item.label}, ${countText(pending)} por atender` : item.label;
-  const tooltip = useTooltip(pending ? `${item.label} (${pending} por atender)` : item.label, compact);
+  const tooltip = useTooltip(pending ? `${item.label} (${countText(pending)} por atender)` : item.label, compact);
   const current = config.isCurrent(item, pathname);
   return (
     <Link
@@ -49,7 +49,7 @@ function NavLinkItem({ item, config, compact, onNavigate }: { item: NavItem; con
             {pending ? (
               <>
                 <PendingCount count={pending} />
-                <span className="sr-only">, {countText(pending)} por atender</span>
+                <span className="sr-only">, {pending} por atender</span>
               </>
             ) : null}
           </>
@@ -76,7 +76,7 @@ function NavGroupSection({ group, config, compact, open, onToggle, onNavigate }:
           {hidden ? (
             <>
               <PendingCount count={hidden} className="normal-case tracking-normal" />
-              <span className="sr-only">, {countText(hidden)} por atender</span>
+              <span className="sr-only">, {hidden} por atender</span>
             </>
           ) : null}
           <Icon name="chevron-down" className={cn('size-4 transition-transform', !open && '-rotate-90')} />
