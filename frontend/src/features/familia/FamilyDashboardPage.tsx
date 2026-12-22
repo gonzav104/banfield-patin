@@ -84,12 +84,12 @@ function AthletesSummary({ identity }: { identity: FamilyIdentity }) {
   const [expanded, setExpanded] = useState(false);
   const athletes = useAthletes(identity, 0, expanded ? ATHLETES_EXPANDED_SIZE : ATHLETES_PREVIEW_SIZE);
   const states = useFamilyPending(identity).data?.estados;
-  // Until the server says uploads are on, a missing document is only reported, never asked for.
+  // Only a server that says uploads are off turns a missing document into plain information.
   const availability = useUploadAvailability(identity);
-  const uploadEnabled = availability.data?.habilitada ?? false;
+  const uploadEnabled = availability.data?.habilitada !== false;
   const uploadOff = availability.data?.habilitada === false && !!states?.some((state) => state.estadoDni || state.apto);
   if (athletes.isPending) return <LoadingBlock label="Cargando deportistas…" />;
-  if (athletes.isError) return <ErrorBlock error={athletes.error} onRetry={() => void athletes.refetch()} />;
+  if (athletes.isError) return <ErrorBlock error={athletes.error} onRetry={() => (expanded ? setExpanded(false) : void athletes.refetch())} />;
   const { contenido, totalElementos } = athletes.data;
   if (totalElementos === 0) return <NoAthletesNotice />;
 
@@ -113,7 +113,7 @@ function AthletesSummary({ identity }: { identity: FamilyIdentity }) {
       </ul>
       {totalElementos > ATHLETES_PREVIEW_SIZE ? (
         <Button variant="outline" block aria-expanded={expanded} disabled={athletes.isPlaceholderData} onClick={() => setExpanded((value) => !value)}>
-          {expanded ? 'Mostrar menos' : `Mostrar todos acá (${Math.min(totalElementos, ATHLETES_EXPANDED_SIZE)})`}
+          {expanded ? 'Mostrar menos' : totalElementos > ATHLETES_EXPANDED_SIZE ? `Mostrar ${ATHLETES_EXPANDED_SIZE} de ${totalElementos} acá` : `Mostrar todos acá (${totalElementos})`}
         </Button>
       ) : null}
       <Button asChild variant="outline" block>

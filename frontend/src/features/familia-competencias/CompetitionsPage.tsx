@@ -38,10 +38,10 @@ function CompetitionList({ identity }: { identity: FamilyIdentity }) {
 
   // Coming from the home: land on the competition that was asked for, even when it is not on this page.
   const { hash } = useLocation();
-  const [leftAsked, setLeftAsked] = useState(false); // paging away drops the pinned card
+  const [leftHash, setLeftHash] = useState<string | null>(null); // paging away drops the pinned card
   const askedId = /^#competencia-([A-Za-z0-9-]{1,64})$/.exec(hash)?.[1] ?? null;
   const onPage = !!competitions.data?.contenido.some((c) => c.id === askedId);
-  const elsewhere = !!askedId && !leftAsked && !!competitions.data?.habilitado && !onPage;
+  const elsewhere = !!askedId && leftHash !== hash && !!competitions.data?.habilitado && !onPage;
   const asked = useCompetition(identity, elsewhere ? askedId : null);
   const pinned = elsewhere ? (asked.data?.competencia ?? null) : null;
   const target = onPage || pinned ? askedId : null;
@@ -58,7 +58,7 @@ function CompetitionList({ identity }: { identity: FamilyIdentity }) {
   const { habilitado, contenido, totalElementos } = competitions.data;
   const totalPages = Math.max(1, Math.ceil(totalElementos / COMPETITIONS_PAGE_SIZE));
   const pending = countPending(contenido);
-  const stale = competitions.isError || competitions.isPlaceholderData;
+  const stale = competitions.isError || competitions.isPlaceholderData || (!!pinned && asked.isError);
   const shown = pinned ? [pinned, ...contenido] : contenido;
 
   // Shown next to its athlete; above the list only when that competition or athlete is no longer listed.
@@ -97,12 +97,12 @@ function CompetitionList({ identity }: { identity: FamilyIdentity }) {
           total={totalElementos}
           onPrevious={() => {
             setNotice(null);
-            setLeftAsked(true);
+            setLeftHash(hash);
             setPage((value) => Math.max(0, value - 1));
           }}
           onNext={() => {
             setNotice(null);
-            setLeftAsked(true);
+            setLeftHash(hash);
             setPage((value) => value + 1);
           }}
         />

@@ -220,7 +220,17 @@ describe('Family competitions', () => {
     const heading = await screen.findByRole('heading', { name: 'Copa Primavera' });
     await waitFor(() => expect(heading).toHaveFocus());
     expect(screen.getByRole('article', { name: 'Copa Otoño' })).toBeInTheDocument();
-    expect(within(await card()).getAllByRole('button').length).toBeGreaterThan(0);
+    backend.clearOverrides(); // the first override registered wins: replace them to make the re-read fail
+    backend.override('get', LIST, { status: 200, body: { habilitado: true, contenido: [other], pagina: 0, tamanio: 10, totalElementos: 11 } }, { once: false });
+    backend.override('put', PUT, { status: 200, body: athlete({ respuesta: 'PARTICIPA', version: '4' }) });
+    backend.override('get', `/familia/competencias/${COMP}`, { status: 404, body: { codigo: 'COMPETENCIA_NO_ENCONTRADA', mensaje: 'x', detalles: [] } }, { once: false });
+    await userEvent.click(within(await card()).getByRole('button', { name: 'Participa' }));
+
+    expect(await screen.findByText('Guardamos la respuesta de Ana Paz.')).toBeInTheDocument();
+    expect(puts()[0]!.body).toEqual({ respuesta: 'PARTICIPA', versionEsperada: '3' });
+    // The re-read failed: what is on screen is old, so it says so and takes no further answer.
+    expect(await screen.findByText(/No pudimos abrir esa competencia/)).toBeInTheDocument();
+    for (const button of within(await card()).getAllByRole('button')) expect(button).toBeDisabled();
   });
 
   it('says so when the asked competition is not available to this family', async () => {

@@ -121,6 +121,7 @@ describe('Family enrollment section (read-only)', () => {
   });
 
   it('offers only the existing circuits, and only where the family can act', async () => {
+    backend.documentUpload.enabled = true; // the actions under test only exist with uploads on
     const { athlete } = own();
     backend.setChecklist(athlete.id, season.id, {
       requisitos: [
@@ -146,6 +147,30 @@ describe('Family enrollment section (read-only)', () => {
     for (const label of ['Licencia competitiva vigente', 'Pago de la licencia', 'Certificado WADA', 'DNI del deportista (frente)']) {
       expect(within(row(label)).queryByRole('button')).toBeNull(); // the club manages them, or there is nothing left to do
     }
+  });
+
+  it('with uploads off, offers no document or apto upload among the requirements', async () => {
+    const { athlete } = own();
+    backend.setChecklist(athlete.id, season.id, {
+      requisitos: [
+        requirement('DATOS_PERSONALES', 'FALTA'),
+        requirement('DNI_DEPORTISTA_DORSO', 'OBSERVADO'),
+        requirement('APTO_FISICO', 'VENCIDO'),
+        requirement('LICENCIA_COMPETITIVA', 'FALTA'),
+        requirement('PAGO_LICENCIA', 'FALTA'),
+        requirement('CERTIFICADO_WADA', 'FALTA'),
+        requirement('DNI_DEPORTISTA_FRENTE', 'CUMPLIDO'),
+      ],
+    });
+
+    backend.documentUpload.enabled = false;
+    renderApp(`/familia/deportistas/${athlete.id}`);
+    const region = await section();
+    await within(region).findByText('Requisitos');
+
+    await within(region).findByRole('button', { name: 'Ir a los datos de contacto' });
+    await waitFor(() => expect(within(region).queryByRole('button', { name: 'Ir a los documentos' })).not.toBeInTheDocument());
+    expect(within(region).queryByRole('button', { name: 'Ir al apto físico' })).not.toBeInTheDocument();
   });
 
   it('is read-only: no form, no field and no request other than GET', async () => {

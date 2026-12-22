@@ -50,6 +50,7 @@ afterEach(() => {
 
 describe('partial document checklist in the athlete sheet (U20)', () => {
   it('says it is partial, lists both DNI sides as «Falta» and offers to go to the existing document actions', async () => {
+    backend.documentUpload.enabled = true; // the actions under test only exist with uploads on
     const athlete = own();
     renderApp(`/familia/deportistas/${athlete.id}`);
 
@@ -63,6 +64,18 @@ describe('partial document checklist in the athlete sheet (U20)', () => {
 
     await userEvent.click(within(region).getByRole('button', { name: 'Ir a los documentos' }));
     expect(screen.getByRole('region', { name: 'Documentos del deportista' })).toHaveFocus();
+  });
+
+  it('with uploads off, reports the states without offering an upload that cannot happen', async () => {
+    const athlete = own();
+    backend.documentUpload.enabled = false;
+    renderApp(`/familia/deportistas/${athlete.id}`);
+
+    const region = await checklist();
+    expect(await item('DNI – frente')).toHaveTextContent('Estado: Falta');
+    expect((await screen.findAllByText('La carga de documentos no está habilitada por el momento.')).length).toBeGreaterThan(0);
+    expect(within(region).queryByRole('button', { name: 'Ir a los documentos' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Subí una foto/)).not.toBeInTheDocument();
   });
 
   it('maps each state: approved, in review and observed (with its reason); only approved fulfils', async () => {
