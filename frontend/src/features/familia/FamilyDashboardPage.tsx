@@ -108,11 +108,15 @@ function AthletesSummary({ identity }: { identity: FamilyIdentity }) {
 function FamilySections({ identity }: { identity: FamilyIdentity }) {
   // Same key as FamilyCard: one request, shared. A 404 here means the family itself is not available.
   const family = useMyFamily(identity);
+  // Same query as the athlete list below: with nobody linked there is nothing to call «up to date».
+  const athletes = useAthletes(identity, 0, ATHLETES_PREVIEW_SIZE);
   if (isFamilyUnavailable(family.error)) return <FamilyUnavailableNotice />;
   return (
     <>
-      <FamilyPendingTasks identity={identity} />
+      {athletes.data?.totalElementos === 0 ? null : <FamilyPendingTasks identity={identity} />}
+      <AthletesSummary identity={identity} />
       <CompetitionsHomeCard identity={identity} />
+      <div className="grid gap-4 sm:grid-cols-2">
       <FamilyCard identity={identity} />
       <MyDataCard />
       <OtherAdultsCard />
@@ -123,7 +127,6 @@ function FamilySections({ identity }: { identity: FamilyIdentity }) {
           <Link to="/familia/responsabilidades">Ver solicitudes de responsabilidad</Link>
         </Button>
       </section>
-      <AthletesSummary identity={identity} />
       <section aria-labelledby="correcciones-title" className="rounded-2xl border border-line bg-surface p-5">
         <h2 id="correcciones-title" className="text-lg font-bold">Correcciones de datos</h2>
         <p className="mt-1 text-sm text-muted">Seguí tus pedidos para corregir datos de un deportista.</p>
@@ -138,6 +141,7 @@ function FamilySections({ identity }: { identity: FamilyIdentity }) {
           <Link to="/familia/solicitudes">Ver solicitudes de deportistas</Link>
         </Button>
       </section>
+      </div>
     </>
   );
 }
@@ -152,7 +156,7 @@ export function FamilyDashboardPage() {
       <section>
         <p className="text-sm font-semibold text-accent-fg">Portal de familias</p>
         <h1 className="mt-1 break-words text-3xl font-extrabold tracking-tight">Hola, {account.user.nombre}</h1>
-        <p className="mt-2 text-muted">Acá ves un resumen de tu familia en la escuela.</p>
+        <p className="mt-2 text-muted">Acá ves lo que falta hacer y el estado de tus deportistas.</p>
       </section>
       {/* key: another identity gets a fresh subtree, never the previous one's state */}
       {account.familyId ? <FamilySections key={identityKey(account.identity)} identity={account.identity} /> : <NoFamilyNotice />}

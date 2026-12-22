@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -34,13 +34,30 @@ describe('admin home indicators', () => {
     show();
     const links = await screen.findAllByRole('link');
     expect(links.map((l) => l.getAttribute('href'))).toEqual([
-      '/admin/deportistas',
       '/admin/documentos/pendientes',
       '/admin/aptos/pendientes',
       '/admin/empadronamiento?estado=SIN_TERMINAR',
       '/admin/competencias/c1',
+      '/admin/deportistas',
+      '/admin/competencias/c1',
     ]);
     expect(screen.getByText('1 respuesta pendiente')).toBeInTheDocument();
+  });
+
+  it('lists what is waiting first and links the family requests to the unified inbox', async () => {
+    fetchMock.mockResolvedValue({ ...home, documentosPorRevisar: 0, solicitudesFamiliaresPendientes: 2 });
+    show();
+    const tasks = await screen.findByRole('region', { name: 'Para hacer hoy' });
+    const links = within(tasks).getAllByRole('link');
+    expect(links[0]).toHaveAttribute('href', '/admin/solicitudes-familiares?tipo=TODAS&estado=PENDIENTE');
+    expect(links.at(-1)).toHaveAttribute('href', '/admin/documentos/pendientes');
+    expect(screen.queryByText('No hay tareas pendientes.')).not.toBeInTheDocument();
+  });
+
+  it('says there is nothing pending only when every enabled queue is empty', async () => {
+    fetchMock.mockResolvedValue({ ...home, documentosPorRevisar: 0, aptosPendientes: 0, empadronamientosSinTerminar: 0, competencias: null });
+    show();
+    expect(await screen.findByText('No hay tareas pendientes.')).toBeInTheDocument();
   });
 
   it('shows nothing for a disabled module', async () => {

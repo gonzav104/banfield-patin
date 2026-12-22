@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Icon, type IconName } from '@/components/ui/icon';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
 import type { FamilyIdentity } from '@/features/familia/identity';
 import { fetchFamilyPending, type FamilyPending } from './api';
@@ -27,6 +28,13 @@ function taskText({ tipo, referencia }: Task): string {
 const taskPath = (athleteId: string, task: Task) =>
   task.tipo === 'COMPETENCIA_SIN_RESPONDER' ? '/familia/competencias' : `/familia/deportistas/${encodeURIComponent(athleteId)}`;
 
+const TASK_ICONS: Record<Task['tipo'], IconName> = {
+  DOCUMENTO_FALTANTE: 'files',
+  DOCUMENTO_OBSERVADO: 'circle-alert',
+  APTO_PENDIENTE: 'stethoscope',
+  COMPETENCIA_SIN_RESPONDER: 'trophy',
+};
+
 /** RF-24: what the family can do now, grouped by athlete. Hidden when every source module is off. */
 export function FamilyPendingTasks({ identity }: { identity: FamilyIdentity }) {
   const pending = useQuery({ queryKey: familyPendingKey(identity), queryFn: fetchFamilyPending, gcTime: 0 });
@@ -43,12 +51,20 @@ export function FamilyPendingTasks({ identity }: { identity: FamilyIdentity }) {
   }
   const { habilitado, deportistas } = pending.data;
   if (!habilitado) return null;
+  const count = deportistas.reduce((total, athlete) => total + athlete.tareas.length, 0);
   return (
     <section aria-labelledby="pending-title" className="space-y-3 rounded-2xl border border-line bg-surface p-5">
       <h2 id="pending-title" className="text-lg font-bold">
         Tus pendientes
       </h2>
-      {deportistas.length === 0 ? <p className="text-sm font-semibold text-accent-strong">Está todo al día.</p> : null}
+      {deportistas.length === 0 ? (
+        <p className="flex items-center gap-2 text-sm font-semibold text-accent-strong">
+          <Icon name="circle-check" />
+          Está todo al día.
+        </p>
+      ) : (
+        <p className="text-sm text-muted">{count === 1 ? 'Tenés 1 cosa para hacer.' : `Tenés ${count} cosas para hacer.`}</p>
+      )}
       {deportistas.map((athlete) => (
         <div key={athlete.deportistaId}>
           <h3 className="break-words font-semibold">
@@ -57,8 +73,12 @@ export function FamilyPendingTasks({ identity }: { identity: FamilyIdentity }) {
           <ul className="mt-1 divide-y divide-line">
             {athlete.tareas.map((task, index) => (
               <li key={`${task.tipo}-${index}`}>
-                <Link to={taskPath(athlete.deportistaId, task)} className="flex min-h-11 items-center break-words py-1 text-sm font-semibold text-accent-fg underline">
-                  {taskText(task)}
+                <Link to={taskPath(athlete.deportistaId, task)} className="flex min-h-12 items-center gap-3 rounded-lg py-2 text-sm font-semibold hover:bg-accent-soft">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent-strong">
+                    <Icon name={TASK_ICONS[task.tipo]} />
+                  </span>
+                  <span className="min-w-0 flex-1 break-words">{taskText(task)}</span>
+                  <Icon name="chevron-right" className="shrink-0 text-muted" />
                 </Link>
               </li>
             ))}

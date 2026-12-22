@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import type { FamilyIdentity } from '@/features/familia/identity';
 import { cn } from '@/lib/utils';
 import { useCompetitionsSummary } from './hooks';
-import { countPending, pendingText, SECTION_TITLE } from './messages';
+import { countPending, formatDeadline, formatEventDay, isPending, pendingText, SECTION_TITLE } from './messages';
 
 /** Home entry: highlights pending answers. Not shown while loading or with the module off. */
 export function CompetitionsHomeCard({ identity }: { identity: FamilyIdentity }) {
@@ -11,6 +11,7 @@ export function CompetitionsHomeCard({ identity }: { identity: FamilyIdentity })
   const data = competitions.data;
   if (data ? !data.habilitado : !competitions.isError) return null;
   const pending = data ? countPending(data.contenido) : 0;
+  const open = (data?.contenido ?? []).filter((competition) => competition.deportistas.some(isPending));
 
   return (
     <section aria-labelledby="competitions-title" className={cn('rounded-2xl border bg-surface p-5', pending > 0 ? 'border-2 border-amber-600' : 'border-line')}>
@@ -20,6 +21,27 @@ export function CompetitionsHomeCard({ identity }: { identity: FamilyIdentity })
       <p className={cn('mt-1 text-sm', pending > 0 ? 'font-semibold text-amber-900' : 'text-muted')}>
         {!data ? 'No pudimos revisar si hay respuestas pendientes.' : pending > 0 ? pendingText(pending) : 'No tenés respuestas pendientes.'}
       </p>
+      {open.length > 0 ? (
+        <ul className="mt-3 divide-y divide-line">
+          {open.map((competition) => (
+            <li key={competition.id} className="break-words py-3 text-sm">
+              <p className="font-bold">{competition.nombre}</p>
+              <p className="text-muted">
+                {formatEventDay(competition.fecha)} · {competition.lugar}
+              </p>
+              <p className="text-muted">Responder antes del {formatDeadline(competition.fechaLimiteConfirmacion)}</p>
+              <p>
+                Falta responder por{' '}
+                {competition.deportistas
+                  .filter(isPending)
+                  .map((athlete) => `${athlete.nombre} ${athlete.apellido}`)
+                  .join(', ')}
+                .
+              </p>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       <Button asChild variant={pending > 0 ? 'primary' : 'outline'} className="mt-3">
         <Link to="/familia/competencias">Ver competencias</Link>
       </Button>
