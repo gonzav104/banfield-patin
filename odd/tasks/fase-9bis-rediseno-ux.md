@@ -257,3 +257,9 @@ Observado: la tarjeta «Competencias» del inicio sigue contando y listando las 
 
 Pendiente: CI de los commits definitivos y aprobación visual del usuario.
 
+### L20 — 2026-12-22
+
+El usuario aprueba U6 y autoriza integrar con merge commit #161 y después #160, verificando los controles antes de cada integración y la CI de `main` antes de continuar. #161 integrado con 18/18. Después: corregir en un PR independiente la prueba intermitente «HTTP 502 INTEGRIDAD_FALLIDA» (se integra con todos los controles aprobados) y comenzar U7, sin integrarlo antes de su revisión. Sin U8, banderas, despliegue ni Fase 10; las notificaciones siguen en el backlog futuro.
+
+Pendiente para U10 (pedido del usuario): «resolver el límite de 50 competencias y garantizar la coherencia entre los contadores y «Tus pendientes»».
+
