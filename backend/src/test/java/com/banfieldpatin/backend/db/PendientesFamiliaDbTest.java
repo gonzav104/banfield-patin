@@ -3,6 +3,8 @@ package com.banfieldpatin.backend.db;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mockingDetails;
 
+import java.time.Clock;
+import java.time.Duration;
 import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
@@ -96,6 +98,30 @@ class PendientesFamiliaDbTest extends BaseVinculosDb {
 		var deOtraEscuela = new UsuarioAutenticado(UUID.randomUUID(), escuelaB, familia, Rol.FAMILIA);
 		assertThat(pendientes.consultar(deOtraEscuela).estados()).isEmpty();
 		assertThat(pendientes.consultar(deOtraEscuela).deportistas()).isEmpty();
+	}
+
+	@Test
+	void modulesThatAreOffReportNothingInsteadOfZero() {
+		datos.temporada(escuelaA, 2026, true);
+		UUID familia = datos.familia(escuelaA, "Familia banderas", true);
+		UUID hijo = vinculado(familia, "Ana", "ACTIVO");
+		var usuario = new UsuarioAutenticado(UUID.randomUUID(), escuelaA, familia, Rol.FAMILIA);
+
+		var apagado = servicio(false).consultar(usuario);
+		assertThat(apagado.habilitado()).isFalse();
+		assertThat(apagado.estados()).isEmpty();
+
+		// Documents can be read but not uploaded: states, and no task the family could not carry out.
+		var soloLectura = servicio(true).consultar(usuario);
+		assertThat(soloLectura.habilitado()).isFalse();
+		assertThat(soloLectura.deportistas()).isEmpty();
+		assertThat(soloLectura.estados())
+				.containsExactly(new PendientesFamilia.EstadoDeportista(hijo, EstadoRequisito.FALTA, null, null));
+	}
+
+	private PendientesFamiliaService servicio(boolean almacenamiento) {
+		return new PendientesFamiliaService(consultas, new CompetenciasPropiedades(false, Duration.ofSeconds(3)),
+				new EmpadronamientoPropiedades(false, Duration.ofSeconds(3)), false, almacenamiento, Clock.systemUTC());
 	}
 
 	@Test
