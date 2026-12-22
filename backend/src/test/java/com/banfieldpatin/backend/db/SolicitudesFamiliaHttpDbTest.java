@@ -118,6 +118,30 @@ class SolicitudesFamiliaHttpDbTest extends BaseDbTest {
 	}
 
 	@Test
+	void inicioCuentaSoloLasSolicitudesPendientesDeSuEscuela() throws Exception {
+		var id = idDe(alta(propia, DNI, UUID.randomUUID()).andExpect(status().isCreated()).andReturn());
+		alta(ajena, DNI, UUID.randomUUID()).andExpect(status().isCreated());
+		alta(otraEscuela, DNI, UUID.randomUUID()).andExpect(status().isCreated());
+		var admin = sesionAdmin(propia.escuela());
+		var adminAjeno = sesionAdmin(otraEscuela.escuela());
+
+		mvc.perform(get("/api/admin/inicio").cookie(admin)).andExpect(status().isOk())
+				.andExpect(jsonPath("$.solicitudesFamiliaresPendientes").value(2));
+		mvc.perform(get("/api/admin/inicio").cookie(adminAjeno)).andExpect(status().isOk())
+				.andExpect(jsonPath("$.solicitudesFamiliaresPendientes").value(1));
+
+		// Observed: it waits for the family, not for the club.
+		jdbc.sql("""
+				UPDATE gestion_patin.solicitud_familiar SET estado = 'OBSERVADA', motivo_codigo = 'DATOS_INCOMPLETOS',
+				       resuelta_por = :admin, resuelta_en = now() WHERE id = :id
+				""").param("admin", datos.admin(propia.escuela(), UUID.randomUUID() + "@example.invalid", true))
+				.param("id", UUID.fromString(id)).update();
+
+		mvc.perform(get("/api/admin/inicio").cookie(admin)).andExpect(status().isOk())
+				.andExpect(jsonPath("$.solicitudesFamiliaresPendientes").value(1));
+	}
+
+	@Test
 	void detalleAdminCalculaCoincidenciaPorDniSinCruzarEscuelas() throws Exception {
 		var id = idDe(alta(propia, DNI, UUID.randomUUID()).andExpect(status().isCreated()).andReturn());
 		var idAjena = idDe(alta(ajena, DNI, UUID.randomUUID()).andExpect(status().isCreated()).andReturn());

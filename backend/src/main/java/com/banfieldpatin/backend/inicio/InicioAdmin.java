@@ -7,7 +7,7 @@ import java.util.UUID;
  * ADMIN indicators (RF-24). A {@code null} value means its module is off or there is no active season; the screen hides it.
  */
 public record InicioAdmin(long deportistasActivos, TemporadaInicio temporada, Long documentosPorRevisar, Long aptosPendientes,
-		Long empadronamientosSinTerminar, Competencias competencias) {
+		Long empadronamientosSinTerminar, Competencias competencias, Long solicitudesFamiliaresPendientes) {
 
 	public record TemporadaInicio(UUID id, int anio) {
 	}
