@@ -2,8 +2,12 @@ package com.banfieldpatin.backend.inicio;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
@@ -60,10 +64,14 @@ public class InicioAdminService {
 		InicioAdmin.TemporadaInicio temporada = activa(escuela);
 		Long porRevisar = documentos ? pendientes.listar(admin, null, PageRequest.of(0, 1)).totalElementos() : null;
 		Long aptos = documentos && temporada != null ? (long) aptosDe(escuela, temporada).size() : null;
-		Long sinTerminar = empadronamiento.habilitado() && temporada != null ? sinTerminar(escuela, temporada.id()) : null;
-		return new InicioAdmin(activos, temporada, porRevisar, aptos, sinTerminar,
+		InicioAdmin.EmpadronamientosPorEstado porEstado = empadronamiento.habilitado() && temporada != null
+				? porEstado(escuela, temporada.id())
+				: null;
+		long familias = jdbc.sql("SELECT count(*) FROM gestion_patin.familia WHERE escuela_id = :e AND activa")
+				.param("e", escuela).query(Long.class).single();
+		return new InicioAdmin(activos, temporada, porRevisar, aptos, porEstado == null ? null : porEstado.sinTerminar(),
 				competencias.habilitado() ? new InicioAdmin.Competencias(proxima(escuela)) : null,
-				solicitudes.contar(escuela));
+				solicitudes.contar(escuela), familias, porEstado);
 	}
 
 	/** Active athletes whose medical clearance for the active season is not fulfilled; empty when documents are off. */
@@ -109,23 +117,30 @@ public class InicioAdminService {
 				}).list().stream().filter(a -> !a.estado().equals(EstadoApto.CUMPLIDO.name())).toList();
 	}
 
-	/** Same population as the enrollment panel, so the number matches the list it opens. */
-	private Long sinTerminar(UUID escuela, UUID temporada) {
-		return jdbc.sql("""
-				SELECT count(*)
+	/** Same population as the enrollment panel, so the numbers match the list they open. One query. */
+	private InicioAdmin.EmpadronamientosPorEstado porEstado(UUID escuela, UUID temporada) {
+		Map<String, Long> cuentas = new HashMap<>();
+		jdbc.sql("""
+				SELECT COALESCE(e.estado::text, 'SIN_TRAMITE') AS estado, count(*) AS cantidad
 				FROM gestion_patin.deportista_temporada dt
 				JOIN gestion_patin.deportista d ON d.id = dt.deportista_id AND d.escuela_id = dt.escuela_id
 				LEFT JOIN gestion_patin.empadronamiento e
 				     ON e.deportista_id = d.id AND e.temporada_id = dt.temporada_id AND e.escuela_id = dt.escuela_id
 				WHERE dt.escuela_id = :e AND dt.temporada_id = :t AND d.activo
-				  AND COALESCE(e.estado, 'SIN_TRAMITE') <> 'EMPADRONADO'
-				""").param("e", escuela).param("t", temporada).query(Long.class).single();
+				GROUP BY 1
+				""").param("e", escuela).param("t", temporada)
+				.query(rs -> {
+					cuentas.put(rs.getString("estado"), rs.getLong("cantidad"));
+				});
+		Function<String, Long> de = estado -> cuentas.getOrDefault(estado, 0L);
+		return new InicioAdmin.EmpadronamientosPorEstado(de.apply("SIN_TRAMITE"), de.apply("PENDIENTE"),
+				de.apply("LISTO_PARA_PRESENTAR"), de.apply("PRESENTADO"), de.apply("EMPADRONADO"), de.apply("OBSERVADO"));
 	}
 
 	private InicioAdmin.Proxima proxima(UUID escuela) {
 		LocalDate hoy = LocalDate.now(reloj.withZone(ReglaVigenciaApto.ZONA));
 		return jdbc.sql("""
-				SELECT c.id, c.nombre, c.fecha,
+				SELECT c.id, c.nombre, c.fecha, c.fecha_limite_confirmacion,
 				       (SELECT count(*) FROM gestion_patin.inscripcion_competencia i
 				        WHERE i.escuela_id = c.escuela_id AND i.competencia_id = c.id
 				          AND i.desconvocado_en IS NULL AND i.estado = 'SIN_RESPONDER') AS sin_responder
@@ -135,7 +150,8 @@ public class InicioAdminService {
 				LIMIT 1
 				""").param("e", escuela).param("hoy", hoy).query((rs, n) -> new InicioAdmin.Proxima(
 						rs.getObject("id", UUID.class), rs.getString("nombre"), rs.getObject("fecha", LocalDate.class),
-						rs.getLong("sin_responder")))
+						rs.getLong("sin_responder"),
+						rs.getObject("fecha_limite_confirmacion", OffsetDateTime.class).toInstant()))
 				.optional().orElse(null);
 	}
 }

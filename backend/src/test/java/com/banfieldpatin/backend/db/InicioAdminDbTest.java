@@ -26,6 +26,7 @@ import com.banfieldpatin.backend.familias.solicitudes.PendientesSolicitudesAdmin
 import com.banfieldpatin.backend.familias.solicitudes.SolicitudesCorreccionesPropiedades;
 import com.banfieldpatin.backend.familias.solicitudes.SolicitudesFamiliaPropiedades;
 import com.banfieldpatin.backend.familias.solicitudes.SolicitudesResponsabilidadesPropiedades;
+import com.banfieldpatin.backend.inicio.InicioAdmin;
 import com.banfieldpatin.backend.inicio.InicioAdminService;
 import com.banfieldpatin.backend.seguridad.UsuarioAutenticado;
 import com.banfieldpatin.backend.usuarios.Rol;
@@ -76,6 +77,9 @@ class InicioAdminDbTest extends BaseVinculosDb {
 		assertThat(vista.aptosPendientes()).isEqualTo(1);
 		assertThat(vista.empadronamientosSinTerminar()).isEqualTo(1);
 		assertThat(vista.competencias().proxima()).isNull();
+		assertThat(vista.familias()).isZero();
+		assertThat(vista.empadronamientosPorEstado())
+				.isEqualTo(new InicioAdmin.EmpadronamientosPorEstado(1, 0, 0, 0, 0, 0));
 		assertThat(vista.solicitudesFamiliaresPendientes()).isNull(); // every request module is off
 		assertThat(inicio.aptosPendientes(admin, PageRequest.of(0, 20)).contenido()).singleElement()
 				.satisfies(a -> assertThat(a.estado()).isEqualTo("FALTA"));
@@ -84,6 +88,11 @@ class InicioAdminDbTest extends BaseVinculosDb {
 		assertThat(inicio.consultar(adminDeB).deportistasActivos()).isZero();
 		assertThat(inicio.consultar(adminDeB).temporada()).isNull();
 		assertThat(inicio.consultar(adminDeB).aptosPendientes()).isNull();
+		assertThat(inicio.consultar(adminDeB).empadronamientosPorEstado()).isNull();
+		datos.familia(escuelaA, "Activa", true);
+		datos.familia(escuelaA, "Inactiva", false);
+		datos.familia(escuelaB, "Ajena", true);
+		assertThat(inicio.consultar(admin).familias()).isEqualTo(1);
 	}
 
 	@Test
