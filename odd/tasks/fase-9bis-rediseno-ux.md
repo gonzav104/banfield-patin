@@ -62,7 +62,7 @@ Actualización: «Acepto la estrategia actual de actualización de 60 segundos, 
 
 - [x] U4T.1 · S11 · contadores visibles sin hover (riel compacto, grupo cerrado, botón del menú en móvil) · inline
 - [x] U4T.2 · S11 · bandeja «Todas las solicitudes» (`tipo=TODAS`), contrato aprobado · inline
-- [ ] U4T.3 · S11 · verificador independiente, assess RDD, PR y CI · inline
+- [x] U4T.3 · S11 · verificador independiente, assess RDD, PR #156 y CI 18/18 (`b23e082`) · inline
 
 ### L1 — 2026-12-18 (pedido original, tal como llegó)
 Fase 9-BIS completa: «Quiero una renovación visual y funcional de la experiencia de usuario de toda la aplicación, antes de comenzar la Fase 10. Busco una plataforma de gestión deportiva profesional, moderna, intuitiva y con identidad propia de Banfield San Pedro.» (Descubrimiento, identidad visual, navegación prioridad alta, rediseño de pantallas, responsive obligatorio, restricciones y «Primera entrega autorizada» según S1–S8.) Decisiones adicionales: identidad visual del logo, navegación administrativa con acordeón, responsive integral y validación según S1, S3, S6.
@@ -150,3 +150,5 @@ Aprobación del contrato (2026-12-22, literal): «Apruebo el cambio de contrato 
 Verificador independiente U4-TER (2026-12-22): tres bloqueos, corregidos en una tanda: la limpieza de dos tests de base de datos no borraba las tablas de corrección, y la miga de pan perdía el filtro «incorporación, todos los estados». Frontend 2369 tests; `./mvnw verify` verde; tests `db` y Playwright solo en CI.
 
 RDD U4-TER (2026-12-22): revisión riesgo + confiabilidad aprobada y confirmada (linaje review-2f04320a6e5b2856). Un aviso no bloqueante (R3-001, tope «99+» en el menú abierto) corregido después: número exacto donde hay lugar, «99+» solo sobre un icono. La CI tuvo un fallo intermitente ajeno en `correcciones-adulto.test.tsx` (el UUID aleatorio contenía «999»).
+
+Cierre U4-TER (2026-12-22): el usuario la aprobó («Apruebo U4-TER.») y autorizó integrar el PR #156 con merge commit tras el cierre ODD y la CI en verde. Pendiente aparte: corregir las pruebas intermitentes `link-athletes` y `correcciones-adulto` en un PR propio, antes de U5.
