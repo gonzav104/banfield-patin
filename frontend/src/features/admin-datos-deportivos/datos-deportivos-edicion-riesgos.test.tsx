@@ -6,7 +6,7 @@ import { App } from '@/app/App';
 import { AppProviders, createQueryClient } from '@/app/providers';
 import { sessionKey } from '@/features/auth/session';
 import type { FakeBackend } from '@/test/fakeBackend';
-import { admin, createBackend, renderApp } from '@/test/render';
+import { admin, createBackend, renderApp, SHELL_READS } from '@/test/render';
 
 // MOCK backend. Real-backend evidence lives in e2e/deportistas-datos-deportivos-edicion.real.spec.ts.
 let backend: FakeBackend;
@@ -242,7 +242,7 @@ describe('edit sports data: privacy', () => {
       expect(logged, `console: ${secret}`).not.toContain(secret);
       expect(stored, `storage: ${secret}`).not.toContain(secret);
     }
-    const urls = backend.requests.filter((r) => !r.url.startsWith('/auth/')).map((r) => r.url);
+    const urls = backend.requests.filter((r) => !SHELL_READS.test(r.url)).map((r) => r.url);
     for (const secret of ['Sub 99', 'Zeta', '0042', DNI, CUIL]) expect(urls.join(' ')).not.toContain(secret);
     expect(JSON.stringify(puts().map((r) => r.body))).not.toMatch(new RegExp(`${DNI}|${CUIL}|Calle Falsa|Lucía`));
     expect(JSON.stringify(queryClient.getQueryCache().getAll().map((q) => q.state.data))).not.toContain(DNI);
@@ -258,7 +258,7 @@ describe('edit sports data: privacy', () => {
     await user.click(saveButton());
     await screen.findByRole('heading', { level: 1, name: 'Temporada 2027' });
 
-    const sent = backend.requests.filter((r) => !r.url.startsWith('/auth/')).map((r) => `${r.method} ${r.url.replace(athlete.id, ':id').replace(season.id, ':season')}`);
+    const sent = backend.requests.filter((r) => !SHELL_READS.test(r.url)).map((r) => `${r.method} ${r.url.replace(athlete.id, ':id').replace(season.id, ':season')}`);
     const allowed = new Set(['get /admin/deportistas/:id', 'get /admin/deportistas/:id/temporadas/:season', 'put /admin/deportistas/:id/temporadas/:season']);
     for (const request of sent) expect(allowed.has(request), request).toBe(true);
     expect(sent.filter((request) => request.startsWith('put'))).toEqual(['put /admin/deportistas/:id/temporadas/:season']);

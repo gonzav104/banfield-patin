@@ -102,6 +102,8 @@ test('suppresses double submission while pending and keeps its lock after SPA na
   const before = writes.length; const button = modal().getByRole('button', { name: 'Confirmar vinculación', exact: true }); await button.evaluate((b: HTMLButtonElement) => { b.click(); b.click(); });
   await expect(button).toBeDisabled(); await expect.poll(() => writes.length).toBe(before + 1);
   // History traversal uses the app's existing router, not a reload (pending mutation belongs to this runtime).
-  await page.getByRole('link', { name: 'Familias', exact: true }).first().evaluate((a: HTMLAnchorElement) => a.click()); await expect(page).toHaveURL(/\/admin\/familias$/); await page.goBack();
+  await page.getByRole('link', { name: 'Familias', exact: true }).first().evaluate((a: HTMLAnchorElement) => a.click()); await expect(page).toHaveURL(/\/admin\/familias$/);
+  // The URL changes before the list is rendered: going back earlier would cancel that pending render and keep the old screen mounted.
+  await expect(page.getByRole('heading', { level: 1, name: 'Familias', exact: true })).toBeVisible(); await page.goBack();
   await expect(page.getByRole('button', { name: 'Vincular deportistas' })).toBeDisabled(); release(); await expect(page.getByRole('button', { name: 'Vincular deportistas' })).toBeEnabled(); expect(writes.length).toBe(before + 1); await page.unroute(`**/api/admin/familias/${family}/deportistas`);
 });

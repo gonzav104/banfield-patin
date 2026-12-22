@@ -598,6 +598,13 @@ describe('C4 administrativo: retención', () => {
 
 const cierres = () => h.find('post', '/auth/logout');
 const salir = 'Cerrar sesión';
+/** Sign out lives in the account menu (top right) of both portals. */
+const cuenta = () => screen.findByRole('button', { name: /^Cuenta de / });
+async function abrirCuenta() {
+  await userEvent.click(await cuenta());
+  return screen.findByRole('menuitem', { name: salir });
+}
+const salirPorMenu = async () => userEvent.click(await abrirCuenta());
 /** Records the cross-tab signals this tab emits. */
 function senales() {
   const vistas: unknown[] = [];
@@ -626,7 +633,7 @@ describe('R1: cierre de sesión', () => {
     await prepararCorreccion();
     h.on('post', '/auth/logout', { status: 204 }); // the held token is not one the fake backend issued
     const csrf = csrfRetenido();
-    await userEvent.click(screen.getByRole('button', { name: salir }));
+    await salirPorMenu();
     await alcanzado(csrf);
     await sinCodigo(queryClient);
     await screen.findByText(sinVerificar);
@@ -652,7 +659,8 @@ describe('R1: cierre de sesión', () => {
     await waitFor(() => expect(ubicacion()).toBe('/admin'));
     expect(screen.getByText(sinVerificar)).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'No tenés permiso para ver esta sección' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: salir })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Cuenta de / })).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: salir })).not.toBeInTheDocument();
     expect(cierres()).toHaveLength(0);
   });
 
@@ -667,13 +675,13 @@ describe('R1: cierre de sesión', () => {
   it.each(fallas)('%s: no se da por cerrada ni se avisa a otras pestañas', async (_, metodo, url, respuesta) => {
     h.backend.signIn(family.email);
     renderApp('/familia');
-    const boton = await screen.findByRole('button', { name: salir });
+    await cuenta();
     const otras = senales();
     h.on(metodo, url, respuesta);
-    await userEvent.click(boton);
+    await salirPorMenu();
     await settle(200);
     expect(ubicacion()).toBe('/familia');
-    expect(screen.getByRole('button', { name: salir })).toBeEnabled();
+    expect(await abrirCuenta()).toBeEnabled();
     expect(screen.getAllByRole('alert').length).toBeGreaterThan(0);
     expect(otras.vistas).not.toContain('logout');
     otras.cerrar();
@@ -683,9 +691,9 @@ describe('R1: cierre de sesión', () => {
     'la respuesta definitiva %s del servidor sí cierra', async (_, respuesta) => {
       h.backend.signIn(family.email);
       renderApp('/familia');
-      const boton = await screen.findByRole('button', { name: salir });
+      await cuenta();
       h.on('post', '/auth/logout', respuesta);
-      await userEvent.click(boton);
+      await salirPorMenu();
       await waitFor(() => expect(ubicacion()).toBe('/login'));
     });
 
@@ -694,7 +702,7 @@ describe('R1: cierre de sesión', () => {
     await prepararCorreccion();
     h.on('post', '/auth/logout', 'network');
     const csrf = csrfRetenido();
-    await userEvent.click(screen.getByRole('button', { name: salir }));
+    await salirPorMenu();
     await alcanzado(csrf);
     await sinCodigo(queryClient);
     await csrf.release();

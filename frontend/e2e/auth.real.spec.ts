@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { expect, request as playwrightRequest, test, type APIRequestContext, type Page } from '@playwright/test';
 import { adminCredentials, loadState, saveState } from './support/state';
 import { freshCode } from './support/totp';
+import { accountButton, logoutFromMenu } from './support/menu';
 
 /**
  * REAL flows: browser -> Vite proxy -> Spring backend -> PostgreSQL. Tests run in order and share one
@@ -39,14 +40,8 @@ async function submitTotp(page: Page, buttonName: string): Promise<void> {
   await page.getByRole('button', { name: buttonName }).click();
 }
 
-async function logoutViaUi(page: Page, expectedUrl: RegExp, portal: 'admin' | 'familia' = 'familia'): Promise<void> {
-  // ADMIN signs out from the account menu (top right); FAMILIA keeps its own button until its layout joins the shared shell.
-  if (portal === 'admin') {
-    await page.getByRole('button', { name: /^Cuenta de / }).click();
-    await page.getByRole('menuitem', { name: 'Cerrar sesión' }).click();
-  } else {
-    await page.getByRole('button', { name: 'Cerrar sesión' }).click();
-  }
+async function logoutViaUi(page: Page, expectedUrl: RegExp): Promise<void> {
+  await logoutFromMenu(page);
   await expect(page).toHaveURL(expectedUrl);
 }
 
@@ -150,7 +145,7 @@ test.describe('administrator (real backend)', () => {
     await page.screenshot({ path: `${ARTIFACTS}/admin-home-mobile.png`, fullPage: true });
     await page.setViewportSize({ width: 1280, height: 720 });
 
-    await logoutViaUi(page, /\/admin\/login$/, 'admin');
+    await logoutViaUi(page, /\/admin\/login$/);
     expect((await page.request.get('/api/auth/me')).status()).toBe(401);
     await page.goto('/admin');
     await expect(page).toHaveURL(/\/admin\/login$/);
@@ -185,7 +180,9 @@ test.describe('family (real backend)', () => {
     await page.getByRole('button', { name: 'Ingresar' }).click();
     await expect(page).toHaveURL(/\/familia$/);
     await expect(page.getByRole('heading', { name: `Hola, ${family.nombre}` })).toBeVisible();
-    await expect(page.getByText(family.email).first()).toBeVisible();
+    await accountButton(page).click(); // the identity is inside the account menu
+    await expect(page.getByRole('menu').getByText(family.email)).toBeVisible();
+    await page.keyboard.press('Escape');
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.screenshot({ path: `${ARTIFACTS}/familia-home-mobile.png`, fullPage: true });

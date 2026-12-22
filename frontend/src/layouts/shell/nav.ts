@@ -56,3 +56,17 @@ export function breadcrumbTrail(config: ShellConfig, pathname: string): Crumb[] 
   if (nested) trail.push({ label: config.detailLabel(found.item) });
   return trail;
 }
+
+/** A copy of `config` where each entry whose `to` has a positive number in `badges` shows it. Zero, missing or invalid counts show nothing. */
+export function withBadges(config: ShellConfig, badges: Readonly<Record<string, number | null | undefined>>): ShellConfig {
+  return {
+    ...config,
+    groups: config.groups.map((group) => ({
+      ...group,
+      items: group.items.map((item) => {
+        const count = badges[item.to];
+        return typeof count === 'number' && Number.isFinite(count) && count > 0 ? { ...item, badge: Math.floor(count) } : item;
+      }),
+    })),
+  };
+}

@@ -21,6 +21,8 @@ interface AppShellProps {
   logoutRedirect: string;
   /** Page-level notice shown above the content (for example a stale session). */
   notice?: ReactNode;
+  /** `full` fills the space (tables, panels); `readable` caps the line length for the narrative family pages. */
+  contentWidth?: 'full' | 'readable';
 }
 
 /**
@@ -29,7 +31,7 @@ interface AppShellProps {
  *  · tablet (768–1023 px): fixed compact rail; «Abrir el menú» expands it over the content (it does not push it);
  *  · mobile (< 768 px): compact bar with a hamburger and a side panel with the focus trapped.
  */
-export function AppShell({ config, account, logoutRedirect, notice }: AppShellProps) {
+export function AppShell({ config, account, logoutRedirect, notice, contentWidth = 'full' }: AppShellProps) {
   const mode = useShellMode();
   const { pathname } = useLocation();
   const logout = useLogout(logoutRedirect);
@@ -72,6 +74,8 @@ export function AppShell({ config, account, logoutRedirect, notice }: AppShellPr
 
   return (
     <TooltipProvider>
+      {/* First stop of the page: it skips the whole menu. */}
+      <a href="#contenido" className="fixed left-3 top-3 z-[80] inline-flex min-h-11 -translate-y-[200%] items-center rounded-lg bg-surface px-4 font-bold focus:translate-y-0">Saltar al contenido</a>
       <div className="flex min-h-dvh">
         {drawer ? (
           <ShellAside {...{ config, account, compact, drawer, drawerOpen: open, isOpen, setFlag, fold, panelRef: panel, logout: { run: () => logout.mutate(), pending: logout.isPending } }} />
@@ -86,7 +90,6 @@ export function AppShell({ config, account, logoutRedirect, notice }: AppShellPr
         ) : null}
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <a href="#contenido" className="sr-only z-[80] rounded-lg bg-surface px-4 py-2 font-bold focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Saltar al contenido</a>
           <header className="sticky top-0 z-20 flex min-h-[3.75rem] items-center gap-3 border-b border-line bg-surface/95 px-4 pt-[env(safe-area-inset-top)] backdrop-blur pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
             <button
               ref={toggle}
@@ -110,9 +113,11 @@ export function AppShell({ config, account, logoutRedirect, notice }: AppShellPr
             </div>
           </header>
           <main id="contenido" tabIndex={-1} className="min-w-0 flex-1 bg-paper px-4 py-6 focus:outline-none lg:px-10 lg:py-10">
-            {notice}
-            {logoutError ? <Alert tone="error" className="mb-4">{logoutError}</Alert> : null}
-            <Outlet />
+            <div className={cn(contentWidth === 'readable' && 'mx-auto max-w-5xl')}>
+              {notice}
+              {logoutError ? <Alert tone="error" className="mb-4">{logoutError}</Alert> : null}
+              <Outlet />
+            </div>
           </main>
         </div>
       </div>
@@ -168,7 +173,7 @@ function ShellAside({ config, account, compact, expandedRail = false, drawer = f
         </nav>
         {drawer && logout ? (
           <section aria-label="Cuenta" className="mt-2 border-t border-line pt-2">
-            <h2 className="px-3 pb-1 pt-3 text-xs font-extrabold uppercase tracking-wider text-muted">Cuenta</h2>
+            <p className="px-3 pb-1 pt-3 text-xs font-extrabold uppercase tracking-wider text-muted">Cuenta</p>
             <Identity account={account} />
             {/* The options are menu items (they share the account menu's markup), so they need a menu parent. */}
             <div role="menu" aria-label="Preferencias visuales" className="grid gap-0.5"><ThemeOptions /></div>

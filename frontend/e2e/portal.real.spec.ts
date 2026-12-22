@@ -2,6 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { AdminSeed, birthDateForAge, dateForms, loginAdminUi, type SeededFamily } from './support/seed';
+import { accountButton, expectSignedIn, logoutFromMenu } from './support/menu';
 
 /**
  * REAL flows of the family portal (FE-03, first unit): browser -> Vite proxy -> Spring backend -> PostgreSQL.
@@ -107,7 +108,7 @@ test.describe('family portal (real backend)', () => {
     const primeraPagina = page.waitForResponse(
       (r) => new URL(r.url()).pathname === '/api/familia/deportistas' && r.url().includes('size=10') && r.request().method() === 'GET',
     );
-    await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Deportistas' }).click();
+    await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Deportistas', exact: true }).click();
     await expect(page).toHaveURL(/\/familia\/deportistas$/);
 
     // The age on screen is the one the SERVER computed: the client has no birth date to calculate with.
@@ -221,25 +222,31 @@ test.describe('family portal (real backend)', () => {
     expect(((await sinFecha.json()) as { fechaNacimiento: string | null }).fechaNacimiento).toBeNull();
   });
 
-  test('responsive: no horizontal overflow at 360 px, bottom navigation works and never covers the logout button', async () => {
+  test('responsive: no horizontal overflow at 360 px, the menu opens as a panel and sign-out is always reachable', async () => {
     const { context, page } = await newContext();
     await page.setViewportSize({ width: 360, height: 740 });
     await loginFamilyUi(page, familyA);
 
     expect(await noHorizontalOverflow(page)).toBe(true);
-    const nav = page.getByRole('navigation', { name: 'Principal' });
-    const box = (await nav.boundingBox())!;
-    expect(Math.round(box.y + box.height)).toBe(740); // pinned to the bottom edge
-    expect(box.height).toBeGreaterThanOrEqual(44);
+    const toggle = page.getByRole('button', { name: 'Abrir el menú' });
+    expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await toggle.click();
+    const panel = page.getByRole('dialog', { name: 'Menú principal' });
+    const nav = panel.getByRole('navigation', { name: 'Principal' });
     await expect(nav.getByRole('link', { name: 'Inicio' })).toHaveAttribute('aria-current', 'page');
 
-    await nav.getByRole('link', { name: 'Deportistas' }).click();
+    await nav.getByRole('link', { name: 'Deportistas', exact: true }).click();
     await expect(page.getByText('Página 1 de 2 · 12 en total')).toBeVisible();
+    await expect(panel).toBeHidden(); // navigating folds the panel
     expect(await noHorizontalOverflow(page)).toBe(true);
-    await expect(nav.getByRole('link', { name: 'Deportistas' })).toHaveAttribute('aria-current', 'page');
+    await toggle.click();
+    await expect(nav.getByRole('link', { name: 'Deportistas', exact: true })).toHaveAttribute('aria-current', 'page');
+    await page.keyboard.press('Escape');
 
-    const logout = page.getByRole('button', { name: 'Cerrar sesión' });
-    await logout.scrollIntoViewIfNeeded();
+    // Sign-out sits in the account menu and nothing covers it.
+    await accountButton(page).click();
+    const logout = page.getByRole('menuitem', { name: 'Cerrar sesión' });
+    await expect(logout).toBeVisible();
     const covered = await logout.evaluate((el) => {
       const r = el.getBoundingClientRect();
       const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
@@ -253,7 +260,7 @@ test.describe('family portal (real backend)', () => {
     const { context, page } = await newContext();
     await page.setViewportSize({ width: 1280, height: 800 });
     await loginFamilyUi(page, familyA);
-    await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Deportistas' }).click();
+    await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Deportistas', exact: true }).click();
     await expect(page.getByText('Página 1 de 2 · 12 en total')).toBeVisible();
 
     const nav = (await page.getByRole('navigation', { name: 'Principal' }).boundingBox())!;
@@ -261,7 +268,7 @@ test.describe('family portal (real backend)', () => {
     expect(nav.x + nav.width).toBeLessThanOrEqual(main.x); // beside the content, not under it
     expect(nav.width).toBeLessThan(300);
     expect(await noHorizontalOverflow(page)).toBe(true);
-    const mask = [page.getByText(/^Sesión de/)]; // the e-mail is synthetic, but evidence never shows account data
+    const mask = [accountButton(page)]; // the identity is only inside the closed account menu; the button is masked anyway
     await page.screenshot({ path: `${ARTIFACTS}/portal-athletes-desktop.png`, mask });
 
     await page.setViewportSize({ width: 390, height: 844 });
@@ -307,7 +314,7 @@ test.describe('family portal (real backend)', () => {
     await loginFamilyUi(page, familyA);
     await expect(page.getByText('12 vinculados')).toBeVisible();
 
-    await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+    await logoutFromMenu(page);
     await expect(page).toHaveURL(/\/login$/);
     await loginFamilyUi(page, familyB);
 
@@ -325,6 +332,8 @@ test.describe('family portal (real backend)', () => {
     await page.goto('/familia/deportistas');
     await expect(page.getByText('Página 1 de 2 · 12 en total')).toBeVisible();
 
+    // The menu may still be reading its own counters: let them finish, so the 401 comes from the click below and not from them.
+    await page.waitForLoadState('networkidle');
     await context.clearCookies(); // the session is gone on the server's side as far as the browser is concerned
     await page.getByRole('button', { name: 'Siguiente' }).click(); // a new request: 401 NO_AUTENTICADO
 
@@ -343,10 +352,10 @@ test.describe('family portal (real backend)', () => {
     const { context, page } = await newContext();
     await loginFamilyUi(page, familyA);
     await page.route('**/api/familia/deportistas?page=0&size=10', (route) => route.abort('connectionrefused'));
-    await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Deportistas' }).click();
+    await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Deportistas', exact: true }).click();
 
     await expect(page.getByText(/No pudimos conectar con el servidor/)).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Cerrar sesión' })).toBeVisible(); // still signed in
+    await expectSignedIn(page); // still signed in
 
     await page.unroute('**/api/familia/deportistas?page=0&size=10');
     await page.getByRole('button', { name: 'Reintentar' }).click();

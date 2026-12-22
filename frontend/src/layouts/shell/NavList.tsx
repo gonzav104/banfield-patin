@@ -49,7 +49,7 @@ function NavGroupSection({ group, config, compact, open, onToggle, onNavigate }:
   return (
     <div className={cn(compact && 'mt-2 border-t border-line pt-2 first:mt-0 first:border-t-0 first:pt-0')}>
       {compact ? null : single ? (
-        <h2 className={title}>{group.title}</h2>
+        <p className={title}>{group.title}</p>
       ) : (
         <button type="button" aria-expanded={open} aria-controls={listId} onClick={onToggle} className={cn(title, 'hover:bg-surface-2 hover:text-ink')}>
           <span>{group.title}</span>

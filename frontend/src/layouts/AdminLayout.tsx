@@ -1,16 +1,17 @@
 import { Alert } from '@/components/ui/alert';
 import { useSession } from '@/features/auth/session';
-import { ADMIN_SHELL } from './admin-nav';
+import { useAdminShell } from './nav-counters';
 import { AppShell } from './shell/AppShell';
 
 /** Administration portal: the shared AppShell configured with the administration entries. */
 export function AdminLayout() {
   const session = useSession();
+  const config = useAdminShell();
   if (session.status !== 'authenticated') return null;
   const { user } = session;
   return (
     <AppShell
-      config={ADMIN_SHELL}
+      config={config}
       account={{ name: `${user.nombre} ${user.apellido}`, email: user.email, roleLabel: 'Administrador' }}
       logoutRedirect="/admin/login"
       notice={

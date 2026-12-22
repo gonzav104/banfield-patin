@@ -6,7 +6,7 @@ import { App } from '@/app/App';
 import { AppProviders, createQueryClient } from '@/app/providers';
 import { sessionKey } from '@/features/auth/session';
 import type { FakeBackend } from '@/test/fakeBackend';
-import { admin, createBackend, renderApp } from '@/test/render';
+import { admin, createBackend, renderApp, SHELL_READS } from '@/test/render';
 
 // MOCK backend. Real-backend evidence lives in e2e/deportistas-datos-deportivos.real.spec.ts.
 let backend: FakeBackend;
@@ -268,7 +268,7 @@ describe('sports data: privacy', () => {
     await go(`/admin/deportistas/${athlete.id}/temporadas/${season.id}`);
     await screen.findByRole('heading', { level: 1, name: 'Temporada 2027' });
 
-    const sports = backend.requests.filter((r) => !r.url.startsWith('/auth/'));
+    const sports = backend.requests.filter((r) => !SHELL_READS.test(r.url));
     expect(sports.every((r) => r.method === 'get')).toBe(true);
     const allowed = [
       new RegExp(`^/admin/deportistas/${athlete.id}$`),

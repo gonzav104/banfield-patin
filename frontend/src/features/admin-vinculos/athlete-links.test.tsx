@@ -2,7 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { FakeBackend } from '@/test/fakeBackend';
-import { createBackend, renderApp } from '@/test/render';
+import { createBackend, renderApp, SHELL_READS } from '@/test/render';
 import { CUIL, DNI, REVISION, rawLink, seedAthlete, seedMixedLinks } from './links-fixtures';
 
 // MOCK backend (src/test/fakeBackend.ts mirrors GET /api/admin/deportistas/{id}/vinculos).
@@ -17,7 +17,7 @@ beforeEach(() => {
 
 const location = () => screen.getByTestId('location').textContent ?? '';
 const linkGets = () => backend.requests.filter((r) => r.method === 'get' && /^\/admin\/deportistas\/[^/?]+\/vinculos$/.test(r.url));
-const adminRequests = () => backend.requests.filter((r) => r.url.startsWith('/admin/'));
+const adminRequests = () => backend.requests.filter((r) => r.url.startsWith('/admin/') && !SHELL_READS.test(r.url));
 const nonGets = () => backend.requests.filter((r) => r.method !== 'get' && !r.url.startsWith('/auth/'));
 const linksPath = (id: string) => `/admin/deportistas/${id}/vinculos`;
 

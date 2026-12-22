@@ -289,7 +289,7 @@ describe('athlete sheet: states', () => {
     renderApp(sheetPath(ana.id));
 
     expect(await screen.findByText(/El servicio no está disponible/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument(); // still signed in
+    expect(screen.getByRole('button', { name: /^Cuenta de / })).toBeInTheDocument(); // still signed in
     await user.click(screen.getByRole('button', { name: 'Reintentar' }));
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Ana Paz' })).toBeInTheDocument();
@@ -306,7 +306,7 @@ describe('athlete sheet: states', () => {
     backend.override('get', sheetUrl(ana.id), { status: 403, body: { codigo: 'ACCESO_DENEGADO', mensaje: 'x' } });
     renderApp(sheetPath(ana.id));
     expect(await screen.findByText('No tenés permiso para ver esta información.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Cuenta de / })).toBeInTheDocument();
   });
 
   it('an expired session (401) goes to login and shows no athlete data', async () => {
