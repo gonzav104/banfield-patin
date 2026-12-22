@@ -37,4 +37,7 @@ export const competitionPageSchema = z.object({
 });
 export type CompetitionPage = z.infer<typeof competitionPageSchema>;
 
+export const competitionDetailSchema = z.object({ habilitado: z.boolean(), competencia: competitionSchema.nullable() });
+export type CompetitionDetail = z.infer<typeof competitionDetailSchema>;
+
 export const answeredAthleteSchema = athleteSchema;

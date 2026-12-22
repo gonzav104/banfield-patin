@@ -243,7 +243,6 @@ describe('admin login and MFA (mock backend)', () => {
     await user.click(screen.getByRole('button', { name: 'Verificar e ingresar' }));
 
     expect(await screen.findByRole('heading', { name: 'Hola, Marcos' })).toBeInTheDocument();
-    expect(screen.getByText('Activa')).toBeInTheDocument();
     const verify = backend.writes().find((r) => r.url === '/auth/admin/mfa/verificar');
     expect(verify?.body).toEqual({ codigo: VALID_TOTP });
     expect(verify?.csrfHeader).toBeTruthy();
@@ -341,7 +340,12 @@ describe('admin login and MFA (mock backend)', () => {
     expect(await screen.findByRole('heading', { name: 'Hola, Marcos' })).toBeInTheDocument();
     const nav = screen.getByRole('navigation', { name: 'Principal' });
     expect(within(nav).getByRole('link', { name: 'Inicio' })).toBeInTheDocument();
-    expect(screen.getAllByText('Administrador').length).toBeGreaterThan(0);
+    // Who is signed in is told once, by the account menu; the home has no session card.
+    expect(screen.queryByRole('heading', { name: 'Tu sesión' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /^Cuenta de / }));
+    expect(screen.getByText('marcos@example.com')).toBeInTheDocument();
+    expect(screen.getByText('Administrador')).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
 
     await signOutFromAccountMenu(userEvent.setup());
     expect(await screen.findByRole('heading', { name: 'Acceso administrativo' })).toBeInTheDocument();

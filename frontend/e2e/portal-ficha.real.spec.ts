@@ -459,7 +459,8 @@ test.describe('sessions and identity changes', () => {
     const isAnswer = (path: string) => (response: Response) => response.request().method() === 'GET' && new URL(response.url()).pathname === path;
     const sheetAnswers = Promise.all([
       page.waitForResponse(isAnswer(`${sheetPath}/documentos`)),
-      page.waitForResponse(isAnswer('/api/familia/documentos/disponibilidad')),
+      // The dashboard asks for it too: only the answer received on this athlete's sheet counts.
+      page.waitForResponse((response) => isAnswer('/api/familia/documentos/disponibilidad')(response) && page.url().includes(ids.complete)),
       page.waitForResponse(isAnswer(`${sheetPath}/checklist-documental`)),
       page.waitForResponse(isAnswer(`${sheetPath}/temporadas`)), // the apto section (U21) lists the athlete's seasons, then asks for the apto of one
     ]);

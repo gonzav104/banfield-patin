@@ -4,6 +4,7 @@ import { PedirCorreccion } from '@/features/correcciones-familia/PedirCorreccion
 import { goTo } from '@/features/documentos-checklist/DocumentChecklistView';
 import { defaultSeason, APTO_SECTION_ID } from '@/features/apto-fisico/FamilyAptoSection';
 import { useFamilySeasons } from '@/features/apto-fisico/hooks';
+import { useUploadAvailability } from '@/features/familia/hooks';
 import { formatDay } from '@/features/admin-licencias/format';
 import { REQUIREMENT_LABELS } from '@/features/admin-empadronamiento/messages';
 import { DOCUMENTS_SECTION_ID } from '@/features/familia/DocumentsSection';
@@ -25,8 +26,9 @@ const CONTACT_TITLE_ID = 'contact-title';
 /** A pending requirement the family can act on is one of those with an existing circuit; everything else is only informed. */
 const ACTIONABLE = new Set(['FALTA', 'OBSERVADO', 'VENCIDO']);
 
-function Actions({ requirement, athleteId }: { requirement: FamilyRequirement; athleteId: string }) {
+function Actions({ requirement, athleteId, uploadOff }: { requirement: FamilyRequirement; athleteId: string; uploadOff: boolean }) {
   if (!ACTIONABLE.has(requirement.estado)) return null;
+  if (uploadOff && (requirement.codigo === 'APTO_FISICO' || requirement.codigo.startsWith('DNI_'))) return null;
   switch (requirement.codigo) {
     case 'DNI_DEPORTISTA_FRENTE':
     case 'DNI_DEPORTISTA_DORSO':
@@ -55,7 +57,7 @@ function Actions({ requirement, athleteId }: { requirement: FamilyRequirement; a
   }
 }
 
-function Requirements({ requirements, athleteId }: { requirements: FamilyRequirement[]; athleteId: string }) {
+function Requirements({ requirements, athleteId, uploadOff }: { requirements: FamilyRequirement[]; athleteId: string; uploadOff: boolean }) {
   const applicable = requirements.filter((r) => r.estado !== 'NO_APLICA');
   const done = applicable.filter((r) => r.estado === 'CUMPLIDO').length;
   return (
@@ -75,7 +77,7 @@ function Requirements({ requirements, athleteId }: { requirements: FamilyRequire
                     {REQUIREMENT_STATE_LABELS[requirement.estado]}
                   </StatusBadge>
                 </div>
-                <Actions requirement={requirement} athleteId={athleteId} />
+                <Actions requirement={requirement} athleteId={athleteId} uploadOff={uploadOff} />
               </li>
             ))}
           </ul>
@@ -86,7 +88,7 @@ function Requirements({ requirements, athleteId }: { requirements: FamilyRequire
   );
 }
 
-function Detail({ data, athleteId }: { data: FamilyEnrollment; athleteId: string }) {
+function Detail({ data, athleteId, uploadOff }: { data: FamilyEnrollment; athleteId: string; uploadOff: boolean }) {
   const state = data.estado ?? 'SIN_INICIAR';
   return (
     <div className="space-y-5">
@@ -106,7 +108,7 @@ function Detail({ data, athleteId }: { data: FamilyEnrollment; athleteId: string
           </p>
         ) : null}
       </div>
-      <Requirements requirements={data.requisitos} athleteId={athleteId} />
+      <Requirements requirements={data.requisitos} athleteId={athleteId} uploadOff={uploadOff} />
       <LicensesBlock licenses={data.licencias} />
     </div>
   );
@@ -124,6 +126,7 @@ export function FamilyEnrollmentSection({ identity, athleteId }: { identity: Fam
   const options = seasons.data ?? [];
   const seasonId = chosen && options.some((s) => s.id === chosen) ? chosen : defaultSeason(options);
   const enrollment = useFamilyEnrollment(identity, athleteId, seasonId);
+  const uploadOff = useUploadAvailability(identity).data?.habilitada === false; // no button to an upload that cannot happen
 
   // Nothing to show: no seasons yet, or the module is off (the apto section already says the athlete has no seasons).
   if (seasons.isSuccess && options.length === 0) return null;
@@ -143,7 +146,7 @@ export function FamilyEnrollmentSection({ identity, athleteId }: { identity: Fam
       <SeasonSelect options={options} value={seasonId} onChange={setChosen} />
       {seasonId && enrollment.isPending ? <LoadingBlock label={SECTION_LOADING} /> : null}
       {seasonId && enrollment.isError ? <ErrorBlock error={enrollment.error} onRetry={() => void enrollment.refetch()} /> : null}
-      {enrollment.data && seasonId ? <Detail key={seasonId} data={enrollment.data} athleteId={athleteId} /> : null}
+      {enrollment.data && seasonId ? <Detail key={seasonId} data={enrollment.data} athleteId={athleteId} uploadOff={uploadOff} /> : null}
     </section>
   );
 }

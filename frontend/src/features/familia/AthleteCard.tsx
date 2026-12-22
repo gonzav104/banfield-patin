@@ -1,7 +1,5 @@
 import { Link } from 'react-router-dom';
 import { formatAge } from './age';
-import { DniSummaryLine } from './DniSummaryLine';
-import type { FamilyIdentity } from './identity';
 import type { Athlete } from './schemas';
 import { StatusBadge } from './StatusBadge';
 
@@ -14,8 +12,8 @@ function initials(athlete: Athlete): string {
  * backend reports it (`activo`). The status is text, not only colour. It never says "inscripto" or similar: it is not an
  * enrolment or a season status.
  */
-/** With `summaryIdentity` (the dashboard) the card adds one line about the athlete's DNI (U20). */
-export function AthleteCard({ athlete, summaryIdentity }: { athlete: Athlete; summaryIdentity?: FamilyIdentity }) {
+/** `children` (the dashboard) adds the athlete's states under the name. */
+export function AthleteCard({ athlete, children }: { athlete: Athlete; children?: React.ReactNode }) {
   return (
     <li>
       <Link
@@ -33,7 +31,7 @@ export function AthleteCard({ athlete, summaryIdentity }: { athlete: Athlete; su
             {athlete.nombre} {athlete.apellido}
           </p>
           <p className="text-sm text-muted">{formatAge(athlete.edad)}</p>
-          {summaryIdentity ? <DniSummaryLine identity={summaryIdentity} athleteId={athlete.id} /> : null}
+          {children}
         </div>
         <StatusBadge tone={athlete.activo ? 'positive' : 'neutral'} srLabel="Estado: ">
           {athlete.activo ? 'Activo' : 'Inactivo'}

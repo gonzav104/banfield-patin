@@ -1,12 +1,16 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { CompetitionsHomeCard } from '@/features/familia-competencias/CompetitionsHomeCard';
-import { FamilyPendingTasks } from '@/features/familia-pendientes/FamilyPendingTasks';
+import { AthleteStates } from '@/features/familia-pendientes/AthleteStates';
+import { FamilyPendingTasks, useFamilyPending } from '@/features/familia-pendientes/FamilyPendingTasks';
 import { AthleteCard } from './AthleteCard';
 import { useFamilyAccount } from './account';
-import { ATHLETES_PREVIEW_SIZE, isFamilyUnavailable } from './api';
+import { ATHLETES_EXPANDED_SIZE, ATHLETES_PREVIEW_SIZE, isFamilyUnavailable } from './api';
+import { UPLOAD_DISABLED_TEXT } from './DocumentsSection';
 import { ErrorBlock, FamilyUnavailableNotice, LoadingBlock, NoAthletesNotice, NoFamilyNotice } from './FamilyStates';
-import { useAthletes, useMyFamily } from './hooks';
+import { useAthletes, useMyFamily, useUploadAvailability } from './hooks';
 import { identityKey, type FamilyIdentity } from './identity';
 
 function FamilyCard({ identity }: { identity: FamilyIdentity }) {
@@ -77,9 +81,15 @@ function OtherAdultsCard() {
 }
 
 function AthletesSummary({ identity }: { identity: FamilyIdentity }) {
-  const athletes = useAthletes(identity, 0, ATHLETES_PREVIEW_SIZE);
+  const [expanded, setExpanded] = useState(false);
+  const athletes = useAthletes(identity, 0, expanded ? ATHLETES_EXPANDED_SIZE : ATHLETES_PREVIEW_SIZE);
+  const states = useFamilyPending(identity).data?.estados;
+  // Only a server that says uploads are off turns a missing document into plain information.
+  const availability = useUploadAvailability(identity);
+  const uploadEnabled = availability.data?.habilitada !== false;
+  const uploadOff = availability.data?.habilitada === false && !!states?.some((state) => state.estadoDni || state.apto);
   if (athletes.isPending) return <LoadingBlock label="Cargando deportistas…" />;
-  if (athletes.isError) return <ErrorBlock error={athletes.error} onRetry={() => void athletes.refetch()} />;
+  if (athletes.isError) return <ErrorBlock error={athletes.error} onRetry={() => (expanded ? setExpanded(false) : void athletes.refetch())} />;
   const { contenido, totalElementos } = athletes.data;
   if (totalElementos === 0) return <NoAthletesNotice />;
 
@@ -91,11 +101,21 @@ function AthletesSummary({ identity }: { identity: FamilyIdentity }) {
         </h2>
         <p className="text-sm text-muted">{totalElementos === 1 ? '1 vinculado' : `${totalElementos} vinculados`}</p>
       </div>
+      {uploadOff ? <Alert tone="info">{UPLOAD_DISABLED_TEXT} Los estados de documentos son informativos.</Alert> : null}
       <ul className="space-y-3">
         {contenido.map((athlete) => (
-          <AthleteCard key={athlete.id} athlete={athlete} summaryIdentity={identity} />
+          <AthleteCard key={athlete.id} athlete={athlete}>
+            {availability.isPending
+              ? null
+              : states?.filter((state) => state.deportistaId === athlete.id).map((state) => <AthleteStates key={state.deportistaId} state={state} uploadEnabled={uploadEnabled} />)}
+          </AthleteCard>
         ))}
       </ul>
+      {totalElementos > ATHLETES_PREVIEW_SIZE ? (
+        <Button variant="outline" block aria-expanded={expanded} disabled={athletes.isPlaceholderData} onClick={() => setExpanded((value) => !value)}>
+          {expanded ? 'Mostrar menos' : totalElementos > ATHLETES_EXPANDED_SIZE ? `Mostrar ${ATHLETES_EXPANDED_SIZE} de ${totalElementos} acá` : `Mostrar todos acá (${totalElementos})`}
+        </Button>
+      ) : null}
       <Button asChild variant="outline" block>
         <Link to="/familia/deportistas">
           {totalElementos > contenido.length ? `Ver todos los deportistas (${totalElementos})` : 'Ver todos los deportistas'}
@@ -108,11 +128,16 @@ function AthletesSummary({ identity }: { identity: FamilyIdentity }) {
 function FamilySections({ identity }: { identity: FamilyIdentity }) {
   // Same key as FamilyCard: one request, shared. A 404 here means the family itself is not available.
   const family = useMyFamily(identity);
+  // Same query as the athlete list below: with nobody linked there is nothing to call «up to date».
+  const athletes = useAthletes(identity, 0, ATHLETES_PREVIEW_SIZE);
   if (isFamilyUnavailable(family.error)) return <FamilyUnavailableNotice />;
   return (
     <>
-      <FamilyPendingTasks identity={identity} />
+      {/* Waits for the athlete list: with nobody linked, «todo al día» must not even flash. */}
+      {athletes.isPending || athletes.data?.totalElementos === 0 ? null : <FamilyPendingTasks identity={identity} />}
+      <AthletesSummary identity={identity} />
       <CompetitionsHomeCard identity={identity} />
+      <div className="grid gap-4 sm:grid-cols-2">
       <FamilyCard identity={identity} />
       <MyDataCard />
       <OtherAdultsCard />
@@ -123,7 +148,6 @@ function FamilySections({ identity }: { identity: FamilyIdentity }) {
           <Link to="/familia/responsabilidades">Ver solicitudes de responsabilidad</Link>
         </Button>
       </section>
-      <AthletesSummary identity={identity} />
       <section aria-labelledby="correcciones-title" className="rounded-2xl border border-line bg-surface p-5">
         <h2 id="correcciones-title" className="text-lg font-bold">Correcciones de datos</h2>
         <p className="mt-1 text-sm text-muted">Seguí tus pedidos para corregir datos de un deportista.</p>
@@ -138,6 +162,7 @@ function FamilySections({ identity }: { identity: FamilyIdentity }) {
           <Link to="/familia/solicitudes">Ver solicitudes de deportistas</Link>
         </Button>
       </section>
+      </div>
     </>
   );
 }
@@ -152,7 +177,7 @@ export function FamilyDashboardPage() {
       <section>
         <p className="text-sm font-semibold text-accent-fg">Portal de familias</p>
         <h1 className="mt-1 break-words text-3xl font-extrabold tracking-tight">Hola, {account.user.nombre}</h1>
-        <p className="mt-2 text-muted">Acá ves un resumen de tu familia en la escuela.</p>
+        <p className="mt-2 text-muted">Acá ves lo que falta hacer y el estado de tus deportistas.</p>
       </section>
       {/* key: another identity gets a fresh subtree, never the previous one's state */}
       {account.familyId ? <FamilySections key={identityKey(account.identity)} identity={account.identity} /> : <NoFamilyNotice />}

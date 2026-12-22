@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FamilyIdentity } from '@/features/familia/identity';
 import { fetchFamilyPending } from './api';
+import { AthleteStates } from './AthleteStates';
 import { FamilyPendingTasks } from './FamilyPendingTasks';
 
 vi.mock('./api', () => ({ fetchFamilyPending: vi.fn() }));
@@ -43,10 +44,35 @@ describe('family pending tasks', () => {
     expect(screen.getByRole('link', { name: 'Responder la convocatoria: Torneo sintético' })).toHaveAttribute('href', '/familia/competencias');
   });
 
+  it('links each competition task to its own competition by id, even with identical names', async () => {
+    const task = (competenciaId?: string) => ({ tipo: 'COMPETENCIA_SIN_RESPONDER' as const, referencia: 'Copa', competenciaId });
+    fetchMock.mockResolvedValue({
+      habilitado: true,
+      deportistas: [{ deportistaId: 'a1', nombre: 'Lucía', apellido: 'Sintética', tareas: [task('c1'), task('c2')] }],
+    });
+    show();
+    const links = await screen.findAllByRole('link', { name: 'Responder la convocatoria: Copa' });
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/familia/competencias#competencia-c1', '/familia/competencias#competencia-c2']);
+  });
+
   it('says clearly when everything is up to date', async () => {
     fetchMock.mockResolvedValue({ habilitado: true, deportistas: [] });
     show();
     expect(await screen.findByText('Está todo al día.')).toBeInTheDocument();
+  });
+
+  it('does not call it up to date while an athlete state says something is missing', async () => {
+    fetchMock.mockResolvedValue({ habilitado: true, deportistas: [], estados: [{ deportistaId: 'a1', estadoDni: 'CUMPLIDO', apto: null, empadronamiento: 'SIN_INICIAR' }] });
+    show();
+    expect(await screen.findByText('No tenés tareas para hacer desde el portal.')).toBeInTheDocument();
+    expect(screen.queryByText('Está todo al día.')).not.toBeInTheDocument();
+  });
+
+  it('shows one badge per available state and none for an unavailable one', () => {
+    render(<AthleteStates state={{ deportistaId: 'a1', estadoDni: 'OBSERVADO', apto: null, empadronamiento: 'EMPADRONADO' }} />);
+    expect(screen.getByText('DNI observado')).toBeInTheDocument();
+    expect(screen.getByText('Empadronamiento completo')).toBeInTheDocument();
+    expect(screen.queryByText(/apto/i)).not.toBeInTheDocument();
   });
 
   it('shows nothing when every source module is off', async () => {

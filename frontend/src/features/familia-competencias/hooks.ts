@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { identityKey, type FamilyIdentity } from '@/features/familia/identity';
 import type { ApiError } from '@/lib/api-error';
-import { answerCompetition, COMPETITIONS_SUMMARY_SIZE, fetchCompetitions } from './api';
+import { answerCompetition, COMPETITIONS_SUMMARY_SIZE, fetchCompetition, fetchCompetitions } from './api';
 import type { CalledAthlete, FamilyAnswer } from './schemas';
 
 export const competitionKeys = {
@@ -25,6 +25,17 @@ export function useCompetitions(identity: FamilyIdentity | null, page: number, s
 
 export function useCompetitionsSummary(identity: FamilyIdentity | null) {
   return useCompetitions(identity, 0, COMPETITIONS_SUMMARY_SIZE);
+}
+
+/** Under the same key prefix as the list, so an answer refreshes it too. */
+export function useCompetition(identity: FamilyIdentity, id: string | null) {
+  return useQuery({
+    queryKey: [...competitionKeys.all(identity), { id }] as const,
+    queryFn: () => fetchCompetition(id!),
+    enabled: !!identity.familyId && !!id,
+    staleTime: 30_000,
+    gcTime: 0,
+  });
 }
 
 /** Whatever the outcome, the screen reads the server again before it says anything. */

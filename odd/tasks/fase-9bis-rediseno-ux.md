@@ -28,6 +28,42 @@ Actualización: «Acepto la estrategia actual de actualización de 60 segundos, 
 
 «Login administrativo y familiar.» «Autenticación de doble factor.» «Registro mediante invitación.» «Fidelidad al prototipo aprobado.» «Logo oficial y temas claro, oscuro y automático.» «Formularios responsive, accesibles y compatibles con gestores de contraseñas.» «Estados de carga, validación, error y éxito.» «Preservación íntegra de los mecanismos de autenticación y seguridad.» Restricciones: «No avances con U6, no actives banderas, no despliegues ni inicies Fase 10.» Revisión visual antes de integrar.
 
+### S13 — U6: inicios de administración y familias (pedido del usuario)
+
+ADMIN: «Priorizar las tareas que requieren intervención.» «Indicadores claros, accionables y vinculados a sus respectivos listados.» «Documentos, solicitudes familiares, aptos y empadronamientos pendientes.» «Resumen de temporada.» «Próximas competencias y respuestas pendientes.» FAMILIA: «Saludo personalizado.» «Tareas pendientes agrupadas por deportista.» «Acceso rápido a las fichas.» «Estados de documentación, apto y empadronamiento.» «Competencias pendientes de confirmación.» «Mensajes claros cuando no existan pendientes o deportistas vinculados.» Generales: «Utilizar exclusivamente datos reales disponibles en la aplicación.» «Si alguna funcionalidad requiere modificar contratos backend, presentame primero la propuesta y su impacto.» «No integres U6 sin mi aprobación.» «No avances con U7.»
+
+### S14 — U6: todos los deportistas desde el inicio (pedido del usuario)
+
+«Permitir consultar desde el inicio todos los deportistas vinculados y sus estados, sin limitar permanentemente la visualización a tres. Podés utilizar «Ver todos» o expansión progresiva si mejora la experiencia.»
+
+### S15 — U6: responder la competencia pedida (pedido del usuario)
+
+«El botón «Responder» debe dirigir a la competencia correspondiente independientemente de su posición en la paginación, respetando los permisos existentes.»
+
+### S16 — U6: documentación con la carga apagada (pedido del usuario)
+
+«Cuando la carga esté deshabilitada, diferenciar claramente el estado documental de las tareas que la familia puede realizar. Evitar mensajes que generen confusión o acciones imposibles.»
+
+### S17 — U6: privacidad de `estadoDni` (pedido del usuario)
+
+«Confirmá que estadoDni contiene exclusivamente el estado documental permitido y que el cambio de nombre no oculta ningún dato personal en la respuesta.»
+
+### S18 — U6: identificador de la competencia en la tarea (pedido del usuario)
+
+«Incorporar el identificador de la competencia en la tarea pendiente correspondiente.» «Reutilizar el identificador público existente, si está disponible.»
+
+### S19 — U6: navegación directa (pedido del usuario)
+
+«Garantizar navegación directa independientemente del nombre, cantidad de competencias y paginación.» «Eliminar la dependencia de buscar por nombre entre las primeras 50 competencias.»
+
+### S20 — U6: aislamiento y autorización (pedido del usuario)
+
+«Mantener el aislamiento entre escuelas, familias y deportistas.» «Validar siempre la autorización en el servidor.» «Evitar exponer identificadores internos innecesarios.»
+
+### S21 — U6: compatibilidad y pruebas (pedido del usuario)
+
+«Mantener compatibilidad con respuestas anteriores.» «Actualizar OpenAPI y las pruebas correspondientes.» «Incluir pruebas con competencias de nombre idéntico, más de 50 competencias y pérdida de autorización.»
+
 ## Tasks
 - [x] T1 · S1 · activos del logo (optimización, favicon, paleta, claro/oscuro) · inline
 - [x] T2 · S2 · auditoría con Playwright de la demo actual + capturas «actual» · inline
@@ -72,6 +108,15 @@ Actualización: «Acepto la estrategia actual de actualización de 60 segundos, 
 
 - [x] U5.1 · S12 · marco de acceso, logins, MFA y registro (solo presentación) · inline
 - [x] U5.2 · S12 · verificador independiente, assess RDD, PR #158 y CI · inline
+
+
+
+- [x] U6.1 · S13 · inicios con los datos existentes · inline
+- [x] U6.2 · S13 · contrato ampliado (PR #161) y su uso en los inicios (PR #160) · inline
+- [x] U6.3 · S13 · verificador independiente, assess RDD y CI · inline
+- [x] U6.4 · S14–S16 · expansión en el inicio, competencia por `id` y acciones según `disponibilidad` (inicio y ficha), sin cambio de contrato · inline · f8f089c y el `fix(familia)` siguiente
+- [x] U6.5 · S17 · contrato cerrado sin datos personales en `PendientesFamiliaDbTest` · inline · d68e613
+- [x] U6.6 · S18–S21 · `competenciaId` en la tarea (contrato aditivo, PR #161) y enlace directo (PR #160) · inline
 
 ### L1 — 2026-12-18 (pedido original, tal como llegó)
 Fase 9-BIS completa: «Quiero una renovación visual y funcional de la experiencia de usuario de toda la aplicación, antes de comenzar la Fase 10. Busco una plataforma de gestión deportiva profesional, moderna, intuitiva y con identidad propia de Banfield San Pedro.» (Descubrimiento, identidad visual, navegación prioridad alta, rediseño de pantallas, responsive obligatorio, restricciones y «Primera entrega autorizada» según S1–S8.) Decisiones adicionales: identidad visual del logo, navegación administrativa con acordeón, responsive integral y validación según S1, S3, S6.
@@ -171,3 +216,50 @@ U5: el prototipo enlaza el acceso administrativo desde el login familiar; la apl
 ### L13 — 2026-12-22
 
 El usuario aprobó U5 con dos decisiones: «Mantener separado el acceso administrativo del login familiar.» y «Reemplazar la frase sobre la carga de documentos por «Gestioná la información de tus deportistas desde cualquier dispositivo».» Autorizó integrar el PR #158 con la CI en verde, corregir `ContactoDeportistaHttpDbTest` en un PR propio y comenzar U6.
+
+### L14 — 2026-12-22
+
+El usuario autorizó U6 (implementación, commits y PR; sin integrar; sin U7). PR #158 integrado (`dd1e3af`). La prueba intermitente quedó en el PR #159 (CI 18/18), sin autorización para integrarlo. U6.1 implementado con datos existentes; lo que falta del pedido y del prototipo (estados por deportista, familias, desglose de empadronamiento) necesita ampliar contratos y se presentó como propuesta. El verificador y la revisión nativa se harán con el alcance ya decidido.
+
+### L15 — 2026-12-22
+
+El usuario: «Apruebo la ampliación del contrato backend propuesta para completar U6.» Además: integrar el #159 (hecho, `c85cc93`); quitar «Tu sesión» si el menú de cuenta ya la informa; evaluar «Actividad reciente» presentando antes su impacto técnico y de privacidad; confirmar participación dentro de Competencias con acceso directo desde el inicio; no integrar U6 sin aprobación; no avanzar con U7. Backend y frontend van en PR separados (autorizado): #161 se integra y despliega primero.
+
+### L16 — 2026-12-22
+
+Verificador independiente: tres bloqueos en especificaciones E2E que esperaban el inicio anterior, corregidos. RDD: #161 y #160 revisados (`approved` y confirmados), solo avisos; se aplicaron los de cobertura y un comentario. Pendiente: CI, propuesta de «Actividad reciente» y aprobación visual.
+
+### L17 — 2026-12-22
+
+La CI (shard 1) rechazó la clave `dni` en `/api/familia/pendientes`: las pruebas de privacidad del portal la prohíben. El campo pasa a llamarse `estadoDni`; las pruebas de privacidad no se modifican.
+
+### L18 — 2026-12-22
+
+El usuario acepta dejar «Actividad reciente» fuera de U6 («Mantengamos intacta la política de auditoría existente») y pide S14–S17 antes de aprobar, sin integrar, sin U7, sin banderas ni despliegues. No hizo falta ampliar el contrato: ya existían `GET /api/familia/competencias/{id}` y `GET /api/familia/documentos/disponibilidad`.
+
+Verificador independiente: un bloqueo (la ficha seguía ofreciendo cargas con la carga apagada), corregido junto con sus observaciones baratas. RDD: assess `medium`, `under_budget`, sin revisión nueva. Vitest 2387, tsc, eslint y build en verde; Chromium 100 combinaciones sin hallazgos. Los tests de base corren solo en CI.
+
+S17: `estadoDni` es el enum `EstadoRequisito` (`CUMPLIDO`, `EN_REVISION`, `OBSERVADO`, `FALTA`) calculado solo con los dos lados del DNI del deportista. La respuesta lleva además `nombre` y `apellido` de los deportistas propios, como antes de U6.
+
+Límites conocidos: la tarea «Responder la convocatoria» de «Tus pendientes» solo trae el nombre; abre esa competencia cuando el nombre la identifica y si no va al listado. La expansión muestra hasta 100 deportistas.
+
+Pendiente: CI sobre los commits definitivos y aprobación visual del usuario. No integrar antes.
+
+### L19 — 2026-12-22
+
+El usuario aprueba los cuatro ajustes (S14–S17) y autoriza una última ampliación focalizada del contrato para S18–S21, en ambos PR, que quedan abiertos para la aprobación visual definitiva. Sin U7, banderas ni despliegue.
+
+`Tarea.competenciaId` es el id público de `/api/familia/competencias/{id}`; se omite en las demás tareas. El portal ya no busca por nombre; contra un backend anterior enlaza al listado. Reemplaza el límite anotado en L18.
+
+Verificador independiente: sin bloqueos. RDD: assess `medium`, `under_budget`, en las dos ramas. Vitest 2388, tsc, eslint, build y `./mvnw verify` en verde; las pruebas de base (nombres idénticos, 53 competencias, pérdida de acceso) corren solo en CI.
+
+Observado: la tarjeta «Competencias» del inicio sigue contando y listando las primeras 50 (anterior a U6.6, no afecta el enlace). La prueba `deportista-documentos` «HTTP 502 INTEGRIDAD_FALLIDA» falló una de cuatro corridas locales; U6 no toca esa área.
+
+Pendiente: CI de los commits definitivos y aprobación visual del usuario.
+
+### L20 — 2026-12-22
+
+El usuario aprueba U6 y autoriza integrar con merge commit #161 y después #160, verificando los controles antes de cada integración y la CI de `main` antes de continuar. #161 integrado con 18/18. Después: corregir en un PR independiente la prueba intermitente «HTTP 502 INTEGRIDAD_FALLIDA» (se integra con todos los controles aprobados) y comenzar U7, sin integrarlo antes de su revisión. Sin U8, banderas, despliegue ni Fase 10; las notificaciones siguen en el backlog futuro.
+
+Pendiente para U10 (pedido del usuario): «resolver el límite de 50 competencias y garantizar la coherencia entre los contadores y «Tus pendientes»».
+

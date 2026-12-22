@@ -1,6 +1,6 @@
 import { ApiError } from '@/lib/api-error';
 import { apiGet, apiWrite } from '@/lib/http';
-import { answeredAthleteSchema, competitionPageSchema, type CalledAthlete, type CompetitionPage, type FamilyAnswer } from './schemas';
+import { answeredAthleteSchema, competitionDetailSchema, competitionPageSchema, type CompetitionDetail, type CalledAthlete, type CompetitionPage, type FamilyAnswer } from './schemas';
 
 export const COMPETITIONS_PAGE_SIZE = 10;
 /** The home page looks at the newest ones: the list is ordered by date, so open competitions come first. */
@@ -13,6 +13,14 @@ const unexpected = () => new ApiError('server', 'El servidor respondió con un f
 
 export async function fetchCompetitions(page: number, size: number): Promise<CompetitionPage> {
   const result = competitionPageSchema.safeParse(await apiGet(`/familia/competencias?page=${page}&size=${size}`));
+  if (!result.success) throw unexpected();
+  return result.data;
+}
+
+/** One competition of the family, wherever it falls in the list; the server answers 404 to a family that cannot see it. */
+export async function fetchCompetition(id: string): Promise<CompetitionDetail> {
+  if (!SAFE_ID.test(id)) throw new ApiError('validation', 'La dirección no es válida.', { status: 400, code: 'SOLICITUD_INVALIDA' });
+  const result = competitionDetailSchema.safeParse(await apiGet(`/familia/competencias/${id}`));
   if (!result.success) throw unexpected();
   return result.data;
 }

@@ -54,9 +54,11 @@ export function DocumentsSection({ identity, athleteId, kind = 'deportista' }: {
         <h2 id="documents-title" className="text-lg font-bold">
           {tutor ? 'Documentos del tutor' : 'Documentos del deportista'}
         </h2>
-        <p className="text-sm leading-relaxed text-muted">
-          {tutor ? 'Subí una foto o un PDF del DNI del tutor. El club lo revisa antes de usarlo.' : 'Subí una foto o un PDF del DNI del deportista. El club lo revisa antes de usarlo.'}
-        </p>
+        {maxBytes ? (
+          <p className="text-sm leading-relaxed text-muted">
+            {tutor ? 'Subí una foto o un PDF del DNI del tutor. El club lo revisa antes de usarlo.' : 'Subí una foto o un PDF del DNI del deportista. El club lo revisa antes de usarlo.'}
+          </p>
+        ) : null}
         {maxBytes ? <p className="text-sm leading-relaxed text-muted">{PRIVACY_NOTE}</p> : null}
       </div>
 

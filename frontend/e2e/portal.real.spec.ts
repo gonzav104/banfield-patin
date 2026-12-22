@@ -95,10 +95,9 @@ test.describe('family portal (real backend)', () => {
     await expect(athleteCards(page)).toHaveCount(3);
     await expect(athleteCards(page).first()).toContainText(NAME(1));
     await expect(page.getByRole('link', { name: 'Ver todos los deportistas (12)' })).toBeVisible();
-    // It downloads only what it shows: the family, a page of 3 athletes and the partial DNI checklist (U20) of exactly those 3.
-    await expect.poll(() => [...portalRequests].filter((url) => url.endsWith('/checklist-documental')).length).toBe(3);
-    const shown = athleteIds.slice(0, 3).map((id) => `/api/familia/deportistas/${id}/checklist-documental`);
-    expect([...portalRequests].sort()).toEqual(['/api/familia/competencias?page=0&size=50', '/api/familia/deportistas?page=0&size=3', '/api/familia/mi-familia', '/api/familia/pendientes', ...shown].sort());
+    // It downloads only what it shows, with no request per athlete: the states come with the pending tasks.
+    await expect.poll(() => portalRequests.has('/api/familia/pendientes')).toBe(true);
+    expect([...portalRequests].sort()).toEqual(['/api/familia/competencias?page=0&size=50', '/api/familia/deportistas?page=0&size=3', '/api/familia/documentos/disponibilidad', '/api/familia/mi-familia', '/api/familia/pendientes']);
     await context.close();
   });
 
@@ -145,8 +144,7 @@ test.describe('family portal (real backend)', () => {
     const logged: { type: string; text: string }[] = [];
     page.on('console', (message) => logged.push({ type: message.type(), text: message.text() }));
     // Every /api/familia answer is read by the test itself, in a route that fetches the real answer and hands it on to the page
-    // unchanged (reading it from the page's own response event lost bodies when the page navigated first: the dashboard now also
-    // asks for the DNI checklist of each visible athlete). A request that could not be fetched is recorded with its error.
+    // unchanged (reading it from the page's own response event lost bodies when the page navigated first). A request that could not be fetched is recorded with its error.
     const captured: { url: string; body: string | null; error: string | null }[] = [];
     const pending = new Set<Promise<void>>();
     const requested: string[] = [];
@@ -178,9 +176,8 @@ test.describe('family portal (real backend)', () => {
     };
     await loginFamilyUi(page, familyA);
     await expect(athleteCards(page)).toHaveCount(3);
-    // The dashboard asks for the DNI checklist of its three athletes after drawing them: they are awaited by what they ARE (three
-    // captured answers), not by a quiet network, before leaving the page; then every capture is finished.
-    await expect.poll(() => captured.filter((r) => r.url.endsWith('/checklist-documental')).length).toBe(3);
+    // The states arrive with the pending tasks: that answer is awaited by what it IS before leaving the page.
+    await expect.poll(() => captured.some((r) => r.url === '/api/familia/pendientes')).toBe(true);
     await settle();
     await page.goto('/familia/deportistas');
     await expect(page.getByText('Página 1 de 2 · 12 en total')).toBeVisible();
@@ -189,12 +186,10 @@ test.describe('family portal (real backend)', () => {
     expect(captured.filter((r) => r.error !== null).map((r) => `${r.url}: ${r.error}`)).toEqual([]);
     expect(captured.map((r) => r.url).sort()).toEqual([...requested].sort());
     const bodies = captured.map((r) => r.body ?? '');
-    // U20: the three visible athletes' partial DNI checklists are part of what is swept (and nothing more than the closed contract).
-    const checklistBodies = captured.filter((r) => r.url.endsWith('/checklist-documental'));
-    expect(checklistBodies.map((r) => r.url).sort()).toEqual(athleteIds.slice(0, 3).map((id) => `/api/familia/deportistas/${id}/checklist-documental`).sort());
-    for (const { body } of checklistBodies) {
-      expect(Object.keys(JSON.parse(body ?? 'null') as object).sort()).toEqual(['alcance', 'deportistaId', 'parcial', 'requisitos']);
-    }
+    // The athlete states are part of what is swept, and they are nothing more than the closed contract.
+    const { estados } = JSON.parse(captured.find((r) => r.url === '/api/familia/pendientes')?.body ?? 'null') as { estados: object[] };
+    expect(estados.length).toBeGreaterThanOrEqual(3); // one per linked active athlete: an empty list would check nothing
+    for (const estado of estados) expect(Object.keys(estado).sort()).toEqual(['apto', 'deportistaId', 'empadronamiento', 'estadoDni']);
 
     const everything = `${bodies.join('\n')}\n${await page.content()}\n${await page.locator('body').innerText()}`;
     for (const dni of dnis) expect(everything).not.toContain(dni);
