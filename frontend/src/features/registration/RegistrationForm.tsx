@@ -110,7 +110,7 @@ export function RegistrationForm({ token, suggestedEmail, pending, error, onSubm
         error={errors.confirm?.message}
         {...register('confirm')}
       />
-      <Button type="submit" block disabled={pending} aria-busy={pending}>
+      <Button type="submit" block loading={pending} className="min-h-12">
         {pending ? 'Creando tu cuenta…' : 'Crear mi cuenta'}
       </Button>
     </form>

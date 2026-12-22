@@ -24,6 +24,10 @@ Contadores: «Garantizar que los pendientes sean identificables también en disp
 
 Actualización: «Acepto la estrategia actual de actualización de 60 segundos, sin incorporar sondeo periódico.»
 
+### S12 — U5: accesos (pedido del usuario)
+
+«Login administrativo y familiar.» «Autenticación de doble factor.» «Registro mediante invitación.» «Fidelidad al prototipo aprobado.» «Logo oficial y temas claro, oscuro y automático.» «Formularios responsive, accesibles y compatibles con gestores de contraseñas.» «Estados de carga, validación, error y éxito.» «Preservación íntegra de los mecanismos de autenticación y seguridad.» Restricciones: «No avances con U6, no actives banderas, no despliegues ni inicies Fase 10.» Revisión visual antes de integrar.
+
 ## Tasks
 - [x] T1 · S1 · activos del logo (optimización, favicon, paleta, claro/oscuro) · inline
 - [x] T2 · S2 · auditoría con Playwright de la demo actual + capturas «actual» · inline
@@ -63,6 +67,11 @@ Actualización: «Acepto la estrategia actual de actualización de 60 segundos, 
 - [x] U4T.1 · S11 · contadores visibles sin hover (riel compacto, grupo cerrado, botón del menú en móvil) · inline
 - [x] U4T.2 · S11 · bandeja «Todas las solicitudes» (`tipo=TODAS`), contrato aprobado · inline
 - [x] U4T.3 · S11 · verificador independiente, assess RDD, PR #156 y CI 18/18 (`b23e082`) · inline
+
+
+
+- [x] U5.1 · S12 · marco de acceso, logins, MFA y registro (solo presentación) · inline
+- [x] U5.2 · S12 · verificador independiente, assess RDD, PR #158 y CI · inline
 
 ### L1 — 2026-12-18 (pedido original, tal como llegó)
 Fase 9-BIS completa: «Quiero una renovación visual y funcional de la experiencia de usuario de toda la aplicación, antes de comenzar la Fase 10. Busco una plataforma de gestión deportiva profesional, moderna, intuitiva y con identidad propia de Banfield San Pedro.» (Descubrimiento, identidad visual, navegación prioridad alta, rediseño de pantallas, responsive obligatorio, restricciones y «Primera entrega autorizada» según S1–S8.) Decisiones adicionales: identidad visual del logo, navegación administrativa con acordeón, responsive integral y validación según S1, S3, S6.
@@ -152,3 +161,13 @@ Verificador independiente U4-TER (2026-12-22): tres bloqueos, corregidos en una 
 RDD U4-TER (2026-12-22): revisión riesgo + confiabilidad aprobada y confirmada (linaje review-2f04320a6e5b2856). Un aviso no bloqueante (R3-001, tope «99+» en el menú abierto) corregido después: número exacto donde hay lugar, «99+» solo sobre un icono. La CI tuvo un fallo intermitente ajeno en `correcciones-adulto.test.tsx` (el UUID aleatorio contenía «999»).
 
 Cierre U4-TER (2026-12-22): el usuario la aprobó («Apruebo U4-TER.») y autorizó integrar el PR #156 con merge commit tras el cierre ODD y la CI en verde. Pendiente aparte: corregir las pruebas intermitentes `link-athletes` y `correcciones-adulto` en un PR propio, antes de U5.
+
+### L12 — 2026-12-22
+
+El usuario: «Apruebo U4-TER. Publicá el cierre ODD […] integrá el PR #156 […] corregí en un PR independiente las pruebas intermitentes link-athletes y correcciones-adulto […] Una vez verificado main, comenzá U5 según el plan ODD aprobado.» Hecho: #156 (`faaf99f`) y #157 (`65b7541`) integrados con `main` en verde. Causas: el selector de deportistas volvía a la página 1 a los 300 ms de abrirse; una prueba buscaba «999» y el UUID aleatorio podía contenerlo. Queda una tercera igual, sin tocar: `ContactoDeportistaHttpDbTest` busca «5555».
+
+U5: el prototipo enlaza el acceso administrativo desde el login familiar; la aplicación no lo hace por decisión previa (`docs/REQUERIMIENTOS.md`, prueba en `auth-flows.test.tsx`). Se mantiene el comportamiento actual y se consulta en la revisión. Auditoría en Chromium: 11 estados × 4 anchos × 2 temas, sin hallazgos (axe, desborde, objetivos táctiles).
+
+### L13 — 2026-12-22
+
+El usuario aprobó U5 con dos decisiones: «Mantener separado el acceso administrativo del login familiar.» y «Reemplazar la frase sobre la carga de documentos por «Gestioná la información de tus deportistas desde cualquier dispositivo».» Autorizó integrar el PR #158 con la CI en verde, corregir `ContactoDeportistaHttpDbTest` en un PR propio y comenzar U6.

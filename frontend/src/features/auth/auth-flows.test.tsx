@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within , cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { admin, createBackend, family, newAdmin, renderApp, signOutFromAccountMenu } from '@/test/render';
@@ -381,3 +381,32 @@ describe('unknown routes', () => {
 
 // Exported only to keep the shared fixtures referenced from one place.
 export const fixtures = { family, admin, newAdmin };
+
+describe('access screens · presentation', () => {
+  it('keeps the fields password managers rely on, on both sign-ins', async () => {
+    for (const [path, heading] of [['/login', 'Ingresá a tu portal'], ['/admin/login', 'Acceso administrativo']] as const) {
+      renderApp(path);
+      await screen.findByRole('heading', { name: heading });
+      expect(screen.getByLabelText(/^Correo electrónico/)).toHaveAttribute('autocomplete', 'username');
+      expect(screen.getByLabelText(/^Contraseña/)).toHaveAttribute('autocomplete', 'current-password');
+      expect(screen.getByRole('button', { name: 'Cambiar el aspecto: claro u oscuro' })).toBeInTheDocument();
+      cleanup();
+    }
+  });
+
+  it('names the club beside the form too, where the mobile header is hidden', async () => {
+    renderApp('/admin/login');
+    await screen.findByRole('heading', { name: 'Acceso administrativo' });
+    expect(screen.getByRole('complementary', { name: 'Banfield San Pedro' })).toHaveTextContent('Banfield San Pedro, Patín Carrera');
+  });
+
+  it('shows and hides the password with an icon button that keeps its name', async () => {
+    renderApp('/login');
+    const password = await screen.findByLabelText(/^Contraseña/);
+    await userEvent.click(screen.getByRole('button', { name: 'Mostrar' }));
+    expect(password).toHaveAttribute('type', 'text');
+    await userEvent.click(screen.getByRole('button', { name: 'Ocultar' }));
+    expect(password).toHaveAttribute('type', 'password');
+  });
+});
+

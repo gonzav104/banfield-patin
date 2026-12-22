@@ -1,4 +1,4 @@
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
 import { AuthShell } from './AuthShell';
 import { CredentialsForm } from './CredentialsForm';
@@ -15,7 +15,13 @@ export function AdminLoginPage() {
     <AuthShell
       variant="admin"
       title="Acceso administrativo"
-      description="Ingresá con tu cuenta de administrador. Después te vamos a pedir el código de verificación."
+      description="Solo para el personal del club. Después te vamos a pedir el código de verificación."
+      footer={
+        <>
+          ¿Sos familia?{' '}
+          <Link to="/login" className="inline-flex min-h-11 items-center font-semibold text-accent-fg underline">Ingresá al portal de familias</Link>
+        </>
+      }
     >
       {state.expired ? (
         <Alert tone="warning" className="mb-5">
@@ -27,7 +33,6 @@ export function AdminLoginPage() {
         </Alert>
       ) : null}
       <CredentialsForm
-        variant="dark"
         submitLabel="Continuar"
         pendingLabel="Verificando…"
         pending={login.isPending}

@@ -15,7 +15,8 @@ export function LoginPage() {
     <AuthShell
       variant="family"
       title="Ingresá a tu portal"
-      description="Accedé con el correo y la contraseña de tu cuenta de familia."
+      description="Usá el correo y la contraseña de tu cuenta de familia."
+      footer="¿No tenés cuenta? Te la crea el club con una invitación."
     >
       {state.registered ? (
         <Alert tone="success" className="mb-5">

@@ -56,7 +56,7 @@ function EnrollmentQr({ uri }: { uri: string }) {
       width={224}
       height={224}
       alt="Código QR para registrar la verificación en tu app autenticadora"
-      className="mx-auto rounded-lg border border-line"
+      className="mx-auto h-auto max-w-full rounded-lg border border-line bg-white"
     />
   );
 }
@@ -106,7 +106,6 @@ function SecondFactor() {
       footer={
         <Button
           variant="ghost"
-          className="text-white hover:bg-white/10"
           onClick={() => logout.mutate()}
           disabled={logout.isPending}
         >
@@ -133,7 +132,7 @@ function SecondFactor() {
             <li>Ingresá el código de 6 dígitos que genera la app.</li>
           </ol>
           {enroll.error ? <Alert tone="error">{commonErrorMessage(enroll.error) ?? 'No pudimos iniciar la configuración. Intentá de nuevo.'}</Alert> : null}
-          <Button variant="dark" block onClick={() => enroll.mutate()} disabled={enroll.isPending} aria-busy={enroll.isPending}>
+          <Button block onClick={() => enroll.mutate()} loading={enroll.isPending} className="min-h-12">
             {enroll.isPending ? 'Generando…' : 'Empezar configuración'}
           </Button>
         </div>
@@ -142,13 +141,13 @@ function SecondFactor() {
       {!enrolled && enrollment ? (
         <div className="mb-6 space-y-4">
           <EnrollmentQr uri={enrollment.otpauthUri} />
-          <div className="rounded-lg bg-paper p-4 text-sm">
+          <div className="rounded-lg bg-surface-2 p-4 text-sm">
             <p className="font-semibold">¿No podés escanear el código?</p>
             <p className="mt-1 text-muted">Ingresá esta clave manualmente en tu app:</p>
             <p className="mt-2 break-all font-mono text-base font-bold tracking-wider" data-testid="mfa-secret">
               {groupSecret(enrollment.secretoBase32)}
             </p>
-            <a className="mt-2 inline-block font-semibold text-accent-strong underline" href={enrollment.otpauthUri}>
+            <a className="mt-2 inline-flex min-h-11 items-center font-semibold text-accent-strong underline" href={enrollment.otpauthUri}>
               Abrir en mi app autenticadora
             </a>
           </div>
