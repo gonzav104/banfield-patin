@@ -53,14 +53,13 @@ describe('family dashboard (/familia)', () => {
     expect(document.body.textContent).not.toMatch(/5555|marta@/);
   });
 
-  it('downloads only what it shows: the family, a page of 3 athletes and the DNI checklist of those 3 (never of the other 2)', async () => {
-    const athletes = addAthletes(5);
+  it('downloads only what it shows, with no request per athlete', async () => {
+    addAthletes(5);
     renderApp('/familia');
     await screen.findByText('5 vinculados');
-    await waitFor(() => expect(portalUrls().filter((u) => u.endsWith('/checklist-documental'))).toHaveLength(3));
+    await waitFor(() => expect(portalUrls()).toContain('/familia/pendientes'));
 
-    const shown = athletes.slice(0, 3).map((a) => `/familia/deportistas/${a.id}/checklist-documental`).sort();
-    expect([...new Set(portalUrls())].sort()).toEqual(['/familia/competencias?page=0&size=50', '/familia/deportistas?page=0&size=3', '/familia/mi-familia', '/familia/pendientes', ...shown].sort());
+    expect([...portalUrls()].sort()).toEqual(['/familia/competencias?page=0&size=50', '/familia/deportistas?page=0&size=3', '/familia/mi-familia', '/familia/pendientes']);
   });
 
   it('tells an account without a family apart, and requests nothing from /api/familia', async () => {

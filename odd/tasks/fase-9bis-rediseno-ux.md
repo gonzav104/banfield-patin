@@ -79,8 +79,8 @@ ADMIN: «Priorizar las tareas que requieren intervención.» «Indicadores claro
 
 
 
-- [ ] U6.1 · S13 · inicios con los datos existentes · inline
-- [ ] U6.2 · S13 · datos que requieren ampliar el contrato (propuesta pendiente de aprobación) · inline
+- [x] U6.1 · S13 · inicios con los datos existentes · inline
+- [x] U6.2 · S13 · contrato ampliado (PR #161) y su uso en los inicios (PR #160) · inline
 - [ ] U6.3 · S13 · verificador independiente, assess RDD y CI · inline
 
 ### L1 — 2026-12-18 (pedido original, tal como llegó)
@@ -185,3 +185,7 @@ El usuario aprobó U5 con dos decisiones: «Mantener separado el acceso administ
 ### L14 — 2026-12-22
 
 El usuario autorizó U6 (implementación, commits y PR; sin integrar; sin U7). PR #158 integrado (`dd1e3af`). La prueba intermitente quedó en el PR #159 (CI 18/18), sin autorización para integrarlo. U6.1 implementado con datos existentes; lo que falta del pedido y del prototipo (estados por deportista, familias, desglose de empadronamiento) necesita ampliar contratos y se presentó como propuesta. El verificador y la revisión nativa se harán con el alcance ya decidido.
+
+### L15 — 2026-12-22
+
+El usuario: «Apruebo la ampliación del contrato backend propuesta para completar U6.» Además: integrar el #159 (hecho, `c85cc93`); quitar «Tu sesión» si el menú de cuenta ya la informa; evaluar «Actividad reciente» presentando antes su impacto técnico y de privacidad; confirmar participación dentro de Competencias con acceso directo desde el inicio; no integrar U6 sin aprobación; no avanzar con U7. Backend y frontend van en PR separados (autorizado): #161 se integra y despliega primero.

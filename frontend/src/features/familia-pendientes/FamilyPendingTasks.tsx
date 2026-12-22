@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
 import type { FamilyIdentity } from '@/features/familia/identity';
+import { isAllClear } from './AthleteStates';
 import { fetchFamilyPending, type FamilyPending } from './api';
 import { familyPendingKey } from './key';
 
@@ -35,9 +36,14 @@ const TASK_ICONS: Record<Task['tipo'], IconName> = {
   COMPETENCIA_SIN_RESPONDER: 'trophy',
 };
 
+/** The tasks and the athlete states come in one answer, shared by both sections of the home. */
+export function useFamilyPending(identity: FamilyIdentity) {
+  return useQuery({ queryKey: familyPendingKey(identity), queryFn: fetchFamilyPending, gcTime: 0 });
+}
+
 /** RF-24: what the family can do now, grouped by athlete. Hidden when every source module is off. */
 export function FamilyPendingTasks({ identity }: { identity: FamilyIdentity }) {
-  const pending = useQuery({ queryKey: familyPendingKey(identity), queryFn: fetchFamilyPending, gcTime: 0 });
+  const pending = useFamilyPending(identity);
   if (pending.isPending) return <LoadingBlock label="Cargando tus pendientes…" />;
   if (!pending.data) {
     return (
@@ -49,7 +55,9 @@ export function FamilyPendingTasks({ identity }: { identity: FamilyIdentity }) {
       </div>
     );
   }
-  const { habilitado, deportistas } = pending.data;
+  const { habilitado, deportistas, estados = [] } = pending.data;
+  // «Todo al día» would contradict a badge below that says something is still missing.
+  const allClear = estados.every(isAllClear);
   if (!habilitado) return null;
   const count = deportistas.reduce((total, athlete) => total + athlete.tareas.length, 0);
   return (
@@ -60,7 +68,7 @@ export function FamilyPendingTasks({ identity }: { identity: FamilyIdentity }) {
       {deportistas.length === 0 ? (
         <p className="flex items-center gap-2 text-sm font-semibold text-accent-strong">
           <Icon name="circle-check" />
-          Está todo al día.
+          {allClear ? 'Está todo al día.' : 'No tenés tareas para hacer desde el portal.'}
         </p>
       ) : (
         <p className="text-sm text-muted">{count === 1 ? 'Tenés 1 cosa para hacer.' : `Tenés ${count} cosas para hacer.`}</p>

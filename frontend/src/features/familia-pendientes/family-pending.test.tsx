@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FamilyIdentity } from '@/features/familia/identity';
 import { fetchFamilyPending } from './api';
+import { AthleteStates } from './AthleteStates';
 import { FamilyPendingTasks } from './FamilyPendingTasks';
 
 vi.mock('./api', () => ({ fetchFamilyPending: vi.fn() }));
@@ -47,6 +48,20 @@ describe('family pending tasks', () => {
     fetchMock.mockResolvedValue({ habilitado: true, deportistas: [] });
     show();
     expect(await screen.findByText('Está todo al día.')).toBeInTheDocument();
+  });
+
+  it('does not call it up to date while an athlete state says something is missing', async () => {
+    fetchMock.mockResolvedValue({ habilitado: true, deportistas: [], estados: [{ deportistaId: 'a1', dni: 'CUMPLIDO', apto: null, empadronamiento: 'SIN_INICIAR' }] });
+    show();
+    expect(await screen.findByText('No tenés tareas para hacer desde el portal.')).toBeInTheDocument();
+    expect(screen.queryByText('Está todo al día.')).not.toBeInTheDocument();
+  });
+
+  it('shows one badge per available state and none for an unavailable one', () => {
+    render(<AthleteStates state={{ deportistaId: 'a1', dni: 'OBSERVADO', apto: null, empadronamiento: 'EMPADRONADO' }} />);
+    expect(screen.getByText('DNI observado')).toBeInTheDocument();
+    expect(screen.getByText('Empadronamiento completo')).toBeInTheDocument();
+    expect(screen.queryByText(/apto/i)).not.toBeInTheDocument();
   });
 
   it('shows nothing when every source module is off', async () => {

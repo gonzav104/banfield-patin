@@ -38,6 +38,9 @@ export function CompetitionsHomeCard({ identity }: { identity: FamilyIdentity })
                   .join(', ')}
                 .
               </p>
+              <Link to={`/familia/competencias#competencia-${competition.id}`} className="inline-flex min-h-11 items-center font-semibold text-accent-fg underline">
+                Responder<span className="sr-only"> por {competition.nombre}</span>
+              </Link>
             </li>
           ))}
         </ul>

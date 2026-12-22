@@ -8,6 +8,7 @@ import { fetchAdminHome, type AdminHome } from './api';
 import { adminHomeKey } from './key';
 
 const day = (iso: string) => iso.split('-').reverse().join('/');
+const instantDay = (iso: string) => new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit', timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date(iso));
 const answers = (count: number) => (count === 1 ? '1 respuesta pendiente' : `${count} respuestas pendientes`);
 
 interface Task {
@@ -77,6 +78,52 @@ function Tasks({ home }: { home: AdminHome }) {
   );
 }
 
+/** The enrolment states of the season, grouped as the club talks about them. */
+function EnrolmentBar({ states }: { states: NonNullable<AdminHome['empadronamientosPorEstado']> }) {
+  const groups = [
+    { label: 'Empadronados', count: states.empadronado, color: 'bg-accent' },
+    { label: 'Presentados o listos', count: states.presentado + states.listoParaPresentar, color: 'bg-blue-500' },
+    { label: 'Observados', count: states.observado, color: 'bg-amber-500' },
+    { label: 'Sin terminar de preparar', count: states.sinTramite + states.pendiente, color: 'bg-line-strong' },
+  ];
+  const total = groups.reduce((sum, group) => sum + group.count, 0);
+  return (
+    <div className="mt-4">
+      <h3 className="text-sm font-bold">Estado del empadronamiento</h3>
+      {total === 0 ? (
+        <p className="mt-1 text-sm text-muted">Todavía no hay deportistas en la temporada.</p>
+      ) : (
+        <>
+          <div aria-hidden="true" className="mt-2 flex h-3 gap-px overflow-hidden rounded-full">
+            {groups.map((group) => (group.count > 0 ? <span key={group.label} className={group.color} style={{ flexGrow: group.count }} /> : null))}
+          </div>
+          <dl className="mt-3 grid gap-1 text-sm">
+            {groups.map((group) => (
+              <div key={group.label} className="flex items-center gap-2">
+                <span aria-hidden="true" className={`size-3 shrink-0 rounded-sm ${group.color}`} />
+                <dt className="min-w-0 flex-1">{group.label}</dt>
+                <dd className="font-bold tabular-nums">{group.count}</dd>
+              </div>
+            ))}
+          </dl>
+          <Link to="/admin/empadronamiento" className={LINK}>
+            Ver empadronamiento
+          </Link>
+        </>
+      )}
+    </div>
+  );
+}
+
+function Total({ to, value, label }: { to: string; value: number; label: string }) {
+  return (
+    <Link to={to} className="grid content-start rounded-lg py-2 hover:bg-accent-soft">
+      <span className="text-3xl font-extrabold tabular-nums">{value}</span>
+      <span className="text-sm font-semibold">{label}</span>
+    </Link>
+  );
+}
+
 function Season({ home }: { home: AdminHome }) {
   return (
     <section aria-labelledby="home-season" className={`${PANEL} p-5`}>
@@ -91,10 +138,11 @@ function Season({ home }: { home: AdminHome }) {
           </Link>
         </p>
       ) : null}
-      <Link to="/admin/deportistas" className="mt-3 flex items-baseline gap-3 rounded-lg py-2 hover:bg-accent-soft">
-        <span className="text-3xl font-extrabold tabular-nums">{home.deportistasActivos}</span>
-        <span className="font-semibold">Deportistas activos</span>
-      </Link>
+      <div className="mt-3 grid grid-cols-2 gap-3">
+        <Total to="/admin/deportistas" value={home.deportistasActivos} label="Deportistas activos" />
+        {home.familias !== undefined ? <Total to="/admin/familias" value={home.familias} label="Familias activas" /> : null}
+      </div>
+      {home.empadronamientosPorEstado ? <EnrolmentBar states={home.empadronamientosPorEstado} /> : null}
     </section>
   );
 }
@@ -113,6 +161,7 @@ function NextCompetition({ home }: { home: AdminHome }) {
           <p className="text-sm text-muted">
             {day(next.fecha)}
           </p>
+          {next.fechaLimiteConfirmacion ? <p className="text-sm text-muted">Cierra la confirmación el {instantDay(next.fechaLimiteConfirmacion)}</p> : null}
           <p className="text-sm font-semibold">{next.sinResponder === 0 ? 'Sin respuestas pendientes' : answers(next.sinResponder)}</p>
           <Link to={`/admin/competencias/${encodeURIComponent(next.id)}`} className={LINK}>
             Ver convocatoria
@@ -130,8 +179,8 @@ function NextCompetition({ home }: { home: AdminHome }) {
   );
 }
 
-/** RF-24: every number is the way into its own list. `children` closes the side column. */
-export function AdminIndicators({ children }: { children?: React.ReactNode }) {
+/** RF-24: every number is the way into its own list. */
+export function AdminIndicators() {
   const home = useQuery({ queryKey: adminHomeKey, queryFn: fetchAdminHome });
   if (!home.data) {
     return (
@@ -146,7 +195,6 @@ export function AdminIndicators({ children }: { children?: React.ReactNode }) {
             </Button>
           </div>
         )}
-        {children}
       </div>
     );
   }
@@ -157,7 +205,6 @@ export function AdminIndicators({ children }: { children?: React.ReactNode }) {
         <div className="grid min-w-0 gap-6">
           <Season home={home.data} />
           <NextCompetition home={home.data} />
-          {children}
         </div>
       </section>
     </div>

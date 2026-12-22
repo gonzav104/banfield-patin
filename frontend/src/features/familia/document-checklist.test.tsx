@@ -140,39 +140,7 @@ describe('partial document checklist in the athlete sheet (U20)', () => {
   });
 });
 
-describe('DNI line in the family dashboard (U20)', () => {
-  it('shows one line per athlete of the preview, the most urgent state first, and nothing about the registration', async () => {
-    const observed = own({ nombre: 'Ana' });
-    backend.seedDocument(observed.id, { tipo: 'DNI_DEPORTISTA_FRENTE', estado: 'APROBADO' });
-    backend.seedDocument(observed.id, { tipo: 'DNI_DEPORTISTA_DORSO', estado: 'OBSERVADO', motivoObservacion: 'Borroso.' });
-    const missing = own({ nombre: 'Beto' });
-    backend.seedDocument(missing.id, { tipo: 'DNI_DEPORTISTA_FRENTE', estado: 'CARGADO' });
-    const approved = own({ nombre: 'Caro' });
-    backend.seedDocument(approved.id, { tipo: 'DNI_DEPORTISTA_FRENTE', estado: 'APROBADO' });
-    backend.seedDocument(approved.id, { tipo: 'DNI_DEPORTISTA_DORSO', estado: 'APROBADO' });
-    renderApp('/familia');
-
-    const card = (name: string) => screen.findByRole('link', { name: new RegExp(`^${name}`) });
-    expect(await within(await card('Ana')).findByText('DNI del deportista (frente y dorso): observado')).toBeInTheDocument();
-    expect(await within(await card('Beto')).findByText('DNI del deportista (frente y dorso): falta')).toBeInTheDocument();
-    expect(await within(await card('Caro')).findByText('DNI del deportista (frente y dorso): aprobado')).toBeInTheDocument();
-    expect(screen.getByRole('main').textContent).not.toMatch(/%|LISTO_PARA_PRESENTAR|EMPADRONADO|empadronarse/i);
-    // The reason of an observation is for the sheet, not the dashboard.
-    expect(screen.queryByText(/Borroso/)).not.toBeInTheDocument();
-  });
-
-  it('an «en revisión» DNI is not presented as pending for the family, and a failed line does not break the card', async () => {
-    const reviewing = own({ nombre: 'Ana' });
-    backend.seedDocument(reviewing.id, { tipo: 'DNI_DEPORTISTA_FRENTE', estado: 'CARGADO' });
-    backend.seedDocument(reviewing.id, { tipo: 'DNI_DEPORTISTA_DORSO', estado: 'CARGADO' });
-    const failing = own({ nombre: 'Beto' });
-    backend.override('get', checklistUrl(failing.id), { status: 500, body: { codigo: 'ERROR_INTERNO', mensaje: 'x' } });
-    renderApp('/familia');
-    expect(await screen.findByText('DNI del deportista (frente y dorso): en revisión')).toBeInTheDocument();
-    expect(await screen.findByText('Documentación no disponible por ahora.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /^Beto/ })).toHaveAttribute('href', `/familia/deportistas/${failing.id}`);
-  });
-
+describe('DNI checklist outside the athlete sheet (U20)', () => {
   it('the full athletes list has no DNI line and requests no checklist', async () => {
     own();
     renderApp('/familia/deportistas');

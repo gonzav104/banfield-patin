@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { CompetitionsHomeCard } from '@/features/familia-competencias/CompetitionsHomeCard';
-import { FamilyPendingTasks } from '@/features/familia-pendientes/FamilyPendingTasks';
+import { AthleteStates } from '@/features/familia-pendientes/AthleteStates';
+import { FamilyPendingTasks, useFamilyPending } from '@/features/familia-pendientes/FamilyPendingTasks';
 import { AthleteCard } from './AthleteCard';
 import { useFamilyAccount } from './account';
 import { ATHLETES_PREVIEW_SIZE, isFamilyUnavailable } from './api';
@@ -78,6 +79,7 @@ function OtherAdultsCard() {
 
 function AthletesSummary({ identity }: { identity: FamilyIdentity }) {
   const athletes = useAthletes(identity, 0, ATHLETES_PREVIEW_SIZE);
+  const states = useFamilyPending(identity).data?.estados;
   if (athletes.isPending) return <LoadingBlock label="Cargando deportistas…" />;
   if (athletes.isError) return <ErrorBlock error={athletes.error} onRetry={() => void athletes.refetch()} />;
   const { contenido, totalElementos } = athletes.data;
@@ -93,7 +95,9 @@ function AthletesSummary({ identity }: { identity: FamilyIdentity }) {
       </div>
       <ul className="space-y-3">
         {contenido.map((athlete) => (
-          <AthleteCard key={athlete.id} athlete={athlete} summaryIdentity={identity} />
+          <AthleteCard key={athlete.id} athlete={athlete}>
+            {states?.filter((state) => state.deportistaId === athlete.id).map((state) => <AthleteStates key={state.deportistaId} state={state} />)}
+          </AthleteCard>
         ))}
       </ul>
       <Button asChild variant="outline" block>

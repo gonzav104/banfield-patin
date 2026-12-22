@@ -12,10 +12,20 @@ const homeSchema = z.object({
   aptosPendientes: z.number().nullable(),
   empadronamientosSinTerminar: z.number().nullable(),
   competencias: z
-    .object({ proxima: z.object({ id: z.string(), nombre: z.string(), fecha: z.string(), sinResponder: z.number() }).nullable() })
+    .object({
+      proxima: z
+        .object({ id: z.string(), nombre: z.string(), fecha: z.string(), sinResponder: z.number(), fechaLimiteConfirmacion: z.string().optional() })
+        .nullable(),
+    })
     .nullable(),
   // Optional: absent from a backend older than this screen, `null` when every request module is off.
   solicitudesFamiliaresPendientes: z.number().nullable().optional(),
+  // Optional for the same reason; `null` when the enrolment module is off or there is no active season.
+  familias: z.number().optional(),
+  empadronamientosPorEstado: z
+    .object({ sinTramite: z.number(), pendiente: z.number(), listoParaPresentar: z.number(), presentado: z.number(), empadronado: z.number(), observado: z.number() })
+    .nullable()
+    .optional(),
 });
 export type AdminHome = z.infer<typeof homeSchema>;
 

@@ -1,3 +1,4 @@
+import { useLocation } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -34,6 +35,13 @@ function CompetitionList({ identity }: { identity: FamilyIdentity }) {
     }
     top.current?.focus(); // after changing page, keyboard and screen-reader users land at the top of the list
   }, [page]);
+
+  // Coming from the home: land on the competition that was asked for, once it is on screen.
+  const { hash } = useLocation();
+  const loaded = !!competitions.data;
+  useEffect(() => {
+    if (loaded && hash) document.getElementById(hash.slice(1))?.focus();
+  }, [loaded, hash]);
 
   if (competitions.isError && !competitions.data) return <ErrorBlock error={competitions.error} onRetry={() => void competitions.refetch()} />;
   if (!competitions.data) return <LoadingBlock label={LOADING_TEXT} />;

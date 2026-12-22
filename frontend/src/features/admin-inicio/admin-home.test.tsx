@@ -60,6 +60,23 @@ describe('admin home indicators', () => {
     expect(await screen.findByText('No hay tareas pendientes.')).toBeInTheDocument();
   });
 
+  it('summarises the season with families and the enrolment states, and tells unavailable from zero', async () => {
+    fetchMock.mockResolvedValue({ ...home, familias: 0, empadronamientosPorEstado: { sinTramite: 1, pendiente: 2, listoParaPresentar: 1, presentado: 1, empadronado: 3, observado: 0 } });
+    show();
+    expect(await screen.findByRole('link', { name: /Familias activas/ })).toHaveTextContent('0');
+    const season = screen.getByRole('region', { name: 'Temporada 2026' });
+    expect(within(season).getByText('Presentados o listos').nextSibling).toHaveTextContent('2');
+    expect(within(season).getByText('Sin terminar de preparar').nextSibling).toHaveTextContent('3');
+  });
+
+  it('shows neither families nor enrolment states when the server does not report them', async () => {
+    fetchMock.mockResolvedValue({ ...home, empadronamientosPorEstado: null });
+    show();
+    await screen.findByRole('region', { name: 'Para hacer hoy' });
+    expect(screen.queryByRole('link', { name: /Familias activas/ })).not.toBeInTheDocument();
+    expect(screen.queryByText('Estado del empadronamiento')).not.toBeInTheDocument();
+  });
+
   it('shows nothing for a disabled module', async () => {
     fetchMock.mockResolvedValue({ ...home, documentosPorRevisar: null, aptosPendientes: null, empadronamientosSinTerminar: null, competencias: null });
     show();
