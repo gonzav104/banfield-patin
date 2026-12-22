@@ -228,7 +228,7 @@ class CompetenciaFamiliaRuntimeDbTest {
 			var pendientes = new PendientesFamiliaService(c.runtime(), new CompetenciasPropiedades(true, Duration.ofSeconds(20)),
 					new EmpadronamientoPropiedades(false, Duration.ofSeconds(3)), false, false, Clock.systemUTC());
 
-			var vista = c.en(() -> pendientes.consultar(c.familia()));
+			var vista = pendientes.consultar(c.familia());
 			assertThat(vista.deportistas()).extracting(PendientesFamilia.DeportistaPendiente::deportistaId)
 					.containsExactly(c.e().dep());
 			var tareas = vista.deportistas().getFirst().tareas();
@@ -240,7 +240,7 @@ class CompetenciaFamiliaRuntimeDbTest {
 			// The link loses its access with the family: the id alone opens nothing, the server decides again.
 			c.owner().sql("UPDATE gestion_patin.familia_deportista SET estado = 'REVOCADO', es_principal = false WHERE id = :id")
 					.param("id", c.vinculo()).update();
-			assertThat(c.en(() -> pendientes.consultar(c.familia())).deportistas()).isEmpty();
+			assertThat(pendientes.consultar(c.familia()).deportistas()).isEmpty();
 			falla(() -> c.detalle(c.familia(), publicadas.getFirst()), NO_ENCONTRADA);
 			falla(() -> c.participa(publicadas.getFirst(), 0), NO_ENCONTRADA);
 		});
