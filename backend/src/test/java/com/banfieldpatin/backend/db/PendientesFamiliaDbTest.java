@@ -26,6 +26,9 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.TestPropertySource;
 
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
 import com.banfieldpatin.backend.competencias.CompetenciasPropiedades;
 import com.banfieldpatin.backend.compartido.error.ExcepcionNegocio;
 import com.banfieldpatin.backend.inicio.PendientesFamilia;
@@ -132,6 +135,30 @@ class PendientesFamiliaDbTest extends BaseVinculosDb {
 				.param("key", UUID.randomUUID().toString()).param("estado", estado).param("a", adminId)
 				.param("f", apto ? "2026-03-01" : null).param("medico", apto ? "Medico Sintetico" : null)
 				.param("matricula", apto ? "MP 1" : null).update();
+	}
+
+	@Test
+	void theAnswerIsAClosedContractWithoutPersonalData() {
+		datos.temporada(escuelaA, 2026, true);
+		UUID familia = datos.familia(escuelaA, "Familia privacidad", true);
+		UUID hijo = vinculado(familia, "Ana", "ACTIVO");
+		documento(hijo, "DNI_DEPORTISTA_FRENTE", "APROBADO", null);
+		String numero = jdbc.sql("SELECT dni FROM gestion_patin.deportista WHERE id = :d").param("d", hijo).query(String.class)
+				.single();
+
+		var json = JsonMapper.builder().build();
+		String cuerpo = json.writeValueAsString(
+				pendientes.consultar(new UsuarioAutenticado(UUID.randomUUID(), escuelaA, familia, Rol.FAMILIA)));
+		JsonNode estado = json.readTree(cuerpo).get("estados").get(0);
+
+		// Ids, two names already shown on screen and closed enums: no number, address or document data.
+		assertThat(estado.propertyNames()).containsExactly("deportistaId", "estadoDni", "apto", "empadronamiento");
+		assertThat(json.readTree(cuerpo).get("deportistas").get(0).propertyNames()).containsExactly("deportistaId", "nombre",
+				"apellido", "tareas");
+		assertThat(estado.get("estadoDni").asText()).isEqualTo("FALTA"); // one side approved, the other missing
+		assertThat(EstadoRequisito.values()).extracting(Enum::name).containsExactly("CUMPLIDO", "EN_REVISION", "OBSERVADO",
+				"FALTA");
+		assertThat(cuerpo).doesNotContain(numero).doesNotContain("x.pdf");
 	}
 
 	@Test
