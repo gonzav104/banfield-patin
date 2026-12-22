@@ -48,6 +48,7 @@ class PendientesFamiliaDbTest extends BaseVinculosDb {
 	@AfterEach
 	void limpiar() {
 		for (UUID escuela : List.of(escuelaA, escuelaB)) {
+			jdbc.sql("DELETE FROM gestion_patin.documento WHERE escuela_id = :e").param("e", escuela).update();
 			jdbc.sql("DELETE FROM gestion_patin.deportista_temporada WHERE escuela_id = :e").param("e", escuela).update();
 		}
 	}
@@ -98,6 +99,39 @@ class PendientesFamiliaDbTest extends BaseVinculosDb {
 		var deOtraEscuela = new UsuarioAutenticado(UUID.randomUUID(), escuelaB, familia, Rol.FAMILIA);
 		assertThat(pendientes.consultar(deOtraEscuela).estados()).isEmpty();
 		assertThat(pendientes.consultar(deOtraEscuela).deportistas()).isEmpty();
+	}
+
+	@Test
+	void existingDocumentsDecideTheStatesAndTheTasks() {
+		UUID temporada = datos.temporada(escuelaA, 2026, true);
+		UUID familia = datos.familia(escuelaA, "Familia documentos", true);
+		UUID hijo = vinculado(familia, "Ana", "ACTIVO");
+		inscribir(temporada, hijo);
+		documento(hijo, "DNI_DEPORTISTA_FRENTE", "APROBADO", null);
+		documento(hijo, "DNI_DEPORTISTA_DORSO", "OBSERVADO", null);
+		documento(hijo, "APTO_FISICO", "CARGADO", temporada);
+
+		var vista = pendientes.consultar(new UsuarioAutenticado(UUID.randomUUID(), escuelaA, familia, Rol.FAMILIA));
+
+		// The observed side wins over the approved one; an apto under review waits for the club.
+		assertThat(vista.estados()).containsExactly(new PendientesFamilia.EstadoDeportista(hijo,
+				EstadoRequisito.OBSERVADO, EstadoApto.EN_REVISION, EstadoTramiteDeFamilia.SIN_INICIAR));
+		assertThat(vista.deportistas()).singleElement().satisfies(d -> assertThat(d.tareas()).containsExactly(
+				new PendientesFamilia.Tarea(PendientesFamilia.Tipo.DOCUMENTO_OBSERVADO, "DNI_DEPORTISTA_DORSO")));
+	}
+
+	private void documento(UUID deportista, String tipo, String estado, UUID temporada) {
+		boolean apto = temporada != null;
+		jdbc.sql("""
+				INSERT INTO gestion_patin.documento(escuela_id, deportista_id, temporada_id, tipo, nombre_original, storage_key,
+				  mime_type, tamanio_bytes, estado, vigente, cargado_por, motivo_observacion, fecha_emision, medico_nombre,
+				  medico_matricula)
+				VALUES (:e, :d, CAST(:t AS uuid), :tipo, 'x.pdf', :key, 'application/pdf', 100, :estado, true, :a,
+				  CASE WHEN :estado = 'OBSERVADO' THEN 'MOTIVO_FICTICIO' END, CAST(:f AS date), :medico, :matricula)
+				""").param("e", escuelaA).param("d", deportista).param("t", temporada).param("tipo", tipo)
+				.param("key", UUID.randomUUID().toString()).param("estado", estado).param("a", adminId)
+				.param("f", apto ? "2026-03-01" : null).param("medico", apto ? "Medico Sintetico" : null)
+				.param("matricula", apto ? "MP 1" : null).update();
 	}
 
 	@Test
