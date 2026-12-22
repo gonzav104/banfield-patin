@@ -32,6 +32,14 @@ Con la bandera activa, un ADMIN con sesión completa consulta su escuela, sin ca
 - `GET /api/admin/solicitudes-familiares` lista resúmenes sin datos declarados. Filtros: `tipo=ALTA_DEPORTISTA`, `estado` y `familiaId`; paginación `page` y `size` (20 por defecto, máximo 100). La más antigua aparece primero; `pendientes` cuenta las PENDIENTE del alcance por tipo y familia, independientemente del filtro de estado.
 - `GET /api/admin/solicitudes-familiares/{id}` agrega el detalle declarado y la coincidencia exacta por DNI (incluye si el deportista está activo, estado del vínculo propio y otras familias vinculadas). También indica otras solicitudes abiertas con ese DNI de su escuela. Un ID ajeno y uno inexistente devuelven el mismo `404`. La consulta no otorga acceso.
 
+### Bandeja de todas las solicitudes (`tipo=TODAS`)
+
+- `GET /api/admin/solicitudes-familiares?tipo=TODAS` lista en una sola consulta paginada los tipos de los módulos habilitados, de la escuela de la sesión, de la más antigua a la más nueva (desempate por `id`). Admite `estado`, `familiaId`, `page` y `size`; `pendientes` usa los mismos tipos que el contador del inicio, por lo que coinciden cuando no se filtra por familia.
+- Un módulo apagado no aparece en `TODAS`. Con todos apagados responde `503 AUTOSERVICIO_SOLICITUDES_DESHABILITADO`. Pedir un tipo apagado sigue respondiendo su propio 503.
+- Sin `tipo`, el endpoint conserva `ALTA_DEPORTISTA`.
+- En la pantalla, el menú abre `?tipo=TODAS&estado=PENDIENTE`; un enlace con solo `tipo` muestra todos los estados y los filtros se conservan al volver del detalle.
+- **Orden de despliegue:** primero el backend y después el frontend. Un backend anterior responde `400` a `tipo=TODAS`. En una reversión, revertir primero el frontend. No requiere migración, permisos nuevos ni cambios de banderas.
+
 ## Resolución administrativa (C3-B)
 
 - `POST /api/admin/solicitudes-familiares/{id}/resolucion` requiere MFA completo, CSRF y `versionEsperada` decimal como cadena. Resuelve solo `PENDIENTE`: una revisión obsoleta devuelve `409 EDICION_DESACTUALIZADA`. Repetir el envío no duplica efectos.

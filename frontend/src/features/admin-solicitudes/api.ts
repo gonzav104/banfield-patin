@@ -15,6 +15,9 @@ export const tiposSolicitud = z.enum([
   'ALTA_DEPORTISTA', 'RESPONSABILIDAD', 'CORRECCION_IDENTIDAD', 'CORRECCION_CONTACTO', 'CORRECCION_IDENTIDAD_ADULTO',
 ]);
 export type TipoSolicitud = z.infer<typeof tiposSolicitud>;
+/** What the inbox can be asked for: one type, or every enabled type in a single paged list. */
+export const filtrosTipo = z.enum(['TODAS', ...tiposSolicitud.options]);
+export type FiltroTipo = z.infer<typeof filtrosTipo>;
 const resumen = z.object({
   id: uuidSolicitud, familiaId: uuidSolicitud, familiaNombre: z.string(), tipo: tiposSolicitud,
   estado: estadoSolicitud, version, creadaEn: instante, actualizadaEn: instante,
@@ -137,7 +140,7 @@ export type FiltrosBandeja = {
   pagina: number;
   estado: EstadoAdminSolicitud | '';
   familiaId: string | null;
-  tipo?: TipoSolicitud;
+  tipo?: FiltroTipo;
 };
 
 export const claveAdminSolicitudes = (cuenta: string) => ['admin-solicitudes', cuenta] as const;

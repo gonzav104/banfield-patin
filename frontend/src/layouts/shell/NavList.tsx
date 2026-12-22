@@ -29,7 +29,7 @@ function NavLinkItem({ item, config, compact, onNavigate }: { item: NavItem; con
   const current = config.isCurrent(item, pathname);
   return (
     <Link
-        to={item.to}
+        to={{ pathname: item.to, search: item.search }}
         aria-current={current ? 'page' : undefined}
         aria-label={compact ? full : undefined}
         onClick={onNavigate}
@@ -49,7 +49,7 @@ function NavLinkItem({ item, config, compact, onNavigate }: { item: NavItem; con
             {pending ? (
               <>
                 <PendingCount count={pending} />
-                <span className="sr-only">, {pending} por atender</span>
+                <span className="sr-only">, {countText(pending)} por atender</span>
               </>
             ) : null}
           </>
@@ -76,7 +76,7 @@ function NavGroupSection({ group, config, compact, open, onToggle, onNavigate }:
           {hidden ? (
             <>
               <PendingCount count={hidden} className="normal-case tracking-normal" />
-              <span className="sr-only">, {hidden} por atender</span>
+              <span className="sr-only">, {countText(hidden)} por atender</span>
             </>
           ) : null}
           <Icon name="chevron-down" className={cn('size-4 transition-transform', !open && '-rotate-90')} />

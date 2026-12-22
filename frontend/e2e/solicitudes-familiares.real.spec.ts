@@ -119,6 +119,16 @@ test('alta móvil, aislamiento y creación administrativa a partir de datos decl
     await gestion.goto(bandeja);
     await expect(gestion.getByRole('link', { name: new RegExp('Revisar solicitud de ' + familiaA.name) })).toBeVisible();
     await expect(gestion.getByText(dni, { exact: true })).toHaveCount(0);
+    // From the menu: every enabled type, pending only, and the total matches the counter.
+    const enBandeja = await pendientesDelClub();
+    await enlaceDelMenu(enBandeja).click();
+    await expect(gestion).toHaveURL(/tipo=TODAS&estado=PENDIENTE$/);
+    await expect(gestion.getByRole('combobox', { name: 'Tipo de solicitud' })).toHaveValue('TODAS');
+    await expect(gestion.getByRole('status').filter({ hasText: 'de revisión' }))
+      .toHaveText(enBandeja === 1 ? '1 pendiente de revisión' : `${enBandeja} pendientes de revisión`);
+    await expect(gestion.getByRole('link', { name: new RegExp('Revisar solicitud de ' + familiaA.name) }))
+      .toHaveAccessibleDescription('Incorporación de deportista');
+    await expectNoAxeViolations(gestion, 'bandeja de todas las solicitudes');
     await confirmarVistaAdmin(id);
     await expect(gestion.getByText('Alta ficticia', { exact: true })).toBeVisible();
     // Menu counter: the number of the home read, announced in the link name, and read again after resolving (no reload).

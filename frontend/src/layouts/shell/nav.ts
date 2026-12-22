@@ -2,6 +2,8 @@ import type { IconName } from '@/components/ui/icon';
 
 export interface NavItem {
   to: string;
+  /** Query the menu opens the entry with (for example `?tipo=TODAS`). The entry is still identified by `to`. */
+  search?: string;
   label: string;
   icon: IconName;
   /** Matches the path exactly (for a section root such as «Inicio»). */
@@ -31,6 +33,7 @@ export interface ShellConfig {
 export interface Crumb {
   label: string;
   to?: string;
+  search?: string;
 }
 
 const trimSlash = (path: string) => (path.length > 1 ? path.replace(/\/+$/, '') : path);
@@ -47,12 +50,17 @@ export function groupContaining(config: ShellConfig, pathname: string): string |
   return locate(config, pathname)?.group.id;
 }
 
-/** group › entry [› detail]. The entry links back to its section when the page is nested below it. */
-export function breadcrumbTrail(config: ShellConfig, pathname: string): Crumb[] {
+/**
+ * group › entry [› detail]. The entry links back to its section when the page is nested below it; an entry with a default
+ * query keeps the current one, so going back does not drop the filters in use.
+ */
+export function breadcrumbTrail(config: ShellConfig, pathname: string, search = ''): Crumb[] {
   const found = locate(config, pathname);
   if (!found) return [{ label: config.rootLabel }];
   const nested = trimSlash(pathname) !== found.item.to;
-  const trail: Crumb[] = [{ label: found.group.title }, nested ? { label: found.item.label, to: found.item.to } : { label: found.item.label }];
+  const trail: Crumb[] = [{ label: found.group.title }, nested
+    ? { label: found.item.label, to: found.item.to, ...(found.item.search ? { search: search || found.item.search } : {}) }
+    : { label: found.item.label }];
   if (nested) trail.push({ label: config.detailLabel(found.item) });
   return trail;
 }

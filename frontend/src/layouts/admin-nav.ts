@@ -33,7 +33,7 @@ export const ADMIN_SHELL: ShellConfig = {
       items: [
         { to: '/admin/deportistas', label: 'Deportistas', icon: 'user-round' },
         { to: '/admin/familias', label: 'Familias', icon: 'users' },
-        { to: '/admin/solicitudes-familiares', label: 'Solicitudes familiares', icon: 'inbox' },
+        { to: '/admin/solicitudes-familiares', search: '?tipo=TODAS&estado=PENDIENTE', label: 'Solicitudes familiares', icon: 'inbox' },
         { to: '/admin/tutores/por-verificar', label: 'Tutores por verificar', icon: 'badge-check' },
         { to: '/admin/invitaciones', label: 'Invitaciones', icon: 'mail' },
       ],

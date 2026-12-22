@@ -600,7 +600,7 @@ export class FakeBackend {
     const tamanio = Number(params.get('size') ?? 20);
     if ((id && !UUID_FORMAT.test(id)) || (familiaId !== null && !UUID_FORMAT.test(familiaId))
       || (estado !== null && !['PENDIENTE', 'OBSERVADA', 'APROBADA', 'RECHAZADA', 'CANCELADA'].includes(estado))
-      || (tipo !== null && tipo !== 'ALTA_DEPORTISTA') || !Number.isSafeInteger(pagina) || pagina < 0
+      || (tipo !== null && tipo !== 'ALTA_DEPORTISTA' && tipo !== 'TODAS') || !Number.isSafeInteger(pagina) || pagina < 0
       || !Number.isSafeInteger(tamanio) || tamanio < 1 || tamanio > 100) return this.error(400, 'SOLICITUD_INVALIDA');
     if (!this.solicitudesFamiliaDisponibles) return this.error(503, 'AUTOSERVICIO_SOLICITUDES_DESHABILITADO');
     const escuela = this.identity(current, false).escuelaId;
