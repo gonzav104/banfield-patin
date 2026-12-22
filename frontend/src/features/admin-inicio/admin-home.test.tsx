@@ -66,7 +66,7 @@ describe('admin home indicators', () => {
     expect(await screen.findByRole('link', { name: /Familias activas/ })).toHaveTextContent('0');
     const season = screen.getByRole('region', { name: 'Temporada 2026' });
     expect(within(season).getByText('Presentados o listos').nextSibling).toHaveTextContent('2');
-    expect(within(season).getByText('Sin terminar de preparar').nextSibling).toHaveTextContent('3');
+    expect(within(season).getByText('Sin iniciar o pendientes').nextSibling).toHaveTextContent('3');
   });
 
   it('shows neither families nor enrolment states when the server does not report them', async () => {

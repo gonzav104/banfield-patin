@@ -38,7 +38,8 @@ const TASK_ICONS: Record<Task['tipo'], IconName> = {
 
 /** The tasks and the athlete states come in one answer, shared by both sections of the home. */
 export function useFamilyPending(identity: FamilyIdentity) {
-  return useQuery({ queryKey: familyPendingKey(identity), queryFn: fetchFamilyPending, gcTime: 0 });
+  // `staleTime`: the second section mounts once the athlete list is in, and must reuse the answer instead of asking again.
+  return useQuery({ queryKey: familyPendingKey(identity), queryFn: fetchFamilyPending, gcTime: 0, staleTime: 30_000 });
 }
 
 /** RF-24: what the family can do now, grouped by athlete. Hidden when every source module is off. */

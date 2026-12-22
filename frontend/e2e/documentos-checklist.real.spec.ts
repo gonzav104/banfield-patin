@@ -25,7 +25,6 @@ const OTHER_ATHLETE = `E2E-Check-Ajeno-${suffix}`;
 const FRONT = 'DNI – frente';
 const BACK = 'DNI – dorso';
 const REASON = `El dorso se ve cortado ${suffix}`;
-const SUMMARY = 'DNI del deportista (frente y dorso): ';
 
 let browserRef: Browser;
 let adminContext: BrowserContext;
@@ -129,7 +128,7 @@ test('a new athlete shows both DNI sides missing, and the checklist says it is p
 
   await fam.goto('/familia');
   const card = fam.getByRole('link', { name: new RegExp(`^${ATHLETE}`) });
-  await expect(card).toContainText(`${SUMMARY}falta`);
+  await expect(card).toContainText('Falta el DNI');
   await fam.close();
 
   await adminFicha(admin);
@@ -147,7 +146,7 @@ test('the checklist follows the real states: in review, approved, observed with 
   await expect(checklistItem(fam, FRONT)).toContainText('En revisión');
   await expect(checklistItem(fam, BACK)).toContainText('En revisión');
   await fam.goto('/familia');
-  await expect(fam.getByRole('link', { name: new RegExp(`^${ATHLETE}`) })).toContainText(`${SUMMARY}en revisión`);
+  await expect(fam.getByRole('link', { name: new RegExp(`^${ATHLETE}`) })).toContainText('DNI en revisión');
 
   // The administrator sees the same states and decides in the ficha: the checklist updates right after each review.
   await adminFicha(admin);
@@ -165,7 +164,7 @@ test('the checklist follows the real states: in review, approved, observed with 
   await expect(checklistItem(fam, BACK)).toContainText('Observado');
   await expect(checklistItem(fam, BACK)).toContainText(`Motivo de la observación: ${REASON}`);
   await fam.goto('/familia');
-  await expect(fam.getByRole('link', { name: new RegExp(`^${ATHLETE}`) })).toContainText(`${SUMMARY}observado`);
+  await expect(fam.getByRole('link', { name: new RegExp(`^${ATHLETE}`) })).toContainText('DNI observado');
   await expect(fam.getByRole('main')).not.toContainText(REASON); // the reason is for the sheet, not the dashboard
 
   // The replacement of the observed side: only the successor counts (the observed predecessor is history).
@@ -186,7 +185,7 @@ test('the checklist follows the real states: in review, approved, observed with 
   await expect(checklistItem(fam, BACK)).toContainText('Aprobado');
   await expect(checklist(fam).getByRole('button')).toHaveCount(0);
   await fam.goto('/familia');
-  await expect(fam.getByRole('link', { name: new RegExp(`^${ATHLETE}`) })).toContainText(`${SUMMARY}aprobado`);
+  await expect(fam.getByRole('link', { name: new RegExp(`^${ATHLETE}`) })).toContainText('DNI al día');
   expect(await fam.getByRole('main').innerText()).not.toMatch(/%|LISTO_PARA_PRESENTAR|EMPADRONADO/i);
   await fam.close();
 });

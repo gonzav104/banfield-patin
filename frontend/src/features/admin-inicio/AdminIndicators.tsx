@@ -84,7 +84,7 @@ function EnrolmentBar({ states }: { states: NonNullable<AdminHome['empadronamien
     { label: 'Empadronados', count: states.empadronado, color: 'bg-accent' },
     { label: 'Presentados o listos', count: states.presentado + states.listoParaPresentar, color: 'bg-blue-500' },
     { label: 'Observados', count: states.observado, color: 'bg-amber-500' },
-    { label: 'Sin terminar de preparar', count: states.sinTramite + states.pendiente, color: 'bg-line-strong' },
+    { label: 'Sin iniciar o pendientes', count: states.sinTramite + states.pendiente, color: 'bg-line-strong' },
   ];
   const total = groups.reduce((sum, group) => sum + group.count, 0);
   return (

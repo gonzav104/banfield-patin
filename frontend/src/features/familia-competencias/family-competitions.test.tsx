@@ -198,6 +198,18 @@ describe('Family competitions', () => {
     expect(await within(nav).findByRole('link', { name: 'Competencias', current: 'page' })).toBeInTheDocument();
   });
 
+  it('goes from the home straight to the competition that was asked for', async () => {
+    serve([competition()]);
+    renderApp('/familia');
+    const home = await screen.findByRole('region', { name: 'Competencias' });
+
+    await userEvent.click(within(home).getByRole('link', { name: /^Responder/ }));
+    const { id, nombre } = competition();
+    const heading = await screen.findByRole('heading', { name: nombre });
+    expect(heading).toHaveAttribute('id', `competencia-${id}`);
+    await waitFor(() => expect(heading).toHaveFocus());
+  });
+
   it('highlights the pending answers on the home page and links to the section', async () => {
     serve([competition()]);
     renderApp('/familia');

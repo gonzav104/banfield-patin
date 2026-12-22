@@ -117,7 +117,8 @@ function FamilySections({ identity }: { identity: FamilyIdentity }) {
   if (isFamilyUnavailable(family.error)) return <FamilyUnavailableNotice />;
   return (
     <>
-      {athletes.data?.totalElementos === 0 ? null : <FamilyPendingTasks identity={identity} />}
+      {/* Waits for the athlete list: with nobody linked, «todo al día» must not even flash. */}
+      {athletes.isPending || athletes.data?.totalElementos === 0 ? null : <FamilyPendingTasks identity={identity} />}
       <AthletesSummary identity={identity} />
       <CompetitionsHomeCard identity={identity} />
       <div className="grid gap-4 sm:grid-cols-2">
