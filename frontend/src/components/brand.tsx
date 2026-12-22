@@ -6,9 +6,10 @@ const sourceFor = (px: number) => SOURCES.find((source) => source >= px) ?? 512;
 
 /**
  * Official club shield, only resized (public/brand). The image carries a light rim (shadow ring, --aro-logo) that shows in dark
- * mode, where the green ring alone would sink into the background. Decorative: the club name always sits next to it.
+ * mode, where the green ring alone would sink into the background. Decorative unless `alt` is given, which is only needed where
+ * the club name is not written next to it.
  */
-export function BrandMark({ className, size = 36 }: { className?: string; size?: number }) {
+export function BrandMark({ className, size = 36, alt = '' }: { className?: string; size?: number; alt?: string }) {
   const source = sourceFor(size);
   const retina = sourceFor(size * 2);
   return (
@@ -17,7 +18,7 @@ export function BrandMark({ className, size = 36 }: { className?: string; size?:
       srcSet={`/brand/logo-${source}.webp 1x, /brand/logo-${retina}.webp 2x`}
       width={size}
       height={size}
-      alt=""
+      alt={alt}
       decoding="async"
       className={cn('shrink-0 rounded-full shadow-[0_0_0_2px_var(--aro-logo)]', className)}
     />

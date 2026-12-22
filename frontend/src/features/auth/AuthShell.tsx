@@ -38,8 +38,8 @@ export function AuthShell({ variant, title, description, children, footer }: Aut
   const { heading, points } = PRESENTATION[variant];
   return (
     <div className="grid min-h-dvh grid-cols-[minmax(0,1fr)] bg-paper lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      <aside aria-label="Sobre el portal" className="hidden content-center justify-items-start gap-8 border-r border-line bg-accent-soft p-12 lg:grid">
-        <BrandMark size={220} />
+      <aside aria-label="Banfield San Pedro" className="hidden content-center justify-items-start gap-8 border-r border-line bg-accent-soft p-12 lg:grid">
+        <BrandMark size={220} alt="Escudo de Banfield San Pedro, Patín Carrera" />
         <p className="max-w-[16ch] text-3xl font-extrabold leading-tight tracking-tight">{heading}</p>
         <ul className="grid max-w-[34ch] gap-4 text-ink-soft">
           {points.map((point) => (

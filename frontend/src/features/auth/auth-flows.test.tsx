@@ -394,6 +394,12 @@ describe('access screens · presentation', () => {
     }
   });
 
+  it('names the club beside the form too, where the mobile header is hidden', async () => {
+    renderApp('/admin/login');
+    await screen.findByRole('heading', { name: 'Acceso administrativo' });
+    expect(screen.getByRole('img', { name: 'Escudo de Banfield San Pedro, Patín Carrera' })).toBeInTheDocument();
+  });
+
   it('shows and hides the password with an icon button that keeps its name', async () => {
     renderApp('/login');
     const password = await screen.findByLabelText(/^Contraseña/);
