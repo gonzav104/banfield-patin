@@ -3,6 +3,10 @@ package com.banfieldpatin.backend.inicio;
 import java.util.List;
 import java.util.UUID;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import com.banfieldpatin.backend.documentos.EstadoRequisito;
 import com.banfieldpatin.backend.documentos.apto.EstadoApto;
 import com.banfieldpatin.backend.familias.portal.empadronamiento.EstadoTramiteDeFamilia;
@@ -25,8 +29,17 @@ public record PendientesFamilia(boolean habilitado, List<DeportistaPendiente> de
 			EstadoTramiteDeFamilia empadronamiento) {
 	}
 
-	/** {@code referencia} is the document type, the apto state or the competition name; never a reason written by ADMIN. */
-	public record Tarea(Tipo tipo, String referencia) {
+	/**
+	 * {@code referencia} is the document type, the apto state or the competition name; never a reason written by ADMIN.
+	 * {@code competenciaId} is only present on a competition task: the public id of {@code /api/familia/competencias/{id}},
+	 * which authorizes the family again on every read.
+	 */
+	public record Tarea(Tipo tipo, String referencia,
+			@JsonInclude(JsonInclude.Include.NON_NULL) @Schema(description = "Competencia a responder") UUID competenciaId) {
+
+		public Tarea(Tipo tipo, String referencia) {
+			this(tipo, referencia, null);
+		}
 	}
 
 	public enum Tipo {
