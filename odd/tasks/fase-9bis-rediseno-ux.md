@@ -12,6 +12,10 @@ Worktree `~/worktrees/banfield-9bis` (detached, `origin/main` 3afba2d) · sin co
 - S8 · Restricciones: worktree independiente desde origin/main; no tocar el checkout principal ni la demo actual (`~/banfield-patin-evidencias/demo-f9`); no modificar backend, contratos API, permisos, reglas de negocio ni seguridad; no eliminar funcionalidades; no reincorporar rifas; no Fase 10; no banderas ni deploy; «No avances con la implementación masiva, commits, publicación ni integración hasta que apruebe visualmente el prototipo.»
 - S9 · (2026-12-20, aprobación del prototipo y autorización de U1) «Apruebo el prototipo actualizado de la Fase 9-BIS y autorizo comenzar U1. El prototipo aprobado será la referencia visual y funcional para todo el rediseño de la aplicación.» Condiciones: «Respetar el diseño aprobado, incluyendo identidad visual, logo, tipografía, colores, espaciados y componentes.» · «Mantener la navegación unificada de ADMIN y FAMILIA.» · «Garantizar responsive integral en ambos portales.» · «Mantener los modos claro, oscuro y sistema.» · «Preservar todas las funcionalidades, permisos, contratos API y reglas de negocio existentes.» · «Evitar duplicación de componentes y estilos.» · «No incorporar datos ficticios ni elementos exclusivos del prototipo a la aplicación real.» · «Mantener el prototipo disponible para comparaciones visuales durante toda la fase.» · «Preservar la demo F9 y el checkout principal.» «Seguí el plan de las 11 unidades ODD definido en docs/9bis.» «En cada unidad, verificá la fidelidad visual respecto del prototipo, accesibilidad, responsive, regresiones funcionales y rendimiento.» «Incluí en la validación final el zoom real del navegador al 200 %.» «Cumplí ODD, verificación independiente, RDD y CI según corresponda. No debilites las pruebas existentes.» «Autorizo implementar U1, realizar commits y publicar su PR cuando estén superados los controles correspondientes. […] Antes de integrar U1, presentame el resultado, las capturas comparativas y los posibles desvíos respecto del diseño aprobado. No avances con U2 todavía. No actives banderas, no despliegues y no inicies Fase 10.»
 
+### S10 — U4-BIS: contador de solicitudes familiares (pedido del usuario)
+
+«Contabilizar exclusivamente solicitudes que requieren intervención administrativa.» «Respetar permisos, aislamiento por escuela y feature flags.» «Ocultar el contador cuando sea cero o el módulo esté deshabilitado.» «Evitar consultas HTTP adicionales y problemas de rendimiento.» «Actualizar el contador después de las operaciones que modifican los pendientes.» «Mantener compatibilidad con los contratos existentes.» «Incorporar pruebas de backend, frontend, aislamiento y accesibilidad.»
+
 ## Tasks
 - [x] T1 · S1 · activos del logo (optimización, favicon, paleta, claro/oscuro) · inline
 - [x] T2 · S2 · auditoría con Playwright de la demo actual + capturas «actual» · inline
@@ -42,7 +46,11 @@ Worktree `~/worktrees/banfield-9bis` (detached, `origin/main` 3afba2d) · sin co
 - [x] U4.2 · S9 · contadores reales (`nav-counters.ts`): ADMIN Documentos pendientes y Aptos físicos desde `/admin/inicio`; FAMILIA Competencias desde `/familia/pendientes`; ocultos en cero/módulo apagado, sin sondeo · inline
 - [x] U4.3 · S9 · tests y e2e acoplados (cierre de sesión al menú de cuenta, `SHELL_READS`, foco bajo cabecera fija, panel móvil) con las mismas aserciones · inline
 - [x] U4.4 · S9 · verificación: suite, tsc, eslint, build, auditoría 212 casos (2 roles × 8 viewports × 2 temas × estados) · inline
-- [ ] U4.5 · S9 · verificador independiente, PR, CI y versión navegable de ambos portales (sin integrar hasta aprobación) · inline
+- [x] U4.5 · S9 · verificador independiente, PR, CI y versión navegable de ambos portales (sin integrar hasta aprobación) · inline
+
+- [ ] U4B.1 · S9 S10 · backend: `solicitudesFamiliaresPendientes` en `GET /admin/inicio` (`PendientesSolicitudesAdmin`, solo `PENDIENTE`, por escuela y por bandera; `null` con todo apagado) con tests unitarios y de base · inline
+- [ ] U4B.2 · S9 S10 · frontend: contador en «Solicitudes familiares», relectura al resolver, tests y e2e con axe · inline
+- [ ] U4B.3 · S10 · verificador independiente, assess RDD, PR y CI (sin integrar hasta aprobación) · inline
 
 ### L1 — 2026-12-18 (pedido original, tal como llegó)
 Fase 9-BIS completa: «Quiero una renovación visual y funcional de la experiencia de usuario de toda la aplicación, antes de comenzar la Fase 10. Busco una plataforma de gestión deportiva profesional, moderna, intuitiva y con identidad propia de Banfield San Pedro.» (Descubrimiento, identidad visual, navegación prioridad alta, rediseño de pantallas, responsive obligatorio, restricciones y «Primera entrega autorizada» según S1–S8.) Decisiones adicionales: identidad visual del logo, navegación administrativa con acordeón, responsive integral y validación según S1, S3, S6.
@@ -106,3 +114,11 @@ Usuario: «Apruebo la propuesta visual de la Fase 9-BIS. […] Tengo un único c
 - Cambios de accesibilidad: el salto al contenido pasa a ser el primer foco de la página (antes quedaba tras el menú); los títulos de grupo son `<p>` y no encabezados (contaminaban el esquema de la página).
 - Tests/e2e adaptados: cierre de sesión y identidad en el menú de cuenta; las pruebas que listan peticiones excluyen las del shell (`SHELL_READS`: sesión y `/admin/inicio`); `tutores-por-verificar` ya aserta el orden dentro del grupo; el e2e que comprobaba que la barra inferior no tapaba el foco pasa a comprobar la cabecera fija; el e2e móvil de 360 px se reescribió para el panel. Los `*.real` sólo corren en CI.
 - Evidencia: vitest 142 archivos / 2355 tests, tsc, eslint, build; auditoría real-app con /api simulado: 212 casos, 0 hallazgos (axe, desborde, objetivos ≥44px, consola, drawer). RDD: assess medium / `under_budget`.
+
+### L10 — 2026-12-21
+
+El usuario: «Apruebo visualmente U4. Autorizo integrar el PR #154 mediante merge commit y verificar la CI posterior de main. Cuando esté en verde, comenzá U4-BIS. […] Presentame los resultados antes de integrar U4-BIS. No avances con U5, no actives banderas, no despliegues ni inicies Fase 10.»
+
+U4 integrada (`285c4c8`); CI de `main` en verde. U4-BIS en la rama `feat/9bis-u4bis-contador-solicitudes`.
+
+Decisiones: «requiere intervención administrativa» = estado `PENDIENTE` (una observada espera a la familia). Se suman solo los tipos cuyo módulo está encendido (alta, responsabilidad, correcciones). Campo nuevo y opcional en el contrato. La relectura ocurre al resolver (con éxito o error); los cambios hechos por las familias se ven al vencer los 60 s y volver a la ventana o recargar, sin sondeo.
