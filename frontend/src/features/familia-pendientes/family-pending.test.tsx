@@ -8,13 +8,6 @@ import { AthleteStates } from './AthleteStates';
 import { FamilyPendingTasks } from './FamilyPendingTasks';
 
 vi.mock('./api', () => ({ fetchFamilyPending: vi.fn() }));
-vi.mock('@/features/familia-competencias/api', () => ({
-  COMPETITIONS_SUMMARY_SIZE: 50,
-  fetchCompetitions: vi.fn(() => Promise.resolve({
-    habilitado: true,
-    contenido: [{ id: 'c9', nombre: 'Copa única', deportistas: [{ deportistaId: 'a1', respuesta: 'SIN_RESPONDER', puedeResponder: true, convocado: true }] }],
-  })),
-}));
 const fetchMock = vi.mocked(fetchFamilyPending);
 const identity = { userId: 'u1', familyId: 'f1' } as FamilyIdentity;
 
@@ -51,14 +44,15 @@ describe('family pending tasks', () => {
     expect(screen.getByRole('link', { name: 'Responder la convocatoria: Torneo sintético' })).toHaveAttribute('href', '/familia/competencias');
   });
 
-  it('links a competition task to that competition when the name identifies it', async () => {
+  it('links each competition task to its own competition by id, even with identical names', async () => {
+    const task = (competenciaId?: string) => ({ tipo: 'COMPETENCIA_SIN_RESPONDER' as const, referencia: 'Copa', competenciaId });
     fetchMock.mockResolvedValue({
       habilitado: true,
-      deportistas: [{ deportistaId: 'a1', nombre: 'Lucía', apellido: 'Sintética', tareas: [{ tipo: 'COMPETENCIA_SIN_RESPONDER', referencia: 'Copa única' }] }],
+      deportistas: [{ deportistaId: 'a1', nombre: 'Lucía', apellido: 'Sintética', tareas: [task('c1'), task('c2')] }],
     });
     show();
-    const link = await screen.findByRole('link', { name: 'Responder la convocatoria: Copa única' });
-    await vi.waitFor(() => expect(link).toHaveAttribute('href', '/familia/competencias#competencia-c9'));
+    const links = await screen.findAllByRole('link', { name: 'Responder la convocatoria: Copa' });
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/familia/competencias#competencia-c1', '/familia/competencias#competencia-c2']);
   });
 
   it('says clearly when everything is up to date', async () => {

@@ -241,6 +241,24 @@ describe('Family competitions', () => {
     expect(await screen.findByText('No pudimos abrir esa competencia. Puede que ya no esté disponible.')).toBeInTheDocument();
   });
 
+  it('goes from a pending task to its competition by id, wherever it falls in the list', async () => {
+    const other = competition({ id: '33333333-3333-4333-8333-333333333333', deportistas: [athlete({ respuesta: 'PARTICIPA' })] });
+    const list = { status: 200, body: { habilitado: true, contenido: [other], pagina: 0, tamanio: 10, totalElementos: 60 } };
+    backend.clearOverrides(); // the asked competition has the same name as the listed one and is in neither list
+    backend.override('get', LIST, list, { once: false });
+    backend.override('get', SUMMARY, list, { once: false });
+    backend.override('get', `/familia/competencias/${COMP}`, { status: 200, body: { habilitado: true, competencia: competition() } }, { once: false });
+    backend.override('get', '/familia/deportistas?page=0&size=3', { status: 200, body: { contenido: [{ id: ANA, nombre: 'Ana', apellido: 'Paz', edad: 10, activo: true }], pagina: 0, tamanio: 3, totalElementos: 1 } }, { once: false });
+    backend.override('get', '/familia/pendientes', {
+      status: 200,
+      body: { habilitado: true, deportistas: [{ deportistaId: ANA, nombre: 'Ana', apellido: 'Paz', tareas: [{ tipo: 'COMPETENCIA_SIN_RESPONDER', referencia: 'Copa Primavera', competenciaId: COMP }] }] },
+    }, { once: false });
+    renderApp('/familia');
+
+    await userEvent.click(await screen.findByRole('link', { name: 'Responder la convocatoria: Copa Primavera' }));
+    await waitFor(() => expect(document.getElementById(`competencia-${COMP}`)).toHaveFocus());
+  });
+
   it('highlights the pending answers on the home page and links to the section', async () => {
     serve([competition()]);
     renderApp('/familia');
