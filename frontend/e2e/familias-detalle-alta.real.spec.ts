@@ -83,8 +83,8 @@ test.describe('administrative family detail (real backend)', () => {
     await expect(tutors).toHaveCount(2);
     await expect(tutors.filter({ hasText: 'Rosa Sintetica' })).toContainText('Madre');
     await expect(tutors.filter({ hasText: 'Rosa Sintetica' })).toContainText(TUTOR_EMAIL);
-    await expect(tutors.filter({ hasText: 'Rosa Sintetica' })).toContainText(/DNI:\s*[•*]+\d{2,4}/);
-    await expect(tutors.filter({ hasText: 'Luis Sintetico' })).toContainText(/DNI:\s*No informado/);
+    await expect(tutors.filter({ hasText: 'Rosa Sintetica' })).toContainText(/DNI\s*[•*]+\d{2,4}/);
+    await expect(tutors.filter({ hasText: 'Luis Sintetico' })).toContainText(/DNI\s*No informado/);
 
     const text = (await page.locator('body').innerText()).replace(/\s+/g, ' ');
     expect(text).not.toContain(tutorDni);

@@ -10,6 +10,7 @@ import { BackToFamily, TutorNotFound } from './AdminTutorDetallePage';
 import { FamilyStatusBadge } from './FamilyStatusBadge';
 import { useFamilyDetail, useTutorDetail, useUpdateTutor } from './hooks';
 import { classifyWriteFailure, detailErrorMessage, isNotFound, type WriteFailure } from './messages';
+import { useFamilyListState } from './navigation';
 import type { FamilyDetail, TutorDetail } from './schemas';
 import { TutorFields } from './TutorFields';
 import { clearedFields, FIELDS, FIELD_LABELS, sameField, sameValues, toUpdateInput, validate, valuesOfTutor, type Errors, type FieldName, type Values } from './tutor-form';
@@ -91,6 +92,7 @@ function TutorEditForm({ tutor, family, reload }: TutorEditFormProps) {
 
   const dirty = !sameValues(values, base.original);
   const guard = useUnsavedChangesGuard(dirty && !update.isPending);
+  const listState = useFamilyListState();
   const familyPath = `/admin/familias/${encodeURIComponent(family.id)}`;
   const tutorPath = `${familyPath}/tutores/${encodeURIComponent(tutor.id)}`;
   const removed = phase === 'editing' ? clearedFields(base.original, values) : [];
@@ -117,7 +119,7 @@ function TutorEditForm({ tutor, family, reload }: TutorEditFormProps) {
         onSettled: () => {
           sending.current = false;
         },
-        onSuccess: () => void navigate(tutorPath, { replace: true, state: { tutorUpdated: true } }),
+        onSuccess: () => void navigate(tutorPath, { replace: true, state: { ...listState, tutorUpdated: true } }),
         onError: (error) => {
           const apiError = ApiError.from(error);
           const kind = classifyWriteFailure(apiError);
@@ -181,8 +183,8 @@ function TutorEditForm({ tutor, family, reload }: TutorEditFormProps) {
   const matchesDraft = current !== null && sameValues(current, values);
 
   return (
-    <div className="max-w-2xl space-y-6">
-      <Link to={tutorPath} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-fg underline-offset-4 hover:underline">
+    <div className="max-w-3xl space-y-6">
+      <Link to={tutorPath} state={listState} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-fg underline-offset-4 hover:underline">
         Volver al tutor
       </Link>
       <header>
@@ -196,12 +198,12 @@ function TutorEditForm({ tutor, family, reload }: TutorEditFormProps) {
       {blocked ? (
         <Alert tone="warning">
           {FAMILY_INACTIVE_EDIT_NOTICE}{' '}
-          <Link to={familyPath} className="font-semibold underline underline-offset-4">
+          <Link to={familyPath} state={listState} className="font-semibold underline underline-offset-4">
             Ir a la familia
           </Link>
         </Alert>
       ) : (
-        <form noValidate aria-label="Editar tutor" onSubmit={submit} className="space-y-5 rounded-2xl border border-line bg-surface p-5">
+        <form noValidate aria-label="Editar tutor" onSubmit={submit} className="space-y-5">
           {guard.panel}
 
           {failure && phase !== 'reviewing' ? (
@@ -211,7 +213,7 @@ function TutorEditForm({ tutor, family, reload }: TutorEditFormProps) {
               ) : failure.kind === 'inactive' ? (
                 <>
                   {INACTIVE_TUTOR_EDIT_TEXT}{' '}
-                  <Link to={familyPath} className="font-semibold underline underline-offset-4">
+                  <Link to={familyPath} state={listState} className="font-semibold underline underline-offset-4">
                     Ir a la familia
                   </Link>
                 </>
@@ -302,7 +304,7 @@ function TutorEditForm({ tutor, family, reload }: TutorEditFormProps) {
                   )}
                   <div className="flex flex-col gap-2 sm:flex-row">
                     {matchesDraft ? (
-                      <Button variant="outline" onClick={() => void navigate(tutorPath)}>
+                      <Button variant="outline" onClick={() => void navigate(tutorPath, { state: listState })}>
                         Cerrar
                       </Button>
                     ) : (
@@ -312,7 +314,7 @@ function TutorEditForm({ tutor, family, reload }: TutorEditFormProps) {
                             Seguir editando mi borrador
                           </Button>
                         ) : null}
-                        <Button variant="outline" onClick={() => void navigate(tutorPath)}>
+                        <Button variant="outline" onClick={() => void navigate(tutorPath, { state: listState })}>
                           Descartar mi borrador
                         </Button>
                       </>
@@ -325,7 +327,7 @@ function TutorEditForm({ tutor, family, reload }: TutorEditFormProps) {
 
           <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
             <Button asChild variant="outline">
-              <Link to={tutorPath}>Cancelar</Link>
+              <Link to={tutorPath} state={listState}>Cancelar</Link>
             </Button>
             <Button type="submit" disabled={saving || phase !== 'editing' || !dirty} aria-busy={saving}>
               {saving ? 'Guardando…' : 'Guardar cambios'}

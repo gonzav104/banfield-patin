@@ -150,7 +150,7 @@ test.describe('tutor detail (real backend)', () => {
     await page.goto(`/admin/familias/${fam.consulta}`);
     expect(await (await familyResponse).text()).not.toContain(realDni); // the summary never carries the full DNI
     const list = page.getByRole('list', { name: 'Tutores' });
-    await expect(list).toContainText(/DNI:\s*[•*]+\d{2,4}/);
+    await expect(list).toContainText(/DNI\s*[•*]+\d{2,4}/);
     expect((await page.locator('body').innerText()).replace(/\s+/g, ' ')).not.toContain(realDni);
 
     await list.getByRole('link', { name: 'Rosa Sintetica' }).click();
@@ -216,7 +216,7 @@ test.describe('add a tutor (real backend)', () => {
     await expect(page.getByText('Tutor agregado correctamente.')).toBeVisible();
     const list = page.getByRole('list', { name: 'Tutores' });
     await expect(list.getByRole('link', { name: 'Ana Pérez' })).toBeVisible(); // the visible information was refreshed
-    await expect(list).toContainText(/DNI:\s*[•*]+\d{2,4}/);
+    await expect(list).toContainText(/DNI\s*[•*]+\d{2,4}/);
     expect((await page.locator('body').innerText()).replace(/\s+/g, ' ')).not.toContain(DNI);
 
     expect(bodies).toHaveLength(1);

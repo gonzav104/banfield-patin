@@ -10,6 +10,7 @@ import { FamilyNotFound } from './FamilyNotFound';
 import { FamilyStatusBadge } from './FamilyStatusBadge';
 import { useCreateTutor, useFamilyDetail } from './hooks';
 import { classifyWriteFailure, detailErrorMessage, isNotFound, type WriteFailure } from './messages';
+import { useFamilyListState } from './navigation';
 import type { FamilyDetail } from './schemas';
 import { TutorFields } from './TutorFields';
 import { EMPTY, FIELDS, toInput, validate, type Errors, type FieldName, type Values } from './tutor-form';
@@ -72,6 +73,7 @@ function TutorForm({ family, reload }: TutorFormProps) {
 
   const dirty = FIELDS.some((field) => values[field].trim() !== '');
   const guard = useUnsavedChangesGuard(dirty && !create.isPending);
+  const listState = useFamilyListState();
   const familyPath = `/admin/familias/${encodeURIComponent(family.id)}`;
 
   function set(field: FieldName, value: string) {
@@ -92,7 +94,7 @@ function TutorForm({ family, reload }: TutorFormProps) {
     create.mutate(
       { familyId: family.id, datos: toInput(values), version: base.version },
       {
-        onSuccess: () => void navigate(familyPath, { replace: true, state: { tutorCreated: true } }),
+        onSuccess: () => void navigate(familyPath, { replace: true, state: { ...listState, tutorCreated: true } }),
         onError: (error) => {
           const apiError = ApiError.from(error);
           const kind = classifyWriteFailure(apiError);
@@ -138,8 +140,8 @@ function TutorForm({ family, reload }: TutorFormProps) {
   const saving = create.isPending;
 
   return (
-    <div className="max-w-2xl space-y-6">
-      <Link to={familyPath} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-fg underline-offset-4 hover:underline">
+    <div className="max-w-3xl space-y-6">
+      <Link to={familyPath} state={listState} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-fg underline-offset-4 hover:underline">
         Volver a la familia
       </Link>
       <header>
@@ -157,12 +159,12 @@ function TutorForm({ family, reload }: TutorFormProps) {
       {blocked ? (
         <Alert tone="warning">
           {FAMILY_INACTIVE_NOTICE}{' '}
-          <Link to={familyPath} className="font-semibold underline underline-offset-4">
+          <Link to={familyPath} state={listState} className="font-semibold underline underline-offset-4">
             Ir a la familia
           </Link>
         </Alert>
       ) : (
-        <form noValidate aria-label="Nuevo tutor" onSubmit={submit} className="space-y-5 rounded-2xl border border-line bg-surface p-5">
+        <form noValidate aria-label="Nuevo tutor" onSubmit={submit} className="space-y-5">
           {guard.panel}
 
           {failure && (phase === 'editing' || phase === 'stale' || phase === 'inactive' || phase === 'uncertain') ? (
@@ -172,7 +174,7 @@ function TutorForm({ family, reload }: TutorFormProps) {
               ) : failure.kind === 'inactive' ? (
                 <>
                   {INACTIVE_TUTOR_TEXT}{' '}
-                  <Link to={familyPath} className="font-semibold underline underline-offset-4">
+                  <Link to={familyPath} state={listState} className="font-semibold underline underline-offset-4">
                     Ir a la familia
                   </Link>
                 </>
@@ -213,7 +215,7 @@ function TutorForm({ family, reload }: TutorFormProps) {
                     Seguir con mi borrador
                   </Button>
                 ) : null}
-                <Button variant="outline" onClick={() => void navigate(familyPath)}>
+                <Button variant="outline" onClick={() => void navigate(familyPath, { state: listState })}>
                   Descartar mi borrador
                 </Button>
               </div>
@@ -234,7 +236,7 @@ function TutorForm({ family, reload }: TutorFormProps) {
                   <p className="font-semibold">{VERIFY_DUPLICATE_WARNING}</p>
                   <div className="flex flex-col gap-2 sm:flex-row">
                     <Button asChild variant="outline">
-                      <Link to={familyPath}>Revisar la familia</Link>
+                      <Link to={familyPath} state={listState}>Revisar la familia</Link>
                     </Button>
                     <Button variant="outline" onClick={continueOnCurrent}>
                       Volver a intentar
@@ -246,7 +248,7 @@ function TutorForm({ family, reload }: TutorFormProps) {
                   <p>{matches === 1 ? VERIFY_ONE_MATCH : verifyManyMatches(matches)}</p>
                   <p className="font-semibold">{VERIFY_RESEND_BLOCKED}</p>
                   <Button asChild variant="outline">
-                    <Link to={familyPath}>Ver la familia</Link>
+                    <Link to={familyPath} state={listState}>Ver la familia</Link>
                   </Button>
                 </>
               )}
@@ -255,7 +257,7 @@ function TutorForm({ family, reload }: TutorFormProps) {
 
           <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
             <Button asChild variant="outline">
-              <Link to={familyPath}>Cancelar</Link>
+              <Link to={familyPath} state={listState}>Cancelar</Link>
             </Button>
             <Button type="submit" disabled={saving || !canSend} aria-busy={saving}>
               {saving ? 'Agregando…' : 'Agregar tutor'}

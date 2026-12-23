@@ -3,7 +3,10 @@ import { Link } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
+import { FormSection } from '@/components/ui/form-section';
 import { EMPTY, sameValues, validate, type Errors, type FieldName, type Values } from '@/features/admin-familias/tutor-form';
+import { Tag } from '@/components/ui/status';
+import { PersonFacts } from '@/features/admin-familias/PersonFacts';
 import { PedirCorreccionAdulto } from '@/features/correcciones-familia/PedirCorreccion';
 import { useFamilyAccount } from '@/features/familia/account';
 import { ErrorBlock, LoadingBlock } from '@/features/familia/FamilyStates';
@@ -17,7 +20,7 @@ import type { Adult } from './schemas';
 
 type Notice = { tone: 'error' | 'success'; text: string };
 
-const STATE_TONE: Record<string, BadgeTone> = { DECLARADO: 'neutral', VERIFICADO: 'positive', OBSERVADO: 'warning' };
+const STATE_TONE: Record<string, BadgeTone> = { DECLARADO: 'info', VERIFICADO: 'positive', OBSERVADO: 'warning' };
 
 function toInput(values: Values): AdultInput {
   const input: AdultInput = { nombre: values.nombre.trim(), apellido: values.apellido.trim() };
@@ -50,6 +53,7 @@ function AdultFields({ values, errors, lockedIdentity, maskedDni, onChange }: Fo
   return (
     <div className="space-y-5">
       {lockedIdentity ? <Alert tone="info">{LOCKED_IDENTITY_TEXT}</Alert> : null}
+      <FormSection plain title="Identidad">
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Nombre" required maxLength={100} autoComplete="off" readOnly={lockedIdentity} disabled={lockedIdentity} value={values.nombre} error={errors.nombre} onChange={(e) => onChange('nombre', e.target.value)} />
         <Field label="Apellido" required maxLength={100} autoComplete="off" readOnly={lockedIdentity} disabled={lockedIdentity} value={values.apellido} error={errors.apellido} onChange={(e) => onChange('apellido', e.target.value)} />
@@ -68,11 +72,14 @@ function AdultFields({ values, errors, lockedIdentity, maskedDni, onChange }: Fo
           onChange={(e) => onChange('dni', e.target.value)}
         />
       )}
+      </FormSection>
+      <FormSection plain title="Contacto y parentesco">
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Teléfono (opcional)" type="tel" maxLength={40} autoComplete="off" value={values.telefono} error={errors.telefono} onChange={(e) => onChange('telefono', e.target.value)} />
         <Field label="Correo electrónico (opcional)" type="email" inputMode="email" maxLength={180} autoComplete="off" value={values.correo} error={errors.correo} onChange={(e) => onChange('correo', e.target.value)} />
       </div>
       <Field label="Parentesco (opcional)" maxLength={40} autoComplete="off" hint="Por ejemplo: madre, padre, abuela, tía." value={values.parentesco} error={errors.parentesco} onChange={(e) => onChange('parentesco', e.target.value)} />
+      </FormSection>
     </div>
   );
 }
@@ -212,7 +219,7 @@ function EditAdultForm({ adult, identity, onNotice, onRefresh, onClose }: FormCo
 function AdultCard({ adult, identity, canWrite, editing, onEdit, onClose, onNotice, onRefresh }: FormCommon & { adult: Adult; canWrite: boolean; editing: boolean; onEdit: () => void }) {
   const fullName = `${adult.nombre} ${adult.apellido}`;
   return (
-    <li className="space-y-3 px-4 py-4">
+    <li className="space-y-4 rounded-2xl border border-line bg-surface p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <p className="min-w-0 break-words font-semibold">
           {fullName}
@@ -220,16 +227,19 @@ function AdultCard({ adult, identity, canWrite, editing, onEdit, onClose, onNoti
         </p>
         <div className="flex flex-wrap gap-2">
           <StatusBadge tone={STATE_TONE[adult.estado] ?? 'neutral'} srLabel="Estado de los datos: ">{STATE_TEXT[adult.estado] ?? 'En revisión'}</StatusBadge>
-          {adult.esMiPerfil ? <StatusBadge tone="neutral">Sos vos</StatusBadge> : null}
-          {adult.tieneCuentaPropia ? <StatusBadge tone="neutral">Tiene su propia cuenta</StatusBadge> : null}
-          {adult.cargadoPorElClub ? <StatusBadge tone="neutral">Cargado por el club</StatusBadge> : null}
+          {adult.esMiPerfil ? <Tag>Sos vos</Tag> : null}
+          {adult.tieneCuentaPropia ? <Tag>Tiene su propia cuenta</Tag> : null}
+          {adult.cargadoPorElClub ? <Tag>Cargado por el club</Tag> : null}
         </div>
       </div>
-      <dl className="grid gap-x-6 gap-y-1 text-sm text-muted sm:grid-cols-2">
-        <div className="flex gap-1"><dt>DNI:</dt><dd>{adult.dniEnmascarado ?? 'no informado'}</dd></div>
-        <div className="flex gap-1"><dt>Teléfono:</dt><dd>{adult.telefono ?? 'no informado'}</dd></div>
-        <div className="flex min-w-0 gap-1 sm:col-span-2"><dt>Correo:</dt><dd className="break-all">{adult.email ?? 'no informado'}</dd></div>
-      </dl>
+      <PersonFacts
+        className="grid-cols-2 sm:grid-cols-3"
+        facts={[
+          { label: 'DNI', value: adult.dniEnmascarado },
+          { label: 'Teléfono', value: adult.telefono },
+          { label: 'Correo', value: adult.email, long: true },
+        ]}
+      />
       {adult.estado === 'OBSERVADO' && adult.motivoObservacion ? (
         <Alert tone="warning">
           <span className="font-semibold">Lo que pidió el club:</span> {adult.motivoObservacion}
@@ -273,7 +283,7 @@ function Content({ identity }: { identity: FamilyIdentity }) {
       {adultos.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-line bg-surface p-6 text-sm text-muted">Todavía no hay otros adultos cargados en tu familia.</p>
       ) : (
-        <ul aria-label="Adultos de tu familia" className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
+        <ul aria-label="Adultos de tu familia" className="space-y-4">
           {adultos.map((adult) => (
             <AdultCard
               key={`${adult.id}:${adult.version}`}
@@ -320,7 +330,7 @@ export function AdultosFamiliaPage() {
   const account = useFamilyAccount();
   if (!account || !account.familyId) return null;
   return (
-    <div className="max-w-2xl space-y-6">
+    <div className="max-w-3xl space-y-6">
       <Link to="/familia" className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-fg hover:underline">
         ← Volver al inicio
       </Link>

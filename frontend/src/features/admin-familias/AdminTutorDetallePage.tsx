@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Status, type StatusTone } from '@/components/ui/status';
 import { useSession } from '@/features/auth/session';
 import { AthleteDocumentsSection } from '@/features/admin-deportistas/AthleteDocumentsSection';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
@@ -11,14 +12,18 @@ import { BackToListLink } from './FamilyNotFound';
 import { useTutorDetail } from './hooks';
 import { TutorStatusControl } from './TutorStatusControl';
 import { isNotFound } from './messages';
+import { useFamilyListState } from './navigation';
+import { PersonFacts } from './PersonFacts';
 import type { TutorDetail } from './schemas';
 import { TUTOR_NOT_FOUND_TEXT, TUTOR_NOT_FOUND_TITLE, TUTOR_SAVED_NOTICE, tutorDetailErrorMessage } from './tutor-messages';
 
 export function BackToFamily({ familyId }: { familyId: string | undefined }) {
+  const listState = useFamilyListState();
   if (!familyId) return <BackToListLink />;
   return (
     <Link
       to={`/admin/familias/${encodeURIComponent(familyId)}`}
+      state={listState}
       className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-fg underline-offset-4 hover:underline"
     >
       Volver a la familia
@@ -38,29 +43,22 @@ export function TutorNotFound({ familyId }: { familyId: string | undefined }) {
   );
 }
 
-const VERIFICATION_TEXT: Record<string, string> = {
-  DECLARADO: 'Datos declarados, sin verificar',
-  VERIFICADO: 'Identidad verificada',
-  OBSERVADO: 'Datos observados',
+const VERIFICATION: Record<string, { tone: StatusTone; text: string }> = {
+  DECLARADO: { tone: 'info', text: 'Datos declarados, sin verificar' },
+  VERIFICADO: { tone: 'ok', text: 'Identidad verificada' },
+  OBSERVADO: { tone: 'warning', text: 'Datos observados' },
 };
-
-function Row({ label, children, breakAll = false }: { label: string; children: string | null | undefined; breakAll?: boolean }) {
-  return (
-    <div className="flex min-w-0 flex-wrap gap-x-2">
-      <dt className="font-semibold">{label}:</dt>
-      <dd className={breakAll ? 'break-all' : 'break-words'}>{children || 'No informado'}</dd>
-    </div>
-  );
-}
 
 /**
  * Individual view. The only screen that shows the FULL DNI; the revision is validated but not shown (the edit screen captures its
  * own). The notice after a saved edit travels in the navigation state: a flag, never data.
  */
 function Detail({ tutor, familyId, saved }: { tutor: TutorDetail; familyId: string; saved: boolean }) {
+  const listState = useFamilyListState();
+  const verification = VERIFICATION[tutor.verificacion ?? ''];
   const [notice, setNotice] = useState<string | null>(saved ? TUTOR_SAVED_NOTICE : null);
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="max-w-5xl space-y-6">
       <BackToFamily familyId={familyId} />
       {notice ? (
         <Alert tone="success" role="status">
@@ -73,33 +71,29 @@ function Detail({ tutor, familyId, saved }: { tutor: TutorDetail; familyId: stri
           <h1 className="min-w-0 break-words text-3xl font-extrabold tracking-tight">
             {tutor.nombre} {tutor.apellido}
           </h1>
-          {tutor.activo ? null : (
-            <span className="rounded-full border border-line-strong bg-surface-2 px-2.5 py-0.5 text-xs font-bold text-ink">Inactivo</span>
-          )}
-          {VERIFICATION_TEXT[tutor.verificacion ?? ''] ? (
-            <span className="rounded-full border border-line-strong bg-surface-2 px-2.5 py-0.5 text-xs font-bold text-ink">
-              {VERIFICATION_TEXT[tutor.verificacion ?? '']}
-            </span>
-          ) : null}
+          {tutor.activo ? null : <Status tone="neutral">Inactivo</Status>}
+          {verification ? <Status tone={verification.tone}>{verification.text}</Status> : null}
         </div>
         <p className="text-sm text-muted">Son datos personales: solo los ven los administradores.</p>
-        {tutor.verificacion === 'OBSERVADO' && tutor.motivoObservacion ? <p className="text-sm text-muted">Motivo que ve la familia: {tutor.motivoObservacion}</p> : null}
         <Button asChild variant="outline">
-          <Link to={`/admin/familias/${encodeURIComponent(familyId)}/tutores/${encodeURIComponent(tutor.id)}/editar`}>Editar tutor</Link>
+          <Link to={`/admin/familias/${encodeURIComponent(familyId)}/tutores/${encodeURIComponent(tutor.id)}/editar`} state={listState}>Editar tutor</Link>
         </Button>
       </header>
+      {tutor.verificacion === 'OBSERVADO' && tutor.motivoObservacion ? (
+        <Alert tone="warning">Motivo que ve la familia: {tutor.motivoObservacion}</Alert>
+      ) : null}
       <section aria-label="Datos del tutor" className="rounded-2xl border border-line bg-surface p-5">
-        <dl className="grid gap-3 text-sm sm:grid-cols-2">
-          <Row label="Parentesco">{tutor.parentesco}</Row>
-          <Row label="DNI">{tutor.dni}</Row>
-          <Row label="Teléfono">{tutor.telefono}</Row>
-          <Row label="Correo" breakAll>
-            {tutor.email}
-          </Row>
-        </dl>
+        <PersonFacts
+          facts={[
+            { label: 'Parentesco', value: tutor.parentesco },
+            { label: 'DNI', value: tutor.dni },
+            { label: 'Teléfono', value: tutor.telefono },
+            { label: 'Correo', value: tutor.email, long: true },
+          ]}
+        />
       </section>
-      <TutorStatusControl tutor={tutor} familyId={familyId} onNotice={setNotice} />
       <AthleteDocumentsSection athleteId={tutor.id} kind="tutor" />
+      <TutorStatusControl tutor={tutor} familyId={familyId} onNotice={setNotice} />
     </div>
   );
 }

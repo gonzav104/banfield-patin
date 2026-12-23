@@ -196,7 +196,7 @@ ADMIN: «Priorizar las tareas que requieren intervención.» «Indicadores claro
 - [x] U7.10 · S31 · verificación independiente y revisión nativa; la CI del commit definitivo se informa en el PR
 - [x] U8.1 · S32 S34 S36 · solicitudes de ADMIN y FAMILIA: estados, bandeja con filtros plegables y comparaciones · inline
 - [x] U8.2 · S32 S35 S36 · invitaciones, tutores por verificar y auditoría · inline
-- [ ] U8.3 · S32 S33 S36 · familias, tutores y vínculos; adultos y datos propios en FAMILIA · inline
+- [x] U8.3 · S32 S33 S36 · familias, tutores y vínculos; adultos y datos propios en FAMILIA · inline
 - [ ] U8.4 · S33 S36 · propuesta de contrato para el listado de familias (presentar antes de implementar)
 - [ ] U8.5 · S37 · verificación independiente, RDD, CI, versión navegable y comparativas
 
@@ -404,3 +404,11 @@ Invitaciones: estados con palabra, color e icono; filtros por estado y por famil
 Evidencia: vitest 2412/2412, tsc, eslint y build en verde; 24 capturas sin desborde ni fallas de axe. E2E en CI.
 
 Risk: none (presentación y lectura; sin cambios de contratos ni confirmaciones).
+
+### L32 · 2026-12-23 · U8.3 implementada
+
+Listado de familias con filtros plegables y cantidades en columnas. La ficha muestra primero a los integrantes (tutores y deportistas), después las cuentas y al final el estado, con su confirmación intacta. Los filtros y la página del listado acompañan a la ficha, al tutor y a sus formularios, incluso al salir con cambios sin guardar; el texto buscado nunca viaja. Formularios de tutores, adultos y datos propios agrupados por sección. En FAMILIA, adultos en tarjetas y estado visible en «Mis datos». Las etiquetas que no son estados (`Tag`) dejan de tener icono y color de estado.
+
+Evidencia: suite completa 2414 de 2415; la restante esperaba el motivo de observación en un solo texto, se corrigió y se repitieron las carpetas afectadas en verde. tsc, eslint y build en verde; 64 capturas sin desborde ni fallas de axe. E2E ajustado: en teléfonos los filtros se abren antes de medirlos.
+
+Risk: none (presentación y navegación; sin cambios de contratos, permisos ni confirmaciones).

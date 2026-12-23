@@ -148,6 +148,8 @@ test.describe('administrative family list (real backend)', () => {
     await page.goto('/admin/familias');
     await page.getByRole('searchbox', { name: 'Buscar por nombre' }).fill(TERM);
     await expect(rows(page).first()).toBeVisible();
+    // On a phone the filters fold; what is measured is what a person reaches after opening them.
+    await page.getByRole('button', { name: 'Filtros' }).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     for (const control of [page.getByRole('searchbox', { name: 'Buscar por nombre' }), page.getByLabel('Estado')]) {
       const box = await control.boundingBox();

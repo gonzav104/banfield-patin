@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Status } from '@/components/ui/status';
 import { FamilyAccountsSection } from '@/features/admin-cuentas/FamilyAccountsSection';
 import { FamilyAthletesSection } from '@/features/admin-vinculos/FamilyAthletesSection';
 import { useSession } from '@/features/auth/session';
@@ -12,58 +13,52 @@ import { useFamilyDetail } from './hooks';
 import { detailErrorMessage, isNotFound } from './messages';
 import { FamilyNameEditor } from './FamilyNameEditor';
 import { BackToListLink, FamilyNotFound } from './FamilyNotFound';
+import { useFamilyListState } from './navigation';
+import { PersonFacts } from './PersonFacts';
 import { FamilyStatusBadge } from './FamilyStatusBadge';
 import { FamilyStatusControl } from './FamilyStatusControl';
 import type { FamilyDetail, FamilyTutor } from './schemas';
 
 function TutorItem({ tutor, familyId }: { tutor: FamilyTutor; familyId: string }) {
+  const listState = useFamilyListState();
   return (
-    <li className="space-y-1 px-4 py-4">
-      <div className="flex flex-wrap items-center gap-2">
+    <li className="space-y-3 px-4 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="min-w-0 break-words font-semibold">
           <Link
             to={`/admin/familias/${encodeURIComponent(familyId)}/tutores/${encodeURIComponent(tutor.id)}`}
+            state={listState}
             className="text-ink underline-offset-4 hover:underline focus-visible:underline"
           >
             {tutor.nombre} {tutor.apellido}
           </Link>
         </p>
-        {tutor.activo ? null : (
-          <span className="rounded-full border border-line-strong bg-surface-2 px-2.5 py-0.5 text-xs font-bold text-ink">Inactivo</span>
-        )}
+        {tutor.activo ? null : <Status tone="neutral">Inactivo</Status>}
       </div>
-      <dl className="grid gap-x-6 gap-y-1 text-sm text-muted sm:grid-cols-2">
-        <div className="flex gap-1">
-          <dt>Parentesco:</dt>
-          <dd>{tutor.parentesco || 'No informado'}</dd>
-        </div>
-        <div className="flex gap-1">
-          <dt>DNI:</dt>
-          <dd>{tutor.dniEnmascarado || 'No informado'}</dd>
-        </div>
-        <div className="flex gap-1">
-          <dt>Teléfono:</dt>
-          <dd>{tutor.telefono || 'No informado'}</dd>
-        </div>
-        <div className="flex min-w-0 gap-1">
-          <dt>Correo:</dt>
-          <dd className="break-all">{tutor.email || 'No informado'}</dd>
-        </div>
-      </dl>
+      <PersonFacts
+        className="grid-cols-2 lg:grid-cols-4"
+        facts={[
+          { label: 'Parentesco', value: tutor.parentesco },
+          { label: 'DNI', value: tutor.dniEnmascarado },
+          { label: 'Teléfono', value: tutor.telefono },
+          { label: 'Correo', value: tutor.email, long: true },
+        ]}
+      />
     </li>
   );
 }
 
 function Detail({ family, created, tutorCreated, reload }: { family: FamilyDetail; created: boolean; tutorCreated: boolean; reload: () => Promise<ApiError | null> }) {
+  const listState = useFamilyListState();
   const [editing, setEditing] = useState(false);
   const [notice, setNotice] = useState<string | null>(
     created ? 'La familia se creó correctamente. Todavía no tiene tutores ni cuenta de acceso.' : tutorCreated ? 'Tutor agregado correctamente.' : null,
   );
 
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="max-w-5xl space-y-8">
       <BackToListLink />
-      <header className="space-y-2">
+      <header className="space-y-3">
         <p className="text-sm font-semibold text-accent-fg">Familia</p>
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="min-w-0 break-words text-3xl font-extrabold tracking-tight">{family.nombreReferencia}</h1>
@@ -99,13 +94,6 @@ function Detail({ family, created, tutorCreated, reload }: { family: FamilyDetai
         />
       ) : null}
 
-      <FamilyStatusControl
-        family={family}
-        disabled={editing}
-        reload={reload}
-        onNotice={(message) => setNotice(message)}
-      />
-
       <section aria-labelledby="tutors-title" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="tutors-title" className="text-lg font-bold">
@@ -113,7 +101,7 @@ function Detail({ family, created, tutorCreated, reload }: { family: FamilyDetai
           </h2>
           {family.activa ? (
             <Button asChild variant="outline">
-              <Link to={`/admin/familias/${encodeURIComponent(family.id)}/tutores/nuevo`}>Agregar tutor</Link>
+              <Link to={`/admin/familias/${encodeURIComponent(family.id)}/tutores/nuevo`} state={listState}>Agregar tutor</Link>
             </Button>
           ) : (
             <Button variant="outline" disabled>
@@ -141,6 +129,13 @@ function Detail({ family, created, tutorCreated, reload }: { family: FamilyDetai
       <FamilyAthletesSection familyId={family.id} active={family.activa} />
 
       <FamilyAccountsSection familyId={family.id} />
+
+      <FamilyStatusControl
+        family={family}
+        disabled={editing}
+        reload={reload}
+        onNotice={(message) => setNotice(message)}
+      />
     </div>
   );
 }
