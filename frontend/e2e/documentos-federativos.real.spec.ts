@@ -131,6 +131,8 @@ test.beforeAll(async ({ browser }) => {
   if (!season.activa) await seed.activateSeason(season.id);
   await seed.addSportsRow(adultId, seasonId, { categoria: 'Mayores', rama: 'Femenina', divisional: 'Fed A', numeroCorredor: '0918' });
   await seed.addSportsRow(minorId, seasonId, { categoria: 'Sub-11-Fed', rama: 'Femenina', divisional: 'Fed A', numeroCorredor: '0919' });
+  await seed.ensureTariff(seasonId, 'FEDERATIVA', '15000.50');
+  await seed.registerLicense(adultId, seasonId, 'FEDERATIVA'); // the procedure only opens with a license
   await seed.openEnrollment(adultId, seasonId);
   ({ context: familyContext, page: familyPage } = await signedInFamily(browser, family));
 });
