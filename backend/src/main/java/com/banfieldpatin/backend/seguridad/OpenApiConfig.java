@@ -150,7 +150,7 @@ public class OpenApiConfig {
 			entry("POST /api/admin/tutores/{id}/desactivar",
 					ruta(200, "404 TUTOR_NO_ENCONTRADO", "409 EDICION_DESACTUALIZADA o CONFLICTO_CONCURRENCIA")),
 			// --- Deportistas
-			entry("GET /api/admin/deportistas", ruta(200)),
+			entry("GET /api/admin/deportistas", ruta(200, "404 TEMPORADA_NO_ENCONTRADA")),
 			entry("POST /api/admin/deportistas",
 					creada("409 DNI_DUPLICADO", "409 DNI_RESERVADO_POR_INACTIVO", "409 CUIL_DUPLICADO")),
 			entry("GET /api/admin/deportistas/{id}", ruta(200, "404 DEPORTISTA_NO_ENCONTRADO")),

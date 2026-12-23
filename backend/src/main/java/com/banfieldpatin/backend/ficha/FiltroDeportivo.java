@@ -6,7 +6,8 @@ import java.util.UUID;
 public record FiltroDeportivo(UUID temporadaId, String categoria, String divisional) {
 
 	public FiltroDeportivo {
-		categoria = categoria == null ? "" : categoria.strip();
-		divisional = divisional == null ? "" : divisional.strip();
+		// Como se guardan los textos deportivos: recortados y con los espacios internos colapsados.
+		categoria = categoria == null ? "" : categoria.strip().replaceAll("\\s+", " ");
+		divisional = divisional == null ? "" : divisional.strip().replaceAll("\\s+", " ");
 	}
 }

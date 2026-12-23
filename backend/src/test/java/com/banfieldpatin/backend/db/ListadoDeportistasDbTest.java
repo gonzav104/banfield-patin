@@ -54,6 +54,9 @@ class ListadoDeportistasDbTest extends BaseVinculosDb {
 		}
 	}
 
+	/** El numero de corredor es unico por temporada. */
+	private int numero = 6;
+
 	private ListadoDeportistas listar(FiltroDeportivo filtro) {
 		return listado.listar(admin, FiltroEstado.ACTIVOS, "", filtro, Pagina.pedir(0, 20));
 	}
@@ -70,9 +73,9 @@ class ListadoDeportistasDbTest extends BaseVinculosDb {
 		jdbc.sql("""
 				INSERT INTO gestion_patin.deportista_temporada(escuela_id, deportista_id, temporada_id, categoria, rama,
 				  divisional, numero_corredor)
-				VALUES (:e, :d, :t, :c, 'Femenina', :v, '7')
+				VALUES (:e, :d, :t, :c, 'Femenina', :v, :n)
 				""").param("e", escuelaA).param("d", deportista).param("t", temporada).param("c", categoria)
-				.param("v", divisional).update();
+				.param("v", divisional).param("n", String.valueOf(++numero)).update();
 	}
 
 	private void documento(UUID deportista, String tipo, String estado, UUID temporada) {

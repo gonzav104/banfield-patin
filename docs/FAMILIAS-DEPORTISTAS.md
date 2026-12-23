@@ -520,4 +520,4 @@ Por fila se agregan `deportivo` (`categoria`, `rama`, `divisional`, `numeroCorre
 | Información inexistente | `deportivo: null`, o `apto` y `empadronamiento` en `null` con `temporadaId: null` |
 | Requisito pendiente | Un estado explícito: `FALTA`, `SIN_TRAMITE`, etc. |
 
-El DNI viaja enmascarado. La edad no forma parte del listado. La cantidad de consultas no depende de la cantidad de filas y todas se limitan a la escuela de la sesión.
+El DNI viaja enmascarado. La edad no forma parte del listado; la fila conserva `fechaNacimiento`, que ya publicaba, solo por compatibilidad. La cantidad de consultas no depende de la cantidad de filas y todas se limitan a la escuela de la sesión.
