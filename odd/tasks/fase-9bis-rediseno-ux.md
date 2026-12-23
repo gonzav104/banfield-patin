@@ -457,3 +457,7 @@ Evidencia: vitest 2421/2421, tsc, eslint y build en verde; 32 capturas del lista
 Tres hallazgos, corregidos en una tanda y con prueba: los nombres de los integrantes tapaban el enlace de la fila (bloqueante); un nombre guardado con espacios de más no se encontraba (ahora la consulta también los junta); «Ver menos» impedía desplegar la familia en una búsqueda posterior. Privacidad, permisos, aislamiento, compatibilidad y cantidad de sentencias, sin observaciones; en un servidor real con la raíz en `DEBUG`, lo buscado no apareció en los logs.
 
 RDD: riesgo medio en ambos PR, `under_budget`; no corresponde revisión nativa.
+
+### L37 · 2026-12-23 · Filtro de auditoría pisado en equipos lentos
+
+Los E2E de #168 fallaron en las dos corridas en la prueba de auditoría de F9, ajena a ese PR. Era un error real de U8.2 (#166): la dirección se aplica en una transición y, al llegar, el formulario volvía al filtro anterior aunque ya se hubiera elegido otro. Con el procesador limitado se reproducía en 7 y 10 de cada 10 intentos. Ahora el formulario solo sigue a la dirección cuando el cambio no salió de él; corregido en #166 con prueba (rojo y verde) y propagado a la pila. Las dos pruebas largas de contexto de #167 tienen más tiempo, porque con la máquina cargada pasaban de 5 s.
