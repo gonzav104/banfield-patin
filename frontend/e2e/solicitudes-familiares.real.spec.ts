@@ -181,7 +181,7 @@ test('observación, corrección y conflicto real antes de vincular a una coincid
   })).status()).toBe(200);
   await gestion.getByRole('button', { name: 'Confirmar vínculo' }).click();
   await expect(gestion.getByText('La solicitud cambió. Revisá los datos actualizados antes de volver a decidir.')).toBeVisible();
-  await expect(gestion.getByText('Dato corregido', { exact: true })).toBeVisible();
+  await expect(gestion.getByRole('region', { name: 'Datos declarados por la familia' }).getByText('Dato corregido', { exact: true })).toBeVisible();
   await expect(gestion.getByRole('button', { name: 'Confirmar vínculo' })).toHaveCount(0);
   await gestion.getByRole('button', { name: 'Vincular deportista existente' }).click();
   await gestion.getByRole('button', { name: 'Confirmar vínculo' }).click();
