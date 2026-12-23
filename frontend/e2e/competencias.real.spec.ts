@@ -180,7 +180,9 @@ test('FAMILIA sees the pending answers on a 360 px phone and answers for its two
   await expectPhoneUsable(portal);
   await expectAccessible(portal, 'family home');
 
-  await portal.getByRole('link', { name: 'Ver competencias' }).click();
+  // Straight from the home to that competition: the same path a family follows.
+  await portal.getByRole('region', { name: 'Competencias' }).getByRole('link', { name: `Responder por ${competition}` }).click();
+  await expect(portal.getByRole('heading', { name: competition })).toBeFocused();
   const card = portal.getByRole('article', { name: competition });
   await expect(card).toContainText('Falta tu respuesta');
   await expect(card).not.toContainText(ciro.full);

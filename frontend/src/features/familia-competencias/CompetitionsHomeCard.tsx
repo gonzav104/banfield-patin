@@ -11,7 +11,8 @@ export function CompetitionsHomeCard({ identity }: { identity: FamilyIdentity })
   const data = competitions.data;
   if (data ? !data.habilitado : !competitions.isError) return null;
   const pending = data?.resumen?.respuestasPendientes ?? 0;
-  const open = data?.contenido ?? [];
+  // A deadline may pass between the server's filter and its answer: what can no longer be answered is not offered.
+  const open = (data?.contenido ?? []).filter((competition) => competition.deportistas.some(isPending));
   const hidden = (data?.totalElementos ?? 0) - open.length;
 
   return (

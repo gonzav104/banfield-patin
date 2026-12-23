@@ -19,7 +19,7 @@ Ramas: `feat/9bis-u10-competencias-admin` (ADMIN, sin cambios de contrato) y las
 - [x] T1 · S7 · verificación del correo federativo antes de producción · inline · `6eb8e8b`
 - [x] T2 · S1 S3 S4 S5 · listado, alta, edición y detalle ADMIN: secciones, estados, contexto en la URL y confirmaciones · inline · `1f8e8d2`
 - [x] T3 · S1 S4 S5 · lista de buena fe: validación, categorías, historial y descarga · inline · `1f8e8d2`
-- [x] T4 · S2 S3 S8 · ampliación del contrato (L3, aprobada en L5) · inline · `0232fa1`, `51d9b30` (#176)
+- [x] T4 · S2 S3 S8 · ampliación del contrato (L3, aprobada en L5) · inline · `0232fa1`, `51d9b30`, `0a28536` (#176)
 - [x] T5 · S2 S3 S5 S8 · portal familiar y totales del listado ADMIN sobre el contrato ampliado · inline · `160ab8c`, `c003ca4`; interfaz compartida `2ac8e73`, `11105e2` (#177)
 - [ ] T6 · S5 S6 · demo de ambos roles, comparativas, verificación independiente, RDD y CI · inline
 
@@ -74,3 +74,14 @@ Aditiva, sin migraciones, permisos ni reglas nuevas.
 - **Visual:** 22 pantallas en 320, 390, 820 y 1280, en ambos temas (176 combinaciones): sin desbordes ni violaciones de axe. 72 comparativas de ambos roles.
 - **Hallazgos corregidos al mirar:** en 320 px la pestaña elegida quedaba fuera de la vista; en tema oscuro el botón principal con el puntero encima tenía 4,0:1 de contraste (anterior a U10), ahora 6,3:1.
 - **RDD:** los commits de pantalla son riesgo medio, `under_budget`: sin revisión nativa.
+
+### L8 — 2026-12-23 — Revisión nativa, verificación de T5 y dependencia
+- **RDD de T4:** revisión nativa autorizada (riesgo y confiabilidad), aprobada y con acuse. Dos sugerencias no bloqueantes: el orden de Respondidas y Cerradas no tenía prueba (agregada en `0a28536`); si un plazo vence durante la misma lectura, una fila puede figurar pendiente sin nadie que pueda responder, y la siguiente lectura lo corrige.
+- **Verificación independiente de T5:** encontró cuatro defectos, corregidos con pruebas que fallan contra la versión anterior:
+  1. Al responder desde el enlace del inicio, la competencia ya respondida quedaba fija en Pendientes.
+  2. Al responder la última de la última página, por un instante se leía «No tenés respuestas pendientes».
+  3. Si el club convocaba mientras tanto, el listado y las pestañas mostraban números distintos.
+  4. Si fallaba la relectura después de responder, desaparecía la entrada «Competencias» del menú.
+- **No corregido, por diseño:** con un servidor anterior sin `resumen`, las cuatro secciones mostrarían lo mismo. Pantallas y servidor se despliegan juntos.
+- **Dependencia:** aviso GHSA-26pv-57r2-4g6r de `axios`, publicado hoy, hace fallar la auditoría en `main` y en todos los PR. La app no está expuesta (usa la base `/api`). Se actualiza a 1.22.0 en `90416ec`, en #175 por ser el primero.
+- **Suite:** 2496 pruebas en verde, sola y con la dependencia nueva.

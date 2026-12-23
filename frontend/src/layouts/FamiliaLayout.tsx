@@ -13,8 +13,9 @@ export function FamiliaLayout() {
   const account = useFamilyAccount();
   // The same read as the home card and the section counts, so the three always show the same number.
   const competitions = useCompetitionsSummary(account?.identity ?? null);
-  const showCompetitions = !!competitions.data?.habilitado && !competitions.isError;
-  const pendingCompetitions = competitions.data?.resumen?.respuestasPendientes ?? 0;
+  // A failed update keeps the entry; only the number, which may be old, goes away.
+  const showCompetitions = !!competitions.data?.habilitado;
+  const pendingCompetitions = competitions.isError ? 0 : (competitions.data?.resumen?.respuestasPendientes ?? 0);
   const config = useMemo(
     () => withBadges(showCompetitions ? FAMILIA_SHELL : familiaShellWithout(COMPETITIONS_PATH), { [COMPETITIONS_PATH]: pendingCompetitions }),
     [showCompetitions, pendingCompetitions],

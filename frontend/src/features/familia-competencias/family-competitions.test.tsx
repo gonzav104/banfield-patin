@@ -40,6 +40,7 @@ function serve(items: Item[], habilitado = true) {
     pendientes: by('PENDIENTES').length, respondidas: by('RESPONDIDAS').length, cerradas: by('CERRADAS').length, historial: by('HISTORIAL').length,
     respuestasPendientes: items.flatMap((item) => item.deportistas).filter((a) => open(a) && a.respuesta === 'SIN_RESPONDER').length,
   };
+  for (const item of items) backend.override('get', `/familia/competencias/${item.id}`, { status: 200, body: { habilitado, competencia: item } }, { once: false });
   for (const situation of ['PENDIENTES', 'RESPONDIDAS', 'CERRADAS', 'HISTORIAL']) {
     const found = by(situation);
     for (const size of [3, 10]) {
@@ -160,6 +161,9 @@ describe('Family competitions', () => {
     renderApp('/familia/competencias');
     const region = await card();
     expect(screen.getByText('Tenés 2 respuestas pendientes.')).toBeInTheDocument();
+    // One competition, two answers: the menu counts answers, as the text does.
+    expect(within(screen.getByRole('navigation', { name: 'Principal' })).getByRole('link', { name: /^Competencias.*2/ })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Pendientes (1)' })).toBeInTheDocument();
     const button = within(within(region).getByRole('group', { name: 'Respuesta de Ana Paz' })).getByRole('button', { name: 'Participa' });
     serve([competition({ deportistas: [athlete({ respuesta: 'PARTICIPA', version: '4' }), bruno] })]);
     backend.override('put', PUT, { status: 200, body: athlete({ respuesta: 'PARTICIPA', version: '4' }) });
@@ -291,6 +295,85 @@ describe('Family competitions', () => {
     const heading = await screen.findByRole('heading', { name: nombre });
     expect(heading).toHaveAttribute('id', `competencia-${id}`);
     await waitFor(() => expect(heading).toHaveFocus());
+  });
+
+  it.each(['on the first page', 'beyond it'])('answering a competition opened from the home (%s) takes it out of the pending ones', async (where) => {
+    const others = where === 'beyond it' ? Array.from({ length: 10 }, (_, i) => competition({ id: `c-${i}`, nombre: `Copa ${i + 1}` })) : [];
+    serve([...others, competition()]);
+    renderApp(`/familia/competencias#competencia-${COMP}`);
+    const heading = await screen.findByRole('heading', { name: 'Copa Primavera' });
+    await waitFor(() => expect(heading).toHaveFocus());
+    const button = within(await card()).getByRole('button', { name: 'Participa' });
+    const answered = competition({ deportistas: [athlete({ respuesta: 'PARTICIPA', version: '4' })] });
+    serve([...others, answered]);
+    backend.override('put', PUT, { status: 200, body: athlete({ respuesta: 'PARTICIPA', version: '4' }) });
+    await userEvent.click(button);
+
+    expect(await screen.findByText(/^Guardamos la respuesta de Ana Paz\. La competencia pasó a «Respondidas»/)).toBeInTheDocument();
+    expect(screen.queryByRole('article', { name: 'Copa Primavera' })).not.toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: `Pendientes (${others.length})` })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('says that a competition opened from an old link is no longer pending', async () => {
+    serve([competition({ deportistas: [athlete({ respuesta: 'PARTICIPA' })] })]);
+    renderApp(`/familia/competencias#competencia-${COMP}`);
+
+    expect(within(await card()).getByText('Respondida')).toBeInTheDocument();
+    expect(screen.getByText('La competencia que abriste ya no está entre las pendientes.')).toBeInTheDocument();
+    expect(screen.queryByText(/Falta al menos una respuesta/)).not.toBeInTheDocument();
+  });
+
+  it('answering the last one of the last page goes back a page without ever saying that nothing is pending', async () => {
+    const others = Array.from({ length: 10 }, (_, i) => competition({ id: `c-${i}`, nombre: `Copa ${i + 1}` }));
+    serve([...others, competition()]);
+    renderApp('/familia/competencias?pagina=2');
+    const button = within(await card()).getByRole('button', { name: 'Participa' });
+    serve([...others, competition({ deportistas: [athlete({ respuesta: 'PARTICIPA', version: '4' })] })]);
+    const resumen = { pendientes: 10, respondidas: 1, cerradas: 0, historial: 0, respuestasPendientes: 10 };
+    backend.override('get', url('PENDIENTES', 1), { status: 200, body: { habilitado: true, contenido: [], pagina: 1, tamanio: 10, totalElementos: 10, resumen } }, { once: false });
+    backend.override('put', PUT, { status: 200, body: athlete({ respuesta: 'PARTICIPA', version: '4' }) });
+    let claimed = false; // the wrong text would only flash while the previous page loads
+    const observer = new MutationObserver(() => { claimed ||= document.body.textContent.includes('No tenés respuestas pendientes.'); });
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    await userEvent.click(button);
+
+    expect(await screen.findByRole('tab', { name: 'Pendientes (10)' })).toBeInTheDocument();
+    expect(await screen.findByRole('article', { name: 'Copa 1' })).toBeInTheDocument();
+    observer.disconnect();
+    expect(claimed).toBe(false);
+    expect(screen.getByText(/^Guardamos la respuesta de Ana Paz/)).toBeInTheDocument();
+  });
+
+  it('when the club calls up again meanwhile, tabs, text and menu move to the new numbers together', async () => {
+    serve([competition()]);
+    renderApp('/familia/competencias?situacion=respondidas');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Respondidas (0)' }));
+    serve([competition(), competition({ id: 'c-2', nombre: 'Copa Nueva' })]);
+    await userEvent.click(screen.getByRole('tab', { name: 'Pendientes (1)' }));
+
+    expect(await screen.findByRole('article', { name: 'Copa Nueva' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Pendientes (2)' })).toBeInTheDocument();
+    expect(screen.getByText('Tenés 2 respuestas pendientes.')).toBeInTheDocument();
+    expect(await within(screen.getByRole('navigation', { name: 'Principal' })).findByRole('link', { name: /^Competencias.*2/ })).toBeInTheDocument();
+  });
+
+  it('keeps the menu entry, without its number, when the counts cannot be read again after an answer', async () => {
+    serve([competition()]);
+    renderApp('/familia/competencias');
+    const button = within(await card()).getByRole('button', { name: 'Participa' });
+    backend.clearOverrides();
+    backend.override('get', SUMMARY, { status: 503, body: { codigo: 'SERVICIO_NO_DISPONIBLE', mensaje: 'x' } }, { once: false });
+    const resumen = { pendientes: 0, respondidas: 1, cerradas: 0, historial: 0, respuestasPendientes: 0 };
+    backend.override('get', LIST, { status: 200, body: { habilitado: true, contenido: [], pagina: 0, tamanio: 10, totalElementos: 0, resumen } }, { once: false });
+    backend.override('put', PUT, { status: 200, body: athlete({ respuesta: 'PARTICIPA', version: '4' }) });
+    await userEvent.click(button);
+
+    expect(await screen.findByText(/^Guardamos la respuesta de Ana Paz/)).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Pendientes (0)' })).toBeInTheDocument();
+    expect(within(screen.getByRole('navigation', { name: 'Principal' })).getByRole('link', { name: 'Competencias' })).toBeInTheDocument();
+    const reads = backend.requests.filter((r) => r.url === SUMMARY).length;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(backend.requests.filter((r) => r.url === SUMMARY)).toHaveLength(reads); // it does not insist
   });
 
   it('opens the asked competition even when it is not on the first page, and lets the family answer it', async () => {

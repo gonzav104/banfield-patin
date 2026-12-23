@@ -20,6 +20,7 @@ export const SITUATION_EMPTY: Record<Situation, string> = {
   HISTORIAL: 'Todavía no hay competencias en el historial.',
 };
 export const MOVED_TEXT = 'La competencia pasó a «Respondidas»: podés cambiar la respuesta ahí hasta el límite.';
+export const NOT_PENDING_TEXT = 'La competencia que abriste ya no está entre las pendientes.';
 export const situationCount = (summary: CompetitionsSummary, situation: Situation) =>
   ({ PENDIENTES: summary.pendientes, RESPONDIDAS: summary.respondidas, CERRADAS: summary.cerradas, HISTORIAL: summary.historial })[situation];
 export const LOADING_TEXT = 'Cargando competencias…';

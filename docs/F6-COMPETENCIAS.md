@@ -293,7 +293,7 @@ Desde 9-BIS U10, las pantallas conservan su contexto en la dirección y ordenan 
   `situacion` y `pagina` viajan en la dirección. Una competencia sigue pendiente hasta que se responde por cada hermano; al
   completarla pasa a Respondidas y la pantalla lo dice.
 - **Una sola cuenta:** el menú, la tarjeta del inicio y las secciones leen la misma consulta
-  (`situacion=PENDIENTES&page=0&size=3`). La tarjeta muestra las tres que vencen antes y el total real, sin límite de 50.
+  (`situacion=PENDIENTES&page=0&size=3`); si el listado trae números más nuevos, esa consulta se repite. La tarjeta muestra las tres que vencen antes y el total real, sin límite de 50.
 
 `frontend/e2e/competencias.real.spec.ts` recorre el circuito completo contra el backend real: alta, convocatoria con
 advertencias, publicación, respuesta familiar a 360 px, totales, corrección con observación, desconvocatoria con motivo,
