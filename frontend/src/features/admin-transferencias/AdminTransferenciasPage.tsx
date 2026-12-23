@@ -39,8 +39,10 @@ function Amount({ label, value, icon, tone, large = false, note }: { label: stri
         {icon ? <Icon name={icon} className={`size-4 shrink-0 ${tone ?? ''}`} /> : null}
         {label}
       </dt>
-      <dd className={large ? 'mt-1 text-3xl font-extrabold tracking-tight tabular-nums' : 'mt-1 text-xl font-extrabold tabular-nums'}>{formatMoney(value)}</dd>
-      {note ? <dd className="mt-1 text-sm text-muted">{note}</dd> : null}
+      <dd className="mt-1">
+        <span className={large ? 'block text-3xl font-extrabold tracking-tight tabular-nums' : 'block text-xl font-extrabold tabular-nums'}>{formatMoney(value)}</span>
+        {note ? <span className="mt-1 block text-sm text-muted">{note}</span> : null}
+      </dd>
     </div>
   );
 }
