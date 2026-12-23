@@ -10,4 +10,9 @@ public record FiltroDeportivo(UUID temporadaId, String categoria, String divisio
 		categoria = categoria == null ? "" : categoria.strip().replaceAll("\\s+", " ");
 		divisional = divisional == null ? "" : divisional.strip().replaceAll("\\s+", " ");
 	}
+
+	/** Si hace falta resolver una temporada para filtrar (o para validar la pedida). */
+	boolean necesitaTemporada() {
+		return temporadaId != null || !categoria.isEmpty() || !divisional.isEmpty();
+	}
 }

@@ -36,7 +36,8 @@ import com.banfieldpatin.backend.usuarios.Rol;
  * {@link DeportistaAdminService}; aqui se completan sus filas con una cantidad fija de consultas, todas acotadas a la
  * escuela y a los ids de la pagina, y con las mismas reglas que la ficha ({@link ResumenDeportistaService}):
  * {@link CatalogoRequisitosDocumentales} para el DNI, {@link CalculadoraEstadoApto} para el apto y SIN_TRAMITE cuando no
- * hay empadronamiento.
+ * hay empadronamiento. Esas consultas solo se hacen si se piden los estados: quien necesita encontrar deportistas (vincular,
+ * comprobar un alta) paga solo la pagina.
  */
 @Service
 public class ListadoDeportistasService {
@@ -65,16 +66,20 @@ public class ListadoDeportistasService {
 
 	@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
 	public ListadoDeportistas listar(UsuarioAutenticado admin, FiltroEstado estado, String busqueda,
-			FiltroDeportivo filtro, Pageable pageable) {
+			FiltroDeportivo filtro, boolean incluirEstados, Pageable pageable) {
 		if (admin.rol() != Rol.ADMIN) {
 			throw new ExcepcionNegocio(HttpStatus.FORBIDDEN, "ACCESO_DENEGADO", "Acceso denegado.");
 		}
 		UUID escuela = admin.escuelaId();
-		Temporada temporada = temporada(escuela, filtro.temporadaId());
+		Temporada temporada = incluirEstados || filtro.necesitaTemporada() ? temporada(escuela, filtro.temporadaId()) : null;
 		Pagina<DeportistaResumen> pagina = deportistas.listar(admin, estado, busqueda,
 				temporada == null ? null : temporada.id(), filtro.categoria(), filtro.divisional(), pageable);
-		List<String> categorias = temporada == null ? List.of() : opciones("categoria", escuela, temporada.id());
-		List<String> divisionales = temporada == null ? List.of() : opciones("divisional", escuela, temporada.id());
+		if (!incluirEstados) {
+			return new ListadoDeportistas(pagina.contenido(), pagina.pagina(), pagina.tamanio(), pagina.totalElementos(), null,
+					null, null, null);
+		}
+		List<String> categorias = temporada == null ? List.of() : opciones("categoria", escuela, temporada.id(), estado);
+		List<String> divisionales = temporada == null ? List.of() : opciones("divisional", escuela, temporada.id(), estado);
 
 		List<UUID> ids = pagina.contenido().stream().map(DeportistaResumen::id).toList();
 		boolean tramites = empadronamiento.habilitado();
@@ -115,13 +120,21 @@ public class ListadoDeportistasService {
 		return temporada;
 	}
 
-	/** {@code columna} es un literal de esta clase, nunca un dato de la solicitud. */
-	private List<String> opciones(String columna, UUID escuela, UUID temporada) {
+	/**
+	 * Los valores que tiene la temporada entre los deportistas del estado elegido: un filtro nunca ofrece uno que solo tienen
+	 * los que ese estado excluye. {@code columna} es un literal de esta clase, nunca un dato de la solicitud.
+	 */
+	private List<String> opciones(String columna, UUID escuela, UUID temporada, FiltroEstado estado) {
 		return jdbc.sql("""
-				SELECT DISTINCT ON (lower(%1$s)) %1$s FROM gestion_patin.deportista_temporada
-				WHERE escuela_id = :e AND temporada_id = :t AND %1$s IS NOT NULL AND %1$s <> ''
-				ORDER BY lower(%1$s), %1$s
-				""".formatted(columna)).param("e", escuela).param("t", temporada).query(String.class).list();
+				SELECT DISTINCT ON (lower(t.%1$s)) t.%1$s
+				FROM gestion_patin.deportista_temporada t
+				JOIN gestion_patin.deportista d ON d.id = t.deportista_id AND d.escuela_id = t.escuela_id
+				WHERE t.escuela_id = :e AND t.temporada_id = :t AND t.%1$s IS NOT NULL AND t.%1$s <> ''
+				  AND (:todos OR d.activo = :activo)
+				ORDER BY lower(t.%1$s), t.%1$s
+				""".formatted(columna)).param("e", escuela).param("t", temporada)
+				.param("todos", estado == FiltroEstado.TODOS).param("activo", estado == FiltroEstado.ACTIVOS)
+				.query(String.class).list();
 	}
 
 	private Map<UUID, DeportistaResumen.DeporteDeTemporada> deportivo(UUID escuela, UUID temporada, List<UUID> ids) {

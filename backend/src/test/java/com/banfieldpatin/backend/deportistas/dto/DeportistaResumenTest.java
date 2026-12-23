@@ -2,7 +2,6 @@ package com.banfieldpatin.backend.deportistas.dto;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.time.LocalDate;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -27,7 +26,7 @@ class DeportistaResumenTest {
 		assertThat(r.id()).isEqualTo(id);
 		assertThat(r.activo()).isTrue();
 		assertThat(DeportistaResumen.class.getRecordComponents()).extracting(c -> c.getName())
-				.containsExactly("id", "nombre", "apellido", "dniEnmascarado", "fechaNacimiento", "activo",
+				.containsExactly("id", "nombre", "apellido", "dniEnmascarado", "activo",
 						"deportivo", "estadoDni", "apto", "empadronamiento");
 	}
 
@@ -42,8 +41,7 @@ class DeportistaResumenTest {
 
 	@Test
 	void elToStringNoImprimeDatosPersonales() {
-		DeportistaResumen r = new DeportistaResumen(id, "Juan", "Perez", "•••••222", LocalDate.of(2012, 5, 10), true,
-				null, null, null, null);
+		DeportistaResumen r = new DeportistaResumen(id, "Juan", "Perez", "•••••222", true, null, null, null, null);
 
 		assertThat(r.toString()).isEqualTo("DeportistaResumen[id=" + id + "]").doesNotContain("Juan", "222");
 	}

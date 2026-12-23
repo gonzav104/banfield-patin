@@ -58,7 +58,7 @@ class ListadoDeportistasDbTest extends BaseVinculosDb {
 	private int numero = 6;
 
 	private ListadoDeportistas listar(FiltroDeportivo filtro) {
-		return listado.listar(admin, FiltroEstado.ACTIVOS, "", filtro, Pagina.pedir(0, 20));
+		return listado.listar(admin, FiltroEstado.ACTIVOS, "", filtro, true, Pagina.pedir(0, 20));
 	}
 
 	private static FiltroDeportivo sinFiltro() {
@@ -136,16 +136,71 @@ class ListadoDeportistasDbTest extends BaseVinculosDb {
 		deporte(temporada, otraDivisional, "Infantil", "B");
 
 		var filtro = new FiltroDeportivo(null, " infantil ", "a");
-		var primera = listado.listar(admin, FiltroEstado.ACTIVOS, "", filtro, Pagina.pedir(0, 1));
-		var segunda = listado.listar(admin, FiltroEstado.ACTIVOS, "", filtro, Pagina.pedir(1, 1));
+		var primera = listado.listar(admin, FiltroEstado.ACTIVOS, "", filtro, true, Pagina.pedir(0, 1));
+		var segunda = listado.listar(admin, FiltroEstado.ACTIVOS, "", filtro, true, Pagina.pedir(1, 1));
 
 		assertThat(primera.totalElementos()).isEqualTo(2);
 		assertThat(List.of(primera.contenido().get(0).id(), segunda.contenido().get(0).id())).containsExactlyInAnyOrder(una,
 				dos);
 		assertThat(listar(sinFiltro()).totalElementos()).isEqualTo(4);
-		assertThat(listado.listar(admin, FiltroEstado.ACTIVOS, "bea", filtro, Pagina.pedir(0, 20)).contenido())
+		assertThat(listado.listar(admin, FiltroEstado.ACTIVOS, "bea", filtro, true, Pagina.pedir(0, 20)).contenido())
 				.extracting(DeportistaResumen::id).containsExactly(dos);
-		assertThat(listado.listar(admin, FiltroEstado.INACTIVOS, "", filtro, Pagina.pedir(0, 20)).contenido()).isEmpty();
+		assertThat(listado.listar(admin, FiltroEstado.INACTIVOS, "", filtro, true, Pagina.pedir(0, 20)).contenido()).isEmpty();
+	}
+
+	@Test
+	void theOptionsAreThoseOfTheChosenStateAndSeason() {
+		UUID actual = datos.temporada(escuelaA, 2026, true);
+		UUID anterior = datos.temporada(escuelaA, 2025, false);
+		UUID activa = deportista("Ana");
+		UUID inactiva = deportista("Bea");
+		deporte(actual, activa, "Infantil", "A");
+		deporte(actual, inactiva, "Mayores", "C");
+		deporte(anterior, activa, "Mini", "B");
+		datos.desactivarDeportista(inactiva);
+
+		assertThat(opciones(FiltroEstado.ACTIVOS, null)).containsExactly(List.of("Infantil"), List.of("A"));
+		assertThat(opciones(FiltroEstado.INACTIVOS, null)).containsExactly(List.of("Mayores"), List.of("C"));
+		assertThat(opciones(FiltroEstado.TODOS, null)).containsExactly(List.of("Infantil", "Mayores"), List.of("A", "C"));
+		assertThat(opciones(FiltroEstado.ACTIVOS, anterior)).containsExactly(List.of("Mini"), List.of("B"));
+		assertThat(opciones(FiltroEstado.INACTIVOS, anterior)).containsExactly(List.of(), List.of());
+
+		// Every option offered finds somebody, and the total agrees with the page.
+		for (FiltroEstado estado : FiltroEstado.values()) {
+			for (String categoria : opciones(estado, null).get(0)) {
+				var pagina = listado.listar(admin, estado, "", new FiltroDeportivo(null, categoria, ""), true,
+						Pagina.pedir(0, 20));
+				assertThat(pagina.contenido()).isNotEmpty().hasSize((int) pagina.totalElementos());
+			}
+		}
+	}
+
+	private List<List<String>> opciones(FiltroEstado estado, UUID temporada) {
+		var pagina = listado.listar(admin, estado, "", new FiltroDeportivo(temporada, "", ""), true, Pagina.pedir(0, 20));
+		return List.of(pagina.categorias(), pagina.divisionales());
+	}
+
+	@Test
+	void withoutAskingForTheStatesOnlyThePageIsReadAndTheFiltersStillApply() {
+		UUID temporada = datos.temporada(escuelaA, 2026, true);
+		UUID ana = deportista("Ana");
+		deporte(temporada, ana, "Infantil", "A");
+		deportista("Bea");
+
+		clearInvocations(consultas);
+		var simple = listado.listar(admin, FiltroEstado.ACTIVOS, "", sinFiltro(), false, Pagina.pedir(0, 20));
+		assertThat(consultasSql()).as("ninguna consulta ademas de la pagina").isZero();
+		assertThat(simple.totalElementos()).isEqualTo(2);
+		assertThat(simple.modulos()).isNull();
+		assertThat(simple.categorias()).isNull();
+		assertThat(fila(simple, ana)).isEqualTo(new DeportistaResumen(ana, fila(simple, ana).nombre(),
+				fila(simple, ana).apellido(), fila(simple, ana).dniEnmascarado(), true, null, null, null, null));
+
+		assertThat(listado.listar(admin, FiltroEstado.ACTIVOS, "", new FiltroDeportivo(null, "Infantil", ""), false,
+				Pagina.pedir(0, 20)).contenido()).extracting(DeportistaResumen::id).containsExactly(ana);
+		assertThatThrownBy(() -> listado.listar(admin, FiltroEstado.ACTIVOS, "",
+				new FiltroDeportivo(UUID.randomUUID(), "", ""), false, Pagina.pedir(0, 20)))
+				.isInstanceOf(ExcepcionNegocio.class);
 	}
 
 	@Test
@@ -155,13 +210,13 @@ class ListadoDeportistasDbTest extends BaseVinculosDb {
 		deporte(propia, deportista("Ana"), "Infantil", "A");
 		var otra = new UsuarioAutenticado(UUID.randomUUID(), escuelaB, null, Rol.ADMIN);
 
-		var vista = listado.listar(otra, FiltroEstado.TODOS, "", sinFiltro(), Pagina.pedir(0, 20));
+		var vista = listado.listar(otra, FiltroEstado.TODOS, "", sinFiltro(), true, Pagina.pedir(0, 20));
 		assertThat(vista.contenido()).isEmpty();
 		assertThat(vista.categorias()).isEmpty();
 		assertThatThrownBy(() -> listar(new FiltroDeportivo(ajena, "", ""))).isInstanceOf(ExcepcionNegocio.class);
 		var familia = new UsuarioAutenticado(UUID.randomUUID(), escuelaA, UUID.randomUUID(), Rol.FAMILIA);
 		assertThatThrownBy(
-				() -> listado.listar(familia, FiltroEstado.TODOS, "", sinFiltro(), Pagina.pedir(0, 20)))
+				() -> listado.listar(familia, FiltroEstado.TODOS, "", sinFiltro(), true, Pagina.pedir(0, 20)))
 				.isInstanceOf(ExcepcionNegocio.class);
 	}
 
@@ -179,7 +234,7 @@ class ListadoDeportistasDbTest extends BaseVinculosDb {
 		datos.temporada(escuelaA, 2026, true);
 		var apagado = new ListadoDeportistasService(consultas, deportistas,
 				new EmpadronamientoPropiedades(false, Duration.ofSeconds(3)), false, Clock.systemUTC())
-				.listar(admin, FiltroEstado.ACTIVOS, "", sinFiltro(), Pagina.pedir(0, 20));
+				.listar(admin, FiltroEstado.ACTIVOS, "", sinFiltro(), true, Pagina.pedir(0, 20));
 		assertThat(apagado.modulos()).isEqualTo(new ListadoDeportistas.Modulos(false, false));
 		assertThat(fila(apagado, ana).estadoDni()).isNull();
 		assertThat(fila(apagado, ana).apto()).isNull();
@@ -202,6 +257,10 @@ class ListadoDeportistasDbTest extends BaseVinculosDb {
 	private long sentenciasSql() {
 		clearInvocations(consultas);
 		listar(sinFiltro());
+		return consultasSql();
+	}
+
+	private long consultasSql() {
 		return mockingDetails(consultas).getInvocations().stream().filter(i -> i.getMethod().getName().equals("sql")).count();
 	}
 
@@ -215,6 +274,6 @@ class ListadoDeportistasDbTest extends BaseVinculosDb {
 
 		String cuerpo = JsonMapper.builder().build().writeValueAsString(listar(sinFiltro()));
 
-		assertThat(cuerpo).doesNotContain(numero).doesNotContain("x.pdf").doesNotContain("MOTIVO_FICTICIO");
+		assertThat(cuerpo).doesNotContain(numero).doesNotContain("fechaNacimiento").doesNotContain("x.pdf").doesNotContain("MOTIVO_FICTICIO");
 	}
 }

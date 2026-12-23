@@ -55,10 +55,12 @@ public class DeportistaAdminController {
 			@RequestParam(required = false) UUID temporadaId,
 			@RequestParam(defaultValue = "") String categoria,
 			@RequestParam(defaultValue = "") String divisional,
+			@RequestParam(defaultValue = "false") boolean incluirEstados,
 			@RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "" + Pagina.TAMANIO_POR_DEFECTO) int size) {
 		return listado.listar(UsuarioAutenticado.desde(jwt), FiltroEstado.de(estado, FiltroEstado.ACTIVOS), busqueda,
-				new FiltroDeportivo(temporadaId, categoria, divisional), Pagina.pedir(page, size));
+				new FiltroDeportivo(temporadaId, categoria, divisional), incluirEstados,
+				Pagina.pedir(page, size));
 	}
 
 	@PostMapping

@@ -16,12 +16,14 @@ class OpenApiListadoDeportistasTest extends BaseOpenApiWebMvc {
 		assertThat(api.path("paths").path("/api/admin/deportistas").path("get").path("responses").propertyNames())
 				.contains("404");
 
-		assertThat(parameters).contains("\"temporadaId\"", "\"categoria\"", "\"divisional\"", "\"estado\"", "\"busqueda\"");
+		assertThat(parameters).contains("\"temporadaId\"", "\"categoria\"", "\"divisional\"", "\"incluirEstados\"", "\"estado\"", "\"busqueda\"");
 		assertThat(schemas.path("ListadoDeportistas").path("properties").propertyNames()).contains("contenido", "pagina",
 				"tamanio", "totalElementos", "temporadaId", "categorias", "divisionales", "modulos");
 		assertThat(schemas.path("DeporteDeTemporada").path("properties").propertyNames())
 				.containsExactlyInAnyOrder("categoria", "rama", "divisional", "numeroCorredor");
 		assertThat(schemas.path("DeportistaResumen").path("properties").propertyNames()).contains("deportivo", "estadoDni",
-				"apto", "empadronamiento").doesNotContain("dni", "edad");
+				"apto", "empadronamiento").doesNotContain("dni", "edad", "fechaNacimiento");
+		// The birth date stays in the individual sheet.
+		assertThat(schemas.path("DeportistaDetalle").path("properties").propertyNames()).contains("fechaNacimiento");
 	}
 }
