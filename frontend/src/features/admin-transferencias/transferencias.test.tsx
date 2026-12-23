@@ -129,6 +129,45 @@ describe('economic summary and transfers (mock backend)', () => {
     expect(alert).not.toHaveTextContent('detalle interno');
   });
 
+  it('keeps the draft of one license while another one is saved', async () => {
+    const season = backend.addSeason(2027, true);
+    const ana = athleteIn(season.id, 'Ana', 'Alfa');
+    const bruno = athleteIn(season.id, 'Bruno', 'Beta');
+    const paid = { temporadaId: season.id, tipo: 'FEDERATIVA', estado: 'APROBADA', pagoFecha: '2026-03-01' } as const;
+    const first = backend.addLicense({ ...paid, deportistaId: ana.id });
+    backend.addLicense({ ...paid, deportistaId: bruno.id });
+    backend.override('post', `/admin/deportistas/${ana.id}/temporadas/${season.id}/licencias/${first.id}/transferencia-federacion`, 'network', { once: true });
+    await open(season.id);
+    const user = userEvent.setup();
+    for (const name of ['Alfa, Ana', 'Beta, Bruno']) {
+      await user.click(await screen.findByRole('button', { name: `Registrar transferencia: ${name}` }));
+      const dialog = await screen.findByRole('dialog');
+      expect(within(dialog).getByLabelText('Nota (opcional)')).toHaveValue('');
+      fireEvent.change(within(dialog).getByLabelText('Fecha de la transferencia'), { target: { value: '2026-03-05' } });
+      await user.type(within(dialog).getByLabelText('Nota (opcional)'), `Nota de ${name}`);
+      await user.click(within(dialog).getByRole('button', { name: 'Registrar transferencia' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    }
+    await user.click(screen.getByRole('button', { name: 'Registrar transferencia: Alfa, Ana' }));
+    expect(within(await screen.findByRole('dialog')).getByLabelText('Nota (opcional)')).toHaveValue('Nota de Alfa, Ana');
+  });
+
+  it('takes the amounts away when the server stops allowing this session to read them', async () => {
+    const season = backend.addSeason(2027, true);
+    const ana = athleteIn(season.id, 'Ana', 'Alfa');
+    const license = backend.addLicense({ deportistaId: ana.id, temporadaId: season.id, tipo: 'FEDERATIVA', estado: 'APROBADA', pagoFecha: '2026-03-01' });
+    backend.addTransfer(license.id);
+    await open(season.id);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Anular transferencia: Alfa, Ana' }));
+    backend.override('get', `/admin/temporadas/${season.id}/transferencias-federacion`, { status: 403, body: { codigo: 'ACCESO_DENEGADO', mensaje: 'x' } });
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByLabelText('Motivo de la anulación'), 'Error');
+    await user.click(within(dialog).getByRole('button', { name: 'Anular transferencia' }));
+    expect(await screen.findByText('No tenés permiso para ver las transferencias.')).toBeInTheDocument();
+    expect(screen.queryByText('Recaudado')).not.toBeInTheDocument();
+  });
+
   it('filters by state without another request', async () => {
     const season = backend.addSeason(2027, true);
     const ana = athleteIn(season.id, 'Ana', 'Alfa');
@@ -209,12 +248,16 @@ describe('economic summary and transfers (mock backend)', () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'Anular transferencia: Alfa, Ana' }));
     backend.override('post', `/admin/deportistas/${ana.id}/temporadas/${season.id}/licencias/${license.id}/transferencia-federacion/${backend.transferIdOf(license.id)}/anulacion`, 'network', { once: true });
-    backend.override('get', `/admin/temporadas/${season.id}/transferencias-federacion`, 'network');
+    backend.override('get', `/admin/temporadas/${season.id}/transferencias-federacion`, 'network', { once: true });
     const dialog = await screen.findByRole('dialog');
     await user.type(within(dialog).getByLabelText('Motivo de la anulación'), 'Fecha equivocada');
     await user.click(within(dialog).getByRole('button', { name: 'Anular transferencia' }));
+    // Nothing was read back: the screen says so and does not offer to act on what may be old.
+    const retry = await screen.findByRole('button', { name: 'Reintentar' });
+    expect(screen.getByRole('alert')).toHaveTextContent('lo que se ve puede estar desactualizado');
+    expect(screen.getByRole('button', { name: 'Anular transferencia: Alfa, Ana' })).toBeDisabled();
+    await user.click(retry);
     expect(await screen.findByText(/No pudimos confirmar si el cambio se guardó/)).toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Anular transferencia: Alfa, Ana' }));
     expect(within(await screen.findByRole('dialog')).getByLabelText('Motivo de la anulación')).toHaveValue('Fecha equivocada');
   });

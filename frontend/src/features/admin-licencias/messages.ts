@@ -78,6 +78,8 @@ export const PAID_TEXT = 'Pago completo registrado';
 export const UNPAID_TEXT = 'Sin pago registrado';
 export const NOT_FOUND_TITLE = 'No encontramos este deportista o esta temporada';
 export const NOT_FOUND_TEXT = 'Puede que no exista o que el enlace no sea correcto. Volvé al panel para elegir otro.';
+/** The last reading failed: the screen keeps what was typed, but does not offer to act on data that may be old. */
+export const STALE_TEXT = 'No pudimos volver a leer los datos: lo que se ve puede estar desactualizado. Reintentá antes de seguir.';
 export const UNCERTAIN_TEXT = 'No pudimos confirmar si el cambio se guardó. Mostramos lo que tiene el servidor: revisalo antes de repetir la acción.';
 
 export function readErrorMessage(error: ApiError): string {

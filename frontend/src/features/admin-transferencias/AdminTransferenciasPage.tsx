@@ -10,11 +10,12 @@ import { isSafeId } from '@/features/admin-datos-deportivos/api';
 import { useAllSeasons } from '@/features/admin-datos-deportivos/hooks';
 import { enrollmentState, licensesPath, panelPath, readTransferFilter, type TransferFilter } from '@/features/admin-empadronamiento/navigation';
 import { formatDay, formatMoney } from '@/features/admin-licencias/format';
+import { STALE_TEXT } from '@/features/admin-licencias/messages';
 import { ConfirmDialog } from '@/features/admin-temporadas/ConfirmDialog';
 import { schoolToday } from '@/features/apto-fisico/form';
 import { useSession } from '@/features/auth/session';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
-import { ApiError, isPlainRefusal } from '@/lib/api-error';
+import { ApiError, isAccessDenied, isPlainRefusal } from '@/lib/api-error';
 import { useAnnulTransfer, useRegisterTransfer, useSummary } from './hooks';
 import {
   ANNUL_ACTION, ANNUL_TEXT, ANNUL_TITLE, beforePayment, CHANGE_PENDING_LABEL, CHANGE_PENDING_NOTE, COLLECTED_NOTE, DATE_LABEL, EMPTY_TEXT, EMPTY_TITLE, FUTURE_DATE, NEEDS_DATE,
@@ -93,7 +94,7 @@ function Absent() {
 function LicenseItem({ row, seasonId, busy, state, onOpen }: { row: LicenseRow; seasonId: string; busy: boolean; state: object; onOpen: (kind: Kind, element: HTMLElement) => void }) {
   const name = `${row.apellido}, ${row.nombre}`;
   return (
-    <li className="grid gap-x-4 gap-y-3 p-4 sm:grid-cols-[minmax(0,1fr)_auto] xl:grid-cols-[minmax(0,1fr)_7rem_13rem_13rem] xl:items-center">
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 px-4 py-3 xl:grid-cols-[minmax(0,1fr)_7rem_13rem_13rem] xl:items-center">
       <div className="min-w-0">
         <h3 className="break-words font-bold">
           <Link to={licensesPath(row.deportistaId, seasonId)} state={state} className="inline-flex min-h-11 items-center text-accent-fg underline-offset-4 hover:underline xl:min-h-0">{name}</Link>
@@ -106,19 +107,21 @@ function LicenseItem({ row, seasonId, busy, state, onOpen }: { row: LicenseRow; 
           </p>
         ) : null}
       </div>
-      <p className="font-bold tabular-nums sm:text-right">{formatMoney(row.importe)}</p>
-      <div>
-        <Status tone={STATE_TONES[row.estado]}>{STATE_LABELS[row.estado]}</Status>
-      </div>
-      {row.estado === 'COBRO_PENDIENTE' ? null : (
-        <div className="sm:justify-self-end">
-          {row.estado === 'TRANSFERENCIA_PENDIENTE' ? (
-            <Button type="button" variant="outline" disabled={busy} aria-label={`${REGISTER_ACTION}: ${name}`} onClick={(e) => onOpen('register', e.currentTarget)}>{REGISTER_ACTION}</Button>
-          ) : (
-            <Button type="button" variant="ghost" disabled={busy} aria-label={`${ANNUL_ACTION}: ${name}`} onClick={(e) => onOpen('annul', e.currentTarget)}>{ANNUL_ACTION}</Button>
-          )}
+      <p className="pt-2.5 text-right font-bold tabular-nums xl:pt-0">{formatMoney(row.importe)}</p>
+      <div className="col-span-2 flex flex-wrap items-center justify-between gap-2 xl:contents">
+        <div>
+          <Status tone={STATE_TONES[row.estado]}>{STATE_LABELS[row.estado]}</Status>
         </div>
-      )}
+        {row.estado === 'COBRO_PENDIENTE' ? null : (
+          <div className="xl:justify-self-end">
+            {row.estado === 'TRANSFERENCIA_PENDIENTE' ? (
+              <Button type="button" variant="outline" disabled={busy} aria-label={`${REGISTER_ACTION}: ${name}`} onClick={(e) => onOpen('register', e.currentTarget)}>{REGISTER_ACTION}</Button>
+            ) : (
+              <Button type="button" variant="ghost" disabled={busy} aria-label={`${ANNUL_ACTION}: ${name}`} onClick={(e) => onOpen('annul', e.currentTarget)}>{ANNUL_ACTION}</Button>
+            )}
+          </div>
+        )}
+      </div>
     </li>
   );
 }
@@ -138,7 +141,7 @@ function Transfers({ seasonId }: { seasonId: string }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [typed, setTyped] = useState<Typed>(NOTHING);
   // In memory only, for this license and this action, until it is saved: a failed attempt never costs what was already written.
-  const [draft, setDraft] = useState<{ key: string; typed: Typed } | null>(null);
+  const [drafts, setDrafts] = useState<Record<string, Typed>>({});
   const trigger = useRef<HTMLElement | null>(null);
   const sending = useRef(false);
 
@@ -148,6 +151,9 @@ function Transfers({ seasonId }: { seasonId: string }) {
   const absent = (error: Error | null) => error !== null && ApiError.from(error).status === 404;
   if (absent(summary.error) || (seasons.data !== undefined && season === undefined)) return <Absent />;
   const readError = [seasons.error, summary.error].find((e) => e !== null && e !== undefined);
+  const refused = readError !== undefined && isAccessDenied(ApiError.from(readError));
+  const loaded = summary.data && seasons.data && !refused ? summary.data : null;
+  const stale = readError !== undefined;
   const { panelSearch } = enrollmentState(state);
   const toLicenses = { ...(panelSearch === undefined ? {} : { panelSearch }), transfers: { seasonId, estado: filter } };
   const count = (value: TransferFilter) => (value === 'TODAS' ? rows.length : rows.filter((r) => r.estado === value).length);
@@ -159,7 +165,7 @@ function Transfers({ seasonId }: { seasonId: string }) {
     setMessage(null);
     setSaved(null);
     setProblem(null);
-    setTyped(draft?.key === draftKey(kind, row) ? draft.typed : NOTHING);
+    setTyped(drafts[draftKey(kind, row)] ?? NOTHING);
     setDialog({ kind, row });
   }
 
@@ -181,12 +187,12 @@ function Transfers({ seasonId }: { seasonId: string }) {
     const done = {
       onSuccess: () => {
         setDialog(null);
-        setDraft(null);
+        setDrafts((kept) => ({ ...kept, [draftKey(kind, row)]: NOTHING }));
         setSaved(kind === 'register' ? 'Transferencia registrada.' : 'Transferencia anulada.');
       },
       onError: (error: unknown) => {
         const failure = ApiError.from(error);
-        setDraft({ key: draftKey(kind, row), typed });
+        setDrafts((kept) => ({ ...kept, [draftKey(kind, row)]: typed }));
         if (isPlainRefusal(failure)) return setProblem(writeErrorMessage(failure));
         setDialog(null);
         setMessage(writeErrorMessage(failure));
@@ -219,16 +225,16 @@ function Transfers({ seasonId }: { seasonId: string }) {
 
       {readError ? (
         <div className="space-y-3">
-          <Alert tone="error">{readErrorMessage(ApiError.from(readError))}</Alert>
+          <Alert tone="error">{loaded ? STALE_TEXT : readErrorMessage(ApiError.from(readError))}</Alert>
           <Button variant="outline" onClick={() => { void seasons.refetch(); void summary.refetch(); }}>Reintentar</Button>
         </div>
       ) : null}
-      {!summary.data || !seasons.data ? (
+      {!loaded ? (
         readError ? null : <LoadingBlock label="Cargando el resumen…" />
       ) : (
         <>
-          <Totals summary={summary.data} />
-          {message ? <Alert tone="error">{message}</Alert> : null}
+          <Totals summary={loaded} />
+          {message && !stale ? <Alert tone="error">{message}</Alert> : null}
           {rows.length === 0 ? (
             <div className="space-y-2 rounded-2xl border border-dashed border-line bg-surface p-6">
               <h2 className="text-xl font-bold">{EMPTY_TITLE}</h2>
@@ -253,7 +259,7 @@ function Transfers({ seasonId }: { seasonId: string }) {
               {visible.length === 0 ? <p className="rounded-2xl border border-dashed border-line bg-surface p-6 text-sm text-muted">{NO_MATCH_TEXT}</p> : (
                 <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">
                   {visible.map((row) => (
-                    <LicenseItem key={row.licenciaId} row={row} seasonId={seasonId} busy={busy} state={toLicenses} onOpen={(kind, element) => open(kind, row, element)} />
+                    <LicenseItem key={row.licenciaId} row={row} seasonId={seasonId} busy={busy || stale} state={toLicenses} onOpen={(kind, element) => open(kind, row, element)} />
                   ))}
                 </ul>
               )}

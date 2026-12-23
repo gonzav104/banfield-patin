@@ -12,14 +12,14 @@ import { forwardedListState } from '@/features/admin-datos-deportivos/navigation
 import { ConfirmDialog } from '@/features/admin-temporadas/ConfirmDialog';
 import { useSession } from '@/features/auth/session';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
-import { ApiError, isPlainRefusal } from '@/lib/api-error';
+import { ApiError, isAccessDenied, isPlainRefusal } from '@/lib/api-error';
 import { formatDay, formatInstant, formatMoney } from './format';
 import { useCancelChange, useLicenses, useMakeEffective, useRegisterLicense, useRequestChange, useTransitionLicense } from './hooks';
 import {
   ACTION_LABELS, ACTIONS_BY_STATE, CANCEL_ACTION, CANCEL_CONFIRM, CANCEL_REASON_LABEL, CANCEL_REASON_REQUIRED, CANCEL_TEXT, CANCEL_TITLE, CHANGE_ACTION,
   CHANGE_HINT, EFFECTIVE_ACTION, EFFECTIVE_TEXT, EFFECTIVE_TITLE, FEDERATION_TEXTS, FEDERATION_TITLE, HISTORY_TITLE, NEEDS_APPROVAL_HINT, NEEDS_PAYMENT_HINT, NO_HISTORY_TEXT,
   NO_LICENSE_TEXT, NO_LICENSE_TITLE, NOT_FOUND_TEXT, NOT_FOUND_TITLE, OBSERVATION_REQUIRED, PAGE_TITLE, PAID_TEXT, readErrorMessage, REGISTER_ACTION,
-  SITUATION_LABELS, STATE_LABELS, STATE_TONES, TYPE_LABELS, UNPAID_TEXT, writeErrorMessage,
+  SITUATION_LABELS, STALE_TEXT, STATE_LABELS, STATE_TONES, TYPE_LABELS, UNPAID_TEXT, writeErrorMessage,
 } from './messages';
 import { PaymentForm } from './PaymentForm';
 import { LICENSE_TYPES, type License, type LicenseAction, type LicenseType } from './schemas';
@@ -53,8 +53,8 @@ function History({ license }: { license: License }) {
   );
 }
 
-function LicenseCard({ license, athleteId, seasonId, previous, onBusy, busy }: {
-  license: License; athleteId: string; seasonId: string; previous: License | undefined; onBusy: (value: boolean) => void; busy: boolean;
+function LicenseCard({ license, athleteId, seasonId, previous, onBusy, busy, stale }: {
+  license: License; athleteId: string; seasonId: string; previous: License | undefined; onBusy: (value: boolean) => void; busy: boolean; stale: boolean;
 }) {
   const transition = useTransitionLicense(athleteId, seasonId);
   const effective = useMakeEffective(athleteId, seasonId);
@@ -62,7 +62,7 @@ function LicenseCard({ license, athleteId, seasonId, previous, onBusy, busy }: {
   const [observation, setObservation] = useState('');
   const [reason, setReason] = useState('');
   const [message, setMessage] = useState<string | null>(null);
-  const [dialog, setDialog] = useState<'effective' | 'cancel' | null>(null);
+  const [dialog, setDialog] = useState<{ kind: 'effective' | 'cancel'; version: string } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const trigger = useRef<HTMLElement | null>(null);
   const sending = useRef(false);
@@ -95,7 +95,7 @@ function LicenseCard({ license, athleteId, seasonId, previous, onBusy, busy }: {
     trigger.current = element;
     setMessage(null);
     setProblem(null);
-    setDialog(kind);
+    setDialog({ kind, version: license.version }); // the version confirmed is the one that was on screen, never a later one
   }
 
   function submit(action: LicenseAction) {
@@ -131,7 +131,7 @@ function LicenseCard({ license, athleteId, seasonId, previous, onBusy, busy }: {
         ) : null}
       </dl>
 
-      {message ? <Alert tone="error">{message}</Alert> : null}
+      {message && !stale ? <Alert tone="error">{message}</Alert> : null}
 
       {actions.length > 0 || unpaid ? (
         <div className={actions.length > 0 && unpaid ? 'grid items-start gap-4 lg:grid-cols-2' : 'grid gap-4'}>
@@ -147,26 +147,26 @@ function LicenseCard({ license, athleteId, seasonId, previous, onBusy, busy }: {
               ) : null}
               <div className="flex flex-wrap gap-2">
                 {actions.map((action) => (
-                  <Button key={action} type="button" variant={action === actions[0] ? 'primary' : 'outline'} disabled={busy} onClick={() => submit(action)}>
+                  <Button key={action} type="button" variant={action === actions[0] ? 'primary' : 'outline'} disabled={busy || stale} onClick={() => submit(action)}>
                     {ACTION_LABELS[action]}
                   </Button>
                 ))}
               </div>
             </section>
           ) : null}
-          {unpaid ? <PaymentForm athleteId={athleteId} seasonId={seasonId} license={license} busy={busy} onBusy={onBusy} /> : null}
+          {unpaid ? <PaymentForm athleteId={athleteId} seasonId={seasonId} license={license} busy={busy} stale={stale} onBusy={onBusy} /> : null}
         </div>
       ) : null}
 
       {pending ? (
         <div className="space-y-2 border-t border-line pt-4">
           <div className="flex flex-wrap gap-2">
-            <Button type="button" disabled={busy || license.estado !== 'APROBADA' || license.pago === null}
+            <Button type="button" disabled={busy || stale || license.estado !== 'APROBADA' || license.pago === null}
               onClick={(event) => open('effective', event.currentTarget)}>
               {EFFECTIVE_ACTION}
             </Button>
             {cancellable ? (
-              <Button type="button" variant="outline" disabled={busy} onClick={(event) => open('cancel', event.currentTarget)}>
+              <Button type="button" variant="outline" disabled={busy || stale} onClick={(event) => open('cancel', event.currentTarget)}>
                 {CANCEL_ACTION}
               </Button>
             ) : null}
@@ -179,15 +179,15 @@ function LicenseCard({ license, athleteId, seasonId, previous, onBusy, busy }: {
 
       <History license={license} />
 
-      {dialog === 'effective' ? (
+      {dialog?.kind === 'effective' ? (
         <ConfirmDialog title={EFFECTIVE_TITLE} busy={busy} returnFocus={trigger.current} description={<p>{EFFECTIVE_TEXT}</p>} onCancel={() => setDialog(null)}>
           {problem ? <Alert tone="error">{problem}</Alert> : null}
-          <Button type="button" disabled={busy} onClick={() => run((done) => effective.mutate({ licenseId: license.id, version: license.version }, { onSuccess: done.ok, onError: done.fail, onSettled: finish }))}>
+          <Button type="button" disabled={busy} onClick={() => run((done) => effective.mutate({ licenseId: license.id, version: dialog.version }, { onSuccess: done.ok, onError: done.fail, onSettled: finish }))}>
             {EFFECTIVE_ACTION}
           </Button>
         </ConfirmDialog>
       ) : null}
-      {dialog === 'cancel' ? (
+      {dialog?.kind === 'cancel' ? (
         <ConfirmDialog title={CANCEL_TITLE} busy={busy} returnFocus={trigger.current} description={<p>{CANCEL_TEXT}</p>} onCancel={() => setDialog(null)}>
           {problem ? <Alert tone="error">{problem}</Alert> : null}
           <div>
@@ -197,7 +197,7 @@ function LicenseCard({ license, athleteId, seasonId, previous, onBusy, busy }: {
           <Button type="button" disabled={busy} onClick={() => {
             const text = reason.trim();
             if (text === '') { setProblem(CANCEL_REASON_REQUIRED); return; }
-            run((done) => cancel.mutate({ licenseId: license.id, version: license.version, reason: text }, { onSuccess: done.ok, onError: done.fail, onSettled: finish }));
+            run((done) => cancel.mutate({ licenseId: license.id, version: dialog.version, reason: text }, { onSuccess: done.ok, onError: done.fail, onSettled: finish }));
           }}>
             {CANCEL_CONFIRM}
           </Button>
@@ -284,6 +284,8 @@ function Licenses({ athleteId, seasonId }: { athleteId: string; seasonId: string
   const past = all.filter((l) => l.situacion === 'REEMPLAZADA' || l.situacion === 'CANCELADA');
   const readError = [header.error, seasons.error, licenses.error].find((e) => e !== null && e !== undefined);
   const title = header.data ? `${header.data.apellido}, ${header.data.nombre}` : 'Deportista';
+  const stale = readError !== undefined;
+  const loaded = licenses.data !== undefined && header.data !== undefined && seasons.data !== undefined && !(readError && isAccessDenied(ApiError.from(readError)));
   const { transfers } = enrollmentState(state);
   const origin = { ...forwardedListState(state) };
   delete origin.transfers; // Only for the way back: from the procedure on, the panel is the place to return to.
@@ -303,25 +305,25 @@ function Licenses({ athleteId, seasonId }: { athleteId: string; seasonId: string
 
       {readError ? (
         <div className="space-y-3">
-          <Alert tone="error">{readErrorMessage(ApiError.from(readError))}</Alert>
+          <Alert tone="error">{loaded ? STALE_TEXT : readErrorMessage(ApiError.from(readError))}</Alert>
           <Button variant="outline" onClick={() => { void header.refetch(); void seasons.refetch(); void licenses.refetch(); }}>Reintentar</Button>
         </div>
       ) : null}
-      {!licenses.data || !header.data || !seasons.data ? (
+      {!loaded ? (
         readError ? null : <LoadingBlock label="Cargando las licencias…" />
       ) : (
         <>
-          {!current && !pendingChange ? <RegisterSection athleteId={athleteId} seasonId={seasonId} busy={busy} onBusy={setBusy} /> : null}
+          {!current && !pendingChange ? <RegisterSection athleteId={athleteId} seasonId={seasonId} busy={busy || stale} onBusy={setBusy} /> : null}
           {current || pendingChange ? (
             <section aria-labelledby="current-title" className="space-y-3">
               <h2 id="current-title" className="text-xl font-bold">Licencia de la temporada</h2>
               <ul className="space-y-3">
                 {[current, pendingChange].filter((l): l is License => l !== undefined).map((license) => (
-                  <LicenseCard key={license.id} license={license} athleteId={athleteId} seasonId={seasonId} busy={busy} onBusy={setBusy}
+                  <LicenseCard key={license.id} license={license} athleteId={athleteId} seasonId={seasonId} busy={busy} stale={stale} onBusy={setBusy}
                     previous={license.situacion === 'PENDIENTE_REEMPLAZO' ? current : undefined} />
                 ))}
               </ul>
-              {current && current.tipo === 'FEDERATIVA' && !pendingChange ? <ChangeSection athleteId={athleteId} seasonId={seasonId} busy={busy} onBusy={setBusy} /> : null}
+              {current && current.tipo === 'FEDERATIVA' && !pendingChange ? <ChangeSection athleteId={athleteId} seasonId={seasonId} busy={busy || stale} onBusy={setBusy} /> : null}
             </section>
           ) : null}
           <section aria-labelledby="past-title" className="space-y-3">
@@ -329,7 +331,7 @@ function Licenses({ athleteId, seasonId }: { athleteId: string; seasonId: string
             {past.length === 0 ? <p className="text-sm text-muted">{NO_HISTORY_TEXT}</p> : (
               <ul className="space-y-3">
                 {past.map((license) => (
-                  <LicenseCard key={license.id} license={license} athleteId={athleteId} seasonId={seasonId} busy={busy} onBusy={setBusy} previous={undefined} />
+                  <LicenseCard key={license.id} license={license} athleteId={athleteId} seasonId={seasonId} busy={busy} stale={stale} onBusy={setBusy} previous={undefined} />
                 ))}
               </ul>
             )}

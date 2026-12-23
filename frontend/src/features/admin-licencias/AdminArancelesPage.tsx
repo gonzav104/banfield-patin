@@ -9,19 +9,19 @@ import { useAllSeasons } from '@/features/admin-datos-deportivos/hooks';
 import { panelPath } from '@/features/admin-empadronamiento/navigation';
 import { useSession } from '@/features/auth/session';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
-import { ApiError } from '@/lib/api-error';
+import { ApiError, isAccessDenied } from '@/lib/api-error';
 import { formatMoney } from './format';
 import { useSetTariff, useTariffs } from './tariffs-hooks';
 import { normalizeAmount } from './tariffs-api';
 import {
-  NOT_FOUND_TEXT, NOT_FOUND_TITLE, readErrorMessage, TARIFF_AMOUNT_INVALID, TARIFF_AMOUNT_LABEL, TARIFF_NOT_SET, TARIFF_SAVE, tariffErrorMessage, TARIFFS_INTRO,
+  NOT_FOUND_TEXT, NOT_FOUND_TITLE, readErrorMessage, STALE_TEXT, TARIFF_AMOUNT_INVALID, TARIFF_AMOUNT_LABEL, TARIFF_NOT_SET, TARIFF_SAVE, tariffErrorMessage, TARIFFS_INTRO,
   TARIFFS_TITLE, TYPE_LABELS,
 } from './messages';
 import { LICENSE_TYPES, type LicenseType, type Tariff } from './schemas';
 
 const BACK = 'inline-flex min-h-11 items-center text-sm font-semibold text-accent-fg underline-offset-4 hover:underline';
 
-function TariffRow({ seasonId, type, tariff, busy, onBusy }: { seasonId: string; type: LicenseType; tariff: Tariff | undefined; busy: boolean; onBusy: (value: boolean) => void }) {
+function TariffRow({ seasonId, type, tariff, busy, stale, onBusy }: { stale: boolean; seasonId: string; type: LicenseType; tariff: Tariff | undefined; busy: boolean; onBusy: (value: boolean) => void }) {
   const save = useSetTariff(seasonId);
   const [text, setText] = useState('');
   const [message, setMessage] = useState<string | null>(null);
@@ -49,7 +49,7 @@ function TariffRow({ seasonId, type, tariff, busy, onBusy }: { seasonId: string;
         <p className="mt-1 text-sm text-muted">Arancel vigente</p>
         <p className="mt-1">{tariff ? <strong className="text-2xl font-extrabold tabular-nums">{formatMoney(tariff.importe)}</strong> : <Status tone="warning">{TARIFF_NOT_SET}</Status>}</p>
       </div>
-      {message ? <Alert tone="error">{message}</Alert> : null}
+      {message && !stale ? <Alert tone="error">{message}</Alert> : null}
       {saved ? <Alert tone="success">Arancel guardado.</Alert> : null}
       <form noValidate onSubmit={submit} className="flex flex-wrap items-end gap-3">
         <div className="w-full sm:w-44">
@@ -57,7 +57,7 @@ function TariffRow({ seasonId, type, tariff, busy, onBusy }: { seasonId: string;
           <Input id={id} inputMode="decimal" autoComplete="off" value={text} disabled={busy} aria-describedby={`${id}-title`}
             onChange={(e) => { setText(e.target.value); setSaved(false); }} />
         </div>
-        <Button type="submit" disabled={busy}>{TARIFF_SAVE}</Button>
+        <Button type="submit" disabled={busy || stale}>{TARIFF_SAVE}</Button>
       </form>
     </li>
   );
@@ -73,6 +73,7 @@ function Tariffs({ seasonId }: { seasonId: string }) {
   if (absent(tariffs.error) || (seasons.data !== undefined && season === undefined)) return <Absent />;
   const rows = tariffs.data?.aranceles ?? [];
   const error = [seasons.error, tariffs.error].find((e) => e !== null && e !== undefined);
+  const loaded = tariffs.data !== undefined && seasons.data !== undefined && !(error && isAccessDenied(ApiError.from(error)));
 
   return (
     <div className="max-w-3xl space-y-6">
@@ -86,17 +87,17 @@ function Tariffs({ seasonId }: { seasonId: string }) {
       </div>
       {error ? (
         <div className="space-y-3">
-          <Alert tone="error">{readErrorMessage(ApiError.from(error))}</Alert>
+          <Alert tone="error">{loaded ? STALE_TEXT : readErrorMessage(ApiError.from(error))}</Alert>
           <Button variant="outline" onClick={() => { void seasons.refetch(); void tariffs.refetch(); }}>Reintentar</Button>
         </div>
       ) : null}
-      {!tariffs.data || !seasons.data ? (
+      {!loaded ? (
         error ? null : <LoadingBlock label="Cargando los aranceles…" />
       ) : (
         <ul className="grid items-start gap-3 md:grid-cols-2">
           {LICENSE_TYPES.map((type) => (
             <TariffRow key={type} seasonId={seasonId} type={type}
-              tariff={rows.find((t) => t.tipo === type)} busy={busy} onBusy={setBusy} />
+              tariff={rows.find((t) => t.tipo === type)} busy={busy} stale={error !== undefined} onBusy={setBusy} />
           ))}
         </ul>
       )}

@@ -27,8 +27,8 @@ const PICKER = 'inline-flex min-h-11 items-center justify-center rounded-lg bord
  * with its id. The attempt (key, exact bytes, the id already stored) lives only in this component's memory: a retry sends the
  * SAME bytes with the SAME key, and when the upload already succeeded it is not repeated.
  */
-export function PaymentForm({ athleteId, seasonId, license, busy, onBusy }: {
-  athleteId: string; seasonId: string; license: License; busy: boolean; onBusy: (value: boolean) => void;
+export function PaymentForm({ athleteId, seasonId, license, busy, stale, onBusy }: {
+  athleteId: string; seasonId: string; license: License; busy: boolean; stale: boolean; onBusy: (value: boolean) => void;
 }) {
   const register = useRegisterPayment(athleteId, seasonId);
   const [date, setDate] = useState('');
@@ -112,7 +112,7 @@ export function PaymentForm({ athleteId, seasonId, license, busy, onBusy }: {
       <h4 id={`${id}-title`} className="font-bold">{PAYMENT_TITLE}</h4>
       <p className="text-sm text-muted">{PAYMENT_TEXT}</p>
       <p className="text-sm">Importe a pagar: <strong className="tabular-nums">{formatMoney(license.importe)}</strong></p>
-      {message ? <Alert tone="error">{message}</Alert> : null}
+      {message && !stale ? <Alert tone="error">{message}</Alert> : null}
       <div>
         <label htmlFor={`${id}-date`} className="mb-1 block text-sm font-semibold">{PAYMENT_DATE_LABEL}</label>
         <Input id={`${id}-date`} type="date" value={date} max={schoolToday()} disabled={busy} onChange={(e) => setDate(e.target.value)} />
@@ -127,7 +127,7 @@ export function PaymentForm({ athleteId, seasonId, license, busy, onBusy }: {
         </div>
       </div>
       {progress !== null ? <p className="text-sm text-muted" role="status">Enviando el comprobante… {Math.round(progress * 100)} %</p> : null}
-      <Button type="button" disabled={busy} onClick={() => void submit()}>{PAYMENT_ACTION}</Button>
+      <Button type="button" disabled={busy || stale} onClick={() => void submit()}>{PAYMENT_ACTION}</Button>
     </section>
   );
 }

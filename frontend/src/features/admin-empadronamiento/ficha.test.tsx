@@ -1,6 +1,8 @@
-import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { BackToListLink } from '@/features/admin-deportistas/AthleteNotFound';
 import type { FakeBackend } from '@/test/fakeBackend';
 import { createBackend, renderApp } from '@/test/render';
 
@@ -130,6 +132,37 @@ describe('enrollment ficha (mock backend)', () => {
     await user.click(within(rows[1]!).getByRole('link'));
     await user.click(await screen.findByRole('link', { name: 'Volver al empadronamiento' }));
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(`${sheet}/temporadas/${season.id}/empadronamiento`));
+  });
+
+  it('does not send the administrator to load or review what no screen offers yet', async () => {
+    const { season, athlete } = setup({ estado: 'PENDIENTE' }, { requisitos: [
+      { codigo: 'SOLICITUD_LICENCIA', estado: 'FALTA', detalle: [] },
+      { codigo: 'CERTIFICADO_WADA', estado: 'EN_REVISION', detalle: [] },
+    ] });
+    await openFicha(athlete.id, season.id);
+    const rows = within(await screen.findByRole('list', { name: 'Por resolver' })).getAllByRole('listitem');
+    expect(rows[0]).toHaveTextContent('Por ahora no se puede cargar desde la aplicación.');
+    expect(within(rows[0]!).queryByRole('link')).not.toBeInTheDocument();
+    expect(rows[1]).toHaveTextContent('Por ahora no se puede revisar desde la aplicación.');
+    expect(within(rows[1]!).getByRole('link', { name: /^Ver los documentos/ })).toBeInTheDocument();
+  });
+
+  it('goes back to the procedure remembering the list and the panel the administrator came from', async () => {
+    function Arrived() {
+      return <output>{JSON.stringify(useLocation().state)}</output>;
+    }
+    const state = { listSearch: 'estado=INACTIVOS', panelSearch: 'estado=SIN_TERMINAR', procedure: { athleteId: 'a-1', seasonId: 's-1' }, nombre: 'Ana' };
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/admin/deportistas/a-1', state }]}>
+        <Routes>
+          <Route path="/admin/deportistas/a-1" element={<BackToListLink />} />
+          <Route path="/admin/deportistas/a-1/temporadas/s-1/empadronamiento" element={<Arrived />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await userEvent.setup().click(screen.getByRole('link', { name: 'Volver al empadronamiento' }));
+    const arrived: unknown = JSON.parse(screen.getByRole('status').textContent);
+    expect(arrived).toEqual({ listSearch: 'estado=INACTIVOS', panelSearch: 'estado=SIN_TERMINAR' });
   });
 
   it('says in which step the procedure is and what comes next', async () => {

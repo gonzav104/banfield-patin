@@ -79,3 +79,6 @@ const REFUSED_CODES = new Set(['VALIDACION', 'CONFLICTO_CONCURRENCIA', 'EMPADRON
  * failure (a stale revision, an uncertain answer) has to show first what the server has.
  */
 export const isPlainRefusal = (error: ApiError): boolean => error.status === 429 || (error.code !== null && REFUSED_CODES.has(error.code));
+
+/** Data already read must not stay on screen when the server no longer lets this session read it. */
+export const isAccessDenied = (error: ApiError): boolean => error.kind === 'forbidden' || error.kind === 'unauthenticated';

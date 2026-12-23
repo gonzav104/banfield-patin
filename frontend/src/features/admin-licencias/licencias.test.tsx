@@ -190,6 +190,25 @@ describe('licenses page (mock backend)', () => {
     expect(within(dialog).getByLabelText('Motivo de la cancelación')).toHaveValue('Cambió de idea');
   });
 
+  it('never confirms a change over a license newer than the one shown when the dialog opened', async () => {
+    const { season, athlete, created } = setup(() => [{ tipo: 'FEDERATIVA', estado: 'APROBADA', pagoFecha: '2026-03-01' }]);
+    const change = backend.addLicense({ deportistaId: athlete.id, temporadaId: season.id, tipo: 'NACIONAL', situacion: 'PENDIENTE_REEMPLAZO', estado: 'APROBADA', reemplazaA: created[0]!.id, pagoFecha: '2026-03-02' });
+    backend.override('post', `/admin/deportistas/${athlete.id}/temporadas/${season.id}/licencias/${change.id}/efectivizar`,
+      { status: 409, body: { codigo: 'CONFLICTO_CONCURRENCIA', mensaje: 'x' } }, { once: true });
+    await openPage(athlete.id, season.id);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Hacer efectivo el cambio' }));
+    change.version = 5; // the other operation that was in progress
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Hacer efectivo el cambio' }));
+    await within(dialog).findByText(/Otra operación estaba modificando la licencia/);
+    await user.click(within(dialog).getByRole('button', { name: 'Hacer efectivo el cambio' }));
+    expect(await screen.findByText(/Otro administrador cambió la licencia/)).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(writes().map((r) => (r.body as { versionEsperada: string }).versionEsperada)).toEqual(['0', '0']);
+    expect(change.situacion).toBe('PENDIENTE_REEMPLAZO');
+  });
+
   it('does not lose the observation typed when both the save and the reading after it fail', async () => {
     const { season, athlete, created } = setup(() => [{ tipo: 'FEDERATIVA', estado: 'SOLICITADA' }]);
     await openPage(athlete.id, season.id);
@@ -201,6 +220,7 @@ describe('licenses page (mock backend)', () => {
     await user.click(screen.getByRole('button', { name: 'Registrar observación' }));
     expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
     expect(screen.getByLabelText(/^Observación/)).toHaveValue('Falta la firma');
+    expect(screen.getByRole('button', { name: 'Registrar observación' })).toBeDisabled();
   });
 
   it('leads to the tariffs when the amount is missing', async () => {

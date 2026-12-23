@@ -522,3 +522,11 @@ El usuario: «Apruebo U8. Autorizo integrar mediante merge commit los siguientes
 - Las confirmaciones, los permisos y la regla de un solo pago completo no cambian.
 - RED con 8 fallas contra U9.2 y GREEN; suite completa 147 archivos, 2447 pruebas; 64 capturas en ambos temas sin desborde ni fallas de axe.
 - Risk: none. No cambian contratos, permisos ni reglas.
+
+### L43 — 2026-12-23 — U9: verificación independiente y correcciones
+
+- Verificación independiente de las tres entregas: sin bloqueantes; un hallazgo medio y cuatro bajos, todos corregidos en U9.3.
+- Medio: si el servidor rechazaba «Hacer efectivo el cambio» o la cancelación por otra operación en curso, un segundo clic enviaba la versión recién leída, que nadie había visto. Ahora el diálogo confirma solo la versión que mostraba al abrirse; si cambió, lo avisa y se cierra.
+- Bajos: guardar una transferencia ya no borra lo escrito para otra; el checklist no promete cargar ni revisar la solicitud de licencia ni el certificado WADA, que no tienen pantalla; si falla la relectura, se avisa que los datos pueden estar desactualizados y no se ofrecen acciones, y si el servidor niega el acceso los importes se retiran; al volver al trámite se recuerda también la bandeja o el listado de origen.
+- Transferencias en celular: estado y acción en la misma línea; las filas ocupan menos que antes del rediseño.
+- RED con 7 fallas contra 928eabe y GREEN.
