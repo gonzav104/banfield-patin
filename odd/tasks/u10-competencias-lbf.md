@@ -14,6 +14,13 @@ Ramas: `feat/9bis-u10-competencias-admin` (ADMIN, sin cambios de contrato) y las
   2. Dados de baja: «Una convocatoria existente podrá aparecer como pendiente aunque el deportista esté inactivo, exclusivamente cuando: El vínculo familiar siga activo. La familia esté activa. La convocatoria continúe vigente. La competencia esté abierta. El plazo de respuesta no haya vencido. El servidor permita efectivamente responder.» «No habilitar nuevas convocatorias para deportistas inactivos.» «No extender esta excepción a documentación, aptos físicos ni otros trámites.» «Utilizar las mismas reglas de elegibilidad para responder que utiliza actualmente Competencias.»
   3. ADMIN: «Incorporar el filtro opcional por tipo.» «Incorporar incluirConvocatoria=true.» «Mostrar totales de convocados, participantes, no participantes y pendientes.» «Garantizar coherencia con el consolidado.» «Evitar consultas N+1.» «Evitar consultas adicionales cuando no se soliciten los totales.»
   4. General: «Mantener compatibilidad con los contratos existentes.» «Respetar permisos, aislamiento por escuela y familia, y feature flags.» «Mantener las reglas actuales de licencias y aptos.» «No modificar las reglas de exportación LBF.» «Actualizar OpenAPI, documentación y ODD.» «Incorporar pruebas con más de 50 competencias, múltiples deportistas, convocatorias revocadas, vínculos inactivos, vencimientos y paginación.» «Verificá también el resultado definitivo de la CI posterior de main del #174 y del PR #175.» «Dejá disponibles ambos portales actualizados para mi revisión visual definitiva.»
+- S9 · Excel de la lista de buena fe (2026-12-23):
+  1. Problema: «Al descargar la lista de buena fe, Microsoft Excel indica que el archivo no es compatible y no permite abrirlo.» «Investigá la causa raíz.»
+  2. Diagnóstico: «Determinar si el problema corresponde al backend simulado de la demo o al sistema real.» «Verificar la generación y descarga de archivos XLSX con backend real.» «Probar tanto APM como Nacional.» «Verificar borradores y versiones definitivas.» «Comprobar la integridad del contenido, estructura OOXML, extensión, MIME y transferencia binaria.» «Comparar los archivos generados con las plantillas oficiales.» «Verificar fórmulas, imágenes, estilos, celdas combinadas y configuración de impresión.»
+  3. Cobertura: «Las pruebas E2E actuales comprueban únicamente la firma PK del archivo. Reforzá la cobertura para validar que el libro descargado pueda abrirse y procesarse correctamente.» «Utilizá Apache POI y, si está disponible, una herramienta independiente como LibreOffice.»
+  4. Entrega: «Preparame dos archivos reales generados con datos sintéticos, uno APM y otro Nacional, para que pueda abrirlos personalmente en Microsoft Excel.» «Si el problema pertenece exclusivamente a la demo, corregí la simulación para que entregue archivos XLSX válidos.»
+  5. Límites: «No modifiques las plantillas oficiales ni las reglas de negocio.» «No integres U10 hasta que pueda comprobar personalmente que los Excel funcionan.» «No avances con U11 ni inicies Fase 10.»
+- S10 · Planificación de Fase 10: «Registrá en el roadmap y en la planificación pendiente una auditoría integral de:» los once puntos textuales de L10. «Por ahora, solamente documentá estos puntos para Fase 10.»
 
 ## Tasks
 - [x] T1 · S7 · verificación del correo federativo antes de producción · inline · `6eb8e8b`
@@ -22,6 +29,9 @@ Ramas: `feat/9bis-u10-competencias-admin` (ADMIN, sin cambios de contrato) y las
 - [x] T4 · S2 S3 S8 · ampliación del contrato (L3, aprobada en L5) · inline · `0232fa1`, `51d9b30`, `0a28536` (#176)
 - [x] T5 · S2 S3 S5 S8 · portal familiar y totales del listado ADMIN sobre el contrato ampliado · inline · `160ab8c`, `c003ca4`; correcciones `c5eaa6a`; interfaz compartida `2ac8e73`, `11105e2` (#177)
 - [x] T6 · S5 S6 S8 · demo de ambos roles, comparativas, verificación independiente, RDD y CI · inline
+- [x] T7 · S9 · fechas legibles en Nacional y pruebas del libro (POI, paquete OOXML, borrador y versión, transferencia) · inline
+- [x] T8 · S9 · E2E real de APM y Nacional, demo con el generador real y dos archivos para el usuario · inline
+- [x] T9 · S10 · auditoría integral en el roadmap y la planificación · inline
 
 ## Log
 ### L1 — 2026-12-23 — Pedido
@@ -91,3 +101,15 @@ Aditiva, sin migraciones, permisos ni reglas nuevas.
 - **CI:** #176 y #177 (`c5eaa6a`), 18 de 18 controles con los E2E reales.
 - **Prueba inestable de U9-BIS:** `documentos-federativos.real.spec.ts` falló una vez en #175 y pasó en la corrida gemela del mismo commit. Tocaba el botón antes de que cargaran los documentos; ahora espera esa carga. La pantalla se comporta como se diseñó.
 - **Pendiente:** aprobación del usuario. Orden de integración: #175, #176, #177.
+
+### L10 — 2026-12-23 — Excel que no abre y planificación de Fase 10
+«Antes de aprobar U10, detecté un problema durante mi revisión manual.» Detalle textual en S9. Puntos de Fase 10: «SEO técnico y metadatos de páginas públicas. Exclusión de indexación de contenido privado. Alertas, mensajes de error y confirmaciones. Validación de todos los campos del sistema, frontend y backend. Restricciones de longitud, caracteres, formatos y fechas. Prevención de envíos duplicados. Integridad y seguridad de archivos. Rendimiento, consultas SQL, caché y pruebas de carga. Seguridad de autenticación, autorización y sesiones. Protección de datos personales de menores. Seguridad de infraestructura, backups y monitoreo.» «Autorizo investigar y corregir el problema del Excel, incorporar pruebas y actualizar los PR correspondientes, respetando ODD, verificación independiente, RDD y CI.»
+- **Causa del aviso:** solo la demo. Su backend simulado entregaba un texto de 62 bytes con extensión y tipo de Excel. Excel 16 reproduce el mismo mensaje con ese archivo.
+- **Sistema real:** Excel 16 abre sin reparar 12 libros (APM y Nacional, de 1 a 30 deportistas). Como control, rechaza dos libros dañados a propósito.
+- **Defecto real encontrado:** en Nacional, las fechas de nacimiento se ven `########`. La plantilla usa año de dos cifras y el generador lo cambia a cuatro, que no entran en la columna. El valor es correcto, por eso POI no lo detectaba. Se corrige con «reducir hasta ajustar» en esas celdas; no cambian la plantilla ni los anchos.
+- **Mismo defecto en el número de orden:** en Nacional, desde el deportista 10 se veía `#`. Misma corrección.
+- **RED/GREEN:** `ListaExcelNacionalTest` falla en 4 de 6 casos sin cada corrección. El lector de los E2E rechaza texto con extensión de Excel, archivos truncados, leídos como texto y con un byte cambiado.
+- **Recorrido real local:** navegador, backend y PostgreSQL descartable: 5 de 5 escenarios de `competencias.real.spec.ts`. La versión descargada tiene el mismo SHA-256 que registró el servidor.
+- **Excel 16:** cuatro archivos del sistema real y cinco de la demo, en los dos formatos, borradores y versiones: abren sin reparar, sin celdas ilegibles ni fórmulas con error.
+- **Demo:** la descarga pasa por el generador real del backend con los datos de la pantalla. Si no responde, muestra un error y no entrega un archivo.
+- **LibreOffice:** no está instalado; la herramienta independiente fue Excel, junto con el lector propio de los E2E.
