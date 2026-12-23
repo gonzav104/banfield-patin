@@ -161,7 +161,7 @@ describe('athlete documents: opening a file (mock backend)', () => {
 
     const image = await within(section()).findByRole('img', { name: 'Documento: DNI – frente' });
     expect(image).toHaveAttribute('src', 'blob:http://app.test/1');
-    expect(screen.getByRole('region', { name: 'Documento abierto: DNI – frente' })).toHaveFocus();
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Documento abierto: DNI – frente' })).toHaveFocus());
     expect(fileRequests()).toHaveLength(1);
     expect(fileRequests()[0]!.url).toBe(fileUrl(document));
     expect(fileRequests()[0]!.csrfHeader).toMatch(/^csrf-/);
@@ -171,7 +171,7 @@ describe('athlete documents: opening a file (mock backend)', () => {
     await userEvent.click(within(section()).getByRole('button', { name: 'Cerrar' }));
     expect(within(section()).queryByRole('img')).not.toBeInTheDocument();
     expect(revoked).toEqual(['blob:http://app.test/1']);
-    expect(openButton('DNI – frente')).toHaveFocus();
+    await waitFor(() => expect(openButton('DNI – frente')).toHaveFocus());
   });
 
   it('is usable with the keyboard only', async () => {
@@ -182,8 +182,10 @@ describe('athlete documents: opening a file (mock backend)', () => {
     button.focus();
     await userEvent.keyboard('{Enter}');
     expect(await within(section()).findByRole('img', { name: 'Documento: Certificado WADA' })).toBeInTheDocument();
+    // Tabbing before the opened document takes the focus would have it stolen back afterwards.
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Documento abierto: Certificado WADA' })).toHaveFocus());
     await userEvent.tab();
-    expect(within(section()).getByRole('button', { name: 'Cerrar' })).toHaveFocus();
+    await waitFor(() => expect(within(section()).getByRole('button', { name: 'Cerrar' })).toHaveFocus());
     await userEvent.keyboard('{Enter}');
     expect(within(section()).queryByRole('img')).not.toBeInTheDocument();
   });
@@ -196,7 +198,7 @@ describe('athlete documents: opening a file (mock backend)', () => {
     await userEvent.click(await within(section()).findByRole('button', { name: 'Abrir documento: Solicitud de licencia' }));
     const region = await screen.findByRole('region', { name: 'Documento abierto: Solicitud de licencia' });
     expect(region).toHaveTextContent('PDF listo.');
-    expect(region).toHaveFocus();
+    await waitFor(() => expect(region).toHaveFocus()); // focus moves in an effect, which may run after the region is found
     expect(within(region).queryByRole('img')).not.toBeInTheDocument();
     expect(created).toEqual([]); // no URL until the administrator asks for the download
     expect(clicks).toEqual([]);
@@ -329,7 +331,7 @@ describe('athlete documents: failures (mock backend)', () => {
 
     const region = await screen.findByRole('region', { name: 'Documento abierto: DNI – frente' });
     expect(within(region).getByRole('alert')).toHaveTextContent(message);
-    expect(region).toHaveFocus();
+    await waitFor(() => expect(region).toHaveFocus()); // focus moves in an effect, which may run after the region is found
     expect(section()).not.toHaveTextContent('texto del servidor');
     expect(within(section()).queryByRole('img')).not.toBeInTheDocument();
     expect(within(section()).queryByRole('button', { name: 'Descargar PDF' })).not.toBeInTheDocument();
