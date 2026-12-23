@@ -147,8 +147,8 @@ ADMIN: «Priorizar las tareas que requieren intervención.» «Indicadores claro
 - [x] U7.2 · S22 · listado: filtros plegables, estados con texto, color e icono, regreso con los filtros · inline · 1f1d492
 - [x] U7.3 · S22 · formularios de alta y edición · inline · 1f1d492
 - [x] U7.4 · S22 · propuesta de contrato presentada y aprobada (L24)
-- [ ] U7.5 · S23, S24, S26 · contrato aditivo del listado, pruebas y documentación (PR backend independiente) · inline
-- [ ] U7.6 · S23–S25 · listado con columnas, filtros en la URL y «Ver apto» estable (PR #163) · inline
+- [x] U7.5 · S23, S24, S26 · contrato aditivo del listado, pruebas y documentación (PR #164) · inline · 0766859, b87fa4d
+- [x] U7.6 · S23–S25 · listado con columnas, filtros en la URL y «Ver apto» estable (PR #163) · inline · 655baa8, e5caf2d
 - [ ] U7.7 · S27 · verificación independiente, CI, versión navegable y comparativas
 
 ### L1 — 2026-12-18 (pedido original, tal como llegó)
@@ -313,3 +313,7 @@ U7.4, propuesta pendiente de aprobación: ampliar de forma aditiva `GET /api/adm
 ### L24 — 2026-12-22
 
 Pedido del usuario (verbatim en S23–S27): aprueba la ampliación del contrato del listado. Decisiones: respuesta aditiva; `fechaNacimiento` ya existía en la fila antes de U7, se conserva por compatibilidad, no se usa para la edad y el frontend no la lee (se informa al usuario). Las opciones de categoría y divisional viajan en la misma respuesta. Riesgo: ítem 2 (aislamiento por escuela en consultas nuevas), así que lleva verificador independiente.
+
+### L25 — 2026-12-22
+
+U7.5 y U7.6 implementadas. Verificador independiente del contrato: sin defectos de producción; bloqueó por dos pruebas de base de datos con número de corredor repetido y faltaba el `404` en OpenAPI, corregidos en b87fa4d (también el colapso de espacios del filtro). Quedan como observaciones: las opciones de categoría y divisional incluyen las de deportistas inactivos; `LinkAthletes` y la comprobación de alta pagan las consultas de estados; una página enorme podría dar 500 (anterior a U7). Local: backend `./mvnw test` 1706, frontend 2395 pruebas, tsc, lint y build; 80 capturas con axe sin problemas. Pendiente: CI, revisión nativa del backend y aprobación visual. No se integra.
