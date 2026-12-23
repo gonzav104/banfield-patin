@@ -113,7 +113,7 @@ public class PendientesFamiliaService {
 		for (Atleta atleta : atletas) {
 			var requisitos = dni.getOrDefault(atleta.id(), List.of());
 			EstadoApto apto = aptos.get(atleta.id());
-			estados.add(new PendientesFamilia.EstadoDeportista(atleta.id(), peor(requisitos), apto,
+			estados.add(new PendientesFamilia.EstadoDeportista(atleta.id(), CatalogoRequisitosDocumentales.peor(requisitos), apto,
 					tramites.get(atleta.id())));
 			var tareas = new ArrayList<PendientesFamilia.Tarea>();
 			if (carga) {
@@ -143,15 +143,6 @@ public class PendientesFamiliaService {
 		if (apto != null && apto != EstadoApto.CUMPLIDO && apto != EstadoApto.EN_REVISION) {
 			tareas.add(new PendientesFamilia.Tarea(PendientesFamilia.Tipo.APTO_PENDIENTE, apto.name()));
 		}
-	}
-
-	private static EstadoRequisito peor(List<RequisitoDocumental> requisitos) {
-		for (var estado : List.of(EstadoRequisito.OBSERVADO, EstadoRequisito.FALTA, EstadoRequisito.EN_REVISION)) {
-			if (requisitos.stream().anyMatch(r -> r.estado() == estado)) {
-				return estado;
-			}
-		}
-		return requisitos.isEmpty() ? null : EstadoRequisito.CUMPLIDO;
 	}
 
 	private Set<UUID> inscriptos(UUID escuela, UUID temporada, List<UUID> ids) {

@@ -20,9 +20,11 @@ import com.banfieldpatin.backend.compartido.web.FiltroEstado;
 import com.banfieldpatin.backend.compartido.web.Pagina;
 import com.banfieldpatin.backend.deportistas.dto.DeportistaActualizacion;
 import com.banfieldpatin.backend.deportistas.dto.DeportistaDetalle;
-import com.banfieldpatin.backend.deportistas.dto.DeportistaResumen;
 import com.banfieldpatin.backend.deportistas.dto.DeportistaSolicitud;
 import com.banfieldpatin.backend.deportistas.dto.DeportistaVersionEsperada;
+import com.banfieldpatin.backend.ficha.FiltroDeportivo;
+import com.banfieldpatin.backend.ficha.ListadoDeportistas;
+import com.banfieldpatin.backend.ficha.ListadoDeportistasService;
 import com.banfieldpatin.backend.seguridad.UsuarioAutenticado;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -39,17 +41,25 @@ public class DeportistaAdminController {
 
 	private final DeportistaAdminService servicio;
 
-	public DeportistaAdminController(DeportistaAdminService servicio) {
+	private final ListadoDeportistasService listado;
+
+	public DeportistaAdminController(DeportistaAdminService servicio, ListadoDeportistasService listado) {
 		this.servicio = servicio;
+		this.listado = listado;
 	}
 
 	@GetMapping
-	public Pagina<DeportistaResumen> listar(@AuthenticationPrincipal Jwt jwt,
+	public ListadoDeportistas listar(@AuthenticationPrincipal Jwt jwt,
 			@RequestParam(required = false) String estado,
 			@RequestParam(defaultValue = "") String busqueda,
+			@RequestParam(required = false) UUID temporadaId,
+			@RequestParam(defaultValue = "") String categoria,
+			@RequestParam(defaultValue = "") String divisional,
+			@RequestParam(defaultValue = "false") boolean incluirEstados,
 			@RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "" + Pagina.TAMANIO_POR_DEFECTO) int size) {
-		return servicio.listar(UsuarioAutenticado.desde(jwt), FiltroEstado.de(estado, FiltroEstado.ACTIVOS), busqueda,
+		return listado.listar(UsuarioAutenticado.desde(jwt), FiltroEstado.de(estado, FiltroEstado.ACTIVOS), busqueda,
+				new FiltroDeportivo(temporadaId, categoria, divisional), incluirEstados,
 				Pagina.pedir(page, size));
 	}
 

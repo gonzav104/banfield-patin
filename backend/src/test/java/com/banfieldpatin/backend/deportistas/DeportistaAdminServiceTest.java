@@ -279,17 +279,17 @@ class DeportistaAdminServiceTest {
 	void listarPasaLaEscuelaDelTokenElEstadoElPatronEscapadoYLosDigitosDelDni() {
 		Deportista d = FixturesDominio.deportista(id, escuelaId, DNI, "Juan", "Perez", true);
 		Page<Deportista> pagina = new PageImpl<>(List.of(d), PageRequest.of(0, 20), 1);
-		when(deportistas.buscar(any(), anyString(), anyString(), anyString(), any())).thenReturn(pagina);
+		when(deportistas.buscarPorTemporada(any(), anyString(), anyString(), anyString(), any(), anyString(), anyString(), any())).thenReturn(pagina);
 
-		Pagina<DeportistaResumen> r = servicio.listar(admin, FiltroEstado.TODOS, " 12.345 ", Pagina.pedir(0, 20));
+		Pagina<DeportistaResumen> r = servicio.listar(admin, FiltroEstado.TODOS, " 12.345 ", null, "", "", Pagina.pedir(0, 20));
 
-		verify(deportistas).buscar(eq(escuelaId), eq("TODOS"), eq("12.345"), eq("12345"), any());
+		verify(deportistas).buscarPorTemporada(eq(escuelaId), eq("TODOS"), eq("12.345"), eq("12345"), any(), eq(""), eq(""), any());
 		assertThat(r.totalElementos()).isEqualTo(1);
 		assertThat(r.contenido().get(0).id()).isEqualTo(id);
 		assertThat(r.contenido().get(0).dniEnmascarado()).isEqualTo("•••••222");
 
-		servicio.listar(admin, FiltroEstado.ACTIVOS, "100%_Perez!", Pagina.pedir(0, 20));
-		verify(deportistas).buscar(eq(escuelaId), eq("ACTIVOS"), eq("100!%!_Perez!!"), eq(""), any());
+		servicio.listar(admin, FiltroEstado.ACTIVOS, "100%_Perez!", null, "", "", Pagina.pedir(0, 20));
+		verify(deportistas).buscarPorTemporada(eq(escuelaId), eq("ACTIVOS"), eq("100!%!_Perez!!"), eq(""), any(), eq(""), eq(""), any());
 	}
 
 	// ---------- actualizar ----------
