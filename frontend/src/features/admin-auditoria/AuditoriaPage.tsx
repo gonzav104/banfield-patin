@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, NavigationType, useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { FilterPanel, FilterSelect } from '@/components/ui/filter-panel';
@@ -28,10 +28,13 @@ export function AuditoriaPage() {
   const applied = writeAddress(criteria, 0, null).toString();
   const [draft, setDraft] = useState<AuditCriteria>(criteria);
   const [seen, setSeen] = useState(applied);
-  // «Atrás» and «Adelante» may change what is applied: the form follows it. A change of page leaves the form alone.
+  const state = useLocation().state as { fromForm?: unknown } | null;
+  const fromForm = useNavigationType() === NavigationType.Push && state?.fromForm === true;
+  // «Atrás», «Adelante» and links may change what is applied: the form follows it. A change of page leaves the form alone, and so
+  // does what the form itself applied: the address arrives later, and by then something else may have been chosen.
   if (seen !== applied) {
     setSeen(applied);
-    setDraft(criteria);
+    if (!fromForm) setDraft(criteria);
   }
   const filters = useQuery({ queryKey: ['admin', 'audit', 'filters'], queryFn: fetchAuditFilters });
   // Every request is itself audited: no automatic refetch on focus.
@@ -50,7 +53,7 @@ export function AuditoriaPage() {
   const set = (key: keyof AuditCriteria) => (value: string) => setDraft((current) => ({ ...current, [key]: value }));
   const apply = (next: AuditCriteria) => {
     setDraft(next);
-    setParams(writeAddress(next, 0, null));
+    setParams(writeAddress(next, 0, null), { state: { fromForm: true } });
   };
   const goToPage = (next: number, nextAnchor: number | null) => setParams(writeAddress(criteria, next, nextAnchor));
   const submit = (event: FormEvent) => {

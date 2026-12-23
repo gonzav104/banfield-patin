@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, useLocation } from 'react-router-dom';
@@ -36,6 +36,23 @@ describe('audit trail', () => {
       tamanio: 20,
       totalElementos: 1,
     });
+  });
+
+  it('keeps a filter chosen while the previous ones are still being applied', async () => {
+    vi.mocked(fetchAuditFilters).mockResolvedValue({ acciones: ['DOCUMENTO_DESCARGADO', 'FAMILIA_ACTUALIZADA'], recursos: [], usuarios: [] });
+    show();
+    const action = await screen.findByRole('combobox', { name: 'Acción' });
+    await screen.findByRole('option', { name: 'Documento descargado' });
+    fireEvent.change(action, { target: { value: 'DOCUMENTO_DESCARGADO' } });
+
+    // The router applies the new address in a transition: on a slow phone the next choice comes before it.
+    act(() => {
+      fireEvent.submit(action.closest('form')!);
+      fireEvent.change(action, { target: { value: 'FAMILIA_ACTUALIZADA' } });
+    });
+
+    expect(screen.getByTestId('address')).toHaveTextContent('accion=DOCUMENTO_DESCARGADO');
+    expect(action).toHaveValue('FAMILIA_ACTUALIZADA');
   });
 
   it('lists who did what and filters only when asked', async () => {
