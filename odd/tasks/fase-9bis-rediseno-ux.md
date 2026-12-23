@@ -412,3 +412,13 @@ Listado de familias con filtros plegables y cantidades en columnas. La ficha mue
 Evidencia: suite completa 2414 de 2415; la restante esperaba el motivo de observación en un solo texto, se corrigió y se repitieron las carpetas afectadas en verde. tsc, eslint y build en verde; 64 capturas sin desborde ni fallas de axe. E2E ajustado: en teléfonos los filtros se abren antes de medirlos.
 
 Risk: none (presentación y navegación; sin cambios de contratos, permisos ni confirmaciones).
+
+### L33 · 2026-12-23 · Verificación independiente de U8 y propuesta de contrato
+
+La verificación encontró dos e2e que el cambio dejaba obsoletos (auditoría en teléfono con filtros plegados; texto ahora repetido en datos declarados y comparación) y un defecto: la coincidencia por DNI marcaba «Distinto» lo que la familia no declaró. Corregido: esos datos dicen «No declarado» y no cuentan como diferencia. También: volver a la primera página de auditoría muestra lo más nuevo, una página sin ancla se ignora, paginar conserva los filtros sin aplicar y el aviso de activar o desactivar aparece junto al control. La CI de #165 y #166 había fallado solo por el segundo e2e.
+
+RDD: riesgo medio, `under_budget`; no corresponde revisión nativa.
+
+U8.4, propuesta sin implementar, a la espera de decisión: `GET /api/admin/familias/listado?incluirIntegrantes=true` agrega a cada fila los nombres y apellidos de tutores y deportistas activos vinculados, sin DNI ni contacto, y permite buscar por ellos solo con ese parámetro. Alcance por escuela, dos consultas agrupadas por página, sin N+1; sin el parámetro, la respuesta y la búsqueda no cambian.
+
+Evidencia: vitest 2415/2415, tsc y eslint en verde.

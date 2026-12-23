@@ -56,13 +56,13 @@ const VERIFICATION: Record<string, { tone: StatusTone; text: string }> = {
 function Detail({ tutor, familyId, saved }: { tutor: TutorDetail; familyId: string; saved: boolean }) {
   const listState = useFamilyListState();
   const verification = VERIFICATION[tutor.verificacion ?? ''];
-  const [notice, setNotice] = useState<string | null>(saved ? TUTOR_SAVED_NOTICE : null);
+  const [statusNotice, setStatusNotice] = useState<string | null>(null);
   return (
     <div className="max-w-5xl space-y-6">
       <BackToFamily familyId={familyId} />
-      {notice ? (
+      {saved && !statusNotice ? (
         <Alert tone="success" role="status">
-          {notice}
+          {TUTOR_SAVED_NOTICE}
         </Alert>
       ) : null}
       <header className="space-y-2">
@@ -93,7 +93,13 @@ function Detail({ tutor, familyId, saved }: { tutor: TutorDetail; familyId: stri
         />
       </section>
       <AthleteDocumentsSection athleteId={tutor.id} kind="tutor" />
-      <TutorStatusControl tutor={tutor} familyId={familyId} onNotice={setNotice} />
+      {/* Told next to the control that did it, at the end of the sheet. */}
+      {statusNotice ? (
+        <Alert tone="success" role="status">
+          {statusNotice}
+        </Alert>
+      ) : null}
+      <TutorStatusControl tutor={tutor} familyId={familyId} onNotice={setStatusNotice} />
     </div>
   );
 }

@@ -51,6 +51,8 @@ function TutorItem({ tutor, familyId }: { tutor: FamilyTutor; familyId: string }
 function Detail({ family, created, tutorCreated, reload }: { family: FamilyDetail; created: boolean; tutorCreated: boolean; reload: () => Promise<ApiError | null> }) {
   const listState = useFamilyListState();
   const [editing, setEditing] = useState(false);
+  // What the status control did is told next to it, at the end of the sheet: at the top nobody would see it.
+  const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(
     created ? 'La familia se creó correctamente. Todavía no tiene tutores ni cuenta de acceso.' : tutorCreated ? 'Tutor agregado correctamente.' : null,
   );
@@ -69,6 +71,7 @@ function Detail({ family, created, tutorCreated, reload }: { family: FamilyDetai
             variant="outline"
             onClick={() => {
               setNotice(null);
+              setStatusNotice(null);
               setEditing(true);
             }}
           >
@@ -130,11 +133,19 @@ function Detail({ family, created, tutorCreated, reload }: { family: FamilyDetai
 
       <FamilyAccountsSection familyId={family.id} />
 
+      {statusNotice ? (
+        <Alert tone="success" role="status">
+          {statusNotice}
+        </Alert>
+      ) : null}
       <FamilyStatusControl
         family={family}
         disabled={editing}
         reload={reload}
-        onNotice={(message) => setNotice(message)}
+        onNotice={(message) => {
+          setNotice(null);
+          setStatusNotice(message);
+        }}
       />
     </div>
   );
