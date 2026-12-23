@@ -33,6 +33,9 @@ class ConfiguracionLoggingTest {
 			assertThat(niveles).containsEntry("org.hibernate.orm.jdbc.error", "OFF");
 			assertThat(niveles).containsEntry(MVC + "method.annotation.ExceptionHandlerExceptionResolver", "INFO");
 			assertThat(niveles).containsEntry(MVC + "annotation.ResponseStatusExceptionResolver", "INFO");
+			// A DEBUG escriben la URL con su query: lo que se busca en un listado puede ser el nombre de un menor.
+			assertThat(niveles).containsEntry("org.springframework.web.servlet.DispatcherServlet", "INFO");
+			assertThat(niveles).containsEntry("org.springframework.security.web.FilterChainProxy", "INFO");
 		});
 	}
 
@@ -51,7 +54,8 @@ class ConfiguracionLoggingTest {
 	void losNombresDeLosLoggersFijadosSonClasesRealesDeSpringMvc() throws Exception {
 		// Un nombre mal escrito en el YAML dejaria el logger real en DEBUG sin que nada lo notara.
 		for (String nombre : new String[] { MVC + "method.annotation.ExceptionHandlerExceptionResolver",
-				MVC + "annotation.ResponseStatusExceptionResolver" }) {
+				MVC + "annotation.ResponseStatusExceptionResolver", "org.springframework.web.servlet.DispatcherServlet",
+				"org.springframework.security.web.FilterChainProxy" }) {
 			assertThat(Class.forName(nombre)).isNotNull();
 		}
 	}

@@ -22,14 +22,17 @@ import com.banfieldpatin.backend.familias.dto.FamiliaAdminResumen;
 import com.banfieldpatin.backend.familias.dto.FamiliaDetalle;
 import com.banfieldpatin.backend.familias.dto.FamiliaActualizacion;
 import com.banfieldpatin.backend.familias.dto.FamiliaSolicitud;
+import com.banfieldpatin.backend.familias.dto.IntegranteFamilia;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import com.banfieldpatin.backend.familias.tutores.ConteoTutores;
+import com.banfieldpatin.backend.familias.tutores.NombreTutor;
 import com.banfieldpatin.backend.familias.tutores.TutorRepository;
 import com.banfieldpatin.backend.familias.tutores.dto.TutorResumen;
 import com.banfieldpatin.backend.familias.vinculos.ConteoVinculos;
 import com.banfieldpatin.backend.familias.vinculos.FamiliaDeportistaRepository;
+import com.banfieldpatin.backend.familias.vinculos.NombreDeportista;
 import com.banfieldpatin.backend.familias.responsables.CierreVigenciasTutor;
 import com.banfieldpatin.backend.seguridad.UsuarioAutenticado;
 
@@ -90,6 +93,31 @@ public class FamiliaAdminService {
 						.collect(Collectors.toMap(ConteoVinculos::familiaId, ConteoVinculos::cantidad));
 		return Pagina.de(pagina, f -> FamiliaAdminResumen.de(f, tutoresPorFamilia.getOrDefault(f.getId(), 0L),
 				deportistasPorFamilia.getOrDefault(f.getId(), 0L)));
+	}
+
+	/**
+	 * {@link #listar} con el nombre de los tutores activos y de los deportistas que cuenta el listado; la busqueda alcanza a
+	 * esos mismos integrantes. Dos consultas para toda la pagina reemplazan a los dos conteos: sigue en 4 sentencias.
+	 */
+	@Transactional(readOnly = true)
+	public Pagina<FamiliaAdminResumen> listarConIntegrantes(UsuarioAutenticado admin, FiltroEstado estado,
+			String busquedaSinAcentos, Pageable pageable) {
+		Page<Familia> pagina = familias.buscarConIntegrantes(admin.escuelaId(), estado.name(), busquedaSinAcentos, pageable);
+		List<UUID> ids = pagina.getContent().stream().map(Familia::getId).toList();
+		Map<UUID, List<NombreTutor>> tutoresPorFamilia = ids.isEmpty() ? Map.of()
+				: tutores.nombresPorFamilia(admin.escuelaId(), ids).stream()
+						.collect(Collectors.groupingBy(NombreTutor::familiaId));
+		Map<UUID, List<NombreDeportista>> deportistasPorFamilia = ids.isEmpty() ? Map.of()
+				: vinculos.nombresActivosPorFamilia(admin.escuelaId(), ids).stream()
+						.collect(Collectors.groupingBy(NombreDeportista::familiaId));
+		return Pagina.de(pagina, f -> {
+			List<NombreTutor> todos = tutoresPorFamilia.getOrDefault(f.getId(), List.of());
+			return FamiliaAdminResumen.conIntegrantes(f, todos.size(),
+					todos.stream().filter(NombreTutor::activo).map(t -> new IntegranteFamilia(t.nombre(), t.apellido()))
+							.toList(),
+					deportistasPorFamilia.getOrDefault(f.getId(), List.of()).stream()
+							.map(d -> new IntegranteFamilia(d.nombre(), d.apellido())).toList());
+		});
 	}
 
 	/** Los tutores se devuelven tambien para una familia inactiva (las lecturas no dependen del estado). */

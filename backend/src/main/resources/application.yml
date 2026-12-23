@@ -40,6 +40,9 @@ logging:
     org.hibernate.orm.jdbc.error: "OFF"
     org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver: INFO
     org.springframework.web.servlet.mvc.annotation.ResponseStatusExceptionResolver: INFO
+    # A DEBUG estos dos escriben la URL completa de cada solicitud, y con ella el nombre buscado en un listado.
+    org.springframework.web.servlet.DispatcherServlet: INFO
+    org.springframework.security.web.FilterChainProxy: INFO
 
 # RNF-14: solo la especificacion OpenAPI (modulo "api" de springdoc, sin Swagger UI). Se acota a /api/** para que no
 # aparezca ninguna ruta interna. La UI queda apagada en todos los perfiles; la ruta /v3/api-docs es publica solo con el

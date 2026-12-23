@@ -130,6 +130,21 @@ ADMIN: «Priorizar las tareas que requieren intervención.» «Indicadores claro
 
 «Podés dividir U8 en entregas y PR independientes según su complejidad.» «Cumplí ODD, verificación independiente, RDD y CI según corresponda.» «Autorizo implementación, commits y publicación de los PR de U8.» «Dejá una versión navegable con datos sintéticos y comparativas visuales para mi revisión antes de integrar.» «No integres U8 sin mi aprobación.» «No avances con U9.» «No actives banderas, no despliegues ni inicies Fase 10.»
 
+### S38 — U8.4: integrantes y búsqueda (pedido del usuario)
+
+«Mostrar nombre y apellido de los tutores y deportistas activos vinculados.» «Diferenciar visualmente tutores y deportistas.» «Permitir buscar por nombre de familia, nombre o apellido de sus integrantes.» «Admitir búsquedas parciales, sin distinguir mayúsculas, minúsculas ni acentos.» «Evitar familias duplicadas cuando coincidan varios integrantes.» «Aplicar la búsqueda antes de paginar.» «Mantener los filtros existentes.» «Contemplar familias sin deportistas o sin tutores activos.»
+
+### S39 — U8.4: diseño (pedido del usuario)
+
+«Mantener la coherencia visual con U7.» «Mostrar los integrantes directamente en el listado.» «En familias numerosas, utilizar una expansión progresiva mediante «Ver más».» «Adaptar la presentación a tarjetas en celular cuando corresponda.» «Evitar desbordes y contemplar nombres largos.» «Mantener ambos temas y accesibilidad.»
+
+### S40 — U8.4: privacidad y rendimiento (pedido del usuario)
+
+«No incorporar DNI, fechas de nacimiento, correos, teléfonos ni domicilios.» «Respetar estrictamente el aislamiento por escuela y los permisos administrativos.» «No persistir búsquedas que contengan datos personales.» «Evitar registrar términos de búsqueda sensibles en logs.» «Mantener compatibilidad cuando se omite incluirIntegrantes.» «Utilizar consultas agrupadas, sin N+1.» «No incorporar migraciones sin autorización previa.»
+
+### S41 — U8.4: entrega (pedido del usuario)
+
+«Autorizo implementar la ampliación mediante los dos PR adicionales propuestos, backend y frontend.» «Actualizar OpenAPI, documentación y ODD.» «Incorporar pruebas de búsqueda, coincidencias múltiples, paginación, aislamiento, privacidad y rendimiento.» «Cumplí verificación independiente, RDD y CI según corresponda.» «Dejá disponible la demo actualizada con diferentes composiciones familiares y comparativas visuales.» «No integres todavía ningún PR de U8.» «No avances con U9, no actives banderas ni despliegues.»
 
 ## Tasks
 - [x] T1 · S1 · activos del logo (optimización, favicon, paleta, claro/oscuro) · inline
@@ -197,7 +212,9 @@ ADMIN: «Priorizar las tareas que requieren intervención.» «Indicadores claro
 - [x] U8.1 · S32 S34 S36 · solicitudes de ADMIN y FAMILIA: estados, bandeja con filtros plegables y comparaciones · inline
 - [x] U8.2 · S32 S35 S36 · invitaciones, tutores por verificar y auditoría · inline
 - [x] U8.3 · S32 S33 S36 · familias, tutores y vínculos; adultos y datos propios en FAMILIA · inline
-- [ ] U8.4 · S33 S36 · propuesta de contrato para el listado de familias (presentar antes de implementar)
+- [x] U8.4 · S33 S36 · propuesta de contrato para el listado de familias (aprobada el 2026-12-23)
+- [x] U8.4-A · S38 S40 S41 · backend: `incluirIntegrantes`, búsqueda sin acentos, logs, OpenAPI y docs · inline
+- [ ] U8.4-B · S38 S39 S40 S41 · frontend: integrantes en el listado, «Ver más», demo y comparativas · inline
 - [ ] U8.5 · S37 · verificación independiente, RDD, CI, versión navegable y comparativas
 
 ### L1 — 2026-12-18 (pedido original, tal como llegó)
@@ -422,3 +439,9 @@ RDD: riesgo medio, `under_budget`; no corresponde revisión nativa.
 U8.4, propuesta sin implementar, a la espera de decisión: `GET /api/admin/familias/listado?incluirIntegrantes=true` agrega a cada fila los nombres y apellidos de tutores y deportistas activos vinculados, sin DNI ni contacto, y permite buscar por ellos solo con ese parámetro. Alcance por escuela, dos consultas agrupadas por página, sin N+1; sin el parámetro, la respuesta y la búsqueda no cambian.
 
 Evidencia: vitest 2415/2415, tsc y eslint en verde.
+
+### L34 · 2026-12-23 · U8.4 aprobada; backend implementado
+
+Pedido del usuario: «Apruebo la ampliación del contrato para completar U8 mediante incluirIntegrantes=true.» Requisitos funcionales: «Mostrar nombre y apellido de los tutores y deportistas activos vinculados.» «Diferenciar visualmente tutores y deportistas.» «Permitir buscar por nombre de familia, nombre o apellido de sus integrantes.» «Admitir búsquedas parciales, sin distinguir mayúsculas, minúsculas ni acentos.» «Evitar familias duplicadas cuando coincidan varios integrantes.» «Aplicar la búsqueda antes de paginar.» «Mantener los filtros existentes.» «Contemplar familias sin deportistas o sin tutores activos.» Diseño: «Mantener la coherencia visual con U7.» «Mostrar los integrantes directamente en el listado.» «En familias numerosas, utilizar una expansión progresiva mediante «Ver más».» «Adaptar la presentación a tarjetas en celular cuando corresponda.» «Evitar desbordes y contemplar nombres largos.» «Mantener ambos temas y accesibilidad.» Privacidad y rendimiento: «No incorporar DNI, fechas de nacimiento, correos, teléfonos ni domicilios.» «Respetar estrictamente el aislamiento por escuela y los permisos administrativos.» «No persistir búsquedas que contengan datos personales.» «Evitar registrar términos de búsqueda sensibles en logs.» «Mantener compatibilidad cuando se omite incluirIntegrantes.» «Utilizar consultas agrupadas, sin N+1.» «No incorporar migraciones sin autorización previa.» Entrega: «Autorizo implementar la ampliación mediante los dos PR adicionales propuestos, backend y frontend.» «Actualizar OpenAPI, documentación y ODD.» «Incorporar pruebas de búsqueda, coincidencias múltiples, paginación, aislamiento, privacidad y rendimiento.» «Cumplí verificación independiente, RDD y CI según corresponda.» «Dejá disponible la demo actualizada con diferentes composiciones familiares y comparativas visuales.» «No integres todavía ningún PR de U8.» «No avances con U9, no actives banderas ni despliegues.»
+
+Decisiones: la búsqueda alcanza solo a quienes la fila muestra; las filas no llevan ids de integrantes; `cantidadTutores` no cambia de significado; los acentos se quitan con `normalize` en la consulta, sin extensión ni migración. Dos consultas de nombres reemplazan a los dos conteos: siguen siendo 4 sentencias. La prueba de logs encontró que, con la raíz en `DEBUG`, Spring escribía la URL completa de cualquier listado; se fijaron en INFO los dos loggers que lo hacían.

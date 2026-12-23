@@ -87,6 +87,19 @@ public interface FamiliaDeportistaRepository extends JpaRepository<FamiliaDeport
 	List<ConteoVinculos> contarActivosPorFamilia(@Param("escuelaId") UUID escuelaId,
 			@Param("familiaIds") Collection<UUID> familiaIds);
 
+	/** Los mismos deportistas que cuenta {@link #contarActivosPorFamilia}, por nombre y en UNA consulta. */
+	@Query("""
+			select new com.banfieldpatin.backend.familias.vinculos.NombreDeportista(fd.familiaId, d.nombre, d.apellido)
+			from FamiliaDeportista fd
+			join Deportista d on d.id = fd.deportistaId and d.escuelaId = fd.escuelaId
+			where fd.escuelaId = :escuelaId and fd.familiaId in :familiaIds
+			  and fd.estado = com.banfieldpatin.backend.familias.vinculos.EstadoVinculo.ACTIVO
+			  and d.activo = true
+			order by lower(d.apellido), lower(d.nombre), d.id
+			""")
+	List<NombreDeportista> nombresActivosPorFamilia(@Param("escuelaId") UUID escuelaId,
+			@Param("familiaIds") Collection<UUID> familiaIds);
+
 	/** Todos los vinculos de la familia (cualquier estado), por apellido, nombre e id del deportista. */
 	@Query(PROYECCION + """
 			where fd.escuelaId = :escuelaId and fd.familiaId = :familiaId
