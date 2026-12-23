@@ -65,7 +65,7 @@ export function FamilyAptoSection({ identity, athleteId }: { identity: FamilyIde
       {apto.data && seasonId ? (
         <>
           <AptoSummary apto={apto.data} />
-          {maxBytes ? <p className="text-sm leading-relaxed text-muted">{PRIVACY_NOTE}</p> : null}
+          {maxBytes && needsUpload ? <p className="text-sm leading-relaxed text-muted">{PRIVACY_NOTE}</p> : null}
           {maxBytes ? (
             <Uploader key={seasonId} identity={identity} athleteId={athleteId} seasonId={seasonId} maxBytes={maxBytes} apto={apto.data} />
           ) : needsUpload ? (

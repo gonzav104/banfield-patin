@@ -1,4 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
+import { reviewQueueLink } from '@/features/admin-documentos-pendientes/review-queue';
 import { listQuery, readListFilters } from './list-params';
 import { NOT_FOUND_TEXT, NOT_FOUND_TITLE } from './messages';
 
@@ -15,9 +16,10 @@ export function backToListPath(state: unknown): string {
 
 export function BackToListLink() {
   const location = useLocation();
+  const queue = reviewQueueLink(location.state); // opened from something to review: back to that list
   return (
-    <Link to={backToListPath(location.state)} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-fg underline-offset-4 hover:underline">
-      Volver al listado
+    <Link to={queue?.to ?? backToListPath(location.state)} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-fg underline-offset-4 hover:underline">
+      {queue?.label ?? 'Volver al listado'}
     </Link>
   );
 }

@@ -7,9 +7,11 @@ import type { DocumentReviewAction } from './api';
 import { documentTypeLabel } from './messages';
 import type { AdminDocument } from './schemas';
 
-export function DocumentReviewDialog({ document, action, pending, onCancel, onConfirm }: {
+export function DocumentReviewDialog({ document, action, draft = '', pending, onCancel, onConfirm }: {
   document: AdminDocument;
   action: DocumentReviewAction;
+  /** The reason written in an attempt on this document that could not be confirmed. */
+  draft?: string;
   pending: boolean;
   onCancel: () => void;
   onConfirm: (reason: string) => Promise<void>;
@@ -24,20 +26,20 @@ export function DocumentReviewDialog({ document, action, pending, onCancel, onCo
     motivo: z.string().trim().refine((value) => !observing || (value !== '' && [...value].length <= 500),
       'Ingresá un motivo de entre 1 y 500 caracteres.'),
   });
-  const { register, handleSubmit, formState } = useForm({ resolver: zodResolver(schema), defaultValues: { motivo: '' } });
+  const { register, handleSubmit, formState } = useForm({ resolver: zodResolver(schema), defaultValues: { motivo: draft } });
 
   useEffect(() => {
     const element = dialog.current;
     if (!element) return;
     const trigger = element.ownerDocument.activeElement;
-    const row = trigger?.closest('li');
+    const row = trigger?.closest('[data-review-scope], li');
     if (typeof element.showModal === 'function') element.showModal();
     else element.setAttribute('open', ''); // DOM environments without a modal implementation.
     element.querySelector<HTMLElement>(observing ? 'textarea' : 'button')?.focus();
     return () => {
       if (typeof element.close === 'function') element.close();
       if (trigger instanceof HTMLElement && trigger.isConnected && !trigger.matches(':disabled')) trigger.focus();
-      else if (row?.isConnected) row.querySelector('button')?.focus();
+      else if (row?.isConnected) row.querySelector<HTMLElement>('button:not(:disabled)')?.focus();
     };
   }, [observing]);
 

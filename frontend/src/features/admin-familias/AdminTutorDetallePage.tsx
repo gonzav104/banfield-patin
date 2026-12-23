@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Status, type StatusTone } from '@/components/ui/status';
 import { useSession } from '@/features/auth/session';
 import { AthleteDocumentsSection } from '@/features/admin-deportistas/AthleteDocumentsSection';
+import { reviewQueueLink, reviewQueueState } from '@/features/admin-documentos-pendientes/review-queue';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
 import { ApiError } from '@/lib/api-error';
 import { isSafeFamilyId, isSafeTutorId } from './api';
@@ -19,15 +20,16 @@ import { TUTOR_NOT_FOUND_TEXT, TUTOR_NOT_FOUND_TITLE, TUTOR_SAVED_NOTICE, tutorD
 
 export function BackToFamily({ familyId }: { familyId: string | undefined }) {
   const listState = useFamilyListState();
+  const queue = reviewQueueLink(useLocation().state); // opened from something to review: back to that list too
   if (!familyId) return <BackToListLink />;
+  const className = 'inline-flex min-h-11 items-center text-sm font-semibold text-accent-fg underline-offset-4 hover:underline';
   return (
-    <Link
-      to={`/admin/familias/${encodeURIComponent(familyId)}`}
-      state={listState}
-      className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-fg underline-offset-4 hover:underline"
-    >
-      Volver a la familia
-    </Link>
+    <div className="flex flex-wrap gap-x-5">
+      {queue ? <Link to={queue.to} className={className}>{queue.label}</Link> : null}
+      <Link to={`/admin/familias/${encodeURIComponent(familyId)}`} state={listState} className={className}>
+        Volver a la familia
+      </Link>
+    </div>
   );
 }
 
@@ -54,6 +56,7 @@ const VERIFICATION: Record<string, { tone: StatusTone; text: string }> = {
  * own). The notice after a saved edit travels in the navigation state: a flag, never data.
  */
 function Detail({ tutor, familyId, saved }: { tutor: TutorDetail; familyId: string; saved: boolean }) {
+  const location = useLocation();
   const listState = useFamilyListState();
   const verification = VERIFICATION[tutor.verificacion ?? ''];
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
@@ -76,7 +79,7 @@ function Detail({ tutor, familyId, saved }: { tutor: TutorDetail; familyId: stri
         </div>
         <p className="text-sm text-muted">Son datos personales: solo los ven los administradores.</p>
         <Button asChild variant="outline">
-          <Link to={`/admin/familias/${encodeURIComponent(familyId)}/tutores/${encodeURIComponent(tutor.id)}/editar`} state={listState}>Editar tutor</Link>
+          <Link to={`/admin/familias/${encodeURIComponent(familyId)}/tutores/${encodeURIComponent(tutor.id)}/editar`} state={{ ...listState, ...reviewQueueState(location.state) }}>Editar tutor</Link>
         </Button>
       </header>
       {tutor.verificacion === 'OBSERVADO' && tutor.motivoObservacion ? (

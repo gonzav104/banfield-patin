@@ -468,7 +468,7 @@ test.describe('sessions and identity changes', () => {
     await openSheet(page, familyA, 'complete');
     await sheetAnswers;
     // The apto section asks for the apto of the season AFTER the seasons answer: wait until it shows its state, still with a valid session.
-    await expect(page.getByRole('region', { name: 'Apto físico' })).toContainText(/Falta|En revisión|Observado|Cumplido|Vencido|Todavía no hay una temporada/);
+    await expect(page.getByRole('region', { name: 'Apto físico' })).toContainText(/Falta|En revisión|Observado|Aprobado|Vencido|Todavía no hay una temporada/);
     await context.clearCookies();
     await page.getByRole('link', { name: 'Volver a deportistas' }).click(); // a new request: 401
 

@@ -9,10 +9,10 @@ import type { UploadStep } from './use-document-upload';
 
 const STATUS: Record<DocumentStatus, { label: string; tone: BadgeTone }> = {
   PENDIENTE: { label: 'Pendiente', tone: 'neutral' },
-  CARGADO: { label: 'En revisión', tone: 'neutral' },
+  CARGADO: { label: 'En revisión', tone: 'info' },
   APROBADO: { label: 'Aprobado', tone: 'positive' },
   OBSERVADO: { label: 'Observado', tone: 'warning' },
-  VENCIDO: { label: 'Vencido', tone: 'warning' },
+  VENCIDO: { label: 'Vencido', tone: 'error' },
 };
 
 const dateFormat = new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium', timeZone: 'America/Argentina/Buenos_Aires' });

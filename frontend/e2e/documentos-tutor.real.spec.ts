@@ -131,7 +131,7 @@ test('U19: the family uploads a tutor DNI, the club approves one side and observ
   const adm = await adminContext.newPage();
   await adm.goto(`/admin/familias/${family.familyId}/tutores/${tutorId}`);
   await expect(adm.getByRole('heading', { level: 1 })).toContainText(TUTOR_NAME);
-  await expect(adminRow(adm, ADMIN_FRONT).getByText('Estado: Cargado', { exact: true })).toBeVisible();
+  await expect(adminRow(adm, ADMIN_FRONT).getByText('Estado: En revisión', { exact: true })).toBeVisible();
   await adminRow(adm, ADMIN_BACK).getByRole('button', { name: `Abrir documento: ${ADMIN_BACK}` }).click();
   await expect(adm.getByText('PDF listo. Para verlo hay que descargarlo: queda una copia en este dispositivo.')).toBeVisible();
   await adminRow(adm, ADMIN_FRONT).getByRole('button', { name: `Aprobar documento: ${ADMIN_FRONT}` }).click();
@@ -170,7 +170,7 @@ test('U19: the family uploads a tutor DNI, the club approves one side and observ
 
   // 5. The club approves the new version and downloads it; the replaced one is gone from the API.
   await adm.reload();
-  await expect(adminRow(adm, ADMIN_BACK)).toContainText('Cargado');
+  await expect(adminRow(adm, ADMIN_BACK)).toContainText('En revisión');
   await adminRow(adm, ADMIN_BACK).getByRole('button', { name: `Aprobar documento: ${ADMIN_BACK}` }).click();
   await adm.getByRole('dialog').getByRole('button', { name: 'Confirmar aprobación' }).click();
   await expect(adminRow(adm, ADMIN_BACK)).toContainText('Aprobado');

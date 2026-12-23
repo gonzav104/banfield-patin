@@ -12,11 +12,14 @@ import type { DocumentViewerState } from './use-document-viewer';
 
 const STATUS: Record<DocumentStatus, { label: string; tone: BadgeTone }> = {
   PENDIENTE: { label: 'Pendiente', tone: 'neutral' },
-  CARGADO: { label: 'Cargado', tone: 'neutral' },
+  CARGADO: { label: 'En revisión', tone: 'info' },
   APROBADO: { label: 'Aprobado', tone: 'positive' },
   OBSERVADO: { label: 'Observado', tone: 'warning' },
-  VENCIDO: { label: 'Vencido', tone: 'warning' },
+  VENCIDO: { label: 'Vencido', tone: 'error' },
 };
+
+/** Approve first: the usual outcome of a review. */
+export const REVIEW_ACTIONS: readonly DocumentReviewAction[] = ['APROBADO', 'OBSERVADO'];
 
 const dateFormat = new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium', timeZone: 'America/Argentina/Buenos_Aires' });
 /** The upload date in the school's time zone (null when the server sent something that is not a date). */
@@ -34,7 +37,7 @@ function DocumentRow({ document, busy, onOpen, rowRef, reviewDisabled, onReview,
   const date = uploadDate(document.creadoEn);
   const reason = document.estado === 'OBSERVADO' ? document.motivoObservacion?.trim() : null;
   return (
-    <li ref={rowRef} className="space-y-2 rounded-xl border border-line p-4">
+    <li ref={rowRef} data-review-scope className="space-y-2 rounded-xl border border-line p-4">
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="min-w-0 break-words text-sm font-bold">{label}</h3>
         <StatusBadge tone={status.tone} srLabel="Estado: ">
@@ -43,6 +46,7 @@ function DocumentRow({ document, busy, onOpen, rowRef, reviewDisabled, onReview,
       </div>
       <p className="text-sm text-muted">Fecha de carga: {date ?? 'No informada'}</p>
       {reason ? <p className="break-words text-sm">Motivo de la observación: {reason}</p> : null}
+      {document.estado === 'OBSERVADO' ? <p className="text-sm text-muted">Falta que la familia cargue un archivo nuevo.</p> : null}
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" disabled={busy} onClick={onOpen} aria-label={`Abrir documento: ${label}`}>
           Abrir documento
@@ -58,13 +62,17 @@ function DocumentRow({ document, busy, onOpen, rowRef, reviewDisabled, onReview,
   );
 }
 
-export function DocumentPreview({ state, onClose, onDownload }: { state: Exclude<DocumentViewerState, { status: 'idle' | 'loading' }>; onClose: () => void; onDownload: () => void }) {
+/** The open document, with the decisions its current state allows next to it: the reviewer never has to scroll away from what they are reading. */
+export function DocumentPreview({ state, onClose, onDownload, decisions = [], decisionsDisabled = false, onReview }: {
+  state: Exclude<DocumentViewerState, { status: 'idle' | 'loading' }>; onClose: () => void; onDownload: () => void;
+  decisions?: readonly DocumentReviewAction[]; decisionsDisabled?: boolean; onReview?: (action: DocumentReviewAction) => void;
+}) {
   const label = documentTypeLabel(state.document.tipo);
   const region = useRef<HTMLDivElement>(null);
   // Focus follows what was just opened (or what failed), so a keyboard or screen-reader user lands on it.
   useEffect(() => region.current?.focus(), [state]);
   return (
-    <div ref={region} tabIndex={-1} role="region" aria-label={`Documento abierto: ${label}`} className="space-y-3 rounded-xl border border-line p-4 outline-none focus-visible:ring-2 focus-visible:ring-accent">
+    <div ref={region} tabIndex={-1} role="region" data-review-scope aria-label={`Documento abierto: ${label}`} className="space-y-3 rounded-xl border border-line p-4 outline-none focus-visible:ring-2 focus-visible:ring-accent">
       <h3 className="break-words text-sm font-bold">Documento abierto: {label}</h3>
       {state.status === 'error' ? <Alert tone="error">{state.message}</Alert> : null}
       {state.status === 'image' ? <img src={state.url} alt={`Documento: ${label}`} className="max-h-[70vh] w-full rounded-lg border border-line object-contain" /> : null}
@@ -74,7 +82,13 @@ export function DocumentPreview({ state, onClose, onDownload }: { state: Exclude
           <Button onClick={onDownload}>Descargar PDF</Button>
         </div>
       ) : null}
-      <div>
+      <div className="flex flex-wrap gap-2">
+        {state.status !== 'error' && onReview && decisions.includes('APROBADO') ? (
+          <Button disabled={decisionsDisabled} onClick={() => onReview('APROBADO')} aria-label={`Aprobar el documento abierto: ${label}`}>Aprobar</Button>
+        ) : null}
+        {state.status !== 'error' && onReview && decisions.includes('OBSERVADO') ? (
+          <Button variant="outline" disabled={decisionsDisabled} onClick={() => onReview('OBSERVADO')} aria-label={`Observar el documento abierto: ${label}`}>Observar</Button>
+        ) : null}
         <Button variant="outline" onClick={onClose}>
           Cerrar
         </Button>
@@ -108,6 +122,8 @@ export function AthleteDocumentsView({ documents, loading, listError, onRetryLis
   const rows = useRef(new Map<string, HTMLLIElement>());
   const lastOpened = useRef<string | null>(null);
   const busy = viewer.status === 'loading';
+  // The row as the list has it NOW, not as it was when the file was opened: its version and state decide what can be done.
+  const opened = viewer.status === 'idle' ? undefined : documents?.find((d) => d.id === viewer.document.id);
 
   useEffect(() => {
     if (viewer.status !== 'idle') {
@@ -163,7 +179,10 @@ export function AthleteDocumentsView({ documents, loading, listError, onRetryLis
           {DOCUMENT_LOADING}
         </p>
       ) : null}
-      {viewer.status !== 'idle' && viewer.status !== 'loading' ? <DocumentPreview state={viewer} onClose={onClose} onDownload={onDownload} /> : null}
+      {viewer.status !== 'idle' && viewer.status !== 'loading' ? (
+        <DocumentPreview state={viewer} onClose={onClose} onDownload={onDownload} decisionsDisabled={reviewDisabled}
+          decisions={opened ? REVIEW_ACTIONS.filter((action) => canReview(opened, action, owner)) : []} onReview={(action) => opened && onReview(opened, action)} />
+      ) : null}
     </section>
   );
 }

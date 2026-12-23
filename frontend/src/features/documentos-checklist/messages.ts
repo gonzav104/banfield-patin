@@ -20,10 +20,10 @@ export const STATE_LABEL: Record<RequirementState, string> = {
   OBSERVADO: 'Observado',
   FALTA: 'Falta',
 };
-/** The same tones as the DNI slots: a missing side is neutral text, an observed one is the only warning. */
+/** The same tones as the DNI slots: a missing side is neutral, one in review is with the club, an observed one is the only warning. */
 export const STATE_TONE: Record<RequirementState, BadgeTone> = {
   CUMPLIDO: 'positive',
-  EN_REVISION: 'neutral',
+  EN_REVISION: 'info',
   OBSERVADO: 'warning',
   FALTA: 'neutral',
 };

@@ -48,18 +48,21 @@ export function DocumentsSection({ identity, athleteId, kind = 'deportista' }: {
   const maxBytes = availability.data?.habilitada ? availability.data.maxBytes : null;
   const unavailableText = availability.isError ? AVAILABILITY_UNKNOWN_TEXT : availability.data && !maxBytes ? UPLOAD_DISABLED_TEXT : null;
 
+  // How to upload is explained only while there is a side to upload: with both in review or approved there is nothing to send.
+  const canUpload = maxBytes !== null && (documents.data === undefined || types.some((tipo) => { const document = current(tipo); return document === null || document.estado === 'OBSERVADO'; }));
+
   return (
     <section id={tutor ? undefined : DOCUMENTS_SECTION_ID} tabIndex={tutor ? undefined : -1} aria-labelledby="documents-title" className={cn('space-y-4 rounded-2xl border border-line bg-surface p-5', !tutor && 'outline-none')}>
       <div className="space-y-2">
         <h2 id="documents-title" className="text-lg font-bold">
           {tutor ? 'Documentos del tutor' : 'Documentos del deportista'}
         </h2>
-        {maxBytes ? (
+        {canUpload ? (
           <p className="text-sm leading-relaxed text-muted">
             {tutor ? 'Subí una foto o un PDF del DNI del tutor. El club lo revisa antes de usarlo.' : 'Subí una foto o un PDF del DNI del deportista. El club lo revisa antes de usarlo.'}
           </p>
         ) : null}
-        {maxBytes ? <p className="text-sm leading-relaxed text-muted">{PRIVACY_NOTE}</p> : null}
+        {canUpload ? <p className="text-sm leading-relaxed text-muted">{PRIVACY_NOTE}</p> : null}
       </div>
 
       {documents.isPending ? <LoadingBlock label="Cargando documentos…" /> : null}

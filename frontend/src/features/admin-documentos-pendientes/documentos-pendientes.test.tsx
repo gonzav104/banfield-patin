@@ -75,6 +75,27 @@ describe('pending documents inbox (mock backend)', () => {
     expect(screen.queryByRole('link', { name: /Revisar/ })).not.toBeInTheDocument();
   });
 
+  it('the ficha goes back to the inbox with its filter and page, never with a name in the address', async () => {
+    const user = userEvent.setup();
+    const athlete = backend.addAdminAthlete({ nombre: 'Lucía', apellido: 'Sintética', dni: '30111322' });
+    backend.seedPendingInbox(Array.from({ length: 21 }, (_, i) => row({ id: `doc-${String(i).padStart(2, '0')}`, titularId: i === 20 ? athlete.id : `dep-${i}`, titularNombre: i === 20 ? 'Lucía Sintética' : `Persona ${i}`, creadoEn: `2026-03-10T14:${String(i).padStart(2, '0')}:00Z` })));
+    await open('/admin/documentos/pendientes?titular=DEPORTISTA&pagina=2');
+    await user.click(await screen.findByRole('link', { name: 'Revisar DNI – frente de Lucía Sintética' }));
+    await user.click(await screen.findByRole('tab', { name: 'Resumen' })); // moving inside the ficha keeps where it came from
+    await user.click(screen.getByRole('link', { name: 'Volver a documentos pendientes' }));
+    await waitFor(() => expect(location()).toBe('/admin/documentos/pendientes?titular=DEPORTISTA&pagina=2'));
+  });
+
+  it('a tutor opened from the inbox goes back to it, and still reaches the family', async () => {
+    const user = userEvent.setup();
+    backend.seedPendingInbox([tutorRow()]);
+    await open();
+    await user.click(await screen.findByRole('link', { name: 'Revisar DNI del tutor – dorso de Rosa Sintética' }));
+    expect(await screen.findByRole('link', { name: 'Volver a la familia' })).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Volver a documentos pendientes' }));
+    await waitFor(() => expect(location()).toBe('/admin/documentos/pendientes'));
+  });
+
   it('is reachable from the administrative menu', async () => {
     backend.seedPendingInbox([row()]);
     renderApp('/admin');
