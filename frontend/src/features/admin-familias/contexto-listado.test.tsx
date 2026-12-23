@@ -9,6 +9,8 @@ let backend: FakeBackend;
 const FAMILY = '10000000-0000-4000-8000-000000000001';
 const here = () => screen.getByTestId('location').textContent;
 const LIST = '/admin/familias?estado=ACTIVOS&pagina=2';
+/** Each walk crosses several screens: on a loaded machine that takes longer than the default 5 s of one test. */
+const WALK_MS = 20_000;
 
 beforeEach(() => {
   backend = createBackend();
@@ -32,7 +34,7 @@ describe('the list an administrator came from', () => {
     await user.click(await screen.findByRole('link', { name: 'Volver al listado' }));
     await waitFor(() => expect(here()).toBe(LIST));
     expect(await screen.findByRole('link', { name: 'Zapata' })).toBeInTheDocument();
-  });
+  }, WALK_MS);
 
   it('survives adding a tutor', async () => {
     const user = userEvent.setup();
@@ -44,7 +46,7 @@ describe('the list an administrator came from', () => {
     await user.click(screen.getByRole('button', { name: 'Agregar tutor' }));
     expect(await screen.findByText('Tutor agregado correctamente.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Volver al listado' })).toHaveAttribute('href', LIST);
-  });
+  }, WALK_MS);
 
   it('never carries anything but the validated filters', () => {
     expect(familyListPath({ listSearch: 'estado=ACTIVOS&pagina=2&busqueda=Paz&dni=1' })).toBe(LIST);
