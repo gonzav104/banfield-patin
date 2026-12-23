@@ -24,11 +24,11 @@ beforeEach(() => {
 });
 
 const OTHER = 'otra.admin@example.com';
-const UNFILTERED = '/admin/familias/listado?page=0&size=20';
-const SEARCHED = '/admin/familias/listado?page=0&size=20&busqueda=pere';
+const UNFILTERED = '/admin/familias/listado?page=0&size=20&incluirIntegrantes=true';
+const SEARCHED = '/admin/familias/listado?page=0&size=20&busqueda=pere&incluirIntegrantes=true';
 const listRequests = () => backend.requests.filter((r) => r.method === 'get' && r.url.startsWith('/admin/familias/listado'));
 const location = () => screen.getByTestId('location').textContent ?? '';
-const box = () => screen.getByRole('searchbox', { name: 'Buscar por nombre' });
+const box = () => screen.getByRole('searchbox', { name: 'Buscar por familia, tutor o deportista' });
 
 async function open(path = '/admin/familias') {
   backend.addFamily('Gómez');
@@ -131,7 +131,7 @@ describe('family list: identity change (mock backend)', () => {
     expect(box()).toHaveValue('');
     expect(screen.getByLabelText('Estado')).toHaveValue('INACTIVOS');
     expect(location()).toBe('/admin/familias?estado=INACTIVOS');
-    expect(listRequests().at(-1)!.url).toBe('/admin/familias/listado?page=0&size=20&estado=INACTIVOS');
+    expect(listRequests().at(-1)!.url).toBe('/admin/familias/listado?page=0&size=20&estado=INACTIVOS&incluirIntegrantes=true');
   });
 
   it('still searches, filters and pages normally after the identity changed (the new identity\'s own screen works)', async () => {

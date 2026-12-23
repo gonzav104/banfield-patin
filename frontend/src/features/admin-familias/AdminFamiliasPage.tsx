@@ -10,11 +10,12 @@ import { LoadingBlock } from '@/features/familia/FamilyStates';
 import { useDebouncedValue } from '@/features/invitations/useDebouncedValue';
 import { ApiError } from '@/lib/api-error';
 import { FAMILY_PAGE_SIZE, SEARCH_MAX_LENGTH } from './api';
+import { FamilyMembers } from './FamilyMembers';
 import { FamilyStatusBadge } from './FamilyStatusBadge';
 import { useFamilyList } from './hooks';
 import { listErrorMessage } from './messages';
 import { familyListQuery, readFamilyFilters, type FamilyListFilters } from './navigation';
-import { familyStatusFilterSchema, type FamilyAdminSummary, type FamilyStatusFilter } from './schemas';
+import { familyStatusFilterSchema, type FamilyStatusFilter, type FamilyWithMembers } from './schemas';
 
 const SEARCH_DELAY_MS = 300;
 
@@ -24,28 +25,19 @@ const STATUS_OPTIONS: { value: FamilyStatusFilter; label: string }[] = [
   { value: 'INACTIVOS', label: 'Inactivas' },
 ];
 
-const COLUMNS = 'md:grid-cols-[minmax(0,1.6fr)_7rem_7rem_7rem]';
+const COLUMNS = 'md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)_6.5rem]';
 
-function FamilyRow({ family, listSearch }: { family: FamilyAdminSummary; listSearch: string }) {
+function FamilyRow({ family, listSearch, search }: { family: FamilyWithMembers; listSearch: string; search: string }) {
   return (
-    <li className={`relative grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 p-4 hover:bg-surface-2 md:items-center ${COLUMNS}`}>
+    <li className={`relative isolate grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-3 p-4 hover:bg-surface-2 md:items-start ${COLUMNS}`}>
       <p className="min-w-0 break-words font-semibold">
-        {/* The link stretches over the row, keeping one link and one accessible name. */}
-        <Link to={`/admin/familias/${encodeURIComponent(family.id)}`} state={{ listSearch }} className="text-ink underline-offset-4 after:absolute after:inset-0 hover:underline focus-visible:underline">
+        {/* The link stretches over the row, members included, keeping one link and one accessible name; only «Ver más» sits above it. */}
+        <Link to={`/admin/familias/${encodeURIComponent(family.id)}`} state={{ listSearch }} className="text-ink underline-offset-4 after:absolute after:inset-0 after:z-[1] hover:underline focus-visible:underline">
           {family.nombreReferencia}
         </Link>
       </p>
-      <dl className="contents text-sm">
-        <div className="order-1 flex gap-1.5 md:order-none">
-          <dt className="text-muted md:sr-only">Tutores:</dt>
-          <dd className="font-medium">{family.cantidadTutores}</dd>
-        </div>
-        <div className="order-1 flex gap-1.5 md:order-none">
-          <dt className="text-muted md:sr-only">Deportistas activos:</dt>
-          <dd className="font-medium">{family.cantidadDeportistasActivos}</dd>
-        </div>
-      </dl>
-      <div className="justify-self-end md:justify-self-start">
+      <FamilyMembers family={family} search={search} />
+      <div className="justify-self-end md:col-start-4 md:row-start-1 md:justify-self-start">
         <FamilyStatusBadge active={family.activa} />
       </div>
     </li>
@@ -79,7 +71,7 @@ function FamilyList() {
         <div>
           <p className="text-sm font-semibold text-accent-fg">Administración</p>
           <h1 className="mt-1 text-3xl font-extrabold tracking-tight">Familias</h1>
-          <p className="mt-2 text-muted">Consultá las familias de la escuela y cuántos tutores y deportistas activos tiene cada una.</p>
+          <p className="mt-2 text-muted">Consultá las familias de la escuela, con sus tutores y deportistas activos.</p>
         </div>
         <Button asChild>
           <Link to="/admin/familias/nueva">Nueva familia</Link>
@@ -92,7 +84,7 @@ function FamilyList() {
         search={
           <div>
             <label htmlFor="family-search" className="mb-1 block text-sm font-semibold">
-              Buscar por nombre
+              Buscar por familia, tutor o deportista
             </label>
             <Input
               id="family-search"
@@ -154,7 +146,7 @@ function FamilyList() {
             </div>
             <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
               {data.contenido.map((family) => (
-                <FamilyRow key={family.id} family={family} listSearch={params.toString()} />
+                <FamilyRow key={family.id} family={family} listSearch={params.toString()} search={busqueda} />
               ))}
             </ul>
             {totalPages > 1 ? (

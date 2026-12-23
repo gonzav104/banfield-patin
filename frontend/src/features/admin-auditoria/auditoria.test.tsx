@@ -55,6 +55,15 @@ describe('audit trail', () => {
     expect(action).toHaveValue('FAMILIA_ACTUALIZADA');
   });
 
+  it('does not go on showing a date that was not applied', async () => {
+    show();
+    const since = await screen.findByLabelText('Desde');
+    fireEvent.change(since, { target: { value: '202612-01-12' } });
+    fireEvent.submit(since.closest('form')!);
+    expect(since).toHaveValue('');
+    expect(screen.getByTestId('address')).not.toHaveTextContent('desde');
+  });
+
   it('lists who did what and filters only when asked', async () => {
     show();
     expect(await screen.findByText('Ana Sintética')).toBeInTheDocument();

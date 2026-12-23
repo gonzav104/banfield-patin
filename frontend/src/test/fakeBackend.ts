@@ -880,6 +880,14 @@ export class FakeBackend {
     return this;
   }
 
+  /** Names only: active tutors, and active athletes with an active link, in the backend order (surname, name). */
+  private familyMembers(family: FakeFamily) {
+    const names = (people: { nombre: string; apellido: string }[]) =>
+      people.map(({ nombre, apellido }) => ({ nombre, apellido })).sort((a, b) => a.apellido.localeCompare(b.apellido) || a.nombre.localeCompare(b.nombre));
+    const linked = this.adminLinks.filter((l) => l.familyId === family.id && l.estado === 'ACTIVO').map((l) => l.athleteId);
+    return { tutores: names(family.tutores.filter((t) => t.activo)), deportistas: names(this.adminAthletes.filter((a) => a.activo && linked.includes(a.id))) };
+  }
+
   addFamily(nombreReferencia: string, extra: Partial<Omit<FakeFamily, 'id' | 'nombreReferencia'>> = {}): FakeFamily {
     const family: FakeFamily = {
       id: `fam-${++this.counter}`,
@@ -2447,12 +2455,18 @@ export class FakeBackend {
       // (trimmed, at most 100 characters) and the backend order `lower(nombre), id`.
       const estado = (params.get('estado') ?? '').trim() || 'TODOS';
       if (!['TODOS', 'ACTIVOS', 'INACTIVOS'].includes(estado)) return this.error(400, 'SOLICITUD_INVALIDA', 'La solicitud no es válida.');
-      const search = (params.get('busqueda') ?? '').trim().slice(0, 100).toLowerCase();
+      // With `incluirIntegrantes=true` the search ignores accents and reaches the names that the row carries.
+      const members = params.get('incluirIntegrantes') === 'true';
+      const plain = (text: string) => (members ? text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ') : text).toLowerCase();
+      const search = plain((params.get('busqueda') ?? '').trim().slice(0, 100));
       const rows = this.families
         .filter((f) => (estado === 'TODOS' ? true : estado === 'ACTIVOS' ? f.activa : !f.activa))
-        .filter((f) => f.nombreReferencia.toLowerCase().includes(search))
+        .map((f) => ({ ...f, ...(members ? this.familyMembers(f) : { tutores: [], deportistas: [] }) }))
+        .filter((f) => [f.nombreReferencia, ...[...f.tutores, ...f.deportistas].map((m) => `${m.nombre} ${m.apellido} ${m.nombre}`)].some((text) => plain(text).includes(search)))
         .sort((a, b) => a.nombreReferencia.toLowerCase().localeCompare(b.nombreReferencia.toLowerCase()) || a.id.localeCompare(b.id))
-        .map(({ id, nombreReferencia, activa, cantidadTutores, cantidadDeportistasActivos }) => ({ id, nombreReferencia, activa, cantidadTutores, cantidadDeportistasActivos }));
+        .map(({ id, nombreReferencia, activa, cantidadTutores, cantidadDeportistasActivos, tutores, deportistas }) => ({
+          id, nombreReferencia, activa, cantidadTutores, cantidadDeportistasActivos, ...(members ? { tutores, deportistas } : {}),
+        }));
       return { status: 200, body: this.page(rows, params) };
     }
     const accounts = this.accountsRoute(method, path);
