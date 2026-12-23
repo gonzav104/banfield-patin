@@ -57,29 +57,26 @@ describe('admin access to the family list (mock backend)', () => {
 
   it('shows the permission error when the API answers 403', async () => {
     backend.signIn('marcos@example.com');
-    backend.override('get', '/admin/familias/listado?page=0&size=20', { status: 403, body: { codigo: 'ACCESO_DENEGADO', mensaje: 'x' } });
+    backend.override('get', '/admin/familias/listado?page=0&size=20&incluirIntegrantes=true', { status: 403, body: { codigo: 'ACCESO_DENEGADO', mensaje: 'x' } });
     renderApp('/admin/familias');
     expect(await screen.findByRole('alert')).toHaveTextContent('No tenés permiso para ver las familias.');
   });
 });
 
 describe('family list (mock backend)', () => {
-  it('requests the first page of 20 with no filters and shows each family with its status and counts', async () => {
+  it('requests the first page of 20 with no filters and shows each family with its status', async () => {
     backend.addFamily('Zapata', { activa: true, cantidadTutores: 2, cantidadDeportistasActivos: 1 });
     backend.addFamily('álvarez', { activa: false, cantidadTutores: 0, cantidadDeportistasActivos: 0 });
     await openFamilies();
 
     const rows = await screen.findAllByRole('listitem');
     expect(rows).toHaveLength(2);
-    expect(listingRequests()[0]!.url).toBe('/admin/familias/listado?page=0&size=20');
+    expect(listingRequests()[0]!.url).toBe('/admin/familias/listado?page=0&size=20&incluirIntegrantes=true');
 
     expect(rows[0]).toHaveTextContent('álvarez');
     expect(within(rows[0]!).getByText('Inactiva')).toBeInTheDocument();
-    expect(rows[0]).toHaveTextContent(/Tutores:\s*0/);
     expect(rows[1]).toHaveTextContent('Zapata');
     expect(within(rows[1]!).getByText('Activa')).toBeInTheDocument();
-    expect(rows[1]).toHaveTextContent(/Tutores:\s*2/);
-    expect(rows[1]).toHaveTextContent(/Deportistas activos:\s*1/);
   });
 
   it('announces how many families match', async () => {
@@ -99,7 +96,7 @@ describe('family list (mock backend)', () => {
 
   it('shows a loading state while the list is on its way', async () => {
     seedMany(1);
-    const held = backend.hold('get', '/admin/familias/listado?page=0&size=20');
+    const held = backend.hold('get', '/admin/familias/listado?page=0&size=20&incluirIntegrantes=true');
     backend.signIn('marcos@example.com');
     renderApp('/admin/familias');
     expect(await screen.findByText('Cargando familias…')).toBeInTheDocument();
@@ -117,7 +114,7 @@ describe('family list (mock backend)', () => {
 
   it('shows a safe error with a working retry', async () => {
     seedMany(1);
-    backend.override('get', '/admin/familias/listado?page=0&size=20', { status: 500, body: { codigo: 'ERROR_INTERNO', mensaje: 'detalle interno' } });
+    backend.override('get', '/admin/familias/listado?page=0&size=20&incluirIntegrantes=true', { status: 500, body: { codigo: 'ERROR_INTERNO', mensaje: 'detalle interno' } });
     await openFamilies();
     expect(await screen.findByRole('alert')).toHaveTextContent('Ocurrió un problema en el servidor');
     expect(screen.getByRole('alert')).not.toHaveTextContent('detalle interno');
@@ -127,7 +124,7 @@ describe('family list (mock backend)', () => {
   });
 
   it('explains a network failure', async () => {
-    backend.override('get', '/admin/familias/listado?page=0&size=20', 'network');
+    backend.override('get', '/admin/familias/listado?page=0&size=20&incluirIntegrantes=true', 'network');
     await openFamilies();
     expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos conectar con el servidor');
   });
@@ -184,7 +181,7 @@ describe('search (mock backend)', () => {
     await openFamilies();
     await screen.findByText('Gómez');
     const before = listingRequests().length;
-    await userEvent.setup().type(screen.getByRole('searchbox', { name: 'Buscar por nombre' }), 'pere');
+    await userEvent.setup().type(screen.getByRole('searchbox', { name: 'Buscar por familia, tutor o deportista' }), 'pere');
     await waitFor(() => expect(screen.queryByText('Gómez')).not.toBeInTheDocument());
     expect(screen.getByText('Pereira')).toBeInTheDocument();
     expect(screen.getByText('Pereyra')).toBeInTheDocument();
@@ -200,7 +197,7 @@ describe('search (mock backend)', () => {
   it('trims the term and limits the field to the 100 characters the backend accepts', async () => {
     await openFamilies();
     await screen.findByText('Gómez');
-    const box = screen.getByRole('searchbox', { name: 'Buscar por nombre' });
+    const box = screen.getByRole('searchbox', { name: 'Buscar por familia, tutor o deportista' });
     expect(box).toHaveAttribute('maxlength', '100');
     await userEvent.setup().type(box, '  pereira  ');
     await waitFor(() => expect(screen.queryByText('Pereyra')).not.toBeInTheDocument());
@@ -211,12 +208,12 @@ describe('search (mock backend)', () => {
     const user = userEvent.setup();
     await openFamilies('/admin/familias?estado=ACTIVOS');
     await screen.findByText('Gómez');
-    await user.type(screen.getByRole('searchbox', { name: 'Buscar por nombre' }), 'zzz');
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar por familia, tutor o deportista' }), 'zzz');
     expect(await screen.findByText('No encontramos familias con esos criterios.')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
     expect(await screen.findByText('Gómez')).toBeInTheDocument();
-    expect(screen.getByRole('searchbox', { name: 'Buscar por nombre' })).toHaveValue('');
+    expect(screen.getByRole('searchbox', { name: 'Buscar por familia, tutor o deportista' })).toHaveValue('');
     expect(screen.getByLabelText('Estado')).toHaveValue('TODOS');
     expect(location()).toBe('/admin/familias');
   });
@@ -297,7 +294,7 @@ describe('data minimisation (mock backend)', () => {
       await openFamilies();
       const user = userEvent.setup();
       await screen.findByText('Sintética');
-      await user.type(screen.getByRole('searchbox', { name: 'Buscar por nombre' }), 'sint');
+      await user.type(screen.getByRole('searchbox', { name: 'Buscar por familia, tutor o deportista' }), 'sint');
       await waitFor(() => expect(lastListing().get('busqueda')).toBe('sint'));
       expect(document.body.textContent).not.toMatch(/\d{7,8}/); // no DNI-like numbers anywhere in the list
     } finally {

@@ -96,7 +96,7 @@ test.describe('administrative family detail (real backend)', () => {
   test('a family without tutors explains it and points to invitations; the list links to the detail', async () => {
     const { context, page } = await adminPage();
     await page.goto('/admin/familias');
-    await page.getByRole('searchbox', { name: 'Buscar por nombre' }).fill(EMPTY_NAME);
+    await page.getByRole('searchbox', { name: 'Buscar por familia, tutor o deportista' }).fill(EMPTY_NAME);
     await page.getByRole('link', { name: EMPTY_NAME }).click();
     await expect(page).toHaveURL(new RegExp(`/admin/familias/${emptyFamilyId}$`));
     await expect(page.getByText('Esta familia todavía no tiene tutores registrados.')).toBeVisible();
@@ -147,7 +147,7 @@ test.describe('administrative family creation (real backend)', () => {
     expect(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).not.toContain(suffix);
 
     await page.getByRole('link', { name: 'Volver al listado' }).click();
-    await page.getByRole('searchbox', { name: 'Buscar por nombre' }).fill(CREATED_NAME);
+    await page.getByRole('searchbox', { name: 'Buscar por familia, tutor o deportista' }).fill(CREATED_NAME);
     await expect(page.getByRole('link', { name: CREATED_NAME })).toBeVisible();
     await context.close();
   });

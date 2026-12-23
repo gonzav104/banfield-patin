@@ -1,7 +1,7 @@
 import type { z } from 'zod';
 import { ApiError } from '@/lib/api-error';
 import { apiGet, apiWrite } from '@/lib/http';
-import { familyAdminPageSchema, familyDetailSchema, tutorDetailSchema, type FamilyAdminPage, type FamilyDetail, type FamilyStatusFilter, type TutorDetail, type TutorInput, type TutorUpdateInput } from './schemas';
+import { familyAdminPageSchema, familyDetailSchema, familyMembersPageSchema, tutorDetailSchema, type FamilyAdminPage, type FamilyDetail, type FamilyMembersPage, type FamilyStatusFilter, type TutorDetail, type TutorInput, type TutorUpdateInput } from './schemas';
 
 export const FAMILY_PAGE_SIZE = 20;
 /** The backend cuts the search term at this length (Busqueda.LONGITUD_MAXIMA). */
@@ -23,11 +23,23 @@ export interface FamilyListParams {
   page: number;
 }
 
-export async function listFamilies({ estado, busqueda, page }: FamilyListParams): Promise<FamilyAdminPage> {
+function listQuery({ estado, busqueda, page }: FamilyListParams): URLSearchParams {
   const query = new URLSearchParams({ page: String(page), size: String(FAMILY_PAGE_SIZE) });
   if (estado !== 'TODOS') query.set('estado', estado);
   if (busqueda !== '') query.set('busqueda', busqueda);
-  return parse(familyAdminPageSchema, await apiGet(`/admin/familias/listado?${query.toString()}`));
+  return query;
+}
+
+/** Families alone, searched by their name: for whoever only needs to pick one. */
+export async function listFamilies(params: FamilyListParams): Promise<FamilyAdminPage> {
+  return parse(familyAdminPageSchema, await apiGet(`/admin/familias/listado?${listQuery(params).toString()}`));
+}
+
+/** Families with the names of their members; the search also reaches those names and ignores accents. */
+export async function listFamiliesWithMembers(params: FamilyListParams): Promise<FamilyMembersPage> {
+  const query = listQuery(params);
+  query.set('incluirIntegrantes', 'true');
+  return parse(familyMembersPageSchema, await apiGet(`/admin/familias/listado?${query.toString()}`));
 }
 
 /** Ids are UUIDs; this lenient shape only keeps anything that could alter the path from ever being requested. */

@@ -116,7 +116,7 @@ test.describe('edit the name (real backend)', () => {
     expect(await stored(family.id)).toMatchObject({ nombreReferencia: name('Editada'), version: '1' });
 
     await page.getByRole('link', { name: 'Volver al listado' }).click();
-    await page.getByRole('searchbox', { name: 'Buscar por nombre' }).fill(name('Editada'));
+    await page.getByRole('searchbox', { name: 'Buscar por familia, tutor o deportista' }).fill(name('Editada'));
     await expect(page.getByRole('link', { name: name('Editada') })).toBeVisible();
     await context.close();
   });

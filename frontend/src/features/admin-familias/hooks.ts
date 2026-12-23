@@ -3,7 +3,7 @@ import type { AuthUser } from '@/features/auth/api';
 import { sessionKey } from '@/features/auth/session';
 import type { ApiError } from '@/lib/api-error';
 import { invalidateResponsableQueries } from '@/features/responsables/keys';
-import { changeFamilyStatus, changeTutorStatus, createFamily, createTutor, getFamily, getTutor, listFamilies, updateFamily, updateTutor, type FamilyListParams, type FamilyStatusAction, type TutorStatusAction } from './api';
+import { changeFamilyStatus, changeTutorStatus, createFamily, createTutor, getFamily, getTutor, listFamiliesWithMembers, updateFamily, updateTutor, type FamilyListParams, type FamilyStatusAction, type TutorStatusAction } from './api';
 import type { FamilyDetail, TutorDetail, TutorInput, TutorUpdateInput } from './schemas';
 
 /** Prefix of every family-related query (list, detail and the invitation picker): one invalidation refreshes them all. */
@@ -15,7 +15,7 @@ export const familyDetailKey = (id: string) => ['admin', 'family-detail', id] as
 export function useFamilyList(params: FamilyListParams) {
   return useQuery({
     queryKey: [...familyListKey, params],
-    queryFn: () => listFamilies(params),
+    queryFn: () => listFamiliesWithMembers(params),
     placeholderData: keepPreviousData,
   });
 }

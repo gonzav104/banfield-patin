@@ -18,6 +18,17 @@ export type FamilyAdminSummary = z.infer<typeof familyAdminSummarySchema>;
 export const familyAdminPageSchema = pageSchema(familyAdminSummarySchema);
 export type FamilyAdminPage = z.infer<typeof familyAdminPageSchema>;
 
+/** Someone of the family in the list: a name and nothing else, not even an id. */
+export const familyMemberSchema = z.object({ nombre: z.string(), apellido: z.string() });
+export type FamilyMember = z.infer<typeof familyMemberSchema>;
+
+/** The row with `incluirIntegrantes=true`: ACTIVE tutors, and active athletes with an active link. */
+export const familyWithMembersSchema = familyAdminSummarySchema.extend({ tutores: z.array(familyMemberSchema), deportistas: z.array(familyMemberSchema) });
+export type FamilyWithMembers = z.infer<typeof familyWithMembersSchema>;
+
+export const familyMembersPageSchema = pageSchema(familyWithMembersSchema);
+export type FamilyMembersPage = z.infer<typeof familyMembersPageSchema>;
+
 /** A tutor as it appears INSIDE a family detail: the DNI arrives already masked (and may be absent). */
 export const familyTutorSchema = z.object({
   id: z.string(),

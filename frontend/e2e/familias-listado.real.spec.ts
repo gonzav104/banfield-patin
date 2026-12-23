@@ -16,6 +16,7 @@ test.describe.configure({ mode: 'serial' });
 const suffix = randomBytes(3).toString('hex');
 const TERM = `E2E-Listado-${suffix}`;
 const NAME = (n: number) => `${TERM} ${String(n).padStart(2, '0')}`;
+const ATHLETE_NAME = `Atleta-${suffix}`;
 const TOTAL = 25;
 const INACTIVE = 25;
 const WITH_ATHLETE = 1;
@@ -42,7 +43,7 @@ test.beforeAll(async ({ browser }) => {
   const ids: string[] = [];
   for (let n = 1; n <= TOTAL; n += 1) ids.push((await seed.createFamily(NAME(n))).id);
   await seed.deactivateFamily(ids[INACTIVE - 1]!, '0');
-  const athlete = await seed.createAthlete({ nombre: `E2E-Listado-${suffix}`, apellido: 'Sintetico' });
+  const athlete = await seed.createAthlete({ nombre: ATHLETE_NAME, apellido: 'Sintético' });
   await seed.link(ids[WITH_ATHLETE - 1]!, [athlete.id]);
 
   const anonymous = await browser.newContext({ baseURL: 'http://127.0.0.1:5173' });
@@ -74,7 +75,7 @@ test.describe('administrative family list (real backend)', () => {
     const consoleText: string[] = [];
     page.on('console', (message) => consoleText.push(message.text()));
     await page.goto('/admin/familias');
-    await page.getByRole('searchbox', { name: 'Buscar por nombre' }).fill(TERM);
+    await page.getByRole('searchbox', { name: 'Buscar por familia, tutor o deportista' }).fill(TERM);
 
     await expect(page.getByText(`${TOTAL} familias`)).toBeVisible();
     await expect(rows(page)).toHaveCount(20);
@@ -96,7 +97,7 @@ test.describe('administrative family list (real backend)', () => {
   test('filters by status against the backend', async () => {
     const { context, page } = await adminPage();
     await page.goto('/admin/familias');
-    await page.getByRole('searchbox', { name: 'Buscar por nombre' }).fill(TERM);
+    await page.getByRole('searchbox', { name: 'Buscar por familia, tutor o deportista' }).fill(TERM);
     await expect(page.getByText(`${TOTAL} familias`)).toBeVisible();
 
     await page.getByLabel('Estado').selectOption('INACTIVOS');
@@ -111,24 +112,30 @@ test.describe('administrative family list (real backend)', () => {
     await context.close();
   });
 
-  test('shows the real counts of tutors and active athletes', async () => {
+  test('names the tutors and active athletes of each family, and finds a family through them', async () => {
     const { context, page } = await adminPage();
     await page.goto('/admin/familias');
-    await page.getByRole('searchbox', { name: 'Buscar por nombre' }).fill(NAME(WITH_ATHLETE));
+    await page.getByRole('searchbox', { name: 'Buscar por familia, tutor o deportista' }).fill(NAME(WITH_ATHLETE));
     await expect(rows(page)).toHaveCount(1);
-    await expect(rows(page).first()).toContainText(/Tutores:\s*0/);
-    await expect(rows(page).first()).toContainText(/Deportistas activos:\s*1/);
+    await expect(rows(page).first()).toContainText('Sin tutores activos');
+    await expect(rows(page).first()).toContainText(`${ATHLETE_NAME} Sintético`);
+
+    // Without the accent, upper case and surname first; the family appears once.
+    await page.getByRole('searchbox', { name: 'Buscar por familia, tutor o deportista' }).fill(`SINTETICO ${ATHLETE_NAME}`);
+    await expect(page.getByText('1 familia', { exact: true })).toBeVisible();
+    await expect(rows(page)).toHaveCount(1);
+    await expect(rows(page).first()).toContainText(NAME(WITH_ATHLETE));
     await context.close();
   });
 
   test('explains an empty result and clears every filter', async () => {
     const { context, page } = await adminPage();
     await page.goto('/admin/familias?estado=INACTIVOS');
-    await page.getByRole('searchbox', { name: 'Buscar por nombre' }).fill(`${TERM}-inexistente`);
+    await page.getByRole('searchbox', { name: 'Buscar por familia, tutor o deportista' }).fill(`${TERM}-inexistente`);
     await expect(page.getByText('No encontramos familias con esos criterios.')).toBeVisible();
     await page.getByRole('button', { name: 'Limpiar filtros' }).click();
     await expect(page).toHaveURL(/\/admin\/familias$/);
-    await expect(page.getByRole('searchbox', { name: 'Buscar por nombre' })).toHaveValue('');
+    await expect(page.getByRole('searchbox', { name: 'Buscar por familia, tutor o deportista' })).toHaveValue('');
     await expect(rows(page).first()).toBeVisible();
     await context.close();
   });
@@ -146,12 +153,12 @@ test.describe('administrative family list (real backend)', () => {
     const { context, page } = await adminPage();
     await page.setViewportSize({ width: 360, height: 740 });
     await page.goto('/admin/familias');
-    await page.getByRole('searchbox', { name: 'Buscar por nombre' }).fill(TERM);
+    await page.getByRole('searchbox', { name: 'Buscar por familia, tutor o deportista' }).fill(TERM);
     await expect(rows(page).first()).toBeVisible();
     // On a phone the filters fold; what is measured is what a person reaches after opening them.
     await page.getByRole('button', { name: 'Filtros' }).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    for (const control of [page.getByRole('searchbox', { name: 'Buscar por nombre' }), page.getByLabel('Estado')]) {
+    for (const control of [page.getByRole('searchbox', { name: 'Buscar por familia, tutor o deportista' }), page.getByLabel('Estado')]) {
       const box = await control.boundingBox();
       expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
     }
