@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { isSafeId } from '@/features/admin-datos-deportivos/api';
@@ -10,75 +10,55 @@ import { useSession } from '@/features/auth/session';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
 import { ApiError } from '@/lib/api-error';
 import { cn } from '@/lib/utils';
+import { forwardedListState, athleteDetailPath, withSheetState } from '@/features/admin-datos-deportivos/navigation';
+import { ENROLLMENT_TONES } from '@/features/admin-deportistas/summary-state';
+import { Textarea } from '@/components/ui/field';
+import { Status } from '@/components/ui/status';
 import { useChecklist, useEnrollment, useOpenEnrollment, useTransition } from './hooks';
 import {
-  ACTION_LABELS, ACTIONS_BY_STATE, CHECKLIST_INCIDENCE, CHECKLIST_NOTICES, CHECKLIST_OUTDATED, CONFIRM_ACTION, CONFIRM_TEXT, CONFIRM_TITLE, FINAL_STATE_TEXT,
-  NEEDS_CHECKLIST_HINT, NEEDS_COMPLETE_CHECKLIST, NOT_FOUND_PROCEDURE_TEXT, NOT_FOUND_PROCEDURE_TITLE, NOT_OPENED_TEXT, NOT_OPENED_TITLE,
-  OBSERVATION_REQUIRED, PROCEDURE_LABELS, REQUIREMENT_LABELS, REQUIREMENT_STATE_LABELS, UNCERTAIN_TEXT, writeErrorMessage,
+  ACTION_LABELS, ACTIONS_BY_STATE, CONFIRM_ACTION, CONFIRM_TEXT, CONFIRM_TITLE,
+  NEEDS_CHECKLIST_HINT, NEXT_STEP, NEEDS_COMPLETE_CHECKLIST, NOT_FOUND_PROCEDURE_TEXT, NOT_FOUND_PROCEDURE_TITLE, NOT_OPENED_TEXT, NOT_OPENED_TITLE,
+  OBSERVATION_REQUIRED, PROCEDURE_LABELS, UNCERTAIN_TEXT, writeErrorMessage,
 } from './messages';
-import type { Checklist, Enrollment, EnrollmentAction } from './schemas';
+import { ChecklistSection } from './ChecklistSection';
+import { licensesPath, panelPath, submissionPath } from './navigation';
+import type { Checklist, Enrollment, EnrollmentAction, ProcedureState } from './schemas';
 
 const dateFormat = new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Argentina/Buenos_Aires' });
 const formatInstant = (value: string | null) => (value === null || Number.isNaN(Date.parse(value)) ? 'Sin dato' : dateFormat.format(new Date(value)));
 
-const REQUIREMENT_TONE: Record<string, string> = {
-  CUMPLIDO: 'border-emerald-300 bg-emerald-50 text-emerald-900',
-  NO_APLICA: 'border-line bg-surface-2 text-muted',
-  EN_REVISION: 'border-sky-300 bg-sky-50 text-sky-900',
-  FALTA: 'border-red-300 bg-red-50 text-red-900',
-  VENCIDO: 'border-red-300 bg-red-50 text-red-900',
-  OBSERVADO: 'border-amber-300 bg-amber-50 text-amber-900',
-};
+const LINK = 'inline-flex min-h-11 items-center text-sm font-semibold text-accent-fg underline-offset-4 hover:underline';
 
-function ChecklistSection({ checklist }: { checklist: Checklist }) {
-  const pending = checklist.requisitos.filter((r) => r.estado !== 'CUMPLIDO' && r.estado !== 'NO_APLICA').length;
+const STEPS = ['Preparar', 'Presentar', 'Confirmar'];
+/** The step each state is waiting for; a finished procedure is past the last one. */
+const CURRENT_STEP: Record<ProcedureState, number> = { PENDIENTE: 0, OBSERVADO: 0, LISTO_PARA_PRESENTAR: 1, PRESENTADO: 2, EMPADRONADO: 3 };
+
+function Steps({ state }: { state: ProcedureState }) {
+  const current = CURRENT_STEP[state];
   return (
-    <section aria-labelledby="checklist-title" className="space-y-3">
-      <h2 id="checklist-title" className="text-xl font-bold">Checklist federativo</h2>
-      <p className="text-sm text-muted">
-        {checklist.completo ? 'Todos los requisitos están cumplidos.' : `Faltan resolver ${pending} ${pending === 1 ? 'requisito' : 'requisitos'}.`}
-      </p>
-      {checklist.desactualizado ? <Alert tone="error">{CHECKLIST_OUTDATED}</Alert> : null}
-      {checklist.incidencia ? <Alert tone="error">{CHECKLIST_INCIDENCE}</Alert> : null}
-      <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
-        {checklist.requisitos.map((requirement) => (
-          <li key={requirement.codigo} className="grid gap-2 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-            <div className="min-w-0">
-              <p className="font-semibold">{REQUIREMENT_LABELS[requirement.codigo] ?? requirement.codigo}</p>
-              {requirement.detalle.length > 0 ? (
-                <p className="mt-1 break-words text-sm text-muted">
-                  Detalle: {requirement.detalle.join(', ')}
-                </p>
-              ) : null}
-            </div>
-            <span className={cn('inline-flex w-fit items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold', REQUIREMENT_TONE[requirement.estado])}>
-              {REQUIREMENT_STATE_LABELS[requirement.estado] ?? requirement.estado}
-            </span>
-          </li>
-        ))}
-      </ul>
-      {checklist.avisos.length > 0 ? (
-        <ul className="space-y-1 text-sm text-muted">
-          {checklist.avisos.map((notice) => (
-            <li key={notice}>{CHECKLIST_NOTICES[notice] ?? notice}</li>
-          ))}
-        </ul>
-      ) : null}
-    </section>
+    <ol aria-label="Pasos del trámite" className="grid grid-cols-3 gap-2 text-sm">
+      {STEPS.map((step, index) => (
+        <li key={step} aria-current={index === current ? 'step' : undefined}
+          className={cn('border-t-4 pt-2', index <= current ? 'border-accent' : 'border-line-strong text-muted', index === current && 'font-bold')}>
+          {index + 1}. {index === 0 && state === 'OBSERVADO' ? 'Corregir' : step}
+          {index < current ? <span className="sr-only"> (hecho)</span> : null}
+        </li>
+      ))}
+    </ol>
   );
 }
 
 function HistorySection({ enrollment }: { enrollment: Enrollment }) {
   const entries = [...enrollment.historial].reverse();
   return (
-    <section aria-labelledby="history-title" className="space-y-3">
-      <h2 id="history-title" className="text-xl font-bold">Historial</h2>
+    <section aria-labelledby="history-title" className="space-y-3 rounded-2xl border border-line bg-surface p-5">
+      <h2 id="history-title" className="text-lg font-bold">Historial</h2>
       {entries.length === 0 ? (
         <p className="text-sm text-muted">Todavía no hay movimientos.</p>
       ) : (
-        <ol className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
+        <ol className="divide-y divide-line">
           {entries.map((entry, index) => (
-            <li key={`${entry.ocurridoEn}-${index}`} className="px-4 py-3 text-sm">
+            <li key={`${entry.ocurridoEn}-${index}`} className="py-3 text-sm first:pt-0 last:pb-0">
               <p className="font-semibold">
                 {entry.estadoAnterior ? `${PROCEDURE_LABELS[entry.estadoAnterior]} → ` : 'Apertura → '}
                 {PROCEDURE_LABELS[entry.estadoNuevo]}
@@ -127,47 +107,51 @@ function ProcedureSection({ athleteId, seasonId, enrollment, checklist }: { athl
   }
 
   return (
-    <section aria-labelledby="procedure-title" className="space-y-4">
-      <h2 id="procedure-title" className="text-xl font-bold">Trámite</h2>
-      <dl className="grid gap-x-6 gap-y-2 rounded-2xl border border-line bg-surface p-4 text-sm sm:grid-cols-2">
-        <div>
-          <dt className="text-muted">Estado</dt>
-          <dd className="font-semibold">{PROCEDURE_LABELS[enrollment.estado]}</dd>
-        </div>
-        <div>
-          <dt className="text-muted">Presentado</dt>
-          <dd>{formatInstant(enrollment.fechaPresentacion)}</dd>
-        </div>
-        <div>
-          <dt className="text-muted">Confirmado por la federación</dt>
-          <dd>{formatInstant(enrollment.fechaConfirmacion)}</dd>
-        </div>
-        {enrollment.observacion ? (
-          <div className="sm:col-span-2">
-            <dt className="text-muted">Última observación</dt>
-            <dd className="break-words">{enrollment.observacion}</dd>
-          </div>
-        ) : null}
-      </dl>
+    <section aria-labelledby="procedure-title" className="space-y-5 rounded-2xl border border-line bg-surface p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="procedure-title" className="text-lg font-bold">Trámite</h2>
+        <Status tone={ENROLLMENT_TONES[enrollment.estado] ?? 'neutral'}>{PROCEDURE_LABELS[enrollment.estado]}</Status>
+      </div>
+      <Steps state={enrollment.estado} />
+      <p className="text-sm">{NEXT_STEP[enrollment.estado]}</p>
+      {enrollment.fechaPresentacion || enrollment.fechaConfirmacion || enrollment.observacion ? (
+        <dl className="grid gap-x-6 gap-y-2 rounded-xl border border-line bg-surface-2 p-4 text-sm sm:grid-cols-2">
+          {enrollment.fechaPresentacion ? (
+            <div>
+              <dt className="text-muted">Fecha de presentación</dt>
+              <dd className="font-semibold">{formatInstant(enrollment.fechaPresentacion)}</dd>
+            </div>
+          ) : null}
+          {enrollment.fechaConfirmacion ? (
+            <div>
+              <dt className="text-muted">Confirmado por la federación</dt>
+              <dd className="font-semibold">{formatInstant(enrollment.fechaConfirmacion)}</dd>
+            </div>
+          ) : null}
+          {enrollment.observacion ? (
+            <div className="sm:col-span-2">
+              <dt className="text-muted">Última observación</dt>
+              <dd className="break-words">{enrollment.observacion}</dd>
+            </div>
+          ) : null}
+        </dl>
+      ) : null}
 
       {message ? <Alert tone="error">{message}</Alert> : null}
 
-      {actions.length === 0 ? (
-        <p className="text-sm text-muted">{FINAL_STATE_TEXT}</p>
-      ) : (
-        <div className="space-y-3 rounded-2xl border border-line bg-surface p-4">
+      {actions.length === 0 ? null : (
+        <div className="space-y-3">
           <div>
             <label htmlFor="transition-observation" className="mb-1 block text-sm font-semibold">
               Observación {actions.includes('REGISTRAR_OBSERVACION') ? '(obligatoria para registrar una observación)' : '(opcional)'}
             </label>
-            <textarea
+            <Textarea
               id="transition-observation"
               rows={3}
               maxLength={500}
               value={observation}
               disabled={busy}
               onChange={(event) => setObservation(event.target.value)}
-              className="w-full rounded-lg border border-line-strong bg-surface p-2 text-sm focus-visible:outline-2 focus-visible:outline-accent"
             />
           </div>
           <div className="flex flex-wrap gap-2">
@@ -214,7 +198,7 @@ function OpenSection({ athleteId, seasonId }: { athleteId: string; seasonId: str
   const [message, setMessage] = useState<string | null>(null);
   return (
     <section aria-labelledby="open-title" className="space-y-3 rounded-2xl border border-dashed border-line bg-surface p-6">
-      <h2 id="open-title" className="text-xl font-bold">{NOT_OPENED_TITLE}</h2>
+      <h2 id="open-title" className="text-lg font-bold">{NOT_OPENED_TITLE}</h2>
       <p className="text-sm text-muted">{NOT_OPENED_TEXT}</p>
       {message ? <Alert tone="error">{message}</Alert> : null}
       <Button
@@ -233,9 +217,10 @@ function OpenSection({ athleteId, seasonId }: { athleteId: string; seasonId: str
 }
 
 function Absent() {
+  const state: unknown = useLocation().state;
   return (
     <div className="max-w-2xl space-y-4">
-      <Link to="/admin/empadronamiento" className="text-sm font-semibold text-accent-fg underline-offset-4 hover:underline">Volver al panel</Link>
+      <Link to={panelPath(state)} className={LINK}>Volver al panel</Link>
       <div className="space-y-2 rounded-2xl border border-dashed border-line bg-surface p-6">
         <h1 tabIndex={-1} className="text-xl font-bold">{NOT_FOUND_PROCEDURE_TITLE}</h1>
         <p className="text-sm text-muted">{NOT_FOUND_PROCEDURE_TEXT}</p>
@@ -256,34 +241,42 @@ function Ficha({ athleteId, seasonId }: { athleteId: string; seasonId: string })
   const notOpened = enrollment.error !== null && ApiError.from(enrollment.error).code === 'EMPADRONAMIENTO_NO_ENCONTRADO';
   const readError = [header.error, seasons.error, checklist.error, notOpened ? null : enrollment.error].find((e) => e !== null && e !== undefined);
 
+  const state: unknown = useLocation().state;
+  // Everything that brought the administrator here travels on; `procedure` marks the screens that come back to this one.
+  const origin = { ...forwardedListState(state) };
+  delete origin.procedure;
+  const fromSheet = 'sheetSearch' in origin || 'listSearch' in origin || 'reviewQueue' in origin;
+  const solving = { ...origin, procedure: { athleteId, seasonId } };
+
   if (missing) return <Absent />;
   const title = header.data ? `${header.data.apellido}, ${header.data.nombre}` : 'Deportista';
 
   return (
-    <div className="max-w-4xl space-y-6">
-      <Link to="/admin/empadronamiento" className="text-sm font-semibold text-accent-fg underline-offset-4 hover:underline">
-        Volver al panel
-      </Link>
-      <header>
-        <p className="text-sm font-semibold text-accent-fg">Empadronamiento{season ? ` · Temporada ${season.anio}` : ''}</p>
-        <h1 tabIndex={-1} className="mt-1 break-words text-3xl font-extrabold tracking-tight">{title}</h1>
-        <p className="mt-2 text-sm">
-          <Link to={`/admin/deportistas/${encodeURIComponent(athleteId)}/temporadas/${encodeURIComponent(seasonId)}/licencias`} className="font-semibold text-accent-fg underline-offset-4 hover:underline">
-            Gestionar licencias de la temporada
-          </Link>
-        </p>
-        {enrollment.data ? (
-          <p className="mt-1 flex flex-wrap gap-x-4 text-sm">
-            <Link to={`/admin/deportistas/${encodeURIComponent(athleteId)}/temporadas/${encodeURIComponent(seasonId)}/presentacion-federativa/EMPADRONAMIENTO`} className="font-semibold text-accent-fg underline-offset-4 hover:underline">
-              Preparar la presentación del empadronamiento
-            </Link>
-            {enrollment.data.estado === 'EMPADRONADO' ? (
-              <Link to={`/admin/deportistas/${encodeURIComponent(athleteId)}/temporadas/${encodeURIComponent(seasonId)}/presentacion-federativa/APTO`} className="font-semibold text-accent-fg underline-offset-4 hover:underline">
-                Preparar la presentación del apto físico
-              </Link>
-            ) : null}
-          </p>
-        ) : null}
+    <div className="max-w-5xl space-y-6">
+      <div className="flex flex-wrap gap-x-5">
+        <Link to={panelPath(state)} className={LINK}>Volver al panel</Link>
+        <Link to={withSheetState(athleteDetailPath(athleteId), state)} state={fromSheet ? origin : solving} className={LINK}>Ver la ficha del deportista</Link>
+      </div>
+      <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-accent-fg">Empadronamiento{season ? ` · Temporada ${season.anio}` : ''}</p>
+          <h1 tabIndex={-1} className="mt-1 break-words text-3xl font-extrabold tracking-tight">{title}</h1>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <Link to={licensesPath(athleteId, seasonId)} state={origin}>Gestionar licencias de la temporada</Link>
+          </Button>
+          {enrollment.data ? (
+            <Button asChild variant="outline">
+              <Link to={submissionPath(athleteId, seasonId, 'EMPADRONAMIENTO')} state={origin}>Preparar la presentación del empadronamiento</Link>
+            </Button>
+          ) : null}
+          {enrollment.data?.estado === 'EMPADRONADO' ? (
+            <Button asChild variant="outline">
+              <Link to={submissionPath(athleteId, seasonId, 'APTO')} state={origin}>Preparar la presentación del apto físico</Link>
+            </Button>
+          ) : null}
+        </div>
       </header>
 
       {readError ? (
@@ -310,8 +303,8 @@ function Ficha({ athleteId, seasonId }: { athleteId: string; seasonId: string })
           ) : enrollment.data ? (
             <ProcedureSection athleteId={athleteId} seasonId={seasonId} enrollment={enrollment.data} checklist={checklist.data} />
           ) : null}
+          {checklist.data ? <ChecklistSection checklist={checklist.data} athleteId={athleteId} seasonId={seasonId} linkState={solving} /> : <LoadingBlock label="Calculando el checklist…" />}
           {enrollment.data ? <AptoPresentationSection athleteId={athleteId} seasonId={seasonId} /> : null}
-          {checklist.data ? <ChecklistSection checklist={checklist.data} /> : <LoadingBlock label="Calculando el checklist…" />}
           {enrollment.data ? <HistorySection enrollment={enrollment.data} /> : null}
         </>
       )}

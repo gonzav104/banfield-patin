@@ -125,8 +125,8 @@ test('mobile 375 px: the family reads the state, the checklist and both licenses
   await expect(section.getByText(/\d+ de \d+ requisitos? cumplidos?/)).toBeVisible();
   await expect(row(page, 'Licencia competitiva vigente')).toContainText('Cumplido');
   await expect(row(page, 'Pago de la licencia')).toContainText('Cumplido');
-  await expect(row(page, 'DNI del deportista (frente)')).toContainText('Pendiente');
-  await expect(row(page, 'Datos personales completos')).toContainText('Pendiente');
+  await expect(row(page, 'DNI del deportista (frente)')).toContainText('Falta');
+  await expect(row(page, 'Datos personales completos')).toContainText('Falta');
 
   const current = group(page, 'Licencia de la temporada');
   await expect(current).toContainText('Licencia Federativa');

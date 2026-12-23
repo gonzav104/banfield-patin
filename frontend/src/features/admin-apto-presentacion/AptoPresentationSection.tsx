@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/field';
+import { Status, type StatusTone } from '@/components/ui/status';
 import { formatDay, formatInstant } from '@/features/admin-licencias/format';
 import { ConfirmDialog } from '@/features/admin-temporadas/ConfirmDialog';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
@@ -10,7 +12,9 @@ import {
   ACTION_LABELS, ACTIONS_BY_STATE, NO_DATA_TEXT, NOT_OPENED_TEXT, OBSERVATION_LABEL, OPEN_ACTION, PRESENT_TEXT, PRESENT_TITLE, readErrorMessage, SECTION_TEXT,
   SECTION_TITLE, STATE_LABELS, writeErrorMessage,
 } from './messages';
-import type { PresentationAction } from './schemas';
+import type { PresentationAction, PresentationState } from './schemas';
+
+const TONES: Record<PresentationState, StatusTone> = { PENDIENTE: 'warning', LISTO_PARA_PRESENTAR: 'info', PRESENTADO: 'ok' };
 
 /**
  * The federation presentation of the medical certificate, inside the enrollment ficha. The professional's data is shown only
@@ -47,14 +51,17 @@ export function AptoPresentationSection({ athleteId, seasonId }: { athleteId: st
   }
 
   return (
-    <section aria-labelledby="apto-title" className="space-y-3">
-      <h2 id="apto-title" className="text-xl font-bold">{SECTION_TITLE}</h2>
+    <section aria-labelledby="apto-title" className="space-y-3 rounded-2xl border border-line bg-surface p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="apto-title" className="text-lg font-bold">{SECTION_TITLE}</h2>
+        {presentation ? <Status tone={TONES[presentation.estado]}>{STATE_LABELS[presentation.estado]}</Status> : null}
+      </div>
       <p className="text-sm text-muted">{SECTION_TEXT}</p>
       {message ? <Alert tone="error">{message}</Alert> : null}
       {query.isPending ? (
         <LoadingBlock label="Cargando la presentación del apto…" />
       ) : notOpened ? (
-        <div className="space-y-3 rounded-2xl border border-dashed border-line bg-surface p-4">
+        <div className="space-y-3">
           <p className="text-sm">{NOT_OPENED_TEXT}</p>
           <Button type="button" disabled={busy} onClick={() => guard((done) => open.mutate(undefined, done))}>{OPEN_ACTION}</Button>
         </div>
@@ -64,9 +71,8 @@ export function AptoPresentationSection({ athleteId, seasonId }: { athleteId: st
           <Button variant="outline" onClick={() => void query.refetch()}>Reintentar</Button>
         </div>
       ) : presentation ? (
-        <div className="space-y-4 rounded-2xl border border-line bg-surface p-4">
-          <p className="text-lg font-bold">{STATE_LABELS[presentation.estado]}</p>
-          <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+        <div className="space-y-4">
+          <dl className="grid gap-x-6 gap-y-1 rounded-xl border border-line bg-surface-2 p-4 text-sm sm:grid-cols-2">
             {presentation.fechaEmision ? (
               <>
                 <div className="flex gap-1"><dt className="text-muted">Emitido el:</dt><dd>{formatDay(presentation.fechaEmision)}</dd></div>
@@ -87,8 +93,7 @@ export function AptoPresentationSection({ athleteId, seasonId }: { athleteId: st
             <div className="space-y-2">
               <div>
                 <label htmlFor="apto-observation" className="mb-1 block text-sm font-semibold">{OBSERVATION_LABEL}</label>
-                <textarea id="apto-observation" rows={2} maxLength={500} value={observation} disabled={busy} onChange={(e) => setObservation(e.target.value)}
-                  className="w-full rounded-lg border border-line-strong bg-surface p-2 text-sm focus-visible:outline-2 focus-visible:outline-accent" />
+                <Textarea id="apto-observation" rows={2} maxLength={500} value={observation} disabled={busy} onChange={(e) => setObservation(e.target.value)} />
               </div>
               <div className="flex flex-wrap gap-2">
                 {ACTIONS_BY_STATE[presentation.estado].map((action, index) => (
@@ -104,7 +109,7 @@ export function AptoPresentationSection({ athleteId, seasonId }: { athleteId: st
           ) : null}
           {presentation.historial.length > 0 ? (
             <details className="text-sm">
-              <summary className="cursor-pointer font-semibold">Historial de la presentación</summary>
+              <summary className="flex min-h-11 cursor-pointer items-center font-semibold">Historial de la presentación</summary>
               <ol className="mt-2 space-y-2">
                 {[...presentation.historial].reverse().map((entry, index) => (
                   <li key={`${entry.ocurridoEn}-${index}`}>

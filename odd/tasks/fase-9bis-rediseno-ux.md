@@ -228,7 +228,7 @@ ADMIN: «Priorizar las tareas que requieren intervención.» «Indicadores claro
 - [x] U8.4-A · S38 S40 S41 · backend: `incluirIntegrantes`, búsqueda sin acentos, logs, OpenAPI y docs · inline
 - [x] U8.4-B · S38 S39 S40 S41 · frontend: integrantes en el listado, «Ver más», demo y comparativas · inline
 - [x] U9.1 · S42 S43 S44 · documentos y aptos, ADMIN y FAMILIA: estados con un solo vocabulario, vigencias, revisión junto al archivo · inline
-- [ ] U9.2 · S42 S43 S44 · empadronamiento: panel, checklist accionable, trámite, presentaciones y sección de FAMILIA · inline
+- [x] U9.2 · S42 S43 S44 · empadronamiento: panel, checklist accionable, trámite, presentaciones y sección de FAMILIA · inline
 - [ ] U9.3 · S42 S43 S44 · licencias, pagos, aranceles y transferencias, ADMIN y FAMILIA · inline
 - [x] U8.5 · S37 · verificación independiente, RDD, CI, versión navegable y comparativas
 
@@ -498,4 +498,15 @@ El usuario: «Apruebo U8. Autorizo integrar mediante merge commit los siguientes
 - Volver desde una ficha abierta en «Documentos pendientes» o «Aptos pendientes» lleva a esa lista con su filtro y página. En el estado de navegación solo viajan el nombre de la lista y los filtros validados.
 - FAMILIA: las instrucciones de carga aparecen solo cuando hay algo para cargar.
 - RED con 16 fallas y GREEN; tsc y eslint limpios; 56 combinaciones (dos temas, 320 a 1280) sin desborde ni violaciones de axe.
+- Risk: none. No cambian contratos, permisos ni reglas.
+
+### L41 — 2026-12-23 — U9.2: empadronamiento
+
+- Checklist federativo: progreso, primero lo que falta, en palabras y con el enlace a la pantalla donde se resuelve. Lo que depende de la familia o del servidor lo dice y no ofrece un enlace inútil. Los códigos internos ya no se muestran.
+- Trámite: tres pasos (Preparar, Presentar, Confirmar) y qué sigue en cada estado. Las confirmaciones y las acciones por estado no cambian.
+- Contexto: «Volver al panel» conserva temporada, estado y página; una ficha abierta para resolver un requisito vuelve al trámite. En el estado de navegación viajan identificadores y filtros validados, nunca la búsqueda.
+- Presentación federativa: si otra sesión cambió el envío, se conservan la explicación escrita y el motivo del rechazo (antes se perdían los dos).
+- FAMILIA: mismo orden y mismo vocabulario; «Pendiente» pasa a «Falta».
+- RED con 8 fallas contra el código anterior y GREEN; 48 capturas en claro sin desborde ni fallas de axe.
+- Hallazgo previo, fuera del rediseño: el backend admite que la familia cargue `SOLICITUD_LICENCIA` y `CERTIFICADO_WADA` y que ADMIN los revise, pero ninguna pantalla lo ofrece. Sin eso el checklist no se completa desde la interfaz. Queda para decisión del usuario.
 - Risk: none. No cambian contratos, permisos ni reglas.

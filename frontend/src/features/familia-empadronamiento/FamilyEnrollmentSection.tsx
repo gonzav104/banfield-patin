@@ -15,7 +15,7 @@ import { StatusBadge } from '@/features/familia/StatusBadge';
 import { useFamilyEnrollment } from './hooks';
 import { LicensesBlock } from './LicensesBlock';
 import {
-  CONFIRMED_ON, NO_REQUIREMENTS, PRESENTED_ON, PROCEDURE_LABELS, PROCEDURE_TEXTS, PROCEDURE_TONES, REQUIREMENTS_HELP, REQUIREMENTS_TITLE,
+  CONFIRMED_ON, DONE_REQUIREMENTS, NO_REQUIREMENTS, PENDING_REQUIREMENTS, PRESENTED_ON, PROCEDURE_LABELS, PROCEDURE_TEXTS, PROCEDURE_TONES, REQUIREMENTS_HELP, REQUIREMENTS_TITLE,
   REQUIREMENT_STATE_LABELS, REQUIREMENT_STATE_TONES, SECTION_INTRO, SECTION_LOADING, SECTION_TITLE, progressText, ASK_CORRECTION, GO_TO_APTO, GO_TO_CONTACT, GO_TO_DOCUMENTS,
 } from './messages';
 import type { FamilyEnrollment, FamilyRequirement } from './schemas';
@@ -57,9 +57,22 @@ function Actions({ requirement, athleteId, uploadOff }: { requirement: FamilyReq
   }
 }
 
+const isDone = (requirement: FamilyRequirement) => requirement.estado === 'CUMPLIDO' || requirement.estado === 'NO_APLICA';
+
+function RequirementBadge({ requirement }: { requirement: FamilyRequirement }) {
+  return (
+    <StatusBadge tone={REQUIREMENT_STATE_TONES[requirement.estado]} srLabel="Estado: ">
+      {REQUIREMENT_STATE_LABELS[requirement.estado]}
+    </StatusBadge>
+  );
+}
+
+/** What is missing comes first, with what the family can do about it; the rest is a compact list. */
 function Requirements({ requirements, athleteId, uploadOff }: { requirements: FamilyRequirement[]; athleteId: string; uploadOff: boolean }) {
-  const applicable = requirements.filter((r) => r.estado !== 'NO_APLICA');
-  const done = applicable.filter((r) => r.estado === 'CUMPLIDO').length;
+  const pending = requirements.filter((r) => !isDone(r));
+  const done = requirements.filter(isDone);
+  const applicable = requirements.filter((r) => r.estado !== 'NO_APLICA').length;
+  const met = applicable - pending.length;
   return (
     <div className="space-y-3">
       <h3 className="font-bold">{REQUIREMENTS_TITLE}</h3>
@@ -67,20 +80,39 @@ function Requirements({ requirements, athleteId, uploadOff }: { requirements: Fa
         <p className="text-sm">{NO_REQUIREMENTS}</p>
       ) : (
         <>
-          <p className="text-sm font-semibold">{progressText(done, applicable.length)}</p>
-          <ul className="divide-y divide-line rounded-xl border border-line">
-            {requirements.map((requirement) => (
-              <li key={requirement.codigo} className="space-y-2 px-4 py-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="min-w-0 break-words font-semibold">{REQUIREMENT_LABELS[requirement.codigo]}</p>
-                  <StatusBadge tone={REQUIREMENT_STATE_TONES[requirement.estado]} srLabel="Estado: ">
-                    {REQUIREMENT_STATE_LABELS[requirement.estado]}
-                  </StatusBadge>
-                </div>
-                <Actions requirement={requirement} athleteId={athleteId} uploadOff={uploadOff} />
-              </li>
-            ))}
-          </ul>
+          <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-surface-2">
+            <div className="h-full rounded-full bg-accent" style={{ width: `${applicable === 0 ? 0 : (met / applicable) * 100}%` }} />
+          </div>
+          <p className="text-sm font-semibold">{progressText(met, applicable)}</p>
+          {pending.length > 0 ? (
+            <div className="space-y-2">
+              <h4 id="family-requirements-pending" className="text-sm font-bold">{PENDING_REQUIREMENTS}</h4>
+              <ul aria-labelledby="family-requirements-pending" className="divide-y divide-line rounded-xl border border-line">
+                {pending.map((requirement) => (
+                  <li key={requirement.codigo} className="space-y-2 px-4 py-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="min-w-0 break-words font-semibold">{REQUIREMENT_LABELS[requirement.codigo]}</p>
+                      <RequirementBadge requirement={requirement} />
+                    </div>
+                    <Actions requirement={requirement} athleteId={athleteId} uploadOff={uploadOff} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {done.length > 0 ? (
+            <div className="space-y-2">
+              <h4 id="family-requirements-done" className="text-sm font-bold">{DONE_REQUIREMENTS}</h4>
+              <ul aria-labelledby="family-requirements-done" className="text-sm">
+                {done.map((requirement) => (
+                  <li key={requirement.codigo} className="flex items-center justify-between gap-3 border-b border-line py-2 last:border-0">
+                    <span className="min-w-0 break-words">{REQUIREMENT_LABELS[requirement.codigo]}</span>
+                    <RequirementBadge requirement={requirement} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
           <p className="text-sm leading-relaxed text-muted">{REQUIREMENTS_HELP}</p>
         </>
       )}
