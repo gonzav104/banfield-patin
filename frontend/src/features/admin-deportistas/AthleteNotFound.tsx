@@ -1,6 +1,7 @@
 import { Link, useLocation } from 'react-router-dom';
 import { reviewQueueLink } from '@/features/admin-documentos-pendientes/review-queue';
-import { enrollmentState, procedureLink } from '@/features/admin-empadronamiento/navigation';
+import { forwardedListState } from '@/features/admin-datos-deportivos/navigation';
+import { procedureLink } from '@/features/admin-empadronamiento/navigation';
 import { listQuery, readListFilters } from './list-params';
 import { NOT_FOUND_TEXT, NOT_FOUND_TITLE } from './messages';
 
@@ -19,9 +20,10 @@ export function BackToListLink() {
   const location = useLocation();
   const procedure = procedureLink(location.state); // opened to solve a requirement: back to that procedure…
   const origin = procedure ?? reviewQueueLink(location.state); // …or from something to review: back to that list
-  const { panelSearch } = enrollmentState(location.state);
+  // The procedure keeps knowing where the administrator came from before it (a list to review, the sheet, the panel).
+  const kept = procedure ? { ...forwardedListState(location.state), procedure: undefined } : undefined;
   return (
-    <Link to={origin?.to ?? backToListPath(location.state)} state={procedure && panelSearch !== undefined ? { panelSearch } : undefined} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-fg underline-offset-4 hover:underline">
+    <Link to={origin?.to ?? backToListPath(location.state)} state={kept} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-fg underline-offset-4 hover:underline">
       {origin?.label ?? 'Volver al listado'}
     </Link>
   );

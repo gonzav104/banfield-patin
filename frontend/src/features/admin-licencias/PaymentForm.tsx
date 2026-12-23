@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/field';
+import { schoolToday } from '@/features/apto-fisico/form';
 import { prepareDocument, type PreparedDocument } from '@/features/familia/image-normalization';
 import { uploadFailure } from '@/features/familia/upload-outcome';
 import { newIdempotencyKey } from '@/features/familia/use-document-upload';
 import { ApiError } from '@/lib/api-error';
+import { cn } from '@/lib/utils';
 import { uploadReceipt } from './api';
 import { formatMoney } from './format';
 import { useRegisterPayment } from './hooks';
 import {
-  PAYMENT_ACTION, PAYMENT_DATE_LABEL, PAYMENT_FILE_LABEL, PAYMENT_FUTURE_DATE, PAYMENT_NEEDS_DATE, PAYMENT_NEEDS_FILE, PAYMENT_PREPARE_MESSAGES, PAYMENT_TEXT,
+  PAYMENT_ACTION, PAYMENT_DATE_LABEL, PAYMENT_FILE_LABEL, PAYMENT_FUTURE_DATE, PAYMENT_NEEDS_DATE, PAYMENT_NEEDS_FILE, PAYMENT_PICK, PAYMENT_PICK_OTHER, PAYMENT_PREPARE_MESSAGES, PAYMENT_TEXT,
   PAYMENT_TITLE, paymentErrorMessage,
 } from './messages';
 import type { License } from './schemas';
@@ -17,21 +20,15 @@ import type { License } from './schemas';
 /** The backend's default (`documentos.carga.max-bytes`); the server stays the authority and answers 413 above its own limit. */
 const RECEIPT_MAX_BYTES = 5_000_000;
 
-/** Today in the club's calendar, as the date input understands it. */
-function today(): string {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  return `${now.getFullYear()}-${month}-${day}`;
-}
+const PICKER = 'inline-flex min-h-11 items-center justify-center rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent';
 
 /**
  * The payment of a license: the receipt is uploaded to the private store (idempotent by key) and then the payment is recorded
  * with its id. The attempt (key, exact bytes, the id already stored) lives only in this component's memory: a retry sends the
  * SAME bytes with the SAME key, and when the upload already succeeded it is not repeated.
  */
-export function PaymentForm({ athleteId, seasonId, license, busy, onBusy }: {
-  athleteId: string; seasonId: string; license: License; busy: boolean; onBusy: (value: boolean) => void;
+export function PaymentForm({ athleteId, seasonId, license, busy, stale, onBusy }: {
+  athleteId: string; seasonId: string; license: License; busy: boolean; stale: boolean; onBusy: (value: boolean) => void;
 }) {
   const register = useRegisterPayment(athleteId, seasonId);
   const [date, setDate] = useState('');
@@ -69,7 +66,7 @@ export function PaymentForm({ athleteId, seasonId, license, busy, onBusy }: {
     if (sending.current) return;
     if (prepared.current === null) return setMessage(PAYMENT_NEEDS_FILE);
     if (date === '') return setMessage(PAYMENT_NEEDS_DATE);
-    if (date > today()) return setMessage(PAYMENT_FUTURE_DATE);
+    if (date > schoolToday()) return setMessage(PAYMENT_FUTURE_DATE);
     sending.current = true;
     onBusy(true);
     setMessage(null);
@@ -114,23 +111,23 @@ export function PaymentForm({ athleteId, seasonId, license, busy, onBusy }: {
     <section aria-labelledby={`${id}-title`} className="space-y-3 rounded-xl border border-line bg-surface-2 p-4">
       <h4 id={`${id}-title`} className="font-bold">{PAYMENT_TITLE}</h4>
       <p className="text-sm text-muted">{PAYMENT_TEXT}</p>
-      <p className="text-sm">Importe a pagar: <strong>{formatMoney(license.importe)}</strong></p>
-      {message ? <Alert tone="error">{message}</Alert> : null}
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div>
-          <label htmlFor={`${id}-date`} className="mb-1 block text-sm font-semibold">{PAYMENT_DATE_LABEL}</label>
-          <input id={`${id}-date`} type="date" value={date} max={today()} disabled={busy} onChange={(e) => setDate(e.target.value)}
-            className="min-h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm" />
-        </div>
-        <div>
-          <label htmlFor={`${id}-file`} className="mb-1 block text-sm font-semibold">{PAYMENT_FILE_LABEL}</label>
+      <p className="text-sm">Importe a pagar: <strong className="tabular-nums">{formatMoney(license.importe)}</strong></p>
+      {message && !stale ? <Alert tone="error">{message}</Alert> : null}
+      <div>
+        <label htmlFor={`${id}-date`} className="mb-1 block text-sm font-semibold">{PAYMENT_DATE_LABEL}</label>
+        <Input id={`${id}-date`} type="date" value={date} max={schoolToday()} disabled={busy} onChange={(e) => setDate(e.target.value)} />
+      </div>
+      <div>
+        <label htmlFor={`${id}-file`} className="mb-1 block text-sm font-semibold">{PAYMENT_FILE_LABEL}</label>
+        <div className="flex flex-wrap items-center gap-3">
           <input id={`${id}-file`} ref={input} type="file" accept="image/jpeg,image/png,application/pdf" disabled={busy}
-            onChange={(e) => void choose(e.target.files?.[0])} className="block w-full text-sm" />
-          {file ? <p className="mt-1 break-all text-sm text-muted">Archivo elegido: {file.name}</p> : null}
+            onChange={(e) => void choose(e.target.files?.[0])} className="peer sr-only" />
+          <label htmlFor={`${id}-file`} className={cn(PICKER, busy ? 'opacity-60' : 'cursor-pointer hover:bg-accent-soft')}>{file ? PAYMENT_PICK_OTHER : PAYMENT_PICK}</label>
+          {file ? <p className="min-w-0 break-all text-sm text-muted">Archivo elegido: {file.name}</p> : null}
         </div>
       </div>
       {progress !== null ? <p className="text-sm text-muted" role="status">Enviando el comprobante… {Math.round(progress * 100)} %</p> : null}
-      <Button type="button" disabled={busy} onClick={() => void submit()}>{PAYMENT_ACTION}</Button>
+      <Button type="button" disabled={busy || stale} onClick={() => void submit()}>{PAYMENT_ACTION}</Button>
     </section>
   );
 }

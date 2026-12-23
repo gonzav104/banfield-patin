@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils';
 import { PANEL_PAGE_SIZE, PANEL_SEARCH_MAX_LENGTH } from './api';
 import { usePanel } from './hooks';
 import { LICENSE_SITUATION_LABELS, LICENSE_TYPE_LABELS, NO_SEASONS_TEXT, NO_SEASONS_TITLE, panelErrorMessage, STATE_LABELS } from './messages';
-import { panelQuery, procedurePath, readPanelFilters } from './navigation';
+import { panelQuery, procedurePath, readPanelFilters, tariffsPath, transfersPath } from './navigation';
 import { TRAMITE_STATES, type PanelRow, type TramiteFilter } from './schemas';
 
 const SEARCH_DELAY_MS = 300;
@@ -104,10 +104,10 @@ function Panel() {
           {season ? (
             <div className="mt-4 flex flex-wrap gap-2">
               <Button asChild variant="outline">
-                <Link to={`/admin/temporadas/${encodeURIComponent(season.id)}/aranceles`} state={{ panelSearch }}>Configurar los aranceles de la temporada</Link>
+                <Link to={tariffsPath(season.id)} state={{ panelSearch }}>Configurar los aranceles de la temporada</Link>
               </Button>
               <Button asChild variant="outline">
-                <Link to={`/admin/temporadas/${encodeURIComponent(season.id)}/transferencias`} state={{ panelSearch }}>Resumen económico y transferencias</Link>
+                <Link to={transfersPath(season.id)} state={{ panelSearch }}>Resumen económico y transferencias</Link>
               </Button>
             </div>
           ) : null}

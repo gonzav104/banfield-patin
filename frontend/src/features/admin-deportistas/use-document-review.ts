@@ -77,7 +77,7 @@ export function useDocumentReview(athleteId: string, kind: DocumentOwnerKind = '
       }, controller.signal, kind);
       if (!current()) return;
       client.setQueryData<AdminDocument[]>(key, (documents) => documents?.map((item) => item.id === saved.id ? saved : item));
-      setDraft(null);
+      setDraft((kept) => kept?.documentId === document.id ? null : kept);
       setFeedback({ tone: 'success', message: action === 'APROBADO' ? 'Documento aprobado.' : 'Documento observado.' });
     } catch (error: unknown) {
       if (!current()) return;

@@ -1,67 +1,90 @@
 import { useMemo, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Input, Textarea } from '@/components/ui/field';
+import { FilterSelect } from '@/components/ui/filter-panel';
+import { Icon, type IconName } from '@/components/ui/icon';
+import { Status } from '@/components/ui/status';
 import { isSafeId } from '@/features/admin-datos-deportivos/api';
 import { useAllSeasons } from '@/features/admin-datos-deportivos/hooks';
+import { enrollmentState, licensesPath, panelPath, readTransferFilter, type TransferFilter } from '@/features/admin-empadronamiento/navigation';
 import { formatDay, formatMoney } from '@/features/admin-licencias/format';
+import { STALE_TEXT } from '@/features/admin-licencias/messages';
 import { ConfirmDialog } from '@/features/admin-temporadas/ConfirmDialog';
+import { schoolToday } from '@/features/apto-fisico/form';
 import { useSession } from '@/features/auth/session';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
-import { ApiError } from '@/lib/api-error';
-import { cn } from '@/lib/utils';
+import { ApiError, isAccessDenied, isPlainRefusal } from '@/lib/api-error';
 import { useAnnulTransfer, useRegisterTransfer, useSummary } from './hooks';
 import {
-  ANNUL_ACTION, ANNUL_TEXT, ANNUL_TITLE, CHANGE_PENDING_LABEL, CHANGE_PENDING_NOTE, DATE_LABEL, EMPTY_TEXT, EMPTY_TITLE, FUTURE_DATE, NEEDS_DATE, NEEDS_REASON, NO_MATCH_TEXT, NOT_FOUND_TEXT, NOT_FOUND_TITLE,
-  NOTE_HINT, NOTE_LABEL, PAGE_INTRO, PAGE_TITLE, readErrorMessage, REASON_LABEL, REGISTER_ACTION, REGISTER_TEXT, REGISTER_TITLE, SITUATION_LABELS, STATE_LABELS,
-  TYPE_LABELS, writeErrorMessage,
+  ANNUL_ACTION, ANNUL_TEXT, ANNUL_TITLE, beforePayment, CHANGE_PENDING_LABEL, CHANGE_PENDING_NOTE, COLLECTED_NOTE, DATE_LABEL, EMPTY_TEXT, EMPTY_TITLE, FUTURE_DATE, NEEDS_DATE,
+  NEEDS_REASON, NO_MATCH_TEXT, NOT_FOUND_TEXT, NOT_FOUND_TITLE, NOTE_HINT, NOTE_LABEL, OWED_NOTE, PAGE_INTRO, PAGE_TITLE, readErrorMessage, REASON_LABEL, REGISTER_ACTION, REGISTER_TEXT,
+  REGISTER_TITLE, SITUATION_LABELS, STATE_LABELS, STATE_TONES, TYPE_LABELS, writeErrorMessage,
 } from './messages';
-import { TRANSFER_STATES, type LicenseRow, type Summary, type TransferState } from './schemas';
+import { TRANSFER_STATES, type LicenseRow, type Summary } from './schemas';
 
-const STATE_TONE: Record<TransferState, string> = {
-  COBRO_PENDIENTE: 'border-amber-300 bg-amber-50 text-amber-900',
-  TRANSFERENCIA_PENDIENTE: 'border-sky-300 bg-sky-50 text-sky-900',
-  TRANSFERIDA: 'border-emerald-300 bg-emerald-50 text-emerald-900',
-};
+const BACK = 'inline-flex min-h-11 items-center text-sm font-semibold text-accent-fg underline-offset-4 hover:underline';
 
-/** Today in the club's calendar, as the date input understands it. */
-function today(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+/** The part of what was collected that already reached the federation, only as a picture: the amounts next to it are the server's. */
+function transferredShare({ recaudado, transferido }: Summary): number {
+  const collected = Number(recaudado);
+  return collected > 0 ? Math.min(100, Math.max(0, (Number(transferido) / collected) * 100)) : 0;
 }
 
+function Amount({ label, value, icon, tone, large = false, note }: { label: string; value: string; icon?: IconName; tone?: string; large?: boolean; note?: string }) {
+  return (
+    <div>
+      <dt className="flex items-center gap-1.5 text-sm text-muted">
+        {icon ? <Icon name={icon} className={`size-4 shrink-0 ${tone ?? ''}`} /> : null}
+        {label}
+      </dt>
+      <dd className="mt-1">
+        <span className={large ? 'block text-3xl font-extrabold tracking-tight tabular-nums' : 'block text-xl font-extrabold tabular-nums'}>{formatMoney(value)}</span>
+        {note ? <span className="mt-1 block text-sm text-muted">{note}</span> : null}
+      </dd>
+    </div>
+  );
+}
+
+/** Two different questions, two cards: what came in and where it is, and what has not come in yet. */
 function Totals({ summary }: { summary: Summary }) {
-  const items: [string, string][] = [
-    ['Recaudado', summary.recaudado],
-    ['Pendiente de cobro', summary.pendienteCobro],
-    ['Transferido a la federación', summary.transferido],
-    ['Pendiente de transferir', summary.pendienteTransferir],
-  ];
   return (
     <div className="space-y-3">
-      <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Totales de la temporada">
-        {items.map(([label, value]) => (
-          <div key={label} className="rounded-2xl border border-line bg-surface p-4">
-            <dt className="text-sm text-muted">{label}</dt>
-            <dd className="mt-1 text-xl font-extrabold">{formatMoney(value)}</dd>
+      <section aria-label="Totales de la temporada" className="grid gap-3 lg:grid-cols-[2fr_1fr]">
+        <div className="space-y-4 rounded-2xl border border-line bg-surface p-4 sm:p-5">
+          <dl>
+            <Amount label="Recaudado" value={summary.recaudado} large note={COLLECTED_NOTE} />
+          </dl>
+          <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-sky-300">
+            <div className="h-full bg-accent" style={{ width: `${transferredShare(summary)}%` }} />
           </div>
-        ))}
-      </dl>
-      <dl aria-label="Cambios de licencia pendientes de cobro" className="rounded-2xl border border-line bg-surface p-4">
-        <dt className="text-sm text-muted">{CHANGE_PENDING_LABEL}</dt>
-        <dd className="mt-1 text-xl font-extrabold">{formatMoney(summary.pendienteCambio)}</dd>
-        <dd className="mt-1 text-sm leading-relaxed text-muted">{CHANGE_PENDING_NOTE}</dd>
+          <dl className="grid gap-4 sm:grid-cols-2">
+            <Amount label="Transferido a la federación" value={summary.transferido} icon="circle-check" tone="text-accent-fg" />
+            <Amount label="Pendiente de transferir" value={summary.pendienteTransferir} icon="clock" tone="text-sky-900" />
+          </dl>
+        </div>
+        <dl className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
+          <Amount label="Pendiente de cobro" value={summary.pendienteCobro} icon="triangle-alert" tone="text-amber-900" large note={OWED_NOTE} />
+        </dl>
+      </section>
+      <dl aria-label="Cambios de licencia pendientes de cobro" className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
+        <Amount label={CHANGE_PENDING_LABEL} value={summary.pendienteCambio} note={CHANGE_PENDING_NOTE} />
       </dl>
     </div>
   );
 }
 
-type Dialog = { kind: 'register' | 'annul'; row: LicenseRow } | null;
+type Kind = 'register' | 'annul';
+type Dialog = { kind: Kind; row: LicenseRow } | null;
+interface Typed { date: string; note: string; reason: string }
+const NOTHING: Typed = { date: '', note: '', reason: '' };
 
 function Absent() {
+  const state: unknown = useLocation().state;
   return (
     <div className="max-w-2xl space-y-4">
-      <Link to="/admin/empadronamiento" className="text-sm font-semibold text-accent-fg underline-offset-4 hover:underline">Volver al panel</Link>
+      <Link to={panelPath(state)} className={BACK}>Volver al panel</Link>
       <div className="space-y-2 rounded-2xl border border-dashed border-line bg-surface p-6">
         <h1 tabIndex={-1} className="text-xl font-bold">{NOT_FOUND_TITLE}</h1>
         <p className="text-sm text-muted">{NOT_FOUND_TEXT}</p>
@@ -70,19 +93,57 @@ function Absent() {
   );
 }
 
+function LicenseItem({ row, seasonId, busy, state, onOpen }: { row: LicenseRow; seasonId: string; busy: boolean; state: object; onOpen: (kind: Kind, element: HTMLElement) => void }) {
+  const name = `${row.apellido}, ${row.nombre}`;
+  return (
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 px-4 py-3 xl:grid-cols-[minmax(0,1fr)_7rem_13rem_13rem] xl:items-center">
+      <div className="min-w-0">
+        <h3 className="break-words font-bold">
+          <Link to={licensesPath(row.deportistaId, seasonId)} state={state} className="inline-flex min-h-11 items-center text-accent-fg underline-offset-4 hover:underline xl:min-h-0">{name}</Link>
+        </h3>
+        <p className="text-sm text-muted">Licencia {TYPE_LABELS[row.tipo]} · {SITUATION_LABELS[row.situacion]}</p>
+        {row.fechaPago ? (
+          <p className="text-sm text-muted">
+            Pagada el {formatDay(row.fechaPago)}
+            {row.fechaTransferencia ? ` · Transferida el ${formatDay(row.fechaTransferencia)}` : ''}
+          </p>
+        ) : null}
+      </div>
+      <p className="pt-2.5 text-right font-bold tabular-nums xl:pt-0">{formatMoney(row.importe)}</p>
+      <div className="col-span-2 flex flex-wrap items-center justify-between gap-2 xl:contents">
+        <div>
+          <Status tone={STATE_TONES[row.estado]}>{STATE_LABELS[row.estado]}</Status>
+        </div>
+        {row.estado === 'COBRO_PENDIENTE' ? null : (
+          <div className="xl:justify-self-end">
+            {row.estado === 'TRANSFERENCIA_PENDIENTE' ? (
+              <Button type="button" variant="outline" disabled={busy} aria-label={`${REGISTER_ACTION}: ${name}`} onClick={(e) => onOpen('register', e.currentTarget)}>{REGISTER_ACTION}</Button>
+            ) : (
+              <Button type="button" variant="ghost" disabled={busy} aria-label={`${ANNUL_ACTION}: ${name}`} onClick={(e) => onOpen('annul', e.currentTarget)}>{ANNUL_ACTION}</Button>
+            )}
+          </div>
+        )}
+      </div>
+    </li>
+  );
+}
+
 function Transfers({ seasonId }: { seasonId: string }) {
+  const state: unknown = useLocation().state;
+  const [params, setParams] = useSearchParams();
+  const filter = readTransferFilter(params.get('estado'));
   const seasons = useAllSeasons(true);
   const summary = useSummary(seasonId, true);
   const register = useRegisterTransfer(seasonId);
   const annul = useAnnulTransfer(seasonId);
-  const [filter, setFilter] = useState<TransferState | 'TODAS'>('TODAS');
   const [dialog, setDialog] = useState<Dialog>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const [field, setField] = useState<string | null>(null);
-  const [date, setDate] = useState('');
-  const [note, setNote] = useState('');
-  const [reason, setReason] = useState('');
+  const [saved, setSaved] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [typed, setTyped] = useState<Typed>(NOTHING);
+  // In memory only, for this license and this action, until it is saved: a failed attempt never costs what was already written.
+  const [drafts, setDrafts] = useState<Record<string, Typed>>({});
   const trigger = useRef<HTMLElement | null>(null);
   const sending = useRef(false);
 
@@ -92,59 +153,90 @@ function Transfers({ seasonId }: { seasonId: string }) {
   const absent = (error: Error | null) => error !== null && ApiError.from(error).status === 404;
   if (absent(summary.error) || (seasons.data !== undefined && season === undefined)) return <Absent />;
   const readError = [seasons.error, summary.error].find((e) => e !== null && e !== undefined);
+  const refused = readError !== undefined && isAccessDenied(ApiError.from(readError));
+  const loaded = summary.data && seasons.data && !refused ? summary.data : null;
+  const stale = readError !== undefined;
+  const { panelSearch } = enrollmentState(state);
+  const toLicenses = { ...(panelSearch === undefined ? {} : { panelSearch }), transfers: { seasonId, estado: filter } };
+  const count = (value: TransferFilter) => (value === 'TODAS' ? rows.length : rows.filter((r) => r.estado === value).length);
 
-  function open(kind: 'register' | 'annul', row: LicenseRow, element: HTMLElement) {
+  const draftKey = (kind: Kind, row: LicenseRow) => `${kind}:${row.licenciaId}`;
+
+  function open(kind: Kind, row: LicenseRow, element: HTMLElement) {
     trigger.current = element;
     setMessage(null);
-    setField(null);
-    setDate('');
-    setNote('');
-    setReason('');
+    setSaved(null);
+    setProblem(null);
+    setTyped(drafts[draftKey(kind, row)] ?? NOTHING);
     setDialog({ kind, row });
   }
 
-  function finish() {
-    sending.current = false;
-    setBusy(false);
+  function problemWith({ kind, row }: NonNullable<Dialog>): string | null {
+    if (kind === 'annul') return typed.reason.trim() === '' ? NEEDS_REASON : null;
+    if (typed.date === '') return NEEDS_DATE;
+    if (typed.date > schoolToday()) return FUTURE_DATE;
+    return row.fechaPago !== null && typed.date < row.fechaPago ? beforePayment(formatDay(row.fechaPago)) : null;
   }
 
   function submit() {
     if (!dialog || sending.current) return;
     const { kind, row } = dialog;
-    if (kind === 'register') {
-      if (date === '') return setField(NEEDS_DATE);
-      if (date > today()) return setField(FUTURE_DATE);
-    } else if (reason.trim() === '') {
-      return setField(NEEDS_REASON);
-    }
-    setField(null);
+    const found = problemWith(dialog);
+    setProblem(found);
+    if (found !== null) return;
     sending.current = true;
     setBusy(true);
-    const done = { onSuccess: () => { setDialog(null); setMessage(null); }, onError: (error: unknown) => { setDialog(null); setMessage(writeErrorMessage(ApiError.from(error))); }, onSettled: finish };
-    if (kind === 'register') register.mutate({ row, date, note: note.trim() }, done);
-    else annul.mutate({ row, reason: reason.trim() }, done);
+    const done = {
+      onSuccess: () => {
+        setDialog(null);
+        setDrafts((kept) => ({ ...kept, [draftKey(kind, row)]: NOTHING }));
+        setSaved(kind === 'register' ? 'Transferencia registrada.' : 'Transferencia anulada.');
+      },
+      onError: (error: unknown) => {
+        const failure = ApiError.from(error);
+        setDrafts((kept) => ({ ...kept, [draftKey(kind, row)]: typed }));
+        if (isPlainRefusal(failure)) return setProblem(writeErrorMessage(failure));
+        setDialog(null);
+        setMessage(writeErrorMessage(failure));
+      },
+      onSettled: () => { sending.current = false; setBusy(false); },
+    };
+    if (kind === 'register') register.mutate({ row, date: typed.date, note: typed.note.trim() }, done);
+    else annul.mutate({ row, reason: typed.reason.trim() }, done);
   }
+
+  const about = dialog ? (
+    <p className="rounded-lg bg-surface-2 p-3 text-sm">
+      <strong>{dialog.row.apellido}, {dialog.row.nombre}</strong>
+      <br />
+      Licencia {TYPE_LABELS[dialog.row.tipo]} · <strong>{formatMoney(dialog.row.importe)}</strong>
+      {dialog.row.fechaPago ? ` · Pagada el ${formatDay(dialog.row.fechaPago)}` : ''}
+    </p>
+  ) : null;
 
   return (
     <div className="max-w-5xl space-y-6">
-      <Link to="/admin/empadronamiento" className="text-sm font-semibold text-accent-fg underline-offset-4 hover:underline">Volver al panel de empadronamiento</Link>
-      <header>
-        <p className="text-sm font-semibold text-accent-fg">Administración{season ? ` · Temporada ${season.anio}` : ''}</p>
-        <h1 tabIndex={-1} className="mt-1 text-3xl font-extrabold tracking-tight">{PAGE_TITLE}</h1>
-        <p className="mt-2 text-muted">{PAGE_INTRO}</p>
-      </header>
+      <div>
+        <Link to={panelPath(state)} className={BACK}>Volver al panel de empadronamiento</Link>
+        <header>
+          <p className="text-sm font-semibold text-accent-fg">Administración{season ? ` · Temporada ${season.anio}` : ''}</p>
+          <h1 tabIndex={-1} className="mt-1 text-3xl font-extrabold tracking-tight">{PAGE_TITLE}</h1>
+          <p className="mt-2 text-muted">{PAGE_INTRO}</p>
+        </header>
+      </div>
 
       {readError ? (
         <div className="space-y-3">
-          <Alert tone="error">{readErrorMessage(ApiError.from(readError))}</Alert>
+          <Alert tone="error">{loaded ? STALE_TEXT : readErrorMessage(ApiError.from(readError))}</Alert>
           <Button variant="outline" onClick={() => { void seasons.refetch(); void summary.refetch(); }}>Reintentar</Button>
         </div>
-      ) : !summary.data || seasons.isPending ? (
-        <LoadingBlock label="Cargando el resumen…" />
+      ) : null}
+      {!loaded ? (
+        readError ? null : <LoadingBlock label="Cargando el resumen…" />
       ) : (
         <>
-          <Totals summary={summary.data} />
-          {message ? <Alert tone="error">{message}</Alert> : null}
+          <Totals summary={loaded} />
+          {message && !stale ? <Alert tone="error">{message}</Alert> : null}
           {rows.length === 0 ? (
             <div className="space-y-2 rounded-2xl border border-dashed border-line bg-surface p-6">
               <h2 className="text-xl font-bold">{EMPTY_TITLE}</h2>
@@ -153,41 +245,23 @@ function Transfers({ seasonId }: { seasonId: string }) {
           ) : (
             <section aria-labelledby="licenses-title" className="space-y-3">
               <div className="flex flex-wrap items-end justify-between gap-3">
-                <h2 id="licenses-title" className="text-xl font-bold">Licencias de la temporada</h2>
                 <div>
-                  <label htmlFor="transfer-filter" className="mb-1 block text-sm font-semibold">Estado</label>
-                  <select id="transfer-filter" value={filter} onChange={(e) => setFilter(e.target.value as TransferState | 'TODAS')}
-                    className="min-h-11 rounded-lg border border-line-strong bg-surface px-3 text-sm">
-                    <option value="TODAS">Todas</option>
-                    {TRANSFER_STATES.map((s) => <option key={s} value={s}>{STATE_LABELS[s]}</option>)}
-                  </select>
+                  <h2 id="licenses-title" className="text-xl font-bold">Licencias de la temporada</h2>
+                  <p role="status" className="mt-1 text-sm text-muted">{visible.length === 1 ? '1 licencia' : `${visible.length} licencias`}</p>
+                </div>
+                <div className="w-full sm:w-64">
+                  <FilterSelect id="transfer-filter" label="Estado" value={filter}
+                    onChange={(value) => setParams(value === 'TODAS' ? {} : { estado: value }, { state })}>
+                    <option value="TODAS">Todas ({count('TODAS')})</option>
+                    {TRANSFER_STATES.map((s) => <option key={s} value={s}>{STATE_LABELS[s]} ({count(s)})</option>)}
+                  </FilterSelect>
                 </div>
               </div>
-              <p role="status" className="text-sm text-muted">{visible.length === 1 ? '1 licencia' : `${visible.length} licencias`}</p>
-              {visible.length === 0 ? <p className="text-sm text-muted">{NO_MATCH_TEXT}</p> : (
-                <ul className="space-y-3">
+              {saved ? <Alert tone="success">{saved}</Alert> : null}
+              {visible.length === 0 ? <p className="rounded-2xl border border-dashed border-line bg-surface p-6 text-sm text-muted">{NO_MATCH_TEXT}</p> : (
+                <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">
                   {visible.map((row) => (
-                    <li key={row.licenciaId} className="space-y-2 rounded-2xl border border-line bg-surface p-4">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="break-words text-lg font-bold">{row.apellido}, {row.nombre}</h3>
-                        <span className={cn('inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold', STATE_TONE[row.estado])}>{STATE_LABELS[row.estado]}</span>
-                      </div>
-                      <p className="text-sm text-muted">
-                        Licencia {TYPE_LABELS[row.tipo]} · {SITUATION_LABELS[row.situacion]} · <strong className="text-ink">{formatMoney(row.importe)}</strong>
-                        {row.fechaPago ? ` · Pagada el ${formatDay(row.fechaPago)}` : ''}
-                        {row.fechaTransferencia ? ` · Transferida el ${formatDay(row.fechaTransferencia)}` : ''}
-                      </p>
-                      <div className="flex flex-wrap gap-2">
-                        {row.estado === 'TRANSFERENCIA_PENDIENTE' ? (
-                          <Button type="button" disabled={busy} aria-label={`${REGISTER_ACTION}: ${row.apellido}, ${row.nombre}`} onClick={(e) => open('register', row, e.currentTarget)}>{REGISTER_ACTION}</Button>
-                        ) : null}
-                        {row.estado === 'TRANSFERIDA' ? (
-                          <Button type="button" variant="outline" disabled={busy} aria-label={`${ANNUL_ACTION}: ${row.apellido}, ${row.nombre}`} onClick={(e) => open('annul', row, e.currentTarget)}>{ANNUL_ACTION}</Button>
-                        ) : null}
-                        <Link to={`/admin/deportistas/${encodeURIComponent(row.deportistaId)}/temporadas/${encodeURIComponent(seasonId)}/licencias`}
-                          className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-fg underline-offset-4 hover:underline">Ver licencias</Link>
-                      </div>
-                    </li>
+                    <LicenseItem key={row.licenciaId} row={row} seasonId={seasonId} busy={busy || stale} state={toLicenses} onOpen={(kind, element) => open(kind, row, element)} />
                   ))}
                 </ul>
               )}
@@ -197,29 +271,26 @@ function Transfers({ seasonId }: { seasonId: string }) {
       )}
 
       {dialog?.kind === 'register' ? (
-        <ConfirmDialog title={REGISTER_TITLE} busy={busy} returnFocus={trigger.current} description={<p>{REGISTER_TEXT}</p>} onCancel={() => setDialog(null)}>
-          {field ? <Alert tone="error">{field}</Alert> : null}
+        <ConfirmDialog title={REGISTER_TITLE} busy={busy} returnFocus={trigger.current} description={<>{about}<p>{REGISTER_TEXT}</p></>} onCancel={() => setDialog(null)}>
+          {problem ? <Alert tone="error">{problem}</Alert> : null}
           <div>
             <label htmlFor="transfer-date" className="mb-1 block text-sm font-semibold">{DATE_LABEL}</label>
-            <input id="transfer-date" type="date" value={date} max={today()} disabled={busy} onChange={(e) => setDate(e.target.value)}
-              className="min-h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm" />
+            <Input id="transfer-date" type="date" value={typed.date} min={dialog.row.fechaPago ?? undefined} max={schoolToday()} disabled={busy} onChange={(e) => setTyped({ ...typed, date: e.target.value })} />
           </div>
           <div>
             <label htmlFor="transfer-note" className="mb-1 block text-sm font-semibold">{NOTE_LABEL}</label>
-            <textarea id="transfer-note" rows={2} maxLength={500} value={note} disabled={busy} onChange={(e) => setNote(e.target.value)}
-              className="w-full rounded-lg border border-line-strong bg-surface p-2 text-sm" />
-            <p className="mt-1 text-xs text-muted">{NOTE_HINT}</p>
+            <Textarea id="transfer-note" rows={2} maxLength={500} value={typed.note} disabled={busy} aria-describedby="transfer-note-hint" onChange={(e) => setTyped({ ...typed, note: e.target.value })} />
+            <p id="transfer-note-hint" className="mt-1 text-sm text-muted">{NOTE_HINT}</p>
           </div>
           <Button type="button" disabled={busy} onClick={submit}>{REGISTER_ACTION}</Button>
         </ConfirmDialog>
       ) : null}
       {dialog?.kind === 'annul' ? (
-        <ConfirmDialog title={ANNUL_TITLE} busy={busy} returnFocus={trigger.current} description={<p>{ANNUL_TEXT}</p>} onCancel={() => setDialog(null)}>
-          {field ? <Alert tone="error">{field}</Alert> : null}
+        <ConfirmDialog title={ANNUL_TITLE} busy={busy} returnFocus={trigger.current} description={<>{about}<p>{ANNUL_TEXT}</p></>} onCancel={() => setDialog(null)}>
+          {problem ? <Alert tone="error">{problem}</Alert> : null}
           <div>
             <label htmlFor="annul-reason" className="mb-1 block text-sm font-semibold">{REASON_LABEL}</label>
-            <textarea id="annul-reason" rows={3} maxLength={500} value={reason} disabled={busy} onChange={(e) => setReason(e.target.value)}
-              className="w-full rounded-lg border border-line-strong bg-surface p-2 text-sm" />
+            <Textarea id="annul-reason" rows={3} maxLength={500} value={typed.reason} disabled={busy} onChange={(e) => setTyped({ ...typed, reason: e.target.value })} />
           </div>
           <Button type="button" disabled={busy} onClick={submit}>{ANNUL_ACTION}</Button>
         </ConfirmDialog>

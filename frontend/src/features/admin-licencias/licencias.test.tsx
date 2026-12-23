@@ -173,6 +173,66 @@ describe('licenses page (mock backend)', () => {
     expect(writes().at(-1)!.body).toEqual({ accion: 'SOLICITAR', versionEsperada: '4' });
   });
 
+  it('keeps the dialog and the reason when the cancellation is refused', async () => {
+    const { season, athlete, created } = setup(() => [{ tipo: 'FEDERATIVA', estado: 'APROBADA' }]);
+    const change = backend.addLicense({ deportistaId: athlete.id, temporadaId: season.id, tipo: 'NACIONAL', situacion: 'PENDIENTE_REEMPLAZO', reemplazaA: created[0]!.id });
+    backend.override('post', `/admin/deportistas/${athlete.id}/temporadas/${season.id}/licencias/${change.id}/cancelar`,
+      { status: 409, body: { codigo: 'CONFLICTO_CONCURRENCIA', mensaje: 'detalle interno' } }, { once: true });
+    await openPage(athlete.id, season.id);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Cancelar la solicitud de cambio' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar la solicitud' }));
+    expect(screen.getAllByText('Escribí el motivo de la cancelación.')).toHaveLength(1);
+    await user.type(within(dialog).getByLabelText('Motivo de la cancelación'), 'Cambió de idea');
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar la solicitud' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Otra operación estaba modificando la licencia.');
+    expect(within(dialog).getByLabelText('Motivo de la cancelación')).toHaveValue('Cambió de idea');
+  });
+
+  it('never confirms a change over a license newer than the one shown when the dialog opened', async () => {
+    const { season, athlete, created } = setup(() => [{ tipo: 'FEDERATIVA', estado: 'APROBADA', pagoFecha: '2026-03-01' }]);
+    const change = backend.addLicense({ deportistaId: athlete.id, temporadaId: season.id, tipo: 'NACIONAL', situacion: 'PENDIENTE_REEMPLAZO', estado: 'APROBADA', reemplazaA: created[0]!.id, pagoFecha: '2026-03-02' });
+    backend.override('post', `/admin/deportistas/${athlete.id}/temporadas/${season.id}/licencias/${change.id}/efectivizar`,
+      { status: 409, body: { codigo: 'CONFLICTO_CONCURRENCIA', mensaje: 'x' } }, { once: true });
+    await openPage(athlete.id, season.id);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Hacer efectivo el cambio' }));
+    change.version = 5; // the other operation that was in progress
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Hacer efectivo el cambio' }));
+    await within(dialog).findByText(/Otra operación estaba modificando la licencia/);
+    await user.click(within(dialog).getByRole('button', { name: 'Hacer efectivo el cambio' }));
+    expect(await screen.findByText(/Otro administrador cambió la licencia/)).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(writes().map((r) => (r.body as { versionEsperada: string }).versionEsperada)).toEqual(['0', '0']);
+    expect(change.situacion).toBe('PENDIENTE_REEMPLAZO');
+  });
+
+  it('does not lose the observation typed when both the save and the reading after it fail', async () => {
+    const { season, athlete, created } = setup(() => [{ tipo: 'FEDERATIVA', estado: 'SOLICITADA' }]);
+    await openPage(athlete.id, season.id);
+    const user = userEvent.setup();
+    const url = `/admin/deportistas/${athlete.id}/temporadas/${season.id}/licencias`;
+    await user.type(await screen.findByLabelText(/^Observación/), 'Falta la firma');
+    backend.override('post', `${url}/${created[0]!.id}/transicion`, 'network', { once: true });
+    backend.override('get', url, 'network');
+    await user.click(screen.getByRole('button', { name: 'Registrar observación' }));
+    expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Observación/)).toHaveValue('Falta la firma');
+    expect(screen.getByRole('button', { name: 'Registrar observación' })).toBeDisabled();
+  });
+
+  it('leads to the tariffs when the amount is missing', async () => {
+    const { season, athlete } = setup();
+    backend.override('post', `/admin/deportistas/${athlete.id}/temporadas/${season.id}/licencias`, { status: 409, body: { codigo: 'ARANCEL_NO_CONFIGURADO', mensaje: 'x' } }, { once: true });
+    await openPage(athlete.id, season.id);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Registrar licencia' }));
+    await user.click(await screen.findByRole('link', { name: 'Configurar los aranceles de la temporada' }));
+    expect(await screen.findByRole('heading', { name: 'Aranceles de licencias' })).toBeInTheDocument();
+  });
+
   it('shows fixed texts for flag off and missing tariff, never the backend message', async () => {
     const { season, athlete } = setup();
     backend.signIn('marcos@example.com');

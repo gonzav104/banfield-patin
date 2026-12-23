@@ -204,6 +204,19 @@ describe('tariffs page (mock backend)', () => {
     await waitFor(() => expect(screen.getByText(/17\.000,00/)).toBeInTheDocument());
   });
 
+  it('saves with Enter, and goes back to the panel as it was left', async () => {
+    const { season } = setup();
+    backend.signIn('marcos@example.com');
+    renderApp('/admin/empadronamiento?estado=SIN_TERMINAR');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('link', { name: 'Configurar los aranceles de la temporada' }));
+    await user.type((await screen.findAllByLabelText('Importe en pesos'))[0]!, '15000{Enter}');
+    expect(await screen.findByText('Arancel guardado.')).toBeInTheDocument();
+    expect(backend.tariffsOf(season.id)).toHaveLength(1);
+    await user.click(screen.getByRole('link', { name: 'Volver al panel de empadronamiento' }));
+    expect(await screen.findByRole('button', { name: /^Sin terminar/ })).toHaveAttribute('aria-pressed', 'true');
+  });
+
   it('is reachable from the panel and shows a calm screen for an unknown season', async () => {
     const { season } = setup();
     backend.signIn('marcos@example.com');
