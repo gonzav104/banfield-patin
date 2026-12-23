@@ -328,9 +328,10 @@ class CompetenciaFamiliaRuntimeDbTest {
 			c.mover(deHoy, hoy, Instant.now().minusSeconds(1));
 
 			assertThat(c.ids(SituacionFamilia.PENDIENTES)).containsExactly(aMedias);
-			assertThat(c.ids(SituacionFamilia.RESPONDIDAS)).containsExactlyInAnyOrder(distintas, conDesconvocada);
-			assertThat(c.ids(SituacionFamilia.CERRADAS)).containsExactlyInAnyOrder(vencida, deHoy, cerrada, cancelada,
-					soloDesconvocada);
+			c.mover(distintas, FECHA.minusDays(1), LIMITE); // both are ordered by the nearest date
+			assertThat(c.ids(SituacionFamilia.RESPONDIDAS)).containsExactly(distintas, conDesconvocada);
+			assertThat(c.ids(SituacionFamilia.CERRADAS)).startsWith(deHoy).containsExactlyInAnyOrder(vencida, deHoy,
+					cerrada, cancelada, soloDesconvocada);
 			assertThat(c.ids(SituacionFamilia.HISTORIAL)).containsExactly(finalizada, pasada); // the most recent first
 			var resumen = new ResumenCompetenciasFamilia(1, 2, 5, 2, 1);
 			for (SituacionFamilia situacion : SituacionFamilia.values()) {
