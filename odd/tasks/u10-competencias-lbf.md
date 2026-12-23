@@ -19,8 +19,8 @@ Ramas: `feat/9bis-u10-competencias-admin` (ADMIN, sin cambios de contrato) y las
 - [x] T1 · S7 · verificación del correo federativo antes de producción · inline · `6eb8e8b`
 - [x] T2 · S1 S3 S4 S5 · listado, alta, edición y detalle ADMIN: secciones, estados, contexto en la URL y confirmaciones · inline · `1f8e8d2`
 - [x] T3 · S1 S4 S5 · lista de buena fe: validación, categorías, historial y descarga · inline · `1f8e8d2`
-- [x] T4 · S2 S3 S8 · ampliación del contrato (L3, aprobada en L5) · inline · rama `feat/9bis-u10-competencias-contrato`
-- [ ] T5 · S2 S3 S5 S8 · portal familiar sobre el contrato ampliado · inline · depende de T4
+- [x] T4 · S2 S3 S8 · ampliación del contrato (L3, aprobada en L5) · inline · `0232fa1`, `51d9b30` (#176)
+- [x] T5 · S2 S3 S5 S8 · portal familiar y totales del listado ADMIN sobre el contrato ampliado · inline · `160ab8c`, `c003ca4`; interfaz compartida `2ac8e73`, `11105e2` (#177)
 - [ ] T6 · S5 S6 · demo de ambos roles, comparativas, verificación independiente, RDD y CI · inline
 
 ## Log
@@ -64,3 +64,13 @@ Aditiva, sin migraciones, permisos ni reglas nuevas.
 - **Consultas:** el listado familiar hace 4 sentencias con una o con varias competencias. El de ADMIN hace 2 sin totales y 3 con totales.
 - **Pruebas:** 1711 unitarias y 35 de base de datos sobre un PostgreSQL 17 descartable local, más `PendientesFamiliaDbTest` y `ConsolidadoRuntimeDbTest`.
 - **Riesgo:** ítem 3 (contrato que otros consumen): verificación independiente al cierre.
+
+### L7 — 2026-12-23 — T5 y verificación independiente de T4
+- **CI:** `main` después del #174 (`514dda4`) terminó en verde en backend y frontend; #175 pasó 18 de 18 controles.
+- **Verificación independiente de T4:** todos los puntos de backend de S8 aprobados, con 70 competencias aleatorias en 4 semillas y comparación contra el código anterior. Señaló una prueba faltante: la competencia de hoy todavía no es historial. Agregada en `51d9b30`; falla si se cambia el límite.
+- **Una sola lectura:** el menú, la tarjeta del inicio y las secciones comparten `situacion=PENDIENTES&page=0&size=3`. El menú ya no pide `/familia/pendientes`.
+- **RED:** las pruebas nuevas contra el código anterior dieron 32 fallas de 83.
+- **Suite:** 2489 pruebas; una ajena superó sus 5 s con otra carga en la máquina y aprobó sola (25 de 25).
+- **Visual:** 22 pantallas en 320, 390, 820 y 1280, en ambos temas (176 combinaciones): sin desbordes ni violaciones de axe. 72 comparativas de ambos roles.
+- **Hallazgos corregidos al mirar:** en 320 px la pestaña elegida quedaba fuera de la vista; en tema oscuro el botón principal con el puntero encima tenía 4,0:1 de contraste (anterior a U10), ahora 6,3:1.
+- **RDD:** los commits de pantalla son riesgo medio, `under_budget`: sin revisión nativa.
