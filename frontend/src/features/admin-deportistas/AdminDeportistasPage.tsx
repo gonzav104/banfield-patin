@@ -61,7 +61,7 @@ function Options({ values, chosen }: { values: string[]; chosen: string }) {
 function RowState({ term, value, labels, tones }: { term: string; value: string; labels: Record<string, string>; tones: Record<string, StatusTone> }) {
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-      <dt className="text-xs font-semibold text-muted md:w-32">{term}</dt>
+      <dt className="w-32 text-xs font-semibold text-muted">{term}</dt>
       <dd>
         <Status tone={tones[value] ?? 'neutral'}>{labels[value] ?? value}</Status>
       </dd>
