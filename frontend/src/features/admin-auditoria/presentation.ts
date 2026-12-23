@@ -80,13 +80,17 @@ export function readAddress(params: URLSearchParams): { criteria: AuditCriteria;
   if (criteria.desde !== '' && criteria.hasta !== '' && criteria.desde > criteria.hasta) criteria.desde = criteria.hasta = '';
   const page = params.get('pagina') ?? '';
   const anchor = params.get('hastaId') ?? '';
-  return { criteria, page: /^[1-9][0-9]{0,5}$/.test(page) ? Number(page) - 1 : 0, anchor: /^[1-9][0-9]{0,14}$/.test(anchor) ? Number(anchor) : null };
+  // The first page is always the newest one; the others only make sense against the anchor they were counted from.
+  if (!/^[1-9][0-9]{0,14}$/.test(anchor) || !/^[1-9][0-9]{0,5}$/.test(page) || page === '1') return { criteria, page: 0, anchor: null };
+  return { criteria, page: Number(page) - 1, anchor: Number(anchor) };
 }
 
 export function writeAddress(criteria: AuditCriteria, page: number, anchor: number | null): URLSearchParams {
   const query = new URLSearchParams();
   for (const key of KEYS) if (criteria[key] !== '') query.set(key, criteria[key]);
-  if (page > 0) query.set('pagina', String(page + 1));
-  if (anchor !== null) query.set('hastaId', String(anchor));
+  if (page > 0 && anchor !== null) {
+    query.set('pagina', String(page + 1));
+    query.set('hastaId', String(anchor));
+  }
   return query;
 }

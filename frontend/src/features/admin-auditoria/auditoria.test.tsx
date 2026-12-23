@@ -68,6 +68,13 @@ describe('audit trail', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Siguiente' }));
     await waitFor(() => expect(events).toHaveBeenLastCalledWith(EMPTY_CRITERIA, 1, 90));
     expect(screen.getByTestId('address')).toHaveTextContent('?pagina=2&hastaId=90');
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Recurso' }), 'DOCUMENTO');
+    await userEvent.click(screen.getByRole('button', { name: 'Anterior' }));
+    // Back on the first page nothing newer is hidden, and what was chosen but not applied is still there.
+    await waitFor(() => expect(events).toHaveBeenLastCalledWith(EMPTY_CRITERIA, 0, null));
+    expect(screen.getByTestId('address')).toBeEmptyDOMElement();
+    expect(screen.getByRole('combobox', { name: 'Recurso' })).toHaveDisplayValue('Documento');
+    expect(events).toHaveBeenCalledTimes(3);
   });
 
   it('applies a quick period in one step and says which one is on', async () => {
@@ -94,6 +101,8 @@ describe('audit presentation', () => {
   it('ignores anything unknown in the address', () => {
     const read = (search: string) => readAddress(new URLSearchParams(search));
     expect(read('accion=<x>&usuarioId=1&desde=2026-02-31&pagina=0&hastaId=-1')).toEqual({ criteria: EMPTY_CRITERIA, page: 0, anchor: null });
+    expect(read('pagina=3')).toMatchObject({ page: 0, anchor: null });
+    expect(read('hastaId=90')).toMatchObject({ page: 0, anchor: null });
     expect(read('desde=2026-12-10&hasta=2026-12-01').criteria).toEqual(EMPTY_CRITERIA);
   });
 

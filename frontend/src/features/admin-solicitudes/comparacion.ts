@@ -50,7 +50,9 @@ export function filasComparadas({ identidad, contacto }: DetalleAdminCorreccion)
 
 export const cambiaAlgo = (detalle: DetalleAdminCorreccion) => filasComparadas(detalle).some((fila) => fila.cambia);
 
-/** What the family declared against the athlete that already has that DNI. A field that neither has is left out. */
+/**
+ * What the family declared against the athlete that already has that DNI. A field that neither has is left
+ * out, and one the family did not declare is not a difference: only the DNI and the name are required. */
 export function filasCoincidencia(ficha: DatosDeclarados, declarados: DatosDeclarados): FilaComparada[] {
   const mostrar = (campo: (typeof FIELDS)[number], valor: string | null | undefined) =>
     !valor ? 'Sin dato' : campo === 'fechaNacimiento' ? fechaLocal(valor) : valor;
@@ -58,7 +60,7 @@ export function filasCoincidencia(ficha: DatosDeclarados, declarados: DatosDecla
     campo,
     etiqueta: FIELD_LABELS[campo],
     actual: mostrar(campo, ficha[campo]),
-    propuesto: mostrar(campo, declarados[campo]),
-    cambia: (ficha[campo] || null) !== (declarados[campo] || null),
+    propuesto: declarados[campo] ? mostrar(campo, declarados[campo]) : 'No declarado',
+    cambia: Boolean(declarados[campo]) && declarados[campo] !== (ficha[campo] || null),
   }));
 }
