@@ -1,3 +1,4 @@
+import type { StatusTone } from '@/components/ui/status';
 import { commonErrorMessage } from '@/features/auth/messages';
 import type { ApiError } from '@/lib/api-error';
 import type { LicenseAction, LicenseSituation, LicenseState, LicenseType } from './schemas';
@@ -10,6 +11,14 @@ export const STATE_LABELS: Record<LicenseState, string> = {
   APROBADA: 'Aprobada',
   OBSERVADA: 'Observada',
   VENCIDA: 'Vencida',
+};
+
+export const STATE_TONES: Record<LicenseState, StatusTone> = {
+  PENDIENTE: 'warning',
+  SOLICITADA: 'info',
+  APROBADA: 'ok',
+  OBSERVADA: 'warning',
+  VENCIDA: 'error',
 };
 
 export const SITUATION_LABELS: Record<LicenseSituation, string> = {
@@ -33,6 +42,16 @@ export const ACTIONS_BY_STATE: Record<LicenseState, LicenseAction[]> = {
   OBSERVADA: ['REENVIAR_SOLICITUD'],
   APROBADA: [],
   VENCIDA: [],
+};
+
+/** What each state is waiting for, in the block of the federation. */
+export const FEDERATION_TITLE = 'Trámite ante la federación';
+export const FEDERATION_TEXTS: Record<LicenseState, string> = {
+  PENDIENTE: 'Todavía no se pidió a la federación.',
+  SOLICITADA: 'Ya se pidió. Registrá acá la respuesta de la federación.',
+  OBSERVADA: 'La federación la observó. Corregí lo que indicó y volvé a enviarla.',
+  APROBADA: 'La federación la aprobó.',
+  VENCIDA: 'La licencia está vencida.',
 };
 
 export const PAGE_TITLE = 'Licencias';
@@ -107,6 +126,8 @@ export const PAYMENT_TEXT = 'El pago se registra una sola vez y por el importe c
 export const PAYMENT_DATE_LABEL = 'Fecha del pago';
 export const PAYMENT_FILE_LABEL = 'Comprobante de pago (foto JPG o PNG, o PDF)';
 export const PAYMENT_ACTION = 'Registrar el pago';
+export const PAYMENT_PICK = 'Elegir archivo';
+export const PAYMENT_PICK_OTHER = 'Cambiar archivo';
 export const PAYMENT_NEEDS_FILE = 'Elegí el comprobante de pago.';
 export const PAYMENT_NEEDS_DATE = 'Indicá la fecha del pago.';
 export const PAYMENT_FUTURE_DATE = 'La fecha del pago no puede ser futura.';

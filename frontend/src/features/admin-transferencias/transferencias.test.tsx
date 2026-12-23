@@ -144,6 +144,81 @@ describe('economic summary and transfers (mock backend)', () => {
     expect(backend.requests.length).toBe(before);
   });
 
+  it('keeps the filter and the panel left behind while going to a license and back', async () => {
+    const season = backend.addSeason(2027, true);
+    const ana = athleteIn(season.id, 'Ana', 'Alfa');
+    const bruno = athleteIn(season.id, 'Bruno', 'Beta');
+    backend.addLicense({ deportistaId: ana.id, temporadaId: season.id, tipo: 'FEDERATIVA', estado: 'APROBADA', pagoFecha: '2026-03-01' });
+    backend.addLicense({ deportistaId: bruno.id, temporadaId: season.id, tipo: 'FEDERATIVA' });
+    backend.signIn('marcos@example.com');
+    renderApp('/admin/empadronamiento?estado=SIN_TERMINAR');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('link', { name: 'Resumen económico y transferencias' }));
+    await user.selectOptions(await screen.findByLabelText('Estado'), 'TRANSFERENCIA_PENDIENTE');
+    await user.click(screen.getByRole('link', { name: 'Alfa, Ana' }));
+    await user.click(await screen.findByRole('link', { name: 'Volver a las transferencias' }));
+    expect(await screen.findByLabelText('Estado')).toHaveValue('TRANSFERENCIA_PENDIENTE');
+    expect(screen.queryByRole('heading', { name: 'Beta, Bruno' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Volver al panel de empadronamiento' }));
+    expect(await screen.findByRole('button', { name: /^Sin terminar/ })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('names the license in the dialog and refuses a date before its payment without asking the server', async () => {
+    const season = backend.addSeason(2027, true);
+    const ana = athleteIn(season.id, 'Ana', 'Alfa');
+    backend.addLicense({ deportistaId: ana.id, temporadaId: season.id, tipo: 'FEDERATIVA', estado: 'APROBADA', pagoFecha: '2026-03-10' });
+    await open(season.id);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Registrar transferencia: Alfa, Ana' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('Alfa, Ana');
+    expect(dialog).toHaveTextContent(/Licencia Federativa · \$\s?15\.000,00/);
+    fireEvent.change(within(dialog).getByLabelText('Fecha de la transferencia'), { target: { value: '2026-03-09' } });
+    await user.click(within(dialog).getByRole('button', { name: 'Registrar transferencia' }));
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('La transferencia no puede ser anterior al pago, registrado el 10 mar 2026.');
+    expect(posts()).toHaveLength(0);
+  });
+
+  it('keeps the dialog and what was typed when the server refuses, and saves it on the next attempt', async () => {
+    const season = backend.addSeason(2027, true);
+    const ana = athleteIn(season.id, 'Ana', 'Alfa');
+    const license = backend.addLicense({ deportistaId: ana.id, temporadaId: season.id, tipo: 'FEDERATIVA', estado: 'APROBADA', pagoFecha: '2026-03-01' });
+    backend.override('post', `/admin/deportistas/${ana.id}/temporadas/${season.id}/licencias/${license.id}/transferencia-federacion`,
+      { status: 409, body: { codigo: 'CONFLICTO_CONCURRENCIA', mensaje: 'detalle interno' } }, { once: true });
+    await open(season.id);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Registrar transferencia: Alfa, Ana' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('Fecha de la transferencia'), { target: { value: '2026-03-05' } });
+    await user.type(within(dialog).getByLabelText('Nota (opcional)'), 'Carpeta marzo');
+    await user.click(within(dialog).getByRole('button', { name: 'Registrar transferencia' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Otra operación estaba modificando la licencia.');
+    expect(within(dialog).getByLabelText('Nota (opcional)')).toHaveValue('Carpeta marzo');
+    await user.click(within(dialog).getByRole('button', { name: 'Registrar transferencia' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(posts().at(-1)!.body).toEqual({ fechaTransferencia: '2026-03-05', nota: 'Carpeta marzo' });
+    expect(screen.getByText('Transferencia registrada.')).toBeInTheDocument();
+  });
+
+  it('shows what the server has after an uncertain answer and gives the typed text back on reopening, even if the reading fails too', async () => {
+    const season = backend.addSeason(2027, true);
+    const ana = athleteIn(season.id, 'Ana', 'Alfa');
+    const license = backend.addLicense({ deportistaId: ana.id, temporadaId: season.id, tipo: 'FEDERATIVA', estado: 'APROBADA', pagoFecha: '2026-03-01' });
+    backend.addTransfer(license.id);
+    await open(season.id);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Anular transferencia: Alfa, Ana' }));
+    backend.override('post', `/admin/deportistas/${ana.id}/temporadas/${season.id}/licencias/${license.id}/transferencia-federacion/${backend.transferIdOf(license.id)}/anulacion`, 'network', { once: true });
+    backend.override('get', `/admin/temporadas/${season.id}/transferencias-federacion`, 'network');
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByLabelText('Motivo de la anulación'), 'Fecha equivocada');
+    await user.click(within(dialog).getByRole('button', { name: 'Anular transferencia' }));
+    expect(await screen.findByText(/No pudimos confirmar si el cambio se guardó/)).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Anular transferencia: Alfa, Ana' }));
+    expect(within(await screen.findByRole('dialog')).getByLabelText('Motivo de la anulación')).toHaveValue('Fecha equivocada');
+  });
+
   it('shows an empty state, a calm not-found for an unknown season, and is reachable from the panel', async () => {
     const season = backend.addSeason(2027, true);
     await open(season.id);

@@ -71,3 +71,11 @@ export class ApiError extends Error {
 export function isApiError(error: unknown, kind?: ApiErrorKind): error is ApiError {
   return error instanceof ApiError && (kind === undefined || error.kind === kind);
 }
+
+const REFUSED_CODES = new Set(['VALIDACION', 'CONFLICTO_CONCURRENCIA', 'EMPADRONAMIENTO_DESHABILITADO']);
+
+/**
+ * The server certainly did not save, and what is on screen is still current: the dialog can stay open with what was typed. Any other
+ * failure (a stale revision, an uncertain answer) has to show first what the server has.
+ */
+export const isPlainRefusal = (error: ApiError): boolean => error.status === 429 || (error.code !== null && REFUSED_CODES.has(error.code));

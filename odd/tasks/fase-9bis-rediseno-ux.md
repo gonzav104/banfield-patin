@@ -229,7 +229,7 @@ ADMIN: «Priorizar las tareas que requieren intervención.» «Indicadores claro
 - [x] U8.4-B · S38 S39 S40 S41 · frontend: integrantes en el listado, «Ver más», demo y comparativas · inline
 - [x] U9.1 · S42 S43 S44 · documentos y aptos, ADMIN y FAMILIA: estados con un solo vocabulario, vigencias, revisión junto al archivo · inline
 - [x] U9.2 · S42 S43 S44 · empadronamiento: panel, checklist accionable, trámite, presentaciones y sección de FAMILIA · inline
-- [ ] U9.3 · S42 S43 S44 · licencias, pagos, aranceles y transferencias, ADMIN y FAMILIA · inline
+- [x] U9.3 · S42 S43 S44 · licencias, pagos, aranceles y transferencias, ADMIN y FAMILIA · inline
 - [x] U8.5 · S37 · verificación independiente, RDD, CI, versión navegable y comparativas
 
 ### L1 — 2026-12-18 (pedido original, tal como llegó)
@@ -509,4 +509,16 @@ El usuario: «Apruebo U8. Autorizo integrar mediante merge commit los siguientes
 - FAMILIA: mismo orden y mismo vocabulario; «Pendiente» pasa a «Falta».
 - RED con 8 fallas contra el código anterior y GREEN; 48 capturas en claro sin desborde ni fallas de axe.
 - Hallazgo previo, fuera del rediseño: el backend admite que la familia cargue `SOLICITUD_LICENCIA` y `CERTIFICADO_WADA` y que ADMIN los revise, pero ninguna pantalla lo ofrece. Sin eso el checklist no se completa desde la interfaz. Queda para decisión del usuario.
+- Risk: none. No cambian contratos, permisos ni reglas.
+
+### L42 — 2026-12-23 — U9.3: licencias, pagos, aranceles y transferencias
+
+- Totales: dos preguntas, dos bloques. Lo recaudado, dividido en transferido y pendiente de transferir; lo pendiente de cobro, aparte. El cambio a Nacional sin pago sigue separado y no se suma. Los importes son los del servidor; la barra solo ilustra la proporción.
+- Transferencias: filas compactas, filtro en la dirección con la cantidad de cada estado, y vuelta a la lista con ese filtro después de abrir una licencia. El diálogo nombra al deportista y el importe, y avisa una fecha anterior al pago antes de enviar.
+- Licencias: el trámite ante la federación y el pago son bloques separados. «Hacer efectivo el cambio» enumera todo lo que falta, no solo lo primero. Si falta el arancel, el error lleva a configurarlo.
+- Errores: un rechazo definitivo mantiene el diálogo con lo escrito. Una respuesta incierta lo cierra, muestra lo que tiene el servidor y devuelve lo escrito al reabrir. Si además falla la relectura, la pantalla ya no se vacía (antes se perdían la observación y el comprobante elegido).
+- La fecha máxima usa el día de Buenos Aires y no el del navegador.
+- FAMILIA: los estados de la licencia tienen color e icono; la situación es una etiqueta neutra.
+- Las confirmaciones, los permisos y la regla de un solo pago completo no cambian.
+- RED con 8 fallas contra U9.2 y GREEN; suite completa 147 archivos, 2447 pruebas; 64 capturas en ambos temas sin desborde ni fallas de axe.
 - Risk: none. No cambian contratos, permisos ni reglas.

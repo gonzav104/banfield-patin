@@ -1,4 +1,5 @@
 import type { BadgeTone } from '@/features/familia/StatusBadge';
+import type { LicenseState } from '@/features/admin-licencias/schemas';
 import type { ProcedureState, RequirementState } from './schemas';
 
 export const SECTION_TITLE = 'Empadronamiento federativo';
@@ -71,6 +72,7 @@ export const GO_TO_APTO = 'Ir al apto físico';
 export const ASK_CORRECTION = 'Pedir una corrección de datos';
 
 export const LICENSES_TITLE = 'Licencia';
+export const LICENSE_TONES: Record<LicenseState, BadgeTone> = { PENDIENTE: 'warning', SOLICITADA: 'info', APROBADA: 'positive', OBSERVADA: 'warning', VENCIDA: 'error' };
 export const NO_LICENSE = 'Todavía no hay una licencia registrada para esta temporada.';
 export const CURRENT_LICENSE = 'Licencia de la temporada';
 export const CHANGE_REQUESTS = 'Solicitudes de cambio';
