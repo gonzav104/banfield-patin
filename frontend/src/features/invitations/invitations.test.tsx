@@ -88,6 +88,39 @@ describe('invitation list (mock backend)', () => {
     expect(backend.requests.some((r) => r.url.includes('estado=USADA'))).toBe(true);
   });
 
+  it('restores the state, the family and the page from the address and clears them', async () => {
+    const id = '10000000-0000-4000-8000-000000000001';
+    backend.addFamily('Pérez').id = id;
+    for (let i = 0; i < 11; i += 1) backend.seedInvitation({ status: 'REVOCADA', family: 'Pérez' });
+    backend.seedInvitation({ status: 'REVOCADA', family: 'Gómez' });
+    backend.signIn('marcos@example.com');
+    renderApp(`/admin/invitaciones?estado=REVOCADA&familiaId=${id}&pagina=2`);
+    expect(await screen.findByText('Familia: Pérez')).toBeInTheDocument();
+    expect(screen.getByText(/Página 2 de 2 · 11 en total/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Pérez' })).toHaveAttribute('href', '/admin/familias/' + id);
+    const user = userEvent.setup();
+    await user.selectOptions(screen.getByLabelText('Estado'), 'USADA');
+    await user.click(await screen.findByRole('button', { name: 'Limpiar filtros' }));
+    expect(await screen.findByText('Gómez')).toBeInTheDocument();
+    expect(screen.getByTestId('location').textContent).toBe('/admin/invitaciones');
+  });
+
+  it('narrows the list to a family chosen by name', async () => {
+    const id = '10000000-0000-4000-8000-000000000002';
+    backend.addFamily('Pérez').id = id;
+    backend.seedInvitation({ status: 'PENDIENTE', family: 'Pérez' });
+    backend.seedInvitation({ status: 'PENDIENTE', family: 'Gómez' });
+    await openInvitations();
+    await screen.findByText('Gómez');
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Filtrar por familia' }));
+    await user.click(await screen.findByRole('button', { name: 'Pérez' }));
+    await waitFor(() => expect(screen.queryByText('Gómez')).not.toBeInTheDocument());
+    expect(backend.requests.some((r) => r.url.includes('/admin/invitaciones?') && r.url.includes('familiaId=' + id))).toBe(true);
+    await user.click(screen.getByRole('button', { name: 'Ver todas las familias' }));
+    expect(await screen.findByText('Gómez')).toBeInTheDocument();
+  });
+
   it('says so when a filter has no results', async () => {
     backend.seedInvitation({ status: 'PENDIENTE', family: 'Pérez' });
     await openInvitations();

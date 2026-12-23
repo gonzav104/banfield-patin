@@ -1,19 +1,17 @@
-import { cn } from '@/lib/utils';
+import { Status, type StatusTone } from '@/components/ui/status';
 
-export type BadgeTone = 'positive' | 'neutral' | 'warning';
+export type BadgeTone = 'positive' | 'neutral' | 'warning' | 'info';
 
-const tones: Record<BadgeTone, string> = {
-  positive: 'border-accent bg-accent-soft text-accent-strong',
-  neutral: 'border-line-strong bg-surface-2 text-ink',
-  warning: 'border-amber-600 bg-amber-50 text-amber-900',
-};
+const TONE: Record<BadgeTone, StatusTone> = { positive: 'ok', neutral: 'neutral', warning: 'warning', info: 'info' };
 
 /** A status as TEXT (never only colour), optionally preceded by a screen-reader-only label ("Estado: "). */
 export function StatusBadge({ tone, srLabel, children }: { tone: BadgeTone; srLabel?: string; children: string }) {
   return (
-    <span className={cn('inline-block shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-bold', tones[tone])}>
-      {srLabel ? <span className="sr-only">{srLabel}</span> : null}
-      {children}
-    </span>
+    <Status tone={TONE[tone]} className="shrink-0">
+      <span>
+        {srLabel ? <span className="sr-only">{srLabel}</span> : null}
+        {children}
+      </span>
+    </Status>
   );
 }

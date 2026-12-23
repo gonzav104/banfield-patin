@@ -54,9 +54,9 @@ describe('Tutores por verificar (mock backend)', () => {
     expect(first).toHaveTextContent('1155');
     expect(first).toHaveTextContent('ana@example.test');
     expect(first).toHaveTextContent('Madre');
-    expect(within(first).getByText('DNI frente:').nextSibling).toHaveTextContent('Aprobado');
-    expect(within(first).getByText('DNI dorso:').nextSibling).toHaveTextContent('Sin cargar');
-    const link = within(first).getByRole('link', { name: 'Ver la ficha de Ana Pérez' });
+    expect(within(first).getByText('DNI frente').nextSibling).toHaveTextContent('Aprobado');
+    expect(within(first).getByText('DNI dorso').nextSibling).toHaveTextContent('Sin cargar');
+    const link = within(first).getByRole('link', { name: /: ver la ficha de Ana Pérez$/ });
     expect(link).toHaveTextContent('Familia Aguirre');
     expect(link).toHaveAttribute('href', `/admin/familias/fam-a/tutores/${ana.id}`);
     expect(screen.getByText(/no verifica la identidad/)).toBeInTheDocument();
