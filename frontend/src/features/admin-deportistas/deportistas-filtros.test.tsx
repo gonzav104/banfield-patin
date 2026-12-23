@@ -128,7 +128,33 @@ describe('admin athlete list: season data, states and filters', () => {
     await waitFor(() => expect(location()).toBe('/admin/deportistas?categoria=Infantil&divisional=A'));
   });
 
-  it('asks for the states only from the full list, never from the check of an uncertain creation or the linking screen', async () => {
+  it('trusts only a fresh answer: a cached one never drops a filter that is valid again, nor does the one being replaced', async () => {
+    seed();
+    athlete('Iris', 'Iota', '30000005', current, 'Mayores', 'C', false);
+    const user = userEvent.setup();
+    renderApp('/admin/deportistas?estado=INACTIVOS&categoria=Mayores');
+    await screen.findByRole('link', { name: 'Iota, Iris' });
+
+    // While the answer of the new status is on its way, the filter stays.
+    const held = backend.hold('get', '/admin/deportistas?estado=ACTIVOS&page=0&size=20&incluirEstados=true&categoria=Mayores');
+    await user.selectOptions(screen.getByLabelText('Estado'), 'ACTIVOS');
+    expect(location()).toBe('/admin/deportistas?categoria=Mayores');
+    held.release();
+    expect(await screen.findByText(/Quitamos el filtro/)).toBeInTheDocument();
+
+    // Now an active athlete has it: the old answer is still cached, and choosing it again must hold.
+    athlete('Mora', 'Mu', '30000006', current, 'Mayores', 'A');
+    await user.selectOptions(screen.getByLabelText('Estado'), 'TODOS');
+    expect(screen.queryByText(/Quitamos el filtro/)).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Estado'), 'ACTIVOS');
+    await within(screen.getByLabelText('Categoría')).findByRole('option', { name: 'Mayores' });
+    await user.selectOptions(screen.getByLabelText('Categoría'), 'Mayores');
+    expect(await screen.findByText('1 deportista')).toBeInTheDocument();
+    expect(location()).toBe('/admin/deportistas?categoria=Mayores');
+    expect(screen.queryByText(/Quitamos el filtro/)).not.toBeInTheDocument();
+  });
+
+  it('asks for the states from the full list only: the plain request does not', async () => {
     const { listAthletes } = await import('./api');
     await listAthletes({ estado: 'TODOS', busqueda: '', page: 0 });
     expect(lastList().has('incluirEstados')).toBe(false);
