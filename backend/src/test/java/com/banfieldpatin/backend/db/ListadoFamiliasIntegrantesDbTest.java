@@ -103,6 +103,15 @@ class ListadoFamiliasIntegrantesDbTest extends BaseVinculosDb {
 	}
 
 	@Test
+	void losEspaciosDeMasGuardadosNoEscondenANadie() {
+		datos.tutor(escuelaA, datos.familia(escuelaA, "Doble  Espacio", true), "Ana  María", "De la  Cruz");
+
+		assertThat(buscar("Doble  Espacio")).containsExactly("Doble  Espacio");
+		assertThat(buscar("doble espacio")).containsExactly("Doble  Espacio");
+		assertThat(buscar("ana maria de la cruz")).containsExactly("Doble  Espacio");
+	}
+
+	@Test
 	void variasCoincidenciasNoRepitenLaFamiliaNiInflanElTotal() {
 		UUID perez = datos.familia(escuelaA, "Pérez", true);
 		datos.tutor(escuelaA, perez, "Ana", "Pérez");
