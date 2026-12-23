@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Tag } from '@/components/ui/status';
 import { StatusBadge, type BadgeTone } from '@/features/familia/StatusBadge';
 import { groupLinks } from './grouping';
 import { ACTIVE_GROUP, LINK_STATE_LABEL, PREVIOUS_GROUP } from './messages';
@@ -16,7 +17,7 @@ export function LinkStateBadge({ state }: { state: LinkState }) {
 
 /** A marker of the principal condition (the text says WHAT is principal: the family for an athlete, the athlete for a family). */
 export function PrincipalBadge({ children }: { children: string }) {
-  return <StatusBadge tone="positive">{children}</StatusBadge>;
+  return <Tag>{children}</Tag>;
 }
 
 /** A neutral card for «there is nothing here»: one sentence, with no action to create anything. */

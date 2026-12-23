@@ -58,7 +58,7 @@ describe('Otros adultos (mock backend)', () => {
     const items = within(list()).getAllByRole('listitem');
     expect(items).toHaveLength(3);
     expect(within(items[0]!).getByText('Pendiente de revisión del club')).toBeInTheDocument();
-    expect(within(items[0]!).getByText('DNI:').nextSibling).toHaveTextContent('••••222');
+    expect(within(items[0]!).getByText('DNI').nextSibling).toHaveTextContent('••••222');
     expect(within(items[1]!).getByText('Verificado por el club')).toBeInTheDocument();
     expect(within(items[1]!).getByText('Cargado por el club')).toBeInTheDocument();
     expect(within(items[2]!).getByText('El club pidió una corrección')).toBeInTheDocument();

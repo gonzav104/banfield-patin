@@ -1,9 +1,11 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { NOT_FOUND_TEXT, NOT_FOUND_TITLE } from './messages';
+import { familyListPath } from './navigation';
 
 export function BackToListLink() {
+  const location = useLocation();
   return (
-    <Link to="/admin/familias" className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-fg underline-offset-4 hover:underline">
+    <Link to={familyListPath(location.state)} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-fg underline-offset-4 hover:underline">
       Volver al listado
     </Link>
   );

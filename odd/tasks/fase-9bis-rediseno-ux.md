@@ -196,7 +196,7 @@ ADMIN: «Priorizar las tareas que requieren intervención.» «Indicadores claro
 - [x] U7.10 · S31 · verificación independiente y revisión nativa; la CI del commit definitivo se informa en el PR
 - [x] U8.1 · S32 S34 S36 · solicitudes de ADMIN y FAMILIA: estados, bandeja con filtros plegables y comparaciones · inline
 - [x] U8.2 · S32 S35 S36 · invitaciones, tutores por verificar y auditoría · inline
-- [ ] U8.3 · S32 S33 S36 · familias, tutores y vínculos; adultos y datos propios en FAMILIA · inline
+- [x] U8.3 · S32 S33 S36 · familias, tutores y vínculos; adultos y datos propios en FAMILIA · inline
 - [ ] U8.4 · S33 S36 · propuesta de contrato para el listado de familias (presentar antes de implementar)
 - [ ] U8.5 · S37 · verificación independiente, RDD, CI, versión navegable y comparativas
 
@@ -404,3 +404,21 @@ Invitaciones: estados con palabra, color e icono; filtros por estado y por famil
 Evidencia: vitest 2412/2412, tsc, eslint y build en verde; 24 capturas sin desborde ni fallas de axe. E2E en CI.
 
 Risk: none (presentación y lectura; sin cambios de contratos ni confirmaciones).
+
+### L32 · 2026-12-23 · U8.3 implementada
+
+Listado de familias con filtros plegables y cantidades en columnas. La ficha muestra primero a los integrantes (tutores y deportistas), después las cuentas y al final el estado, con su confirmación intacta. Los filtros y la página del listado acompañan a la ficha, al tutor y a sus formularios, incluso al salir con cambios sin guardar; el texto buscado nunca viaja. Formularios de tutores, adultos y datos propios agrupados por sección. En FAMILIA, adultos en tarjetas y estado visible en «Mis datos». Las etiquetas que no son estados (`Tag`) dejan de tener icono y color de estado.
+
+Evidencia: suite completa 2414 de 2415; la restante esperaba el motivo de observación en un solo texto, se corrigió y se repitieron las carpetas afectadas en verde. tsc, eslint y build en verde; 64 capturas sin desborde ni fallas de axe. E2E ajustado: en teléfonos los filtros se abren antes de medirlos.
+
+Risk: none (presentación y navegación; sin cambios de contratos, permisos ni confirmaciones).
+
+### L33 · 2026-12-23 · Verificación independiente de U8 y propuesta de contrato
+
+La verificación encontró dos e2e que el cambio dejaba obsoletos (auditoría en teléfono con filtros plegados; texto ahora repetido en datos declarados y comparación) y un defecto: la coincidencia por DNI marcaba «Distinto» lo que la familia no declaró. Corregido: esos datos dicen «No declarado» y no cuentan como diferencia. También: volver a la primera página de auditoría muestra lo más nuevo, una página sin ancla se ignora, paginar conserva los filtros sin aplicar y el aviso de activar o desactivar aparece junto al control. La CI de #165 y #166 había fallado solo por el segundo e2e.
+
+RDD: riesgo medio, `under_budget`; no corresponde revisión nativa.
+
+U8.4, propuesta sin implementar, a la espera de decisión: `GET /api/admin/familias/listado?incluirIntegrantes=true` agrega a cada fila los nombres y apellidos de tutores y deportistas activos vinculados, sin DNI ni contacto, y permite buscar por ellos solo con ese parámetro. Alcance por escuela, dos consultas agrupadas por página, sin N+1; sin el parámetro, la respuesta y la búsqueda no cambian.
+
+Evidencia: vitest 2415/2415, tsc y eslint en verde.

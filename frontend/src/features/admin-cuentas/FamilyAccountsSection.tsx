@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Status } from '@/components/ui/status';
 import { ConfirmDialog } from '@/features/admin-temporadas/ConfirmDialog';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
 import { formatDateTime } from '@/features/invitations/format';
@@ -42,11 +43,7 @@ function AccountItem({ account, canManage, busy, onAction }: { account: FamilyAc
       <div className="min-w-0 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
           <p className="min-w-0 break-words font-semibold">{fullName(account)}</p>
-          {account.activa ? (
-            <span className="rounded-full border border-emerald-600 bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-800">Puede ingresar</span>
-          ) : (
-            <span className="rounded-full border border-line-strong bg-surface-2 px-2.5 py-0.5 text-xs font-bold text-ink">Sin acceso</span>
-          )}
+          <Status tone={account.activa ? 'ok' : 'neutral'}>{account.activa ? 'Puede ingresar' : 'Sin acceso'}</Status>
         </div>
         <p className="break-all text-sm text-muted">{account.email}</p>
         <p className="text-sm text-muted">{account.ultimoAccesoEn ? `Último ingreso: ${formatDateTime(account.ultimoAccesoEn)}` : 'Todavía no ingresó.'}</p>
@@ -151,7 +148,7 @@ export function FamilyAccountsSection({ familyId }: { familyId: string }) {
           </ul>
           {(invitations.data?.totalElementos ?? 0) > pending.length ? (
             <p className="text-sm text-muted">
-              Se muestran las {pending.length} más recientes de {invitations.data?.totalElementos}. <Link to="/admin/invitaciones" className="font-semibold text-accent-fg underline underline-offset-4">Ver todas</Link>
+              Se muestran las {pending.length} más recientes de {invitations.data?.totalElementos}. <Link to={`/admin/invitaciones?estado=PENDIENTE&familiaId=${encodeURIComponent(familyId)}`} className="font-semibold text-accent-fg underline underline-offset-4">Ver todas</Link>
             </p>
           ) : null}
         </div>

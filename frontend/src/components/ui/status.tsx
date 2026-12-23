@@ -14,6 +14,11 @@ const TONE: Record<StatusTone, string> = {
   neutral: 'border-line-strong bg-surface-2 text-ink',
 };
 
+/** A fact about a person or a link that is not a state: no colour and no icon, so that it never reads as one. */
+export function Tag({ children }: { children: ReactNode }) {
+  return <span className="inline-flex shrink-0 items-center rounded-full border border-line bg-surface-2 px-2.5 py-0.5 text-xs font-semibold text-ink-soft">{children}</span>;
+}
+
 /** State badge: color + icon + text, never color alone. It labels a state; it is not a live region. */
 export function Status({ tone, children, className }: { tone: StatusTone; children: ReactNode; className?: string }) {
   return (

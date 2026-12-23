@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
+import { FilterPanel, FilterSelect } from '@/components/ui/filter-panel';
 import { useSession } from '@/features/auth/session';
 import { Pagination } from '@/features/familia/Pagination';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
@@ -12,6 +13,7 @@ import { FAMILY_PAGE_SIZE, SEARCH_MAX_LENGTH } from './api';
 import { FamilyStatusBadge } from './FamilyStatusBadge';
 import { useFamilyList } from './hooks';
 import { listErrorMessage } from './messages';
+import { familyListQuery, readFamilyFilters, type FamilyListFilters } from './navigation';
 import { familyStatusFilterSchema, type FamilyAdminSummary, type FamilyStatusFilter } from './schemas';
 
 const SEARCH_DELAY_MS = 300;
@@ -22,36 +24,28 @@ const STATUS_OPTIONS: { value: FamilyStatusFilter; label: string }[] = [
   { value: 'INACTIVOS', label: 'Inactivas' },
 ];
 
-/** Status and page live in the address; the search term never does (it can be a family surname). */
-function readStatus(value: string | null): FamilyStatusFilter {
-  const parsed = familyStatusFilterSchema.safeParse(value);
-  return parsed.success ? parsed.data : 'TODOS';
-}
+const COLUMNS = 'md:grid-cols-[minmax(0,1.6fr)_7rem_7rem_7rem]';
 
-/** The address counts pages from 1; anything that is not a positive integer means the first page. */
-function readPage(value: string | null): number {
-  return value !== null && /^[1-9][0-9]{0,5}$/.test(value) ? Number(value) - 1 : 0;
-}
-
-function FamilyRow({ family }: { family: FamilyAdminSummary }) {
+function FamilyRow({ family, listSearch }: { family: FamilyAdminSummary; listSearch: string }) {
   return (
-    <li className="grid gap-3 px-4 py-4 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_auto] md:items-center">
+    <li className={`relative grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 p-4 hover:bg-surface-2 md:items-center ${COLUMNS}`}>
       <p className="min-w-0 break-words font-semibold">
-        <Link to={`/admin/familias/${encodeURIComponent(family.id)}`} className="text-ink underline-offset-4 hover:underline focus-visible:underline">
+        {/* The link stretches over the row, keeping one link and one accessible name. */}
+        <Link to={`/admin/familias/${encodeURIComponent(family.id)}`} state={{ listSearch }} className="text-ink underline-offset-4 after:absolute after:inset-0 hover:underline focus-visible:underline">
           {family.nombreReferencia}
         </Link>
       </p>
-      <dl className="text-sm text-muted">
-        <div className="flex gap-1">
-          <dt>Tutores:</dt>
-          <dd>{family.cantidadTutores}</dd>
+      <dl className="contents text-sm">
+        <div className="order-1 flex gap-1.5 md:order-none">
+          <dt className="text-muted md:sr-only">Tutores:</dt>
+          <dd className="font-medium">{family.cantidadTutores}</dd>
         </div>
-        <div className="flex gap-1">
-          <dt>Deportistas activos:</dt>
-          <dd>{family.cantidadDeportistasActivos}</dd>
+        <div className="order-1 flex gap-1.5 md:order-none">
+          <dt className="text-muted md:sr-only">Deportistas activos:</dt>
+          <dd className="font-medium">{family.cantidadDeportistasActivos}</dd>
         </div>
       </dl>
-      <div className="md:justify-self-end">
+      <div className="justify-self-end md:justify-self-start">
         <FamilyStatusBadge active={family.activa} />
       </div>
     </li>
@@ -60,8 +54,7 @@ function FamilyRow({ family }: { family: FamilyAdminSummary }) {
 
 function FamilyList() {
   const [params, setParams] = useSearchParams();
-  const estado = readStatus(params.get('estado'));
-  const page = readPage(params.get('pagina'));
+  const { estado, page } = readFamilyFilters(params);
   const [search, setSearch] = useState('');
   const busqueda = useDebouncedValue(search.trim(), SEARCH_DELAY_MS);
 
@@ -69,13 +62,8 @@ function FamilyList() {
   const data = families.data;
   const filtering = estado !== 'TODOS' || busqueda !== '';
 
-  function go(next: { estado?: FamilyStatusFilter; page?: number }) {
-    const nextStatus = next.estado ?? estado;
-    const nextPage = next.page ?? 0;
-    const query = new URLSearchParams();
-    if (nextStatus !== 'TODOS') query.set('estado', nextStatus);
-    if (nextPage > 0) query.set('pagina', String(nextPage + 1));
-    setParams(query);
+  function go(next: Partial<FamilyListFilters>) {
+    setParams(familyListQuery({ estado, page: 0, ...next }));
   }
 
   function clearFilters() {
@@ -86,7 +74,7 @@ function FamilyList() {
   const totalPages = data ? Math.max(1, Math.ceil(data.totalElementos / FAMILY_PAGE_SIZE)) : 1;
 
   return (
-    <div className="max-w-4xl space-y-6">
+    <div className="max-w-5xl space-y-6">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-sm font-semibold text-accent-fg">Administración</p>
@@ -98,42 +86,37 @@ function FamilyList() {
         </Button>
       </header>
 
-      <section aria-label="Filtros" className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_12rem] sm:items-end">
-        <div>
-          <label htmlFor="family-search" className="mb-1 block text-sm font-semibold">
-            Buscar por nombre
-          </label>
-          <Input
-            id="family-search"
-            type="search"
-            value={search}
-            maxLength={SEARCH_MAX_LENGTH}
-            autoComplete="off"
-            spellCheck={false}
-            onChange={(event) => {
-              setSearch(event.target.value);
-              if (page > 0) go({ page: 0 });
-            }}
-          />
-        </div>
-        <div>
-          <label htmlFor="family-status-filter" className="mb-1 block text-sm font-semibold">
-            Estado
-          </label>
-          <select
-            id="family-status-filter"
-            value={estado}
-            onChange={(event) => go({ estado: readStatus(event.target.value), page: 0 })}
-            className="min-h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm"
-          >
-            {STATUS_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </div>
-      </section>
+      <FilterPanel
+        active={estado === 'TODOS' ? 0 : 1}
+        columns="md:grid-cols-[14rem_auto] md:justify-start"
+        search={
+          <div>
+            <label htmlFor="family-search" className="mb-1 block text-sm font-semibold">
+              Buscar por nombre
+            </label>
+            <Input
+              id="family-search"
+              type="search"
+              value={search}
+              maxLength={SEARCH_MAX_LENGTH}
+              autoComplete="off"
+              spellCheck={false}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                if (page > 0) go({ page: 0 });
+              }}
+            />
+          </div>
+        }
+      >
+        <FilterSelect id="family-status-filter" label="Estado" value={estado} onChange={(value) => go({ estado: familyStatusFilterSchema.safeParse(value).data ?? 'TODOS' })}>
+          {STATUS_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </FilterSelect>
+      </FilterPanel>
 
       <section aria-label="Resultados" aria-busy={families.isFetching} className="space-y-3">
         {families.isError ? (
@@ -166,9 +149,12 @@ function FamilyList() {
             <p role="status" className="text-sm text-muted">
               {data.totalElementos} {data.totalElementos === 1 ? 'familia' : 'familias'}
             </p>
+            <div aria-hidden="true" className={`hidden gap-x-4 px-4 text-xs font-bold uppercase tracking-wide text-muted md:grid ${COLUMNS}`}>
+              <span>Familia</span><span>Tutores</span><span>Deportistas</span><span>Estado</span>
+            </div>
             <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
               {data.contenido.map((family) => (
-                <FamilyRow key={family.id} family={family} />
+                <FamilyRow key={family.id} family={family} listSearch={params.toString()} />
               ))}
             </ul>
             {totalPages > 1 ? (

@@ -69,11 +69,11 @@ describe('family detail (mock backend)', () => {
     expect(tutors).toHaveLength(2);
     expect(tutors[0]).toHaveTextContent('Rosa Sintética');
     expect(tutors[0]).toHaveTextContent('Madre');
-    expect(tutors[0]).toHaveTextContent(/DNI:\s*•{6}678/);
+    expect(tutors[0]).toHaveTextContent(/DNI\s*•{6}678/);
     expect(tutors[0]).toHaveTextContent('11 5555-0000');
     expect(tutors[0]).toHaveTextContent('rosa@example.test');
     expect(tutors[1]).toHaveTextContent('Luis Prueba');
-    expect(tutors[1]).toHaveTextContent(/DNI:\s*No informado/);
+    expect(tutors[1]).toHaveTextContent(/DNI\s*No informado/);
     expect(tutors[1]).toHaveTextContent('Inactivo');
     expect(screen.queryByText('Cargando la familia…')).not.toBeInTheDocument();
   });

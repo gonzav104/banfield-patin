@@ -88,7 +88,7 @@ describe('tutor detail (mock backend)', () => {
     openTutor(`/admin/familias/${family.id}`);
     const user = userEvent.setup();
     const list = await screen.findByRole('list', { name: 'Tutores' });
-    expect(list).toHaveTextContent(/DNI:\s*•{6}222/);
+    expect(list).toHaveTextContent(/DNI\s*•{6}222/);
     expect(document.body.textContent).not.toContain(DNI);
     expect(tutorGets()).toHaveLength(0); // the summary never asks for the individual data
 
@@ -318,7 +318,7 @@ describe('add a tutor: the form (mock backend)', () => {
     expect(screen.getByText('Tutor agregado correctamente.')).toBeInTheDocument();
     const list = await screen.findByRole('list', { name: 'Tutores' });
     expect(within(list).getByRole('link', { name: 'Ana Pérez' })).toBeInTheDocument(); // the visible information was refreshed
-    expect(list).toHaveTextContent(/DNI:\s*•+456/);
+    expect(list).toHaveTextContent(/DNI\s*•+456/);
     expect(document.body.textContent).not.toContain('27123456');
     expect(backend.familyVersion(family.id)).toBe('4'); // adding a tutor does not move the family revision
   });

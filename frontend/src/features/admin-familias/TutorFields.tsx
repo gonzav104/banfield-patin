@@ -1,4 +1,5 @@
 import { Field } from '@/components/ui/field';
+import { FormSection } from '@/components/ui/form-section';
 import { type Errors, type FieldName, type Values } from './tutor-form';
 
 interface TutorFieldsProps {
@@ -11,6 +12,7 @@ interface TutorFieldsProps {
 export function TutorFields({ values, errors, onChange }: TutorFieldsProps) {
   return (
     <>
+      <FormSection title="Identidad">
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Nombre" required maxLength={100} autoComplete="off" value={values.nombre} error={errors.nombre} onChange={(e) => onChange('nombre', e.target.value)} />
         <Field label="Apellido" required maxLength={100} autoComplete="off" value={values.apellido} error={errors.apellido} onChange={(e) => onChange('apellido', e.target.value)} />
@@ -24,6 +26,8 @@ export function TutorFields({ values, errors, onChange }: TutorFieldsProps) {
         error={errors.dni}
         onChange={(e) => onChange('dni', e.target.value)}
       />
+      </FormSection>
+      <FormSection title="Contacto y parentesco">
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Teléfono (opcional)" type="tel" maxLength={40} autoComplete="off" value={values.telefono} error={errors.telefono} onChange={(e) => onChange('telefono', e.target.value)} />
         <Field label="Correo electrónico (opcional)" type="email" inputMode="email" maxLength={180} autoComplete="off" value={values.correo} error={errors.correo} onChange={(e) => onChange('correo', e.target.value)} />
@@ -37,6 +41,7 @@ export function TutorFields({ values, errors, onChange }: TutorFieldsProps) {
         error={errors.parentesco}
         onChange={(e) => onChange('parentesco', e.target.value)}
       />
+      </FormSection>
     </>
   );
 }

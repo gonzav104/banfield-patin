@@ -3,11 +3,13 @@ import { Link } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
+import { FormSection } from '@/components/ui/form-section';
 import { validate, EMPTY, sameValues, type Errors, type FieldName, type Values } from '@/features/admin-familias/tutor-form';
 import { PedirCorreccionAdulto } from '@/features/correcciones-familia/PedirCorreccion';
 import { useFamilyAccount } from '@/features/familia/account';
 import { ErrorBlock, LoadingBlock } from '@/features/familia/FamilyStates';
 import type { FamilyIdentity } from '@/features/familia/identity';
+import { StatusBadge, type BadgeTone } from '@/features/familia/StatusBadge';
 import { ApiError } from '@/lib/api-error';
 import type { ProfileInput } from './api';
 import { useClaimPerson, useCreateProfile, useProfile, useUpdateProfile } from './hooks';
@@ -23,6 +25,12 @@ function toInput(values: Values): ProfileInput {
   return input;
 }
 
+const STATE: Record<string, { tone: BadgeTone; text: string }> = {
+  DECLARADO: { tone: 'info', text: 'Pendiente de revisión' },
+  VERIFICADO: { tone: 'positive', text: 'Datos verificados' },
+  OBSERVADO: { tone: 'warning', text: 'Para corregir' },
+};
+
 const valuesOf = (profile: Profile): Values => ({
   nombre: profile.nombre,
   apellido: profile.apellido,
@@ -37,6 +45,7 @@ function ProfileForm({ values, errors, lockedIdentity, maskedDni, onChange }: { 
   return (
     <div className="space-y-5">
       {lockedIdentity ? <Alert tone="info">{LOCKED_IDENTITY_TEXT}</Alert> : null}
+      <FormSection plain title="Identidad">
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Nombre" required maxLength={100} autoComplete="given-name" disabled={lockedIdentity} value={values.nombre} error={errors.nombre} onChange={(e) => onChange('nombre', e.target.value)} />
         <Field label="Apellido" required maxLength={100} autoComplete="family-name" disabled={lockedIdentity} value={values.apellido} error={errors.apellido} onChange={(e) => onChange('apellido', e.target.value)} />
@@ -55,11 +64,14 @@ function ProfileForm({ values, errors, lockedIdentity, maskedDni, onChange }: { 
           onChange={(e) => onChange('dni', e.target.value)}
         />
       )}
+      </FormSection>
+      <FormSection plain title="Contacto y parentesco">
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Teléfono (opcional)" type="tel" maxLength={40} autoComplete="tel" value={values.telefono} error={errors.telefono} onChange={(e) => onChange('telefono', e.target.value)} />
         <Field label="Correo electrónico (opcional)" type="email" inputMode="email" maxLength={180} autoComplete="email" value={values.correo} error={errors.correo} onChange={(e) => onChange('correo', e.target.value)} />
       </div>
       <Field label="Parentesco (opcional)" maxLength={40} autoComplete="off" hint="Por ejemplo: madre, padre, abuela." value={values.parentesco} error={errors.parentesco} onChange={(e) => onChange('parentesco', e.target.value)} />
+      </FormSection>
     </div>
   );
 }
@@ -158,9 +170,13 @@ function ProfileEditor({ identity, profile, editable, onNotice, onStale }: { ide
   }
 
   if (!editable && !profile) return null;
+  const state = STATE[profile?.estado ?? ''];
   return (
-    <form onSubmit={submit} noValidate aria-labelledby="data-title" className="space-y-5">
-      <h2 id="data-title" className="text-lg font-bold">{profile ? 'Tus datos' : 'Cargá tus datos'}</h2>
+    <form onSubmit={submit} noValidate aria-labelledby="data-title" className="space-y-5 rounded-2xl border border-line bg-surface p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="data-title" className="text-lg font-bold">{profile ? 'Tus datos' : 'Cargá tus datos'}</h2>
+        {state ? <StatusBadge tone={state.tone} srLabel="Estado de los datos: ">{state.text}</StatusBadge> : null}
+      </div>
       {profile ? (
         <p className="text-sm text-muted">
           {profile.cuentaConfirmada
@@ -219,7 +235,7 @@ export function MisDatosPage() {
   const account = useFamilyAccount();
   if (!account || !account.familyId) return null;
   return (
-    <div className="max-w-2xl space-y-6">
+    <div className="max-w-3xl space-y-6">
       <Link to="/familia" className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-fg hover:underline">
         ← Volver al inicio
       </Link>

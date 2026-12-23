@@ -18,6 +18,7 @@ export function useUnsavedChangesGuard(active: boolean): { ask: (run: () => void
   const [pending, setPending] = useState<Pending | null>(null);
   const navigateRef = useRef(navigate);
   navigateRef.current = navigate;
+  const leaving = useRef(false);
 
   useEffect(() => {
     if (!active) {
@@ -29,7 +30,7 @@ export function useUnsavedChangesGuard(active: boolean): { ask: (run: () => void
       event.returnValue = '';
     };
     const onClick = (event: MouseEvent) => {
-      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (leaving.current || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const anchor = (event.target as Element | null)?.closest?.('a[href]');
       if (!anchor) return;
       const href = anchor.getAttribute('href') ?? '';
@@ -37,7 +38,14 @@ export function useUnsavedChangesGuard(active: boolean): { ask: (run: () => void
       if (!href.startsWith('/') || href.startsWith('//') || (target && target !== '_self')) return;
       event.preventDefault();
       event.stopPropagation();
-      setPending({ run: () => void navigateRef.current(href), leaveLabel: 'Descartar y salir' });
+      const run = () => {
+        // Follow the link itself, so that what it carries (the filters of the list it goes back to) is not lost.
+        if (!(anchor instanceof HTMLElement) || !anchor.isConnected) return void navigateRef.current(href);
+        leaving.current = true;
+        anchor.click();
+        leaving.current = false;
+      };
+      setPending({ run, leaveLabel: 'Descartar y salir' });
     };
     window.addEventListener('beforeunload', onBeforeUnload);
     document.addEventListener('click', onClick, true);
