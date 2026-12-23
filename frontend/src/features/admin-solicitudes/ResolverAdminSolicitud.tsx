@@ -364,7 +364,7 @@ export function ResolverAdminSolicitud({ detalle, cuenta, lecturaBloqueada, acce
       {mensaje && <div ref={aviso} tabIndex={-1}><Alert tone={mensaje.error ? 'error' : 'success'}>{mensaje.texto}</Alert></div>}
       {ocupado && <p role="status">Actualizando la solicitud…</p>}
       {disponible && (
-        <div className="space-y-3 rounded-xl border border-line bg-surface p-4">
+        <div className="space-y-3 rounded-2xl border border-line bg-surface p-4">
           {!seleccion ? (
             <div ref={acciones} className="flex flex-wrap gap-3">
               {confirmable &&

@@ -11,7 +11,8 @@ import { CONTACT_FIELDS, contactValuesOf } from '@/features/familia/contact-form
 import { LoadingBlock } from '@/features/familia/FamilyStates';
 import { Row } from '@/features/familia/SeasonCard';
 import { avisoNoEnviado } from '@/features/responsabilidades-familia/lectura';
-import { etiquetasEstado } from '@/features/solicitudes-familia/lectura';
+import { EstadoSolicitud } from '@/features/solicitudes-familia/EstadoSolicitud';
+import { RespuestaDelClub } from '@/features/solicitudes-familia/PresentacionSolicitud';
 import { CambioSesionSolicitud, verificarFamiliaParaEnviar } from '@/features/solicitudes-familia/sesion-escritura';
 import { ApiError } from '@/lib/api-error';
 import { apiWrite } from '@/lib/http';
@@ -168,7 +169,7 @@ function DetallePropio({ cuenta, id }: { cuenta: string; id: string }) {
 
   if (!valido) return <p role="status">{NO_ENCONTRADO}</p>;
   return (
-    <section aria-labelledby="estado-pedido" className="min-w-0 space-y-3 rounded-xl border border-line bg-surface p-4">
+    <section aria-labelledby="estado-pedido" className="min-w-0 space-y-3 rounded-2xl border border-line bg-surface p-4">
       <h2 id="estado-pedido" ref={titulo} tabIndex={-1} className="text-lg font-bold">Estado del pedido</h2>
       {mensaje && (mensaje.error ? <ErrorNotice>{mensaje.texto}</ErrorNotice> : <Alert tone="success">{mensaje.texto}</Alert>)}
       {query.isPending && <LoadingBlock label="Cargando el pedido…" />}
@@ -182,16 +183,16 @@ function DetallePropio({ cuenta, id }: { cuenta: string; id: string }) {
         ))}
       {detalle && (
         <>
-          <p><strong>{etiquetasEstado[detalle.estado]}</strong></p>
-          <p className="break-words">
+          <p><EstadoSolicitud estado={detalle.estado} /></p>
+          <p className="break-words font-semibold">
             {etiquetasTipo[detalle.tipo]}
             {sujetoDe(detalle) ? ` · ${sujetoDe(detalle)}` : ''}
           </p>
-          {(detalle.estado === 'OBSERVADA' || detalle.estado === 'RECHAZADA') && (
-            <>
+          {(detalle.estado === 'OBSERVADA' || detalle.estado === 'RECHAZADA') && (detalle.motivoCodigo || detalle.motivoDetalle) && (
+            <RespuestaDelClub estado={detalle.estado}>
               {detalle.motivoCodigo && <p>{motivos.get(detalle.motivoCodigo)}</p>}
               {detalle.motivoDetalle && <p className="whitespace-pre-wrap break-words">{detalle.motivoDetalle}</p>}
-            </>
+            </RespuestaDelClub>
           )}
           {vigente?.accion === 'corregir' ? (
             <Corregir inicial={vigente.inicial} ocupado={ocupado} cerrar={cerrar} enviar={(valores) => void mutar(vigente.inicial, valores)} />

@@ -1,15 +1,15 @@
 import { Link } from 'react-router-dom';
-import { FocusIfLost } from '@/components/ui/focus-if-lost';
-import { etiquetasEstado } from '@/features/solicitudes-familia/lectura';
+import { Comparison } from '@/components/ui/comparison';
 import type { DetalleAdminAdulto, DetalleAdminCorreccion } from './api';
 import { cambiaAlAdulto, cambiaAlgo, duplicadoEnFamilia, filasAdulto, filasComparadas, REVISION_DNI, type FilaComparada } from './comparacion';
+import { Encabezado } from './Encabezado';
 import { motivosResolucion, nombresMotivo } from './resolucion-api';
 
 const enlace = 'font-semibold text-accent-fg underline';
 
 function Coincidencias({ detalle }: { detalle: DetalleAdminCorreccion }) {
   return (
-    <section aria-labelledby="coincidencias-correccion" className="space-y-2 rounded-xl border border-line bg-surface p-4">
+    <section aria-labelledby="coincidencias-correccion" className="space-y-2 rounded-2xl border border-line bg-surface p-4">
       <h3 id="coincidencias-correccion" className="font-bold">Coincidencias con otros deportistas</h3>
       {detalle.coincidencias.length ? (
         <>
@@ -40,23 +40,16 @@ function Motivo({ codigo, detalle }: { codigo: string | null | undefined; detall
 }
 
 function Comparacion({ filas }: { filas: FilaComparada[] }) {
+  const cambios = filas.filter((fila) => fila.cambia).length;
   return (
-    <section aria-labelledby="comparacion-correccion" className="space-y-3 rounded-xl border border-line bg-surface p-4">
-      <h3 id="comparacion-correccion" className="font-bold">Cambios pedidos</h3>
-      <div className="divide-y divide-line">
-        {filas.map((fila) => (
-          <div key={fila.campo} role="group" aria-labelledby={'comparado-' + fila.campo} className="py-2">
-            <p className="flex flex-wrap items-center gap-2">
-              <span id={'comparado-' + fila.campo} className="font-semibold">{fila.etiqueta}</span>
-              {fila.cambia && <span className="rounded border border-line px-2 text-xs font-semibold">Cambia</span>}
-            </p>
-            <dl className="grid min-w-0 gap-2 sm:grid-cols-2">
-              <div className="min-w-0"><dt className="text-sm text-muted">Ficha actual</dt><dd>{fila.actual}</dd></div>
-              <div className="min-w-0"><dt className="text-sm text-muted">Propuesto</dt><dd className="font-medium">{fila.propuesto}</dd></div>
-            </dl>
-          </div>
-        ))}
+    <section aria-labelledby="comparacion-correccion" className="space-y-3 rounded-2xl border border-line bg-surface p-4">
+      <div>
+        <h3 id="comparacion-correccion" className="font-bold">Cambios pedidos</h3>
+        <p className="text-sm text-muted">
+          {cambios === 0 ? 'Ningún dato cambia respecto de la ficha actual.' : `${cambios} de ${filas.length} datos ${cambios === 1 ? 'cambia' : 'cambian'} respecto de la ficha actual.`}
+        </p>
       </div>
+      <Comparison rows={filas} before="Ficha actual" after="Propuesto" mark="Cambia" />
     </section>
   );
 }
@@ -79,10 +72,8 @@ export function InfoCorreccionAdulto({ detalle }: { detalle: DetalleAdminAdulto 
   const motivos = pendiente ? impedimentos(detalle) : [];
   return (
     <div className="space-y-4 break-words">
-      <FocusIfLost as="h2" className="text-xl font-bold">{solicitud.familiaNombre}</FocusIfLost>
-      <p><strong>Estado:</strong> {etiquetasEstado[solicitud.estado]}</p>
+      <Encabezado solicitud={solicitud} enfocar />
       <p>
-        Corrección de identidad de un adulto.{' '}
         <Link className={'inline-flex min-h-11 items-center ' + enlace} to={fichaAdulto(solicitud.familiaId, detalle.tutorId)}>
           Ver ficha del adulto
         </Link>
@@ -96,7 +87,7 @@ export function InfoCorreccionAdulto({ detalle }: { detalle: DetalleAdminAdulto 
       )}
       <Motivo codigo={detalle.motivoCodigo} detalle={detalle.motivoDetalle} />
       <Comparacion filas={filasAdulto(detalle)} />
-      <section aria-labelledby="coincidencias-adulto" className="space-y-2 rounded-xl border border-line bg-surface p-4">
+      <section aria-labelledby="coincidencias-adulto" className="space-y-2 rounded-2xl border border-line bg-surface p-4">
         <h3 id="coincidencias-adulto" className="font-bold">Coincidencias con otros adultos</h3>
         {coincidencias.length ? (
           <ul className="space-y-1">
@@ -123,10 +114,8 @@ export function InfoCorreccion({ detalle }: { detalle: DetalleAdminCorreccion })
   const pendiente = solicitud.estado === 'PENDIENTE';
   return (
     <div className="space-y-4 break-words">
-      <FocusIfLost as="h2" className="text-xl font-bold">{solicitud.familiaNombre}</FocusIfLost>
-      <p><strong>Estado:</strong> {etiquetasEstado[solicitud.estado]}</p>
+      <Encabezado solicitud={solicitud} enfocar />
       <p>
-        {identidad ? 'Corrección de identidad' : 'Corrección de contacto y domicilio'}.{' '}
         <Link className={'inline-flex min-h-11 items-center ' + enlace} to={'/admin/deportistas/' + detalle.deportistaId}>
           Ver ficha del deportista
         </Link>

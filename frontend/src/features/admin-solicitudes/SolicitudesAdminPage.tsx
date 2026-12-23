@@ -3,6 +3,8 @@ import { useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Comparison } from '@/components/ui/comparison';
+import { FilterPanel, FilterSelect } from '@/components/ui/filter-panel';
 import { FocusIfLost } from '@/components/ui/focus-if-lost';
 import { FIELD_LABELS, FIELDS } from '@/features/admin-deportistas/athlete-form';
 import { useRevokedRetention } from '@/features/auth/retention';
@@ -12,17 +14,18 @@ import { LoadingBlock } from '@/features/familia/FamilyStates';
 import { Pagination } from '@/features/familia/Pagination';
 import { nombreCompletoDe } from '@/features/responsables/referencias';
 import { tipoLabel } from '@/features/responsables/tipo';
-import { etiquetasEstado, estadoSolicitud } from '@/features/solicitudes-familia/lectura';
+import { EstadoSolicitud, etiquetasEstadoAdmin } from '@/features/solicitudes-familia/EstadoSolicitud';
+import { estadoSolicitud } from '@/features/solicitudes-familia/lectura';
 import { ApiError } from '@/lib/api-error';
 import { claveAdminSolicitudes, consultarBandeja, consultarDetalleAdmin, esCorreccion, esCorreccionAdulto, esResponsabilidad,
   esTipoCorreccion, filtrosTipo, rutaAdminSolicitudes, uuidSolicitud, type DatosDeclarados, type DetalleAdminResponsabilidad,
-  type DetalleAdminSolicitud, type FiltroTipo, type FiltrosBandeja, type TipoSolicitud } from './api';
+  type DetalleAdminSolicitud, type FiltroTipo, type FiltrosBandeja } from './api';
+import { fechaLocal, filasCoincidencia } from './comparacion';
+import { Encabezado, etiquetasTipoBandeja, fecha } from './Encabezado';
 import { InfoCorreccion, InfoCorreccionAdulto } from './InfoCorreccion';
 import { FiltroFamilia } from './FiltroFamilia';
 import { claveResolucion, ResolverAdminSolicitud } from './ResolverAdminSolicitud';
 import { motivosResolucion, nombresMotivo } from './resolucion-api';
-
-const fecha = new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Argentina/Buenos_Aires' });
 
 const banderasApagadas = new Map([
   ['AUTOSERVICIO_SOLICITUDES_DESHABILITADO', 'Las solicitudes familiares no están disponibles por ahora.'],
@@ -30,16 +33,11 @@ const banderasApagadas = new Map([
   ['AUTOSERVICIO_CORRECCIONES_DESHABILITADO', 'Las solicitudes de corrección no están disponibles por ahora.'],
 ]);
 
-const etiquetasTipoBandeja: Record<TipoSolicitud, string> = {
-  ALTA_DEPORTISTA: 'Incorporación de deportista',
-  RESPONSABILIDAD: 'Responsabilidad',
-  CORRECCION_IDENTIDAD: 'Corrección de identidad',
-  CORRECCION_CONTACTO: 'Corrección de contacto',
-  CORRECCION_IDENTIDAD_ADULTO: 'Corrección de identidad de adulto',
-};
 const etiquetasFiltroTipo: Record<FiltroTipo, string> = { TODAS: 'Todas las solicitudes', ...etiquetasTipoBandeja };
 // A URL without a type keeps meaning incorporation, as saved links expect; the menu asks for TODAS explicitly.
 const tipoDe = (valor: string | null): FiltroTipo => filtrosTipo.safeParse(valor).data ?? 'ALTA_DEPORTISTA';
+
+const COLUMNAS = 'md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.1fr)]';
 
 function banderaApagada(error: unknown) {
   const codigo = ApiError.from(error).code;
@@ -76,6 +74,11 @@ function Bandeja({ cuenta }: { cuenta: string }) {
     queryFn: () => consultarBandeja(filtros), retry: false, gcTime: 0 });
   const pagina = consulta.data;
 
+  const activos = [filtros.estado !== '', filtros.tipo !== 'TODAS', filtros.familiaId !== null].filter(Boolean).length;
+  // Back from a request the picker's choice is gone, but every row of a single family carries its name.
+  const nombreFamilia = elegida?.id === filtros.familiaId ? elegida?.nombre
+    : pagina?.contenido.find((fila) => fila.familiaId === filtros.familiaId)?.familiaNombre;
+
   function filtrar(cambios: Partial<FiltrosBandeja>) {
     const siguiente = { ...filtros, ...cambios };
     const query = new URLSearchParams();
@@ -91,56 +94,59 @@ function Bandeja({ cuenta }: { cuenta: string }) {
   if (consulta.isError && !apagada) return <ErrorAdmin error={consulta.error} reintentar={() => void consulta.refetch()} />;
   return (
     <div className="space-y-4">
-      <section aria-label="Filtros de solicitudes" className="flex flex-wrap items-end gap-3">
-        <div>
-          <label htmlFor="estado-bandeja" className="block text-sm font-semibold">Estado</label>
-          <select id="estado-bandeja" className="min-h-11 rounded-lg border border-line bg-surface px-2" value={filtros.estado}
-            onChange={(e) => filtrar({ pagina: 0, estado: estadoSolicitud.safeParse(e.target.value).data ?? '' })}>
-            <option value="">Todos</option>
-            {estadoSolicitud.options.map((estado) => <option key={estado} value={estado}>{etiquetasEstado[estado]}</option>)}
-          </select>
-        </div>
-        <div className="min-w-0">
+      <FilterPanel label="Filtros de solicitudes" active={activos} columns="md:grid-cols-3">
+        <FilterSelect id="estado-bandeja" label="Estado" value={filtros.estado ?? ''}
+          onChange={(valor) => filtrar({ pagina: 0, estado: estadoSolicitud.safeParse(valor).data ?? '' })}>
+          <option value="">Todos</option>
+          {estadoSolicitud.options.map((estado) => <option key={estado} value={estado}>{etiquetasEstadoAdmin[estado]}</option>)}
+        </FilterSelect>
+        <FilterSelect id="tipo-bandeja" label="Tipo de solicitud" value={filtros.tipo ?? 'ALTA_DEPORTISTA'} onChange={(valor) => filtrar({ pagina: 0, tipo: tipoDe(valor) })}>
+          {filtrosTipo.options.map((tipo) => <option key={tipo} value={tipo}>{etiquetasFiltroTipo[tipo]}</option>)}
+        </FilterSelect>
+        <div className="flex min-w-0 flex-wrap gap-2">
           <Button variant="outline" aria-expanded={selector} onClick={() => cambiarSelector(!selector)}>Filtrar por familia</Button>
           {filtros.familiaId && (
             <Button variant="outline" onClick={() => { cambiarElegida(null); filtrar({ familiaId: null, pagina: 0 }); }}>Ver todas las familias</Button>
           )}
         </div>
-        <div>
-          <label htmlFor="tipo-bandeja" className="block text-sm font-semibold">Tipo de solicitud</label>
-          <select id="tipo-bandeja" value={filtros.tipo} className="min-h-11 rounded-lg border border-line bg-surface px-2"
-            onChange={(e) => filtrar({ pagina: 0, tipo: tipoDe(e.target.value) })}>
-            {filtrosTipo.options.map((tipo) => <option key={tipo} value={tipo}>{etiquetasFiltroTipo[tipo]}</option>)}
-          </select>
-        </div>
-      </section>
-      {filtros.familiaId && <p className="break-words text-sm">{elegida?.id === filtros.familiaId
-        ? 'Familia: ' + elegida.nombre : 'Resultados de una sola familia'}</p>}
+      </FilterPanel>
+      {filtros.familiaId && <p className="break-words text-sm">{nombreFamilia ? 'Familia: ' + nombreFamilia : 'Resultados de una sola familia'}</p>}
       {selector && <FiltroFamilia cuenta={cuenta} cerrar={() => cambiarSelector(false)} elegir={(familia) => {
         cambiarElegida(familia); cambiarSelector(false); filtrar({ familiaId: familia.id, pagina: 0 });
       }} />}
       {apagada ? <ErrorAdmin error={consulta.error} reintentar={() => void consulta.refetch()} />
         : consulta.isPending ? <LoadingBlock label="Cargando solicitudes…" /> : pagina && (
         <section aria-label="Resultados" className="space-y-3">
-          <p role="status">{pagina.pendientes === 1 ? '1 pendiente de revisión' : pagina.pendientes + ' pendientes de revisión'}</p>
-          {!pagina.contenido.length ? <p>No hay solicitudes para estos filtros.</p> : (
-            <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
-              {pagina.contenido.map((fila) => (
-                <li key={fila.id} className="grid gap-2 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-                  <div className="min-w-0 break-words">
-                    <p className="font-semibold">{fila.familiaNombre}</p>
-                    <p id={'tipo-' + fila.id} className="text-sm font-semibold text-ink-soft">{etiquetasTipoBandeja[fila.tipo]}</p>
-                    <p className="text-sm text-muted">
-                      {etiquetasEstado[fila.estado]} · <time dateTime={fila.creadaEn}>{fecha.format(new Date(fila.creadaEn))}</time>
-                    </p>
-                  </div>
-                  <Button asChild variant="outline">
-                    <Link aria-describedby={'tipo-' + fila.id} aria-label={'Revisar solicitud de ' + fila.familiaNombre + ', ' + fecha.format(new Date(fila.creadaEn))}
-                      to={{ pathname: rutaAdminSolicitudes + '/' + fila.id, search: params.toString() }}>Revisar solicitud</Link>
-                  </Button>
-                </li>
-              ))}
-            </ul>
+          <p role="status" className="text-sm text-muted">{pagina.pendientes === 1 ? '1 pendiente de revisión' : pagina.pendientes + ' pendientes de revisión'}</p>
+          {!pagina.contenido.length ? (
+            <div className="space-y-3 rounded-2xl border border-dashed border-line bg-surface p-6 text-sm text-muted">
+              <p>No hay solicitudes para estos filtros.</p>
+              {activos > 0 && <Button variant="outline" onClick={() => { cambiarElegida(null); filtrar({ estado: '', tipo: 'TODAS', familiaId: null, pagina: 0 }); }}>Limpiar filtros</Button>}
+            </div>
+          ) : (
+            <>
+              <div aria-hidden="true" className={'hidden gap-x-4 px-4 text-xs font-bold uppercase tracking-wide text-muted md:grid ' + COLUMNAS}>
+                <span>Familia</span><span>Solicitud</span><span>Estado</span>
+              </div>
+              <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
+                {pagina.contenido.map((fila) => (
+                  <li key={fila.id} className={'relative grid grid-cols-1 gap-x-4 gap-y-2 p-4 hover:bg-surface-2 md:items-center ' + COLUMNAS}>
+                    <p className="min-w-0 break-words font-semibold">{fila.familiaNombre}</p>
+                    <div className="min-w-0 break-words text-sm">
+                      <p id={'tipo-' + fila.id} className="font-semibold text-ink-soft">{etiquetasTipoBandeja[fila.tipo]}</p>
+                      <p className="text-muted">Enviada el <time dateTime={fila.creadaEn}>{fecha.format(new Date(fila.creadaEn))}</time></p>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <EstadoSolicitud estado={fila.estado} admin />
+                      {/* The link stretches over the row, keeping one link and one accessible name. */}
+                      <Link className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-fg underline-offset-4 after:absolute after:inset-0 hover:underline"
+                        aria-describedby={'tipo-' + fila.id} aria-label={'Revisar solicitud de ' + fila.familiaNombre + ', ' + fecha.format(new Date(fila.creadaEn))}
+                        to={{ pathname: rutaAdminSolicitudes + '/' + fila.id, search: params.toString() }}>Revisar solicitud</Link>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
           {(pagina.totalElementos > pagina.tamanio || pagina.pagina > 0) && (
             <Pagination page={pagina.pagina} total={pagina.totalElementos}
@@ -157,7 +163,7 @@ function Bandeja({ cuenta }: { cuenta: string }) {
 function Datos({ datos }: { datos: DatosDeclarados }) {
   return <dl className="grid gap-3 break-words sm:grid-cols-2 lg:grid-cols-3">
     {FIELDS.map((campo) => datos[campo] ? (
-      <div key={campo}><dt className="text-sm text-muted">{FIELD_LABELS[campo]}</dt><dd className="font-medium">{datos[campo]}</dd></div>
+      <div key={campo}><dt className="text-sm text-muted">{FIELD_LABELS[campo]}</dt><dd className="font-medium">{campo === 'fechaNacimiento' ? fechaLocal(datos[campo] ?? '') : datos[campo]}</dd></div>
     ) : null)}
   </dl>;
 }
@@ -168,8 +174,7 @@ function InfoResponsabilidad({ detalle, releer }: { detalle: DetalleAdminRespons
   const raiz = useRef<HTMLDivElement>(null);
   return (
     <div ref={raiz} tabIndex={-1} className="space-y-3 break-words">
-      <FocusIfLost as="h2" className="text-xl font-bold">{solicitud.familiaNombre}</FocusIfLost>
-      <p><strong>Estado:</strong> {etiquetasEstado[solicitud.estado]}</p>
+      <Encabezado solicitud={solicitud} enfocar />
       <p><strong>Adulto:</strong> <span>{referencias ? nombreCompletoDe(referencias.adulto) : 'No disponible'}</span></p>
       <p><strong>Deportista:</strong> <span>{referencias ? nombreCompletoDe(referencias.deportista) : 'No disponible'}</span></p>
       {!referencias && (
@@ -195,19 +200,18 @@ function InfoSolicitud({ detalle, releer }: { detalle: DetalleAdminSolicitud; re
   if (esCorreccionAdulto(detalle)) return <InfoCorreccionAdulto detalle={detalle} />;
   return (
     <div className="space-y-4">
-      <h2 className="break-words text-xl font-bold">{solicitud.familiaNombre}</h2>
-      <p><strong>Estado:</strong> {etiquetasEstado[solicitud.estado]}</p>
-      <section aria-labelledby="datos-solicitud-admin" className="space-y-3 rounded-xl border border-line bg-surface p-4">
+      <Encabezado solicitud={solicitud} enfocar={false} />
+      <section aria-labelledby="datos-solicitud-admin" className="space-y-3 rounded-2xl border border-line bg-surface p-4">
         <h3 id="datos-solicitud-admin" className="font-bold">Datos declarados por la familia</h3>
         {datosDeclarados ? <Datos datos={datosDeclarados} /> : <p>No hay datos declarados para mostrar.</p>}
         {relacionDeclarada && <p className="break-words text-sm"><strong>Relación declarada:</strong> {relacionDeclarada}</p>}
       </section>
-      {datosDeclarados && <section aria-labelledby="coincidencia-solicitud-admin" className="space-y-3 rounded-xl border border-line bg-surface p-4">
+      {datosDeclarados && <section aria-labelledby="coincidencia-solicitud-admin" className="space-y-3 rounded-2xl border border-line bg-surface p-4">
         <h3 id="coincidencia-solicitud-admin" className="font-bold">Coincidencia por DNI</h3>
         {coincidencia ? (
           <>
             <p>{coincidencia.activo ? 'Deportista activo' : 'Deportista inactivo'}</p>
-            <Datos datos={coincidencia.datos} />
+            <Comparison rows={filasCoincidencia(coincidencia.datos, datosDeclarados)} before="Ficha existente" after="Declarado por la familia" mark="Distinto" />
             {coincidencia.estadoVinculoPropio === 'ACTIVO' && <p>Esta familia ya tiene un vínculo activo.</p>}
             {coincidencia.estadoVinculoPropio === 'PENDIENTE' && <p>Esta familia tiene un vínculo pendiente.</p>}
             {coincidencia.estadoVinculoPropio === 'REVOCADO' && <p>Esta familia tiene un vínculo revocado.</p>}
@@ -268,12 +272,16 @@ export function SolicitudesAdminPage() {
     sesion.status === 'authenticated' ? JSON.stringify([sesion.user.id, sesion.user.escuelaId ?? null]) : null);
   if (sesion.status !== 'authenticated' || sesion.user.rol !== 'ADMIN') return null;
   const cuenta = JSON.stringify([sesion.user.id, sesion.user.escuelaId ?? null]);
-  return <div className="max-w-5xl space-y-4">
+  return <div className="max-w-5xl space-y-6">
     {solicitudId && <Link className="inline-flex min-h-11 items-center font-semibold text-accent-fg hover:underline"
       to={{ pathname: rutaAdminSolicitudes, search: params.toString() }}>Volver a solicitudes</Link>}
-    <FocusIfLost key={solicitudId ?? 'bandeja'} as="h1" active={vistaCuidadosa} className="text-2xl font-extrabold">
-      Solicitudes familiares
-    </FocusIfLost>
+    <header>
+      <p className="text-sm font-semibold text-accent-fg">Administración</p>
+      <FocusIfLost key={solicitudId ?? 'bandeja'} as="h1" active={vistaCuidadosa} className="mt-1 text-3xl font-extrabold tracking-tight">
+        Solicitudes familiares
+      </FocusIfLost>
+      {!solicitudId && <p className="mt-2 text-muted">Lo que las familias pidieron al club: incorporaciones, responsabilidades y correcciones.</p>}
+    </header>
     {cambioDeCuenta && vistaCuidadosa && <Alert tone="warning">{accountChangedNotice}</Alert>}
     {solicitudId ? <Detalle key={cuenta + ':' + solicitudId} id={solicitudId} cuenta={cuenta}
       vistaCuidadosa={vistaCuidadosa} /> : <Bandeja key={cuenta} cuenta={cuenta} />}

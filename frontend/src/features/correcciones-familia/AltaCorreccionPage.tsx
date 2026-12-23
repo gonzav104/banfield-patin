@@ -158,7 +158,7 @@ function Formulario({ cuenta, destino, tipo, inicial, retenido, clave }: {
   if (accesoPerdido) return <ErrorNotice>{mensaje}</ErrorNotice>;
   if (recibida) {
     return (
-      <section className="space-y-3 rounded-xl border border-line bg-surface p-4">
+      <section className="space-y-3 rounded-2xl border border-line bg-surface p-4">
         <FocusIfLost as="p" role="status">Recibimos tu pedido.</FocusIfLost>
         <Link className="inline-flex min-h-11 items-center font-semibold text-accent-fg underline" to={`${portalCorrecciones}/${recibida}`}>
           Ver estado del pedido
@@ -168,7 +168,7 @@ function Formulario({ cuenta, destino, tipo, inicial, retenido, clave }: {
   }
   if (incierto) {
     return (
-      <section className="space-y-3 rounded-xl border border-line bg-surface p-4">
+      <section className="space-y-3 rounded-2xl border border-line bg-surface p-4">
         {mensaje && <ErrorNotice>{mensaje}</ErrorNotice>}
         {confirmar ? (
           <>
@@ -180,7 +180,7 @@ function Formulario({ cuenta, destino, tipo, inicial, retenido, clave }: {
     );
   }
   return (
-    <form noValidate aria-labelledby="titulo-correccion" className="space-y-4 rounded-xl border border-line bg-surface p-4"
+    <form noValidate aria-labelledby="titulo-correccion" className="space-y-4 rounded-2xl border border-line bg-surface p-4"
       onSubmit={(evento) => void form.handleSubmit(revisar)(evento)}>
       <p className="text-sm text-muted">
         {tipo !== 'CORRECCION_CONTACTO'

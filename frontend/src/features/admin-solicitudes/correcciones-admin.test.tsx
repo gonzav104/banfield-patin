@@ -123,6 +123,7 @@ describe('detalle comparativo', () => {
     expect((await grupo('Domicilio')).getByText('Cambia')).toBeVisible();
     expect(screen.getByText('Olga Propia')).toBeVisible();
     expect(screen.getAllByRole('group')).toHaveLength(6);
+    expect(screen.getByText(/de 6 datos cambia/)).toBeVisible();
     expect(screen.queryByText(/DNI/)).not.toBeInTheDocument();
   });
 

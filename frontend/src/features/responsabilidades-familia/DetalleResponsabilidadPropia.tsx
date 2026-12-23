@@ -9,7 +9,8 @@ import { useRetained, useRetention } from '@/features/auth/retention';
 import { sessionKey } from '@/features/auth/session';
 import { nombreCompletoDe } from '@/features/responsables/referencias';
 import { responsableTipoSchema, tipoLabel } from '@/features/responsables/tipo';
-import { etiquetasEstado } from '@/features/solicitudes-familia/lectura';
+import { EstadoSolicitud } from '@/features/solicitudes-familia/EstadoSolicitud';
+import { RespuestaDelClub } from '@/features/solicitudes-familia/PresentacionSolicitud';
 import { CambioSesionSolicitud, verificarFamiliaParaEnviar } from '@/features/solicitudes-familia/sesion-escritura';
 import { ApiError } from '@/lib/api-error';
 import { apiWrite, http } from '@/lib/http';
@@ -185,7 +186,7 @@ function DetallePorCuenta({ cuenta, id }: { cuenta: string; id: string }) {
   }
 
   return (
-    <section aria-labelledby="seguimiento-c4" className="space-y-3 rounded-xl border border-line bg-surface p-4">
+    <section aria-labelledby="seguimiento-c4" className="space-y-3 rounded-2xl border border-line bg-surface p-4">
       <h2 id="seguimiento-c4" ref={panel} tabIndex={-1} className="text-lg font-bold">Estado de la solicitud</h2>
       {mensaje && <div ref={aviso} tabIndex={-1}><Alert tone={mensaje.error ? 'error' : 'success'}>{mensaje.texto}</Alert></div>}
       {!z.uuid().safeParse(id).success && <Alert tone="error">No encontramos la solicitud.</Alert>}
@@ -198,7 +199,7 @@ function DetallePorCuenta({ cuenta, id }: { cuenta: string; id: string }) {
       )}
       {detalle && (
         <>
-          <p>{etiquetasEstado[detalle.estado]}</p>
+          <p><EstadoSolicitud estado={detalle.estado} /></p>
           {detalle.tutorId && detalle.deportistaId && detalle.tipoDeclarado ? (
             <>
               {detalle.referencias ? (
@@ -211,11 +212,11 @@ function DetallePorCuenta({ cuenta, id }: { cuenta: string; id: string }) {
             </>
           ) : <p>Los datos de las personas vinculadas ya no están disponibles.</p>}
           {(detalle.estado === 'OBSERVADA' || detalle.estado === 'RECHAZADA') && detalle.motivoCodigo && (
-            <div>
+            <RespuestaDelClub estado={detalle.estado}>
               <p>{motivos.get(detalle.motivoCodigo)}</p>
               {elegible && detalle.estado === 'OBSERVADA' && detalle.motivoDetalle &&
                 <p className="break-words">{detalle.motivoDetalle}</p>}
-            </div>
+            </RespuestaDelClub>
           )}
           {abierta && (!confirmacion ? (
             <div className="flex flex-wrap gap-2">

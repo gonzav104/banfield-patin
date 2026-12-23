@@ -82,14 +82,14 @@ export function AltaSolicitud({ cuenta, cerrar }: { cuenta: string; cerrar: () =
 
   const volver = <Button type="button" variant="outline" disabled={enviando} onClick={cerrar}>Volver a mis solicitudes</Button>;
   if (recibida) return (
-    <section aria-label="Envío recibido" className="space-y-3 rounded-xl border border-line bg-surface p-4">
+    <section aria-label="Envío recibido" className="space-y-3 rounded-2xl border border-line bg-surface p-4">
       <p role="status">Recibimos tu solicitud.</p>
       <Button asChild><Link to={rutaPortalSolicitudes + '/' + recibida}>Ver estado de la solicitud</Link></Button>
       <div>{volver}</div>
     </section>
   );
   if (incierto) return (
-    <section aria-label="Envío sin confirmar" className="space-y-3 rounded-xl border border-line bg-surface p-4">
+    <section aria-label="Envío sin confirmar" className="space-y-3 rounded-2xl border border-line bg-surface p-4">
       {mensaje && <Alert tone="error">{mensaje}</Alert>}
       {confirmar ? (
         <>
@@ -106,7 +106,7 @@ export function AltaSolicitud({ cuenta, cerrar }: { cuenta: string; cerrar: () =
   );
 
   return (
-    <form noValidate aria-labelledby="alta-solicitud-titulo" className="space-y-4 rounded-xl border border-line bg-surface p-4"
+    <form noValidate aria-labelledby="alta-solicitud-titulo" className="space-y-4 rounded-2xl border border-line bg-surface p-4"
       onSubmit={(evento) => void handleSubmit((valor) => {
         if (enCurso.current) return;
         return enviar({

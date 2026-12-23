@@ -9,9 +9,10 @@ import { identityKey } from '@/features/familia/identity';
 import { ApiError } from '@/lib/api-error';
 import { AltaSolicitud } from './AltaSolicitud';
 import { GestionarSolicitud } from './GestionarSolicitud';
-import { etiquetasEstado, leerSolicitudPropia, listarSolicitudesPropias, rutaPortalSolicitudes } from './lectura';
+import { EstadoSolicitud } from './EstadoSolicitud';
+import { FilaSolicitud, RespuestaDelClub } from './PresentacionSolicitud';
+import { leerSolicitudPropia, listarSolicitudesPropias, rutaPortalSolicitudes } from './lectura';
 
-const fecha = new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium' });
 const motivos = new Map([
   ['DATOS_INCOMPLETOS', 'Faltan datos para revisar la solicitud.'],
   ['NO_PUDIMOS_VERIFICAR', 'El club no pudo verificar los datos de la solicitud.'],
@@ -47,18 +48,10 @@ function Listado({ cuenta }: { cuenta: string }) {
       {alta
         ? <AltaSolicitud cuenta={cuenta} cerrar={() => cambiarAlta(false)} />
         : <div><Button onClick={() => cambiarAlta(true)}>Solicitar incorporación</Button></div>}
-      {consultas.data.length === 0 ? <p role="status">Todavía no tenés solicitudes.</p> : (
+      {consultas.data.length === 0 ? <p role="status" className="rounded-2xl border border-dashed border-line bg-surface p-6 text-sm text-muted">Todavía no tenés solicitudes.</p> : (
         <ul aria-label="Tus solicitudes" className="space-y-3">
           {consultas.data.map((solicitud) => (
-            <li key={solicitud.id}>
-              <Link className="block rounded-xl border border-line bg-surface px-4 py-3 hover:underline focus-visible:outline-2"
-                to={rutaPortalSolicitudes + '/' + solicitud.id}>
-                <span className="block font-semibold">{etiquetasEstado[solicitud.estado]}</span>
-                <span className="block text-sm text-muted">
-                  Enviada el <time dateTime={solicitud.creadaEn}>{fecha.format(new Date(solicitud.creadaEn))}</time>
-                </span>
-              </Link>
-            </li>
+            <FilaSolicitud key={solicitud.id} to={rutaPortalSolicitudes + '/' + solicitud.id} estado={solicitud.estado} creadaEn={solicitud.creadaEn} />
           ))}
         </ul>)}
     </>
@@ -82,12 +75,18 @@ function Detalle({ cuenta, id }: { cuenta: string; id: string }) {
   const nombreCompleto = [nombre, apellido].filter(Boolean).join(' ');
   const motivo = motivoCodigo ? motivos.get(motivoCodigo) : undefined;
   return (
-    <section aria-labelledby="titulo-solicitud" className="min-w-0 space-y-2 rounded-xl border border-line bg-surface p-4">
-      <h2 id="titulo-solicitud" className="break-words text-xl font-bold">{nombreCompleto || 'Solicitud de incorporación'}</h2>
-      <p><strong>Estado:</strong> {etiquetasEstado[estado]}</p>
+    <section aria-labelledby="titulo-solicitud" className="min-w-0 space-y-4 rounded-2xl border border-line bg-surface p-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <h2 id="titulo-solicitud" className="min-w-0 break-words text-xl font-bold">{nombreCompleto || 'Solicitud de incorporación'}</h2>
+        <p><span className="sr-only">Estado: </span><EstadoSolicitud estado={estado} /></p>
+      </div>
       {dniEnmascarado && <p>DNI: {dniEnmascarado}</p>}
-      {(estado === 'OBSERVADA' || estado === 'RECHAZADA') && motivo && <p>{motivo}</p>}
-      {estado === 'OBSERVADA' && motivoDetalle && <p className="whitespace-pre-wrap break-words">{motivoDetalle}</p>}
+      {((estado === 'OBSERVADA' && (motivo || motivoDetalle)) || (estado === 'RECHAZADA' && motivo)) && (
+        <RespuestaDelClub estado={estado}>
+          {motivo && <p>{motivo}</p>}
+          {estado === 'OBSERVADA' && motivoDetalle && <p className="whitespace-pre-wrap break-words">{motivoDetalle}</p>}
+        </RespuestaDelClub>
+      )}
       <GestionarSolicitud cuenta={cuenta} detalle={consulta.data} lecturaFallo={consulta.isError} />
       {consulta.isError && <ErrorSolicitudes error={consulta.error} reintentar={() => void consulta.refetch()} />}
     </section>
@@ -106,8 +105,11 @@ export function SolicitudesFamiliaPage() {
         to={solicitudId ? rutaPortalSolicitudes : '/familia'}>
         {solicitudId ? 'Volver a solicitudes' : 'Volver a Mi familia'}
       </Link>
-      <h1 className="text-2xl font-extrabold">Solicitudes de deportistas</h1>
-      <p className="text-sm text-muted">Una solicitud no da acceso a la ficha ni a los documentos del deportista.</p>
+      <header>
+        <p className="text-sm font-semibold text-accent-fg">Mi familia</p>
+        <h1 className="mt-1 text-3xl font-extrabold tracking-tight">Solicitudes de deportistas</h1>
+        <p className="mt-2 text-muted">Una solicitud no da acceso a la ficha ni a los documentos del deportista.</p>
+      </header>
       {solicitudId
         ? <Detalle key={identidad + ':' + solicitudId} cuenta={identidad} id={solicitudId} />
         : <Listado key={identidad} cuenta={identidad} />}

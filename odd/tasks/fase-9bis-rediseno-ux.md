@@ -194,7 +194,7 @@ ADMIN: «Priorizar las tareas que requieren intervención.» «Indicadores claro
 - [x] U7.8 · S28–S30 · contrato: sin `fechaNacimiento`, `incluirEstados` y opciones por estado (PR #164) · inline · 5f44dc9
 - [x] U7.9 · S29–S31 · frontend: estados a pedido, filtros coherentes, demo (PR #163) · inline · 332af6b, 018c559 y el arreglo del aviso
 - [x] U7.10 · S31 · verificación independiente y revisión nativa; la CI del commit definitivo se informa en el PR
-- [ ] U8.1 · S32 S34 S36 · solicitudes de ADMIN y FAMILIA: estados, bandeja con filtros plegables y comparaciones · inline
+- [x] U8.1 · S32 S34 S36 · solicitudes de ADMIN y FAMILIA: estados, bandeja con filtros plegables y comparaciones · inline
 - [ ] U8.2 · S32 S35 S36 · invitaciones, tutores por verificar y auditoría · inline
 - [ ] U8.3 · S32 S33 S36 · familias, tutores y vínculos; adultos y datos propios en FAMILIA · inline
 - [ ] U8.4 · S33 S36 · propuesta de contrato para el listado de familias (presentar antes de implementar)
@@ -386,3 +386,11 @@ Verificador independiente: un bloqueo (una respuesta en caché podía retirar un
 El usuario aprueba U7 y autoriza integrar #164 y después #163 con merge commit, verificando los controles antes de cada integración y la CI de `main` después. #164 integrado (`ce4ff77`) y #163 integrado (`899f294`), 18/18 antes de cada uno y `main` en verde después de cada uno. Autoriza U8 (S32–S37).
 
 Relevamiento: solicitudes, invitaciones, verificación de tutores y auditoría se rediseñan con los contratos actuales. La bandeja de solicitudes no trae datos declarados por diseño (`docs/FAMILIAS-DEPORTISTAS.md`) y no se amplía. El listado de familias solo trae cantidades: mostrar los nombres de los integrantes requiere ampliar su contrato (U8.4). Entregas encadenadas: U8.1, U8.2 y U8.3.
+
+### L30 · 2026-12-23 · U8.1 implementada
+
+Solicitudes de ADMIN y FAMILIA con estados diferenciados por palabra, color e icono; bandeja con filtros plegables, «Limpiar filtros» y familia identificada al abrir por URL sin pedidos extra; comparación única para correcciones y coincidencias por DNI. `FilterPanel` se extrae del listado de deportistas y `Comparison` queda compartido. Confirmaciones y contratos sin cambios.
+
+Evidencia: vitest 2403/2403, tsc, eslint y build en verde; 120 capturas (320, 390, 820 y 1280 px, ambos temas) sin desborde horizontal ni fallas de axe. E2E en CI. Verificador independiente y RDD: pendientes en U8.5.
+
+Risk: none (presentación; el listado de deportistas comparte `FilterPanel` y conserva sus pruebas).
