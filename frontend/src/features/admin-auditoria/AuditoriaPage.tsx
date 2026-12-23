@@ -52,8 +52,10 @@ export function AuditoriaPage() {
 
   const set = (key: keyof AuditCriteria) => (value: string) => setDraft((current) => ({ ...current, [key]: value }));
   const apply = (next: AuditCriteria) => {
-    setDraft(next);
-    setParams(writeAddress(next, 0, null), { state: { fromForm: true } });
+    // Only what the address accepts is applied, and only that stays in the form.
+    const { criteria: accepted } = readAddress(writeAddress(next, 0, null));
+    setDraft(accepted);
+    setParams(writeAddress(accepted, 0, null), { state: { fromForm: true } });
   };
   const goToPage = (next: number, nextAnchor: number | null) => setParams(writeAddress(criteria, next, nextAnchor));
   const submit = (event: FormEvent) => {
