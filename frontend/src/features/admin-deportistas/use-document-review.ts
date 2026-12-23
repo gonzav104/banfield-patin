@@ -6,16 +6,18 @@ import { ApiError } from '@/lib/api-error';
 import { reviewAthleteDocument, type DocumentOwnerKind, type DocumentReviewAction } from './api';
 import { aptoKeys } from '@/features/apto-fisico/hooks';
 import { athleteChecklistKey, athleteDocumentsKey } from './hooks';
+import { needsWadaDates, type WadaDates } from '@/features/documentos-federativos/federation-documents';
+import { panelKey } from '@/features/admin-empadronamiento/hooks';
 import type { AdminDocument } from './schemas';
 
 // APTO_FISICO is reviewable here only for the «Apto físico» section (U21): AthleteDocumentsSection filters it out of the generic list so the
 // controls are not duplicated. Changing one of the two means changing the other.
 const REVIEWABLE_TYPES: Record<DocumentOwnerKind, readonly string[]> = {
-  deportista: ['DNI_DEPORTISTA_FRENTE', 'DNI_DEPORTISTA_DORSO', 'APTO_FISICO'],
+  deportista: ['DNI_DEPORTISTA_FRENTE', 'DNI_DEPORTISTA_DORSO', 'APTO_FISICO', 'SOLICITUD_LICENCIA', 'CERTIFICADO_WADA'],
   tutor: ['DNI_TUTOR_FRENTE', 'DNI_TUTOR_DORSO'],
 };
 
-/** Only the DNI of the owner whose screen this is can be reviewed (U19): a type of the other owner never gets the controls. */
+/** Only the documents of the owner whose screen this is can be reviewed (U19): a type of the other owner never gets the controls. */
 export function canReview(document: AdminDocument, action: DocumentReviewAction, kind: DocumentOwnerKind = 'deportista') {
   return document.vigente === true && document.version !== undefined
     && REVIEWABLE_TYPES[kind].includes(document.tipo)
@@ -31,8 +33,8 @@ export function useDocumentReview(athleteId: string, kind: DocumentOwnerKind = '
   const [selection, setSelection] = useState<Selection | null>(null);
   const [pending, setPending] = useState(false);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
-  // In memory only, for this document and until it is saved: a failed attempt never costs the reason already written.
-  const [draft, setDraft] = useState<{ documentId: string; reason: string } | null>(null);
+  // In memory only, for this document and until it is saved: a failed attempt never costs what was already written.
+  const [draft, setDraft] = useState<{ documentId: string; reason: string; dates?: WadaDates | undefined } | null>(null);
 
   // The detail remounts for a different athlete or identity. Abort the old request; the server may already have confirmed it.
   useLayoutEffect(() => () => active.current?.abort(), [athleteId]);
@@ -47,10 +49,13 @@ export function useDocumentReview(athleteId: string, kind: DocumentOwnerKind = '
     if (!active.current) setSelection(null);
   }
 
-  async function confirm(motivoObservacion: string) {
+  /** `dates` go only with the approval of a WADA certificate: the server refuses them anywhere else, and that approval without them. */
+  async function confirm(motivoObservacion: string, dates?: WadaDates) {
     if (!selection || active.current) return;
     const { document, action } = selection;
     if (!canReview(document, action, kind) || document.version === undefined) return;
+    const withDates = needsWadaDates(document.tipo, action);
+    if (withDates && !dates) return;
     const currentUser = () => client.getQueryData<AuthUser | null>(sessionKey);
     const user = currentUser();
     if (!user || user.rol !== 'ADMIN' || user.mfaPendiente) return;
@@ -72,6 +77,7 @@ export function useDocumentReview(athleteId: string, kind: DocumentOwnerKind = '
         estado: action,
         versionEsperada: document.version,
         ...(action === 'OBSERVADO' ? { motivoObservacion } : {}),
+        ...(withDates ? dates : {}),
       }, () => {
         if (!current()) throw new DOMException('La revisión ya no está activa.', 'AbortError');
       }, controller.signal, kind);
@@ -82,7 +88,12 @@ export function useDocumentReview(athleteId: string, kind: DocumentOwnerKind = '
     } catch (error: unknown) {
       if (!current()) return;
       const failure = ApiError.from(error);
-      if (action === 'OBSERVADO') setDraft({ documentId: document.id, reason: motivoObservacion });
+      if (action === 'OBSERVADO' || withDates) {
+        setDraft((kept) => {
+          const before = kept?.documentId === document.id ? kept : null; // an observation and an approval keep their own draft
+          return { documentId: document.id, reason: action === 'OBSERVADO' ? motivoObservacion : before?.reason ?? '', dates: withDates ? dates : before?.dates };
+        });
+      }
       setFeedback({ tone: 'error', message: failure.kind === 'conflict'
         ? 'El documento cambió o no pudo revisarse. Verificá su estado actualizado y volvé a decidir.'
         : 'No se pudo confirmar la revisión. Verificá el estado del documento antes de volver a decidir.' });
@@ -94,6 +105,9 @@ export function useDocumentReview(athleteId: string, kind: DocumentOwnerKind = '
         if (kind === 'deportista') await client.invalidateQueries({ queryKey: athleteChecklistKey(athleteId), exact: true });
         // The apto of every season of this athlete is derived from the document that was just reviewed.
         if (kind === 'deportista') await client.invalidateQueries({ queryKey: aptoKeys.adminAthlete(athleteId) });
+        // The federation checklist is derived from these documents, in every season.
+        if (kind === 'deportista') await client.invalidateQueries({ queryKey: ['admin', 'enrollment-checklist', athleteId] });
+        if (kind === 'deportista') await client.invalidateQueries({ queryKey: panelKey });
         // The states in the header of the sheet come from the summary.
         if (kind === 'deportista') await client.invalidateQueries({ queryKey: ['admin', 'athlete-detail', athleteId, 'summary'] });
       }
@@ -103,5 +117,6 @@ export function useDocumentReview(athleteId: string, kind: DocumentOwnerKind = '
     }
   }
 
-  return { selection, draft: selection !== null && draft?.documentId === selection.document.id ? draft.reason : '', pending, feedback, open, close, confirm };
+  const kept = selection !== null && draft?.documentId === selection.document.id ? draft : null;
+  return { selection, draft: kept?.reason ?? '', draftDates: kept?.dates, pending, feedback, open, close, confirm };
 }

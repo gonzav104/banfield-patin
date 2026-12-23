@@ -37,6 +37,9 @@ type Override = { status: number; body?: unknown } | 'network' | 'lost';
 
 export type FakeDocumentStatus = 'PENDIENTE' | 'CARGADO' | 'APROBADO' | 'OBSERVADO' | 'VENCIDO';
 
+/** The two federation documents besides the DNI and the apto. */
+const FEDERATION_TYPES = ['SOLICITUD_LICENCIA', 'CERTIFICADO_WADA'];
+
 export interface FakeDocument {
   id: string;
   tipo: string;
@@ -44,6 +47,8 @@ export interface FakeDocument {
   creadoEn: string;
   motivoObservacion: string | null;
   version?: string;
+  /** Only of an approved WADA certificate (V37): both dates travel with the approval and never change after it. */
+  fechaVencimiento?: string | null;
 }
 
 /** What the server received in one document upload (the mock's view, for assertions). */
@@ -1678,7 +1683,7 @@ export class FakeBackend {
       if (rule.observation && observation === '') return this.error(400, 'VALIDACION', 'La observación es obligatoria.');
       if (request.versionEsperada !== String(current.version)) return this.error(409, 'EDICION_DESACTUALIZADA', 'El trámite cambió.');
       if (rule.from !== current.estado) return this.error(409, 'TRANSICION_NO_PERMITIDA', 'No se puede.');
-      const checklist = this.checklists.get(`${athleteId}:${seasonId}`);
+      const checklist = this.checklists.has(`${athleteId}:${seasonId}`) ? this.currentChecklist(athleteId, seasonId) : undefined;
       if (rule.requirements && checklist && !checklist.completo) return this.error(409, 'REQUISITOS_INCOMPLETOS', 'El checklist no está completo.');
       current.historial.push({ estadoAnterior: current.estado, estadoNuevo: rule.to, ocurridoEn: '2026-12-11T13:00:00Z', observacion: observation || null });
       current.estado = rule.to as FakeEnrollment['estado'];
@@ -1696,12 +1701,31 @@ export class FakeBackend {
     if (!this.adminAthletes.some((a) => a.id === athleteId)) return this.error(404, 'DEPORTISTA_NO_ENCONTRADO', 'El deportista no existe.');
     const season = this.seasons.find((s) => s.id === seasonId);
     if (!season) return this.error(404, 'TEMPORADA_NO_ENCONTRADA', 'La temporada no existe.');
-    this.setChecklistIfMissing(athleteId, seasonId);
-    const checklist = this.checklists.get(`${athleteId}:${seasonId}`)!;
+    const checklist = this.currentChecklist(athleteId, seasonId);
     return {
       status: 200,
       body: { deportistaId: athleteId, temporadaId: seasonId, anio: season.anio, estadoTramite: this.enrollmentOf(athleteId, seasonId)?.estado ?? null, ...checklist },
     };
+  }
+
+  /**
+   * With `checklistFollowsDocuments`, the two federation documents take the state of what is really loaded, as ChecklistFederativoService
+   * does (the best state among the current ones, and an approved certificate past its date is expired). NO_APLICA is never touched.
+   */
+  checklistFollowsDocuments = false;
+
+  private currentChecklist(athleteId: string, seasonId: string): FakeChecklist {
+    this.setChecklistIfMissing(athleteId, seasonId);
+    const checklist = this.checklists.get(`${athleteId}:${seasonId}`)!;
+    if (!this.checklistFollowsDocuments) return checklist;
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date());
+    const requisitos = checklist.requisitos.map((r) => {
+      if (!FEDERATION_TYPES.includes(r.codigo) || r.estado === 'NO_APLICA' || r.detalle.length > 0) return r;
+      const states = this.documentsOf(athleteId).filter((d) => d.tipo === r.codigo)
+        .map((d) => d.estado === 'APROBADO' ? (d.fechaVencimiento && d.fechaVencimiento < today ? 'VENCIDO' : 'CUMPLIDO') : d.estado === 'CARGADO' ? 'EN_REVISION' : d.estado);
+      return { ...r, estado: ['CUMPLIDO', 'EN_REVISION', 'VENCIDO', 'OBSERVADO'].find((state) => states.includes(state as never)) ?? 'FALTA' };
+    });
+    return { ...checklist, requisitos, completo: requisitos.every((r) => r.estado === 'CUMPLIDO' || r.estado === 'NO_APLICA') };
   }
 
   private setChecklistIfMissing(athleteId: string, seasonId: string): void {
@@ -2867,7 +2891,7 @@ export class FakeBackend {
       ...(admin ? { version: version ?? '0' } : {}),
       temporadaId: null,
       vigente: true,
-      fechaVencimiento: null,
+      fechaVencimiento: d.fechaVencimiento ?? null,
       motivoObservacion: d.estado === 'OBSERVADO' ? d.motivoObservacion : null,
     })), ...apto];
     return { status: 200, body: { contenido, pagina: 0, tamanio: Number(params.get('size') ?? 20), totalElementos: contenido.length } };
@@ -2987,18 +3011,23 @@ export class FakeBackend {
       return { status: 200, body: { id: reviewedApto.id, tipo: 'APTO_FISICO', estado: reviewedApto.estado, creadoEn: reviewedApto.cargadoEn, vigente: true, version: reviewedApto.version, motivoObservacion: reviewedApto.motivoObservacion } };
     }
     if (review) {
-      const sides = review[1] === 'tutores' ? ['DNI_TUTOR_FRENTE', 'DNI_TUTOR_DORSO'] : ['DNI_DEPORTISTA_FRENTE', 'DNI_DEPORTISTA_DORSO'];
+      const sides = review[1] === 'tutores' ? ['DNI_TUTOR_FRENTE', 'DNI_TUTOR_DORSO'] : ['DNI_DEPORTISTA_FRENTE', 'DNI_DEPORTISTA_DORSO', ...FEDERATION_TYPES];
       const doc = this.documentsOf(review[2]!).find((item) => item.id === review[3]);
       if (!doc || !sides.includes(doc.tipo)) {
         return this.error(404, 'DOCUMENTO_NO_ENCONTRADO');
       }
-      const decision = body as { estado?: FakeDocumentStatus; versionEsperada?: string; motivoObservacion?: string };
+      const decision = body as { estado?: FakeDocumentStatus; versionEsperada?: string; motivoObservacion?: string; fechaEmision?: string; fechaVencimiento?: string };
       const version = doc.version ?? '0';
       if (decision.versionEsperada !== version) return this.error(409, 'EDICION_DESACTUALIZADA');
       if (decision.estado !== 'APROBADO' && decision.estado !== 'OBSERVADO') return this.error(400, 'SOLICITUD_INVALIDA');
       if (doc.estado !== 'CARGADO' && !(doc.estado === 'APROBADO' && decision.estado === 'OBSERVADO')) {
         return this.error(409, 'TRANSICION_DOCUMENTO_NO_PERMITIDA');
       }
+      // The WADA dates (U22-2): both when approving a certificate, none in any other review.
+      const { fechaEmision, fechaVencimiento } = decision;
+      const dated = doc.tipo === 'CERTIFICADO_WADA' && decision.estado === 'APROBADO';
+      if (dated ? !fechaEmision || !fechaVencimiento || fechaVencimiento <= fechaEmision : fechaEmision !== undefined || fechaVencimiento !== undefined) return this.error(400, 'SOLICITUD_INVALIDA');
+      if (dated) doc.fechaVencimiento = fechaVencimiento!;
       doc.estado = decision.estado;
       doc.version = String(BigInt(version) + 1n);
       doc.motivoObservacion = decision.motivoObservacion ?? null;
@@ -3211,7 +3240,8 @@ export class FakeBackend {
       record(same && stored ? 200 : 409);
       return same && stored ? { status: 200, body: stored } : this.error(409, 'OPERACION_NO_REPETIBLE', 'La operación no coincide con la solicitud.');
     }
-    if (this.documentsOf(athleteId).some((d) => d.tipo === tipo)) {
+    // Only one current DNI per side; the license form and the WADA certificate admit another upload (each one is its own series, V5).
+    if (!FEDERATION_TYPES.includes(tipo) && this.documentsOf(athleteId).some((d) => d.tipo === tipo)) {
       record(409);
       return this.error(409, 'OPERACION_NO_REPETIBLE', 'La operación no coincide con la solicitud.');
     }
@@ -3390,7 +3420,7 @@ export class FakeBackend {
           estado: procedure?.estado ?? 'SIN_INICIAR',
           fechaPresentacion: procedure?.fechaPresentacion ?? null,
           fechaConfirmacion: procedure?.fechaConfirmacion ?? null,
-          requisitos: this.checklists.get(`${athleteId}:${seasonId}`)!.requisitos.map((r) => ({ codigo: r.codigo, estado: r.estado })),
+          requisitos: this.currentChecklist(athleteId, seasonId).requisitos.map((r) => ({ codigo: r.codigo, estado: r.estado })),
           licencias: this.licenses
             .filter((l) => l.deportistaId === athleteId && l.temporadaId === seasonId)
             .map((l) => ({ tipo: l.tipo, estado: l.estado, situacion: l.situacion, importe: l.importe, pagada: l.pagoFecha !== null, fechaPago: l.pagoFecha })),

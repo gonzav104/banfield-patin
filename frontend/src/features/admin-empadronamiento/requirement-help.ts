@@ -28,14 +28,6 @@ const GUARDIAN_TEXTS: Record<string, string> = {
   OBSERVADO: 'La verificación de identidad del responsable está observada.',
 };
 
-/** No screen loads or reviews these two yet: saying otherwise would send the administrator to a dead end. */
-const WITHOUT_SCREEN = new Set(['SOLICITUD_LICENCIA', 'CERTIFICADO_WADA']);
-const WITHOUT_SCREEN_TEXTS: Record<string, string> = {
-  FALTA: 'Todavía no está cargado. Por ahora no se puede cargar desde la aplicación.',
-  EN_REVISION: 'Está cargado. Por ahora no se puede revisar desde la aplicación.',
-  OBSERVADO: 'El club lo observó. Por ahora no se puede cargar uno nuevo desde la aplicación.',
-};
-
 export interface RequirementHelp {
   text: string | null;
   link: { to: string; label: string } | null;
@@ -70,10 +62,9 @@ export function requirementHelp({ codigo, estado, detalle }: Requirement, athlet
       return { text: detail, link: null };
     default: {
       if (detail !== null) return { text: detail, link: complete };
-      const missingScreen = WITHOUT_SCREEN.has(codigo);
-      const text = (missingScreen ? WITHOUT_SCREEN_TEXTS[estado] : undefined) ?? DOCUMENT_TEXTS[estado] ?? null;
+      const text = codigo === 'CERTIFICADO_WADA' && estado === 'VENCIDO' ? 'El certificado venció: la familia tiene que cargar uno nuevo.' : DOCUMENT_TEXTS[estado] ?? null;
       if (estado === 'FALTA') return { text, link: null }; // there is no document to open: it is the family's turn
-      return { text, link: { to: tab('documentacion'), label: estado === 'EN_REVISION' && !missingScreen ? 'Revisar el documento' : 'Ver los documentos' } };
+      return { text, link: { to: tab('documentacion'), label: estado === 'EN_REVISION' ? 'Revisar el documento' : 'Ver los documentos' } };
     }
   }
 }

@@ -107,7 +107,7 @@ export type DocumentReviewAction = 'APROBADO' | 'OBSERVADO';
 export async function reviewAthleteDocument(
   athleteId: string,
   documentId: string,
-  decision: { estado: DocumentReviewAction; versionEsperada: string; motivoObservacion?: string },
+  decision: { estado: DocumentReviewAction; versionEsperada: string; motivoObservacion?: string; fechaEmision?: string; fechaVencimiento?: string },
   beforeWrite: () => void,
   signal: AbortSignal,
   kind: DocumentOwnerKind = 'deportista',

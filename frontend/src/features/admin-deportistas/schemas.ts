@@ -114,6 +114,8 @@ export const adminDocumentSchema = z.object({
   estado: documentStatusSchema,
   creadoEn: z.string(),
   motivoObservacion: z.string().nullable().optional(),
+  /** Only a reviewed WADA certificate has one (a calendar date). */
+  fechaVencimiento: z.string().nullable().optional(),
   vigente: z.boolean().optional(),
   version: z.string().regex(/^[0-9]{1,19}$/).optional(),
 });

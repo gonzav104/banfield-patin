@@ -175,15 +175,15 @@ describe('athlete documents: opening a file (mock backend)', () => {
   });
 
   it('is usable with the keyboard only', async () => {
-    const document = backend.seedDocument(athlete.id, { tipo: 'CERTIFICADO_WADA' });
+    const document = backend.seedDocument(athlete.id, { tipo: 'OTRO' });
     backend.attachDocumentFile(document.id, PNG());
     await openDetail();
-    const button = await within(section()).findByRole('button', { name: 'Abrir documento: Certificado WADA' });
+    const button = await within(section()).findByRole('button', { name: 'Abrir documento: Otro' });
     button.focus();
     await userEvent.keyboard('{Enter}');
-    expect(await within(section()).findByRole('img', { name: 'Documento: Certificado WADA' })).toBeInTheDocument();
+    expect(await within(section()).findByRole('img', { name: 'Documento: Otro' })).toBeInTheDocument();
     // Tabbing before the opened document takes the focus would have it stolen back afterwards.
-    await waitFor(() => expect(screen.getByRole('region', { name: 'Documento abierto: Certificado WADA' })).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Documento abierto: Otro' })).toHaveFocus());
     await userEvent.tab();
     await waitFor(() => expect(within(section()).getByRole('button', { name: 'Cerrar' })).toHaveFocus());
     await userEvent.keyboard('{Enter}');
@@ -456,10 +456,10 @@ describe('revisión administrativa de DNI', () => {
 
   it('ofrece la decisión junto al archivo abierto, según el estado actual del documento', async () => {
     const document = backend.seedDocument(athlete.id, { tipo: 'DNI_DEPORTISTA_FRENTE', estado: 'CARGADO' });
-    backend.seedDocument(athlete.id, { tipo: 'SOLICITUD_LICENCIA', estado: 'CARGADO' });
+    backend.seedDocument(athlete.id, { tipo: 'OTRO', estado: 'CARGADO' });
     await openDetail();
-    await userEvent.click(await within(section()).findByRole('button', { name: 'Abrir documento: Solicitud de licencia' }));
-    let viewer = await within(section()).findByRole('region', { name: 'Documento abierto: Solicitud de licencia' });
+    await userEvent.click(await within(section()).findByRole('button', { name: 'Abrir documento: Otro' }));
+    let viewer = await within(section()).findByRole('region', { name: 'Documento abierto: Otro' });
     expect(within(viewer).queryByRole('button', { name: /^(Aprobar|Observar)/ })).not.toBeInTheDocument(); // not reviewable here
     await userEvent.click(openButton('DNI – frente'));
     viewer = await within(section()).findByRole('region', { name: 'Documento abierto: DNI – frente' });
