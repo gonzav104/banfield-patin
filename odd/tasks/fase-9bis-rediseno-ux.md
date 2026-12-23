@@ -530,3 +530,11 @@ El usuario: «Apruebo U8. Autorizo integrar mediante merge commit los siguientes
 - Bajos: guardar una transferencia ya no borra lo escrito para otra; el checklist no promete cargar ni revisar la solicitud de licencia ni el certificado WADA, que no tienen pantalla; si falla la relectura, se avisa que los datos pueden estar desactualizados y no se ofrecen acciones, y si el servidor niega el acceso los importes se retiran; al volver al trámite se recuerda también la bandeja o el listado de origen.
 - Transferencias en celular: estado y acción en la misma línea; las filas ocupan menos que antes del rediseño.
 - RED con 7 fallas contra 928eabe y GREEN.
+
+### L44 — 2026-12-23 — U9: CI y entrega
+
+- PR apilados: #170 (U9.1), #171 (U9.2) y #172 (U9.3). RDD: riesgo medio y sin revisión nativa pendiente en los tres (`under_budget`).
+- Los E2E reales encontraron dos roturas de selectores. Una era de la prueba: buscaba «Aprobado» en cualquier texto y ahora busca el estado del apto. La otra era del marcado: cada total y su aclaración quedaron en una sola descripción.
+- Los E2E no pudieron correrse en local porque Docker no está disponible; el resultado válido es el de la CI de cada PR.
+- Suite completa tras las correcciones de la verificación: 147 archivos, 2452 pruebas.
+- Queda a la espera de la aprobación visual del usuario. No se integra U9 ni se avanza con U10.
