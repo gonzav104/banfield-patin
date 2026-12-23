@@ -237,6 +237,7 @@ test.describe('athlete detail (real backend)', () => {
     await expect(page.getByRole('link', { name: 'Editar deportista' })).toHaveAttribute('href', `/admin/deportistas/${fullId}/editar`);
     // U11-B: the detail still draws no family and links to none; the ONLY family-related link is the access to this athlete's links screen.
     await expect(page.getByRole('main').locator('a[href^="/admin/familias/"]')).toHaveCount(0);
+    await page.getByRole('tab', { name: 'Familia y responsables' }).click();
     await expect(page.getByRole('main').getByRole('link', { name: /familia/i })).toHaveCount(1);
     await expect(page.getByRole('main').getByRole('link', { name: /familia/i })).toHaveAttribute('href', `/admin/deportistas/${fullId}/vinculos`);
     expect(page.url()).not.toContain(FULL.dni);

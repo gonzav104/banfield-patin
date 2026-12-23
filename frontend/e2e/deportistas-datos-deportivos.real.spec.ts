@@ -86,7 +86,7 @@ test.afterAll(async () => {
 
 test.describe('sports history (real backend)', () => {
   test('is reached from the athlete detail, lists the seasons newest first and goes back', async () => {
-    await page.goto(`/admin/deportistas/${athlete.id}`);
+    await page.goto(`/admin/deportistas/${athlete.id}?pestana=deportivos`);
     const section = page.getByRole('region', { name: 'Datos deportivos' });
     await expect(section).toBeVisible();
     await section.getByRole('link', { name: 'Ver datos deportivos' }).click();

@@ -64,7 +64,7 @@ test.afterAll(async () => {
 });
 
 test('the athlete detail leads to the responsables, which list the open ones with plain-language types', async () => {
-  await page.goto(`/admin/deportistas/${ids.athlete}`);
+  await page.goto(`/admin/deportistas/${ids.athlete}?pestana=familia`);
   await page.getByRole('link', { name: 'Ver responsables' }).click();
   await expect(page).toHaveURL(new RegExp(`${path(ids.athlete)}$`));
   const title = page.getByRole('heading', { level: 1, name: 'Responsables' });

@@ -93,7 +93,7 @@ test.afterAll(async () => {
 
 test.describe('links of an athlete (real backend)', () => {
   test('is reached from the athlete detail and groups the active links apart from the revoked one, with no principal', async () => {
-    await page.goto(`/admin/deportistas/${A.id}`);
+    await page.goto(`/admin/deportistas/${A.id}?pestana=familia`);
     const access = page.getByRole('region', { name: 'Familias vinculadas' });
     await expect(access).toBeVisible();
     await expect(access.getByRole('button')).toHaveCount(0);
@@ -197,6 +197,7 @@ test.describe('athletes of a family (real backend)', () => {
     await expect(page).toHaveURL(new RegExp(`/admin/deportistas/${A.id}$`));
     await expect(page.getByRole('heading', { level: 1, name: fullName(A) })).toBeVisible();
 
+    await page.getByRole('tab', { name: 'Familia y responsables' }).click();
     await page.getByRole('link', { name: 'Ver familias vinculadas' }).click();
     await expect(page).toHaveURL(new RegExp(`${linksPath(A.id)}$`));
     await page.getByRole('link', { name: families.two.name }).click();
@@ -309,7 +310,7 @@ test.describe('not found, permissions, privacy and layout (real backend)', () =>
 
   test('writes no personal data to the address, the console or the browser storage, and sends no write', async () => {
     apiRequests.length = 0;
-    await page.goto(`/admin/deportistas/${A.id}`);
+    await page.goto(`/admin/deportistas/${A.id}?pestana=familia`);
     await page.getByRole('link', { name: 'Ver familias vinculadas' }).click();
     await expect(group('Vínculos activos')).toHaveCount(2);
     await page.getByRole('link', { name: families.two.name }).click();

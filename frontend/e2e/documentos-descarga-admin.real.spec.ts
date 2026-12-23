@@ -132,7 +132,7 @@ async function upload(athleteId: string, tipo: string, file: { name: string; mim
 }
 
 async function openDetail(page: Page, key: AthleteKey): Promise<void> {
-  await page.goto(`/admin/deportistas/${ids[key]}`);
+  await page.goto(`/admin/deportistas/${ids[key]}?pestana=documentacion`);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(ATHLETES[key]);
   await expect(documentsSection(page)).toBeVisible();
 }
@@ -255,7 +255,7 @@ test('mobile 360 px: «Abrir documento» shows the JPEG in-page from a blob URL;
     return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
   }, src);
   expect(inPage).toBe(sha256(stored));
-  await expect(admin).toHaveURL(new RegExp(`/admin/deportistas/${ids.main}$`)); // the open document never reaches the address
+  await expect(admin).toHaveURL(new RegExp(`/admin/deportistas/${ids.main}\\?pestana=documentacion$`)); // the open document never reaches the address
   expect(await noHorizontalOverflow(admin)).toBe(true);
   await expectNoLeaks(admin, adminConsole);
 

@@ -80,7 +80,7 @@ test('the server refuses the upload with 503 before anything is stored, and the 
 });
 
 test('ADMIN keeps reading the apto of the season while the upload is off', async () => {
-  await adminPage.goto(`/admin/deportistas/${athleteId}`);
+  await adminPage.goto(`/admin/deportistas/${athleteId}?pestana=documentacion`);
   const region = adminPage.getByRole('region', { name: 'Apto físico' });
   await expect(region.getByText('Falta')).toBeVisible();
   await expect(region.getByText(`Vigente hasta el 31 de diciembre de ${YEAR}.`)).toBeVisible();
