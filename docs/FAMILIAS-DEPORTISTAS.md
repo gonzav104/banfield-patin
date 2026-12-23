@@ -505,7 +505,7 @@ Pruebas focales: `VinculoAdminServiceTest`, `VinculoAdminControllerWebMvcTest`, 
 - **Por fila:** `tutores` (solo activos) y `deportistas` (activos con vínculo `ACTIVO`), cada uno con `nombre` y `apellido` y nada más: ni DNI, ni fechas, ni contacto, ni domicilio, ni ids. Una lista vacía significa que no hay ninguno. `cantidadTutores` sigue contando a los tutores de cualquier estado.
 - **Búsqueda:** alcanza el nombre de la familia y el de esos mismos integrantes, en parte, en cualquier orden de nombre y apellido, sin distinguir mayúsculas ni acentos (`nunez` encuentra «Núñez»). Quien no se muestra (tutor inactivo, vínculo revocado) tampoco hace coincidir a la familia.
 - **Página:** la búsqueda y `estado` se aplican antes de paginar; varias coincidencias no repiten la familia ni alteran `totalElementos`.
-- **Costo:** 4 sentencias por página, igual que sin el parámetro. Sin índices nuevos: con 2000 familias y 7000 personas sintéticas la búsqueda tardó 37 ms en PostgreSQL 17.
+- **Costo:** 4 sentencias por página, igual que sin el parámetro. Sin índices nuevos: con 2000 familias y 7000 personas sintéticas la búsqueda tardó 42 ms en PostgreSQL 17.
 - **Privacidad de lo buscado:** no se audita ni se guarda, y la aplicación no lo escribe en sus logs ni con la raíz en `DEBUG`. Viaja en la URL: ver [SEGURIDAD.md](SEGURIDAD.md) para los logs de acceso del hosting.
 
 ## Listado administrativo de deportistas
