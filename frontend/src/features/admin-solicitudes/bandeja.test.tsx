@@ -169,11 +169,16 @@ it('nombra la familia filtrada al abrir la dirección, sin otra consulta', async
 
 it('compara la ficha existente con lo declarado y marca solo lo distinto', async () => {
   familia(familiaId, 'Referente ficticio');
-  backend.habilitarSolicitudesFamilia().agregarSolicitudAdmin(familiaId, base, { datosDeclarados: declarados, coincidencia });
+  backend.habilitarSolicitudesFamilia().agregarSolicitudAdmin(familiaId, base, {
+    datosDeclarados: declarados, coincidencia: { ...coincidencia, datos: { ...coincidencia.datos, localidad: 'Banfield' } },
+  });
   renderApp(ruta + '/' + id);
   const nombre = within(await screen.findByRole('group', { name: 'Nombre' }));
   expect(nombre.getByText('Alejandro')).toBeVisible();
   expect(nombre.getByText('Alex')).toBeVisible();
   expect(nombre.getByText('Distinto')).toBeVisible();
   expect(within(screen.getByRole('group', { name: 'DNI' })).queryByText('Distinto')).not.toBeInTheDocument();
+  const localidad = within(screen.getByRole('group', { name: 'Localidad' }));
+  expect(localidad.getByText('No declarado')).toBeVisible();
+  expect(localidad.queryByText('Distinto')).not.toBeInTheDocument();
 });
