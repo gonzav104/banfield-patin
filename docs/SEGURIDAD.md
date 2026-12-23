@@ -200,7 +200,8 @@ El portal (`/api/familia/**`, detalle en [FAMILIAS-DEPORTISTAS.md](FAMILIAS-DEPO
   `password`, sin repetir el valor.
 - Las contraseñas, los tokens, los códigos TOTP y los secretos MFA no se escriben en logs, auditoría, errores ni respuestas.
 - Las búsquedas de los listados administrativos (`busqueda`) pueden contener nombres de menores y viajan en la query de un `GET`. La aplicación no las
-  escribe en logs. Los logs de acceso del hosting, CDN o proxy quedan fuera de su control: antes de desplegar, configurarlos para omitir la query de `/api/admin/*`.
+  escribe en logs. Los logs de acceso del hosting, CDN o proxy quedan fuera de su control: configurarlos para omitir la query
+  de `/api/admin/*` es **requisito obligatorio antes de producción** (Fase 10, `docs/ROADMAP.md` §1.3).
 
 ## 7. Invitaciones de registro FAMILIA
 

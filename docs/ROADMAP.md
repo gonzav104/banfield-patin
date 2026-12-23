@@ -53,6 +53,7 @@ No bloquea la Fase 6. Se retoma solo si el responsable lo pide.
 | U22 | Retención, formularios 2027, comprobaciones reales en Google, vigencia del apto posterior a 2027, auditoría de lecturas, lector de pantalla | `docs/U22-EMPADRONAMIENTO.md` §11 y §13 |
 | Spike (Fase 2) | La prueba de robustez con 3 deportistas (`REQUERIMIENTOS.md` §7) no está acreditada | `docs/auditoria-federacion-spike.md` |
 | Ficha, inicio y auditoría (Fase 9) | Activación: `autorizar-runtime-f9.sql` después de `autorizar-runtime-f7.sql`; política definitiva de retención de auditoría y medición en producción (Fase 10); lector de pantalla | `docs/SEGURIDAD.md` §10.y |
+| Logs del hosting | **OBLIGATORIO antes de producción (Fase 10).** Configurar los logs de acceso del hosting, la CDN y el proxy para que no registren parámetros sensibles: omitir la query de `/api/admin/*` (las búsquedas contienen nombres, también de menores) y redactar la ruta `/registro/invitacion/*`. No se habilita producción sin comprobarlo con una búsqueda de prueba que no aparezca en esos logs | `docs/SEGURIDAD.md` §6 y §7 |
 | General | MFA de ADMIN activo, rendimiento (RNF-06/07), backup y restauración (RNF-09), monitoreo | Fase 10 |
 
 ## 2. Orden de unidades ODD

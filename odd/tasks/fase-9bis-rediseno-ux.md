@@ -215,7 +215,7 @@ ADMIN: «Priorizar las tareas que requieren intervención.» «Indicadores claro
 - [x] U8.4 · S33 S36 · propuesta de contrato para el listado de familias (aprobada el 2026-12-23)
 - [x] U8.4-A · S38 S40 S41 · backend: `incluirIntegrantes`, búsqueda sin acentos, logs, OpenAPI y docs · inline
 - [x] U8.4-B · S38 S39 S40 S41 · frontend: integrantes en el listado, «Ver más», demo y comparativas · inline
-- [ ] U8.5 · S37 · verificación independiente, RDD, CI, versión navegable y comparativas
+- [x] U8.5 · S37 · verificación independiente, RDD, CI, versión navegable y comparativas
 
 ### L1 — 2026-12-18 (pedido original, tal como llegó)
 Fase 9-BIS completa: «Quiero una renovación visual y funcional de la experiencia de usuario de toda la aplicación, antes de comenzar la Fase 10. Busco una plataforma de gestión deportiva profesional, moderna, intuitiva y con identidad propia de Banfield San Pedro.» (Descubrimiento, identidad visual, navegación prioridad alta, rediseño de pantallas, responsive obligatorio, restricciones y «Primera entrega autorizada» según S1–S8.) Decisiones adicionales: identidad visual del logo, navegación administrativa con acordeón, responsive integral y validación según S1, S3, S6.
@@ -461,3 +461,10 @@ RDD: riesgo medio en ambos PR, `under_budget`; no corresponde revisión nativa.
 ### L37 · 2026-12-23 · Filtro de auditoría pisado en equipos lentos
 
 Los E2E de #168 fallaron en las dos corridas en la prueba de auditoría de F9, ajena a ese PR. Era un error real de U8.2 (#166): la dirección se aplica en una transición y, al llegar, el formulario volvía al filtro anterior aunque ya se hubiera elegido otro. Con el procesador limitado se reproducía en 7 y 10 de cada 10 intentos. Ahora el formulario solo sigue a la dirección cuando el cambio no salió de él; corregido en #166 con prueba (rojo y verde) y propagado a la pila. Las dos pruebas largas de contexto de #167 tienen más tiempo, porque con la máquina cargada pasaban de 5 s.
+
+### L38 · 2026-12-23 · U8 aprobada
+
+El usuario: «Apruebo U8. Autorizo integrar mediante merge commit los siguientes PR en orden: #165 → #166 → #167 → #168 → #169. Antes de integrar, realizá una verificación independiente focalizada del último arreglo de los filtros de Auditoría del #166. Verificá los controles obligatorios de cada PR y la CI posterior de main antes de continuar con el siguiente.» «Registrá como requisito obligatorio previo a producción en Fase 10 la configuración de los logs del hosting para evitar registrar parámetros sensibles.»
+
+- Verificación focalizada del arreglo de Auditoría: apto para integrar, sin bloqueantes. Un hallazgo menor: una fecha con un año de seis dígitos seguía a la vista aunque no se aplicaba. Corregido con prueba (rojo y verde) en #169.
+- El requisito de los logs quedó en `docs/ROADMAP.md` §1.3 y `docs/SEGURIDAD.md` §6.
