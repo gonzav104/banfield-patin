@@ -280,3 +280,10 @@ Pendiente para U10 (pedido del usuario): «resolver el límite de 50 competencia
 ### L22 — 2026-12-22
 
 #162 integrado tras 18/18 y `main` en verde. U7.1–U7.3: ficha con cinco pestañas (`pestana` y `temporada` en la URL, estados en la cabecera desde el resumen existente), los enlaces de revisión abren «Documentación», listado con filtros plegables y estados con icono, formularios agrupados. Sin cambios de contrato. Se conservan dos decisiones de privacidad previas: el término de búsqueda no viaja en la URL ni en el estado de navegación, y el listado no lee la fecha de nacimiento (el prototipo muestra la edad: decisión pendiente del usuario). vitest 2388/2388, tsc, lint y build en verde; las E2E se ajustaron a las pestañas y se comprueban en CI (sin Docker local).
+
+### L23 — 2026-12-22
+
+Verificador independiente (solo lectura): 2 bloqueantes (editar y los enlaces del resumen perdían pestaña, temporada y filtros) y 5 menores. Corregidos en ff05b53: los dos bloqueantes, estados de cabecera tras revisar o corregir un apto, estado del deportista fuera de las pestañas, aviso con el empadronamiento deshabilitado y foco de las pestañas. Queda un menor: «Ver apto» puede quedar desplazado mientras cargan los documentos de arriba. RDD assess: riesgo medio, `under_budget`, sin revisión nativa. CI del PR #163 en 9b7def3: 18/18. Demostración (backend simulado de las pruebas, datos sintéticos) y comparativas fuera del repositorio; 80 combinaciones de pantalla, ancho y tema sin desbordes ni infracciones axe. #163 queda sin integrar.
+
+U7.4, propuesta pendiente de aprobación: ampliar de forma aditiva `GET /api/admin/deportistas` con los filtros opcionales `temporadaId` (por omisión la activa) y `categoria`, y con datos por fila de esa temporada: categoría, rama, divisional y número de corredor, estado del DNI, del apto y del empadronamiento (nulos con su módulo deshabilitado). Consultas por lotes en número fijo, sin migración ni cambios de reglas; el DNI sigue enmascarado.
+
