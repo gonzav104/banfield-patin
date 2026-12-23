@@ -13,6 +13,9 @@ class OpenApiListadoDeportistasTest extends BaseOpenApiWebMvc {
 		var parameters = api.path("paths").path("/api/admin/deportistas").path("get").path("parameters").toString();
 		var schemas = api.path("components").path("schemas");
 
+		assertThat(api.path("paths").path("/api/admin/deportistas").path("get").path("responses").propertyNames())
+				.contains("404");
+
 		assertThat(parameters).contains("\"temporadaId\"", "\"categoria\"", "\"divisional\"", "\"estado\"", "\"busqueda\"");
 		assertThat(schemas.path("ListadoDeportistas").path("properties").propertyNames()).contains("contenido", "pagina",
 				"tamanio", "totalElementos", "temporadaId", "categorias", "divisionales", "modulos");
