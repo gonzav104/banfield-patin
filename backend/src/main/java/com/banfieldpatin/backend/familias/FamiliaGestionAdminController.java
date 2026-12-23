@@ -26,6 +26,7 @@ import com.banfieldpatin.backend.familias.dto.FamiliaActualizacion;
 import com.banfieldpatin.backend.familias.dto.FamiliaVersionEsperada;
 import com.banfieldpatin.backend.seguridad.UsuarioAutenticado;
 
+import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
@@ -45,14 +46,19 @@ public class FamiliaGestionAdminController {
 		this.servicio = servicio;
 	}
 
+	/** {@code incluirIntegrantes} agrega los nombres a cada fila y extiende la busqueda a ellos; sin el, nada cambia. */
 	@GetMapping("/listado")
 	public Pagina<FamiliaAdminResumen> listar(@AuthenticationPrincipal Jwt jwt,
 			@RequestParam(required = false) String estado,
 			@RequestParam(defaultValue = "") String busqueda,
+			@Parameter(description = "Agrega tutores y deportistas activos a cada fila, y la búsqueda los alcanza sin distinguir acentos") @RequestParam(defaultValue = "false") boolean incluirIntegrantes,
 			@RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "" + Pagina.TAMANIO_POR_DEFECTO) int size) {
-		return servicio.listar(UsuarioAutenticado.desde(jwt), FiltroEstado.de(estado, FiltroEstado.TODOS),
-				Busqueda.patronLike(busqueda), Pagina.pedir(page, size));
+		UsuarioAutenticado admin = UsuarioAutenticado.desde(jwt);
+		FiltroEstado filtro = FiltroEstado.de(estado, FiltroEstado.TODOS);
+		return incluirIntegrantes
+				? servicio.listarConIntegrantes(admin, filtro, Busqueda.patronLikeSinAcentos(busqueda), Pagina.pedir(page, size))
+				: servicio.listar(admin, filtro, Busqueda.patronLike(busqueda), Pagina.pedir(page, size));
 	}
 
 	@PostMapping

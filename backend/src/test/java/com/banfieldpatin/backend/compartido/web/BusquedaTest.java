@@ -30,6 +30,13 @@ class BusquedaTest {
 	}
 
 	@Test
+	void sinAcentosPasaAMinusculasQuitaDiacriticosYJuntaEspaciosSinPerderElEscape() {
+		assertThat(Busqueda.patronLikeSinAcentos("  Núñez   GÜIRALDES ")).isEqualTo("nunez guiraldes");
+		assertThat(Busqueda.patronLikeSinAcentos("Jose\u0301_%")).isEqualTo("jose!_!%");
+		assertThat(Busqueda.patronLikeSinAcentos(null)).isEmpty();
+	}
+
+	@Test
 	void digitosQuitaPuntosYEspaciosSoloSiTodoSonDigitos() {
 		assertThat(Busqueda.digitos("12.345")).isEqualTo("12345");
 		assertThat(Busqueda.digitos(" 12 345 678 ")).isEqualTo("12345678");

@@ -18,7 +18,7 @@ datos de otras personas. La estrategia de autenticación está en [SEGURIDAD.md]
   `{contenido, pagina, tamanio, totalElementos}`.
 - **Orden estable:** `lower(apellido), lower(nombre), id` para personas y `lower(nombreReferencia), id` para familias.
 - **Estado en listados** (`estado`): `TODOS`, `ACTIVOS` o `INACTIVOS`; otro valor da `400 SOLICITUD_INVALIDA`.
-- **Búsqueda** (`busqueda`): sin distinguir mayúsculas, hasta 100 caracteres, con `%`, `_` y `!` escapados; no ignora acentos.
+- **Búsqueda** (`busqueda`): sin distinguir mayúsculas, hasta 100 caracteres, con `%`, `_` y `!` escapados; no ignora acentos, salvo el listado de familias con `incluirIntegrantes=true`.
 - **Auditoría:** solo ante un cambio real, en la misma transacción. El `detalle` lleva ids, banderas y *nombres* de campos modificados; jamás DNI, CUIL, nombres,
   domicilios ni teléfonos. Las lecturas (incluido el portal de FAMILIA) no se auditan.
 
@@ -51,7 +51,7 @@ es la especificación OpenAPI generada; esta tabla es su resumen legible y `Open
 | `GET /api/familia/tutores/{id}/documentos` | FAMILIA | `page`, `size` | `200` `Pagina<DocumentoMetadatos>`; sólo vigentes y alcance del propietario; ver `DOCUMENTOS.md` | `404 TUTOR_NO_ENCONTRADO` |
 | `GET /api/familia/documentos/disponibilidad` | FAMILIA | — | `200` `{habilitada, maxBytes}`; refleja la configuración de la carga (no la salud del escáner ni de Storage); `maxBytes` es `null` si no está habilitada; ver `DOCUMENTOS.md` | — |
 | `GET /api/admin/familias` | ADMIN | `page`, `size`, `busqueda` | `200` `Pagina<FamiliaResumen>` (solo activas; **ruta heredada, sin cambios**) | — |
-| `GET /api/admin/familias/listado` | ADMIN | `estado` (por defecto `TODOS`), `busqueda`, `page`, `size` | `200` `Pagina<{id, nombreReferencia, activa, cantidadTutores, cantidadDeportistasActivos}>` | `400 SOLICITUD_INVALIDA` (estado desconocido) |
+| `GET /api/admin/familias/listado` | ADMIN | `estado` (por defecto `TODOS`), `busqueda`, `incluirIntegrantes` (por defecto `false`), `page`, `size` | `200` `Pagina<{id, nombreReferencia, activa, cantidadTutores, cantidadDeportistasActivos}>`; con `incluirIntegrantes=true` suma `tutores` y `deportistas` (ver «Integrantes en el listado de familias») | `400 SOLICITUD_INVALIDA` (estado desconocido) |
 | `POST /api/admin/familias` | ADMIN | `{nombreReferencia}` (1..150) | `201` `FamiliaDetalle` + `Location` | `400 VALIDACION` |
 | `GET /api/admin/familias/{id}` | ADMIN | — | `200` `{id, nombreReferencia, activa, tutores, version}` con el DNI de cada tutor **enmascarado** (`dniEnmascarado`; también de una familia inactiva) | `404 FAMILIA_NO_ENCONTRADA` |
 | `PUT /api/admin/familias/{id}` | ADMIN | `{nombreReferencia, versionEsperada}` (reemplazo completo; permitido en una familia inactiva) | `200` `FamiliaDetalle` | `400`, `404 FAMILIA_NO_ENCONTRADA`, `409 EDICION_DESACTUALIZADA` o `CONFLICTO_CONCURRENCIA` |
@@ -306,7 +306,7 @@ en 32 rutas). RNF-14 pide documentación OpenAPI coherente con los endpoints y u
 ## 9. Límites abiertos conocidos
 
 - **Sin bloqueo optimista (histórico):** una edición (`PUT`) concurrente sobre el mismo registro gana la última escritura. Familia, tutor y deportista ya tienen revisión (sección 13) y, desde U11-A, los vínculos tienen la revisión agregada por deportista (sección 14). Los vínculos además se serializan por el bloqueo del deportista; los datos deportivos anuales, por el bloqueo de su fila (con la misma limitación: un `PUT` con datos viejos pisa un cambio posterior, ver TEMPORADAS.md sección 8).
-- **Sin `unaccent`:** la búsqueda distingue acentos (no mayúsculas).
+- **Sin `unaccent`:** la búsqueda distingue acentos (no mayúsculas), salvo el listado de familias con `incluirIntegrantes=true`, que los quita en la consulta sin extensiones ni migración.
 - **Datos de temporada fuera de este documento:** este documento cubre los datos permanentes del deportista, las familias, los tutores y los vínculos. Las temporadas, los datos deportivos anuales (`deportista_temporada`) y su lectura por FAMILIA se documentan en [TEMPORADAS.md](TEMPORADAS.md) (Fase 1, implementada); las licencias llegan en la Fase 5.
 - **RF-06 (completitud de los datos del deportista) diferido:** el alta exige solo DNI, nombre y apellido; la validación de completitud para federar queda para el módulo de exportación.
 - **Sin documentos, aptos físicos, competencias ni frontend** en este cambio.
@@ -497,6 +497,16 @@ SQL manuales sobre `familia_deportista` no mueven la revisión: no son un canal 
 
 Pruebas focales: `VinculoAdminServiceTest`, `VinculoAdminControllerWebMvcTest`, `OpenApiRutasTest`, `V11VersionVinculosDbTest`, `VinculosRevisionDbTest`,
 `VinculosRevisionConcurrenciaDbTest` y las de concurrencia, bloqueo y carga documental existentes adaptadas al contrato.
+
+## Integrantes en el listado de familias
+
+`GET /api/admin/familias/listado?incluirIntegrantes=true` (ADMIN). Sin el parámetro, la respuesta y la búsqueda son las de siempre: los campos nuevos no figuran en el JSON.
+
+- **Por fila:** `tutores` (solo activos) y `deportistas` (activos con vínculo `ACTIVO`), cada uno con `nombre` y `apellido` y nada más: ni DNI, ni fechas, ni contacto, ni domicilio, ni ids. Una lista vacía significa que no hay ninguno. `cantidadTutores` sigue contando a los tutores de cualquier estado.
+- **Búsqueda:** alcanza el nombre de la familia y el de esos mismos integrantes, en parte, en cualquier orden de nombre y apellido, sin distinguir mayúsculas ni acentos (`nunez` encuentra «Núñez»). Quien no se muestra (tutor inactivo, vínculo revocado) tampoco hace coincidir a la familia.
+- **Página:** la búsqueda y `estado` se aplican antes de paginar; varias coincidencias no repiten la familia ni alteran `totalElementos`.
+- **Costo:** 4 sentencias por página, igual que sin el parámetro. Sin índices nuevos: con 2000 familias y 7000 personas sintéticas la búsqueda tardó 42 ms en PostgreSQL 17.
+- **Privacidad de lo buscado:** no se audita ni se guarda, y la aplicación no lo escribe en sus logs ni con la raíz en `DEBUG`. Viaja en la URL: ver [SEGURIDAD.md](SEGURIDAD.md) para los logs de acceso del hosting.
 
 ## Listado administrativo de deportistas
 

@@ -199,6 +199,8 @@ El portal (`/api/familia/**`, detalle en [FAMILIAS-DEPORTISTAS.md](FAMILIAS-DEPO
 - Política: mínimo 10 caracteres, máximo 72 bytes UTF-8 (límite de bcrypt) y no vacía. Un valor que no cumple da `400` con el campo
   `password`, sin repetir el valor.
 - Las contraseñas, los tokens, los códigos TOTP y los secretos MFA no se escriben en logs, auditoría, errores ni respuestas.
+- Las búsquedas de los listados administrativos (`busqueda`) pueden contener nombres de menores y viajan en la query de un `GET`. La aplicación no las
+  escribe en logs. Los logs de acceso del hosting, CDN o proxy quedan fuera de su control: antes de desplegar, configurarlos para omitir la query de `/api/admin/*`.
 
 ## 7. Invitaciones de registro FAMILIA
 

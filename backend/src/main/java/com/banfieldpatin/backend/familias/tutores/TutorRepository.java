@@ -56,6 +56,19 @@ public interface TutorRepository extends JpaRepository<Tutor, UUID> {
 	List<ConteoTutores> contarPorFamilia(@Param("escuelaId") UUID escuelaId,
 			@Param("familiaIds") Collection<UUID> familiaIds);
 
+	/**
+	 * Nombre y estado de los tutores de esas familias en UNA consulta: alcanza para mostrar los activos y para contarlos a
+	 * todos, sin {@link #contarPorFamilia}.
+	 */
+	@Query("""
+			select new com.banfieldpatin.backend.familias.tutores.NombreTutor(t.familiaId, t.nombre, t.apellido, t.activo)
+			from Tutor t
+			where t.escuelaId = :escuelaId and t.familiaId in :familiaIds
+			order by lower(t.apellido), lower(t.nombre), t.id
+			""")
+	List<NombreTutor> nombresPorFamilia(@Param("escuelaId") UUID escuelaId,
+			@Param("familiaIds") Collection<UUID> familiaIds);
+
 	/** El tutor asociado a una cuenta de esa familia y escuela (a lo sumo uno: índice único); vacío si no declaró su perfil. */
 	@Query("""
 			select t from Tutor t

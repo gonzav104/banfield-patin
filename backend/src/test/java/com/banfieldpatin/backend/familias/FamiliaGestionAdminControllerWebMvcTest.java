@@ -40,6 +40,7 @@ import com.banfieldpatin.backend.compartido.web.Pagina;
 import com.banfieldpatin.backend.familias.dto.FamiliaAdminResumen;
 import com.banfieldpatin.backend.familias.dto.FamiliaDetalle;
 import com.banfieldpatin.backend.familias.dto.FamiliaSolicitud;
+import com.banfieldpatin.backend.familias.dto.IntegranteFamilia;
 import com.banfieldpatin.backend.seguridad.CookieBearerTokenResolver;
 import com.banfieldpatin.backend.seguridad.CookieSesion;
 import com.banfieldpatin.backend.seguridad.JwtConfig;
@@ -99,7 +100,7 @@ class FamiliaGestionAdminControllerWebMvcTest {
 	@Test
 	void listadoPorDefectoEsTodosYDevuelveElResumenAdministrativo() throws Exception {
 		when(servicio.listar(any(), any(), any(), any())).thenReturn(new Pagina<>(
-				List.of(new FamiliaAdminResumen(familiaId, "Perez", false, 0, 0)), 0, 20, 1));
+				List.of(new FamiliaAdminResumen(familiaId, "Perez", false, 0, 0, null, null)), 0, 20, 1));
 
 		mvc.perform(get("/api/admin/familias/listado").cookie(admin()))
 				.andExpect(status().isOk())
@@ -108,6 +109,7 @@ class FamiliaGestionAdminControllerWebMvcTest {
 				.andExpect(jsonPath("$.contenido[0].activa").value(false))
 				.andExpect(jsonPath("$.contenido[0].cantidadTutores").value(0))
 				.andExpect(jsonPath("$.contenido[0].cantidadDeportistasActivos").value(0))
+				.andExpect(jsonPath("$.contenido[0].length()").value(5))
 				.andExpect(jsonPath("$.contenido[0].escuelaId").doesNotExist())
 				.andExpect(jsonPath("$.totalElementos").value(1));
 
@@ -127,6 +129,67 @@ class FamiliaGestionAdminControllerWebMvcTest {
 		verify(servicio).listar(any(), eq(FiltroEstado.INACTIVOS), eq("50!%!_"), pagina.capture());
 		assertThat(pagina.getValue().getPageSize()).isEqualTo(100);
 		assertThat(pagina.getValue().getPageNumber()).isZero();
+	}
+
+	@Test
+	void conIncluirIntegrantesCadaFilaTraeSoloNombresYLaBusquedaLlegaSinAcentos() throws Exception {
+		when(servicio.listarConIntegrantes(any(), any(), any(), any())).thenReturn(new Pagina<>(
+				List.of(new FamiliaAdminResumen(familiaId, "Perez", true, 1, 0,
+						List.of(new IntegranteFamilia("Ana", "Pérez")), List.of())), 0, 20, 1));
+
+		mvc.perform(get("/api/admin/familias/listado").param("incluirIntegrantes", "true").param("estado", "ACTIVOS")
+				.param("busqueda", " PÉREZ_ ").cookie(admin())).andExpect(status().isOk())
+				.andExpect(jsonPath("$.contenido[0].length()").value(7))
+				.andExpect(jsonPath("$.contenido[0].tutores[0].length()").value(2))
+				.andExpect(jsonPath("$.contenido[0].tutores[0].nombre").value("Ana"))
+				.andExpect(jsonPath("$.contenido[0].tutores[0].apellido").value("Pérez"))
+				.andExpect(jsonPath("$.contenido[0].deportistas").isEmpty());
+
+		ArgumentCaptor<UsuarioAutenticado> actor = ArgumentCaptor.forClass(UsuarioAutenticado.class);
+		verify(servicio).listarConIntegrantes(actor.capture(), eq(FiltroEstado.ACTIVOS), eq("perez!_"), any(Pageable.class));
+		assertThat(actor.getValue().escuelaId()).isEqualTo(escuelaId);
+		org.mockito.Mockito.verifyNoMoreInteractions(servicio);
+	}
+
+	@Test
+	void incluirIntegrantesNoAbreElListadoAUnaFamiliaNiAUnaSolicitudSinSesion() throws Exception {
+		mvc.perform(get("/api/admin/familias/listado?incluirIntegrantes=true")).andExpect(status().isUnauthorized());
+		mvc.perform(get("/api/admin/familias/listado?incluirIntegrantes=true").cookie(familiaSesion()))
+				.andExpect(status().isForbidden());
+		mvc.perform(get("/api/admin/familias/listado?incluirIntegrantes=quiza").cookie(admin()))
+				.andExpect(status().isBadRequest());
+		verifyNoInteractions(servicio);
+	}
+
+	@Test
+	void loBuscadoYLosNombresNoLleganALosLogsNiConNivelDebug() throws Exception {
+		var fila = new FamiliaAdminResumen(familiaId, "Zubizarreta", true, 1, 0,
+				List.of(new IntegranteFamilia("Zuleica", "Quintana")), List.of());
+		when(servicio.listarConIntegrantes(any(), any(), any(), any())).thenReturn(new Pagina<>(List.of(fila), 0, 20, 1))
+				.thenThrow(new IllegalStateException("fallo simulado"));
+		var raiz = (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
+		var nivel = raiz.getLevel();
+		// MockMvc despacha con una subclase, que tiene su propio logger: aca vale el nivel configurado para el despachador real.
+		var despachador = (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory
+				.getLogger("org.springframework.test.web.servlet.TestDispatcherServlet");
+		despachador.setLevel(((ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory
+				.getLogger(org.springframework.web.servlet.DispatcherServlet.class)).getLevel());
+		var logs = new ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent>();
+		logs.start();
+		raiz.setLevel(ch.qos.logback.classic.Level.DEBUG);
+		raiz.addAppender(logs);
+		try {
+			for (int i = 0; i < 2; i++) {
+				mvc.perform(get("/api/admin/familias/listado?incluirIntegrantes=true&busqueda=quintana").cookie(admin()));
+			}
+		} finally {
+			raiz.detachAppender(logs);
+			raiz.setLevel(nivel);
+			despachador.setLevel(null);
+		}
+		assertThat(logs.list).isNotEmpty().allSatisfy(evento -> assertThat(evento.getFormattedMessage())
+				.as("log de %s", evento.getLoggerName()).doesNotContainIgnoringCase("quintana").doesNotContain("Zuleica")
+				.doesNotContain("Zubizarreta"));
 	}
 
 	@Test
