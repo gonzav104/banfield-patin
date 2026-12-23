@@ -36,21 +36,30 @@ function readPage(value: string | null): number {
   return value !== null && /^[1-9][0-9]{0,5}$/.test(value) ? Number(value) - 1 : 0;
 }
 
+const ROW_COLUMNS = 'md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_7rem]';
+
 function AthleteRow({ athlete, listSearch }: { athlete: AthleteSummary; listSearch: string }) {
   return (
-    <li className="grid gap-3 px-4 py-4 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_auto] md:items-center">
-      <p className="min-w-0 break-words font-semibold">
-        <Link to={`/admin/deportistas/${encodeURIComponent(athlete.id)}`} state={{ listSearch }} className="text-ink underline-offset-4 hover:underline focus-visible:underline">
-          {athlete.apellido}, {athlete.nombre}
-        </Link>
-      </p>
-      <dl className="text-sm text-muted">
+    <li className={`relative grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 px-4 py-4 hover:bg-surface-2 md:items-center ${ROW_COLUMNS}`}>
+      <div className="flex min-w-0 items-center gap-3">
+        <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full border border-accent-line bg-accent-soft text-sm font-extrabold uppercase text-accent-strong">
+          {athlete.nombre.charAt(0)}
+          {athlete.apellido.charAt(0)}
+        </span>
+        <p className="min-w-0 break-words font-semibold">
+          {/* The whole row opens the sheet: the link stretches over it, keeping one link and one accessible name. */}
+          <Link to={`/admin/deportistas/${encodeURIComponent(athlete.id)}`} state={{ listSearch }} className="text-ink underline-offset-4 after:absolute after:inset-0 hover:underline focus-visible:underline">
+            {athlete.apellido}, {athlete.nombre}
+          </Link>
+        </p>
+      </div>
+      <dl className="col-span-2 text-sm text-muted md:col-span-1">
         <div className="flex gap-1">
           <dt>DNI:</dt>
           <dd className="break-all">{athlete.dniEnmascarado || 'No informado'}</dd>
         </div>
       </dl>
-      <div className="md:justify-self-end">
+      <div className="justify-self-end md:justify-self-start">
         <AthleteStatusBadge active={athlete.activo} />
       </div>
     </li>
@@ -62,6 +71,7 @@ function AthleteList() {
   const estado = readStatus(params.get('estado'));
   const page = readPage(params.get('pagina'));
   const [search, setSearch] = useState('');
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const busqueda = useDebouncedValue(search.trim(), SEARCH_DELAY_MS);
 
   const athletes = useAthleteList({ estado, busqueda, page });
@@ -85,7 +95,7 @@ function AthleteList() {
   const totalPages = data ? Math.max(1, Math.ceil(data.totalElementos / ATHLETE_PAGE_SIZE)) : 1;
 
   return (
-    <div className="max-w-4xl space-y-6">
+    <div className="max-w-5xl space-y-6">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-sm font-semibold text-accent-fg">Administración</p>
@@ -97,7 +107,7 @@ function AthleteList() {
         </Button>
       </header>
 
-      <section aria-label="Filtros" className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_12rem] sm:items-end">
+      <section aria-label="Filtros" className="grid gap-3 rounded-2xl border border-line bg-surface p-4 md:grid-cols-[minmax(0,1fr)_12rem] md:items-end">
         <div>
           <label htmlFor="athlete-search" className="mb-1 block text-sm font-semibold">
             Buscar por nombre, apellido o DNI
@@ -115,7 +125,11 @@ function AthleteList() {
             }}
           />
         </div>
-        <div>
+        {/* On small screens the search stays in sight and the rest folds under «Filtros». */}
+        <Button type="button" variant="outline" className="md:hidden" aria-expanded={filtersOpen} aria-controls="athlete-more-filters" onClick={() => setFiltersOpen((open) => !open)}>
+          Filtros{estado === DEFAULT_STATUS ? '' : ' (1)'}
+        </Button>
+        <div id="athlete-more-filters" className={filtersOpen ? '' : 'hidden md:block'}>
           <label htmlFor="athlete-status-filter" className="mb-1 block text-sm font-semibold">
             Estado
           </label>
@@ -165,6 +179,11 @@ function AthleteList() {
             <p role="status" className="text-sm text-muted">
               {data.totalElementos} {data.totalElementos === 1 ? 'deportista' : 'deportistas'}
             </p>
+            <div aria-hidden="true" className={`hidden gap-x-4 px-4 text-xs font-bold uppercase tracking-wide text-muted md:grid ${ROW_COLUMNS}`}>
+              <span>Deportista</span>
+              <span>Documento</span>
+              <span>Estado</span>
+            </div>
             <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
               {data.contenido.map((athlete) => (
                 <AthleteRow key={athlete.id} athlete={athlete} listSearch={params.toString()} />

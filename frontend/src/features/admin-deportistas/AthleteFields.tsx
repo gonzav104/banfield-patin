@@ -1,6 +1,8 @@
 import { Field } from '@/components/ui/field';
 import { MAX_LENGTH, schoolToday, type Errors, type FieldName, type Values } from './athlete-form';
 
+const PANEL = 'min-w-0 space-y-4 rounded-2xl border border-line bg-surface p-5';
+
 interface AthleteFieldsProps {
   values: Values;
   errors: Errors;
@@ -25,8 +27,10 @@ export function AthleteFields({ values, errors, onChange }: AthleteFieldsProps) 
   );
   return (
     <>
-      <fieldset className="space-y-5">
-        <legend className="mb-1 text-base font-bold">Identificación</legend>
+      <fieldset className={PANEL}>
+        <legend className="float-left w-full text-base font-bold">Identificación</legend>
+        <p className="clear-both text-sm text-muted">Los campos marcados como obligatorios son el DNI, el nombre y el apellido.</p>
+        <div className="clear-both space-y-5">
         {text('dni', 'DNI', { required: true, hint: 'Entre 7 y 9 dígitos; podés escribirlo con puntos.', inputMode: 'numeric' })}
         <div className="grid gap-5 sm:grid-cols-2">
           {text('nombre', 'Nombre', { required: true })}
@@ -45,22 +49,27 @@ export function AthleteFields({ values, errors, onChange }: AthleteFieldsProps) 
           />
         </div>
         {text('nacionalidad', 'Nacionalidad (opcional)')}
+        </div>
       </fieldset>
-      <fieldset className="space-y-5">
-        <legend className="mb-1 text-base font-bold">Contacto</legend>
+      <fieldset className={PANEL}>
+        <legend className="float-left w-full text-base font-bold">Contacto</legend>
+        <div className="clear-both space-y-5">
         <div className="grid gap-5 sm:grid-cols-2">
           {text('telefonoContacto', 'Teléfono (opcional)', { type: 'tel', inputMode: 'tel' })}
           {text('emailFederativo', 'Correo federativo (opcional)', { type: 'email', inputMode: 'email' })}
         </div>
+        </div>
       </fieldset>
-      <fieldset className="space-y-5">
-        <legend className="mb-1 text-base font-bold">Domicilio</legend>
+      <fieldset className={PANEL}>
+        <legend className="float-left w-full text-base font-bold">Domicilio</legend>
+        <div className="clear-both space-y-5">
         {text('domicilio', 'Domicilio (opcional)')}
         {text('otrosDatosDomicilio', 'Otros datos del domicilio (opcional)', { hint: 'Por ejemplo: piso, departamento, entre calles.' })}
         <div className="grid gap-5 sm:grid-cols-3">
           {text('localidad', 'Localidad (opcional)')}
           {text('partido', 'Partido (opcional)')}
           {text('codigoPostal', 'Código postal (opcional)')}
+        </div>
         </div>
       </fieldset>
     </>

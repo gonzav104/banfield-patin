@@ -129,7 +129,7 @@ function AthleteForm() {
   const showDuplicateHint = hadUncertain && (failure === 'dniDuplicate' || failure === 'dniReserved' || failure === 'cuilDuplicate');
 
   return (
-    <div className="max-w-2xl space-y-6">
+    <div className="max-w-3xl space-y-6">
       <Link to="/admin/deportistas" className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-fg underline-offset-4 hover:underline">
         Volver al listado
       </Link>
@@ -141,7 +141,7 @@ function AthleteForm() {
         </p>
       </header>
 
-      <form noValidate aria-label="Nuevo deportista" onSubmit={submit} className="space-y-5 rounded-2xl border border-line bg-surface p-5">
+      <form noValidate aria-label="Nuevo deportista" onSubmit={submit} className="space-y-5">
         {guard.panel}
 
         {failure === 'uncertain' ? <Alert tone="error">{UNCERTAIN_TEXT}</Alert> : null}

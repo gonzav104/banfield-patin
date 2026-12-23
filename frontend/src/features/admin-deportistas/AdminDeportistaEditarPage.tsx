@@ -187,7 +187,7 @@ function AthleteEditForm({ athlete, reload }: AthleteEditFormProps) {
   const serverChanged = kinds ? FIELDS.some((field) => kinds[field] !== 'unchanged' && kinds[field] !== 'mine') : false;
 
   return (
-    <div className="max-w-2xl space-y-6">
+    <div className="max-w-3xl space-y-6">
       <Link to={detailPath} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-fg underline-offset-4 hover:underline">
         Volver al deportista
       </Link>
@@ -199,7 +199,7 @@ function AthleteEditForm({ athlete, reload }: AthleteEditFormProps) {
         </p>
       </header>
 
-      <form noValidate aria-label="Editar deportista" onSubmit={submit} className="space-y-5 rounded-2xl border border-line bg-surface p-5">
+      <form noValidate aria-label="Editar deportista" onSubmit={submit} className="space-y-5">
         {guard.panel}
 
         {failure && phase !== 'reviewing' ? (
