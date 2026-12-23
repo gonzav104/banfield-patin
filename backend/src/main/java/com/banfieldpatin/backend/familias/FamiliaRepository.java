@@ -54,9 +54,9 @@ public interface FamiliaRepository extends JpaRepository<Familia, UUID> {
 	Page<Familia> buscar(@Param("escuelaId") UUID escuelaId, @Param("estado") String estado,
 			@Param("busqueda") String busqueda, Pageable pageable);
 
-	/** Minusculas y sin signos diacriticos sobre {@code (texto)}: se abre con esta constante y se cierra con la siguiente. */
-	String SIN_ACENTOS = "lower(regexp_replace(normalize(";
-	String FIN_SIN_ACENTOS = ", NFD), '[\\u0300-\\u036f]', '', 'g')) like '%' || :busqueda || '%' escape '!'";
+	/** Minusculas, sin signos diacriticos y con un solo espacio entre palabras, como la busqueda, sobre {@code (texto)}: se abre con esta constante y se cierra con la siguiente. */
+	String SIN_ACENTOS = "lower(regexp_replace(regexp_replace(normalize(";
+	String FIN_SIN_ACENTOS = ", NFD), '[\\u0300-\\u036f]', '', 'g'), '\\s+', ' ', 'g')) like '%' || :busqueda || '%' escape '!'";
 
 	/**
 	 * La busqueda mira el nombre de la familia y el de los integrantes que el listado muestra: tutores activos y deportistas
