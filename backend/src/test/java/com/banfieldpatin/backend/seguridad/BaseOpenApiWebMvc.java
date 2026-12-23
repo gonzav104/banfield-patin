@@ -147,6 +147,9 @@ abstract class BaseOpenApiWebMvc {
 	private com.banfieldpatin.backend.empadronamiento.presentacion.EntregaExtensionService entregaExtension;
 
 	@MockitoBean
+	private com.banfieldpatin.backend.ficha.ListadoDeportistasService listadoDeportistas;
+
+	@MockitoBean
 	protected com.banfieldpatin.backend.competencias.CompetenciaAdminService competencias;
 
 	@MockitoBean

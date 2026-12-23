@@ -85,12 +85,16 @@ public class DeportistaAdminService {
 		return new ExcepcionNegocio(HttpStatus.CONFLICT, "CUIL_DUPLICADO", "Ya existe un deportista con ese CUIL.");
 	}
 
-	/** {@code busqueda} llega sin procesar: aqui se obtiene el patron LIKE escapado y los digitos del DNI. */
+	/**
+	 * {@code busqueda} llega sin procesar: aqui se obtiene el patron LIKE escapado y los digitos del DNI. Sin temporada,
+	 * un filtro de categoria o divisional no puede coincidir con nadie.
+	 */
 	@Transactional(readOnly = true)
 	public Pagina<DeportistaResumen> listar(UsuarioAutenticado admin, FiltroEstado estado, String busqueda,
-			Pageable pageable) {
-		Page<Deportista> pagina = deportistas.buscar(admin.escuelaId(), estado.name(), Busqueda.patronLike(busqueda),
-				Busqueda.digitos(busqueda), pageable);
+			UUID temporadaId, String categoria, String divisional, Pageable pageable) {
+		Page<Deportista> pagina = deportistas.buscarPorTemporada(admin.escuelaId(), estado.name(),
+				Busqueda.patronLike(busqueda), Busqueda.digitos(busqueda),
+				temporadaId == null ? new UUID(0, 0) : temporadaId, categoria, divisional, pageable);
 		return Pagina.de(pagina, DeportistaResumen::de);
 	}
 

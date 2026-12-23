@@ -46,7 +46,7 @@ class DniEnmascaradoDbTest extends BaseVinculosDb {
 	JsonMapper json;
 
 	private Pagina<DeportistaResumen> listar(String busqueda) {
-		return deportistasAdmin.listar(admin, FiltroEstado.TODOS, busqueda, Pagina.pedir(0, 50));
+		return deportistasAdmin.listar(admin, FiltroEstado.TODOS, busqueda, null, "", "", Pagina.pedir(0, 50));
 	}
 
 	private List<String> enmascarados(String busqueda) {
@@ -123,7 +123,7 @@ class DniEnmascaradoDbTest extends BaseVinculosDb {
 
 		assertThat(jdbc.sql("SELECT dni FROM gestion_patin.deportista WHERE id = :i").param("i", id).query(String.class).single())
 				.isEqualTo("30111322");
-		assertThat(deportistasAdmin.listar(admin, FiltroEstado.TODOS, "", Pagina.pedir(0, 5)).contenido()).hasSize(1);
+		assertThat(deportistasAdmin.listar(admin, FiltroEstado.TODOS, "", null, "", "", Pagina.pedir(0, 5)).contenido()).hasSize(1);
 		assertThat(jdbc.sql("SELECT dni FROM gestion_patin.deportista WHERE id = :i").param("i", id).query(String.class).single())
 				.as("listar no modifica lo almacenado").isEqualTo("30111322");
 	}

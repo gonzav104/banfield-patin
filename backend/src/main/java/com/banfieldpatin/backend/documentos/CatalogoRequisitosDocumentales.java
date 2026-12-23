@@ -30,6 +30,16 @@ public final class CatalogoRequisitosDocumentales {
         return new ChecklistDocumental(deportistaId, true, ChecklistDocumental.ALCANCE_DNI_DEPORTISTA, requisitos);
     }
 
+    /** El estado que resume la lista: observado, faltante, en revisión y, si no hay nada de eso, cumplido. */
+    public static EstadoRequisito peor(List<RequisitoDocumental> requisitos) {
+        for (var estado : List.of(EstadoRequisito.OBSERVADO, EstadoRequisito.FALTA, EstadoRequisito.EN_REVISION)) {
+            if (requisitos.stream().anyMatch(r -> r.estado() == estado)) {
+                return estado;
+            }
+        }
+        return requisitos.isEmpty() ? null : EstadoRequisito.CUMPLIDO;
+    }
+
     private static RequisitoDocumental requisito(TipoDocumento tipo, List<DocumentoMetadatos> vigentes) {
         // Un solo DNI vigente por tipo (índice único); si hubiera más de uno, el más reciente decide.
         return vigentes.stream().filter(d -> d.vigente() && d.tipo() == tipo)

@@ -25,7 +25,8 @@ public interface DeportistaRepository extends JpaRepository<Deportista, UUID> {
 	 * Listado administrativo de la escuela. {@code estado} es el nombre de un {@code FiltroEstado} (centinela en lugar
 	 * de un parametro nulo); {@code busqueda} llega con los comodines de LIKE escapados con '!' ("" = sin filtro) y se
 	 * compara contra apellido, nombre, "nombre apellido" y "apellido nombre"; {@code dni} son los digitos buscados
-	 * ("" = no buscar por DNI) y coincide por prefijo.
+	 * ("" = no buscar por DNI) y coincide por prefijo. {@code categoria} y {@code divisional} ("" = sin filtro) se comparan
+	 * sin distinguir mayusculas contra los datos de {@code temporadaId}; sin ninguno de los dos, la temporada no filtra.
 	 */
 	@Query(value = """
 			select d from Deportista d
@@ -38,6 +39,11 @@ public interface DeportistaRepository extends JpaRepository<Deportista, UUID> {
 			    or lower(concat(d.nombre, ' ', d.apellido)) like lower(concat('%', :busqueda, '%')) escape '!'
 			    or lower(concat(d.apellido, ' ', d.nombre)) like lower(concat('%', :busqueda, '%')) escape '!'
 			    or (:dni <> '' and d.dni like concat(:dni, '%')))
+			  and ((:categoria = '' and :divisional = '') or exists (
+			    select 1 from DeportistaTemporada t
+			    where t.escuelaId = :escuelaId and t.deportistaId = d.id and t.temporadaId = :temporadaId
+			      and (:categoria = '' or lower(t.categoria) = lower(:categoria))
+			      and (:divisional = '' or lower(t.divisional) = lower(:divisional))))
 			order by lower(d.apellido), lower(d.nombre), d.id
 			""",
 			countQuery = """
@@ -51,9 +57,15 @@ public interface DeportistaRepository extends JpaRepository<Deportista, UUID> {
 			    or lower(concat(d.nombre, ' ', d.apellido)) like lower(concat('%', :busqueda, '%')) escape '!'
 			    or lower(concat(d.apellido, ' ', d.nombre)) like lower(concat('%', :busqueda, '%')) escape '!'
 			    or (:dni <> '' and d.dni like concat(:dni, '%')))
+			  and ((:categoria = '' and :divisional = '') or exists (
+			    select 1 from DeportistaTemporada t
+			    where t.escuelaId = :escuelaId and t.deportistaId = d.id and t.temporadaId = :temporadaId
+			      and (:categoria = '' or lower(t.categoria) = lower(:categoria))
+			      and (:divisional = '' or lower(t.divisional) = lower(:divisional))))
 			""")
-	Page<Deportista> buscar(@Param("escuelaId") UUID escuelaId, @Param("estado") String estado,
-			@Param("busqueda") String busqueda, @Param("dni") String dni, Pageable pageable);
+	Page<Deportista> buscarPorTemporada(@Param("escuelaId") UUID escuelaId, @Param("estado") String estado,
+			@Param("busqueda") String busqueda, @Param("dni") String dni, @Param("temporadaId") UUID temporadaId,
+			@Param("categoria") String categoria, @Param("divisional") String divisional, Pageable pageable);
 
 	/**
 	 * Estado del deportista de la escuela con ese DNI normalizado (vacio si no hay). El indice unico de DNI NO es parcial:

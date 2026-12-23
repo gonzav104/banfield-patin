@@ -27,7 +27,8 @@ class DeportistaResumenTest {
 		assertThat(r.id()).isEqualTo(id);
 		assertThat(r.activo()).isTrue();
 		assertThat(DeportistaResumen.class.getRecordComponents()).extracting(c -> c.getName())
-				.containsExactly("id", "nombre", "apellido", "dniEnmascarado", "fechaNacimiento", "activo");
+				.containsExactly("id", "nombre", "apellido", "dniEnmascarado", "fechaNacimiento", "activo",
+						"deportivo", "estadoDni", "apto", "empadronamiento");
 	}
 
 	@Test
@@ -41,7 +42,8 @@ class DeportistaResumenTest {
 
 	@Test
 	void elToStringNoImprimeDatosPersonales() {
-		DeportistaResumen r = new DeportistaResumen(id, "Juan", "Perez", "•••••222", LocalDate.of(2012, 5, 10), true);
+		DeportistaResumen r = new DeportistaResumen(id, "Juan", "Perez", "•••••222", LocalDate.of(2012, 5, 10), true,
+				null, null, null, null);
 
 		assertThat(r.toString()).isEqualTo("DeportistaResumen[id=" + id + "]").doesNotContain("Juan", "222");
 	}

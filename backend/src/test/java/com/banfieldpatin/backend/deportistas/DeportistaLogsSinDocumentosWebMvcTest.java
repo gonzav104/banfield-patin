@@ -63,6 +63,9 @@ import jakarta.persistence.EntityManager;
 @ActiveProfiles("test")
 class DeportistaLogsSinDocumentosWebMvcTest {
 
+	@org.springframework.test.context.bean.override.mockito.MockitoBean
+	com.banfieldpatin.backend.ficha.ListadoDeportistasService listado;
+
 	private static final String DNI = "37123456";
 	private static final String DNI_CRUDO = "37.123.456";
 	private static final String CUIL = "20371234560";
