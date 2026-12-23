@@ -90,6 +90,22 @@ ADMIN: «Priorizar las tareas que requieren intervención.» «Indicadores claro
 
 «Incluir pruebas de filtros combinados, paginación, aislamiento, rendimiento, privacidad, accesibilidad y responsive. Cumplí ODD, verificación independiente, RDD y CI según corresponda.» «Autorizo implementar los cambios, realizar commits, actualizar el PR #163 y publicar un PR independiente de backend si corresponde. Dejá disponible una versión navegable con datos sintéticos que permita comprobar todos los estados, filtros y temporadas. Presentame los resultados y comparativas visuales antes de integrar. No integres U7 todavía. No avances con U8. No actives banderas, no despliegues ni inicies Fase 10.»
 
+### S28 — U7: privacidad del listado (pedido del usuario)
+
+«Auditá todos los consumidores de fechaNacimiento en GET /api/admin/deportistas. Si ningún consumidor necesita ese dato y es compatible retirarlo, eliminá el campo del listado. La fecha de nacimiento debe seguir disponible en la ficha individual. Si existe una incompatibilidad contractual, presentame el impacto antes de eliminarlo.»
+
+### S29 — U7: rendimiento (pedido del usuario)
+
+«Autorizo incorporar un parámetro opcional incluirEstados=true, o una solución equivalente técnicamente justificada. El listado integral de deportistas debe solicitar los estados deportivos y documentales. Las pantallas de vínculos y alta deben evitar consultas adicionales que no necesitan. Mantener compatibilidad con los consumidores existentes y garantizar ausencia de N+1.»
+
+### S30 — U7: opciones de los filtros (pedido del usuario)
+
+«Las opciones de categoría y divisional deben ser coherentes con la temporada y el estado seleccionado. Evitar ofrecer opciones que correspondan exclusivamente a deportistas inactivos cuando se filtra por activos. Conservar la coherencia de filtros y paginación.»
+
+### S31 — U7: diseño y entrega (pedido del usuario)
+
+«Acepto los tres estados apilados en una columna y la posición de «Ver apto», siempre que mantengan buena legibilidad y accesibilidad. Actualizá las pruebas, OpenAPI y documentación correspondientes. Autorizo actualizar los PR #164 y #163. Cumplí ODD, verificación independiente, RDD y CI según corresponda. Esperá también la CI de los commits documentales definitivos. Dejá disponible la demo actualizada para mi revisión visual final. No integres todavía. No avances con U8. No actives banderas ni despliegues.»
+
 ## Tasks
 - [x] T1 · S1 · activos del logo (optimización, favicon, paleta, claro/oscuro) · inline
 - [x] T2 · S2 · auditoría con Playwright de la demo actual + capturas «actual» · inline
@@ -150,6 +166,9 @@ ADMIN: «Priorizar las tareas que requieren intervención.» «Indicadores claro
 - [x] U7.5 · S23, S24, S26 · contrato aditivo del listado, pruebas y documentación (PR #164) · inline · 0766859, b87fa4d
 - [x] U7.6 · S23–S25 · listado con columnas, filtros en la URL y «Ver apto» estable (PR #163) · inline · 655baa8, e5caf2d
 - [x] U7.7 · S27 · verificación independiente, CI, versión navegable y comparativas
+- [ ] U7.8 · S28–S30 · contrato: sin `fechaNacimiento`, `incluirEstados` y opciones por estado (PR #164) · inline
+- [ ] U7.9 · S29–S31 · frontend: estados a pedido, filtros coherentes, demo (PR #163) · inline
+- [ ] U7.10 · S31 · verificación independiente, revisión nativa y CI de los commits definitivos
 
 ### L1 — 2026-12-18 (pedido original, tal como llegó)
 Fase 9-BIS completa: «Quiero una renovación visual y funcional de la experiencia de usuario de toda la aplicación, antes de comenzar la Fase 10. Busco una plataforma de gestión deportiva profesional, moderna, intuitiva y con identidad propia de Banfield San Pedro.» (Descubrimiento, identidad visual, navegación prioridad alta, rediseño de pantallas, responsive obligatorio, restricciones y «Primera entrega autorizada» según S1–S8.) Decisiones adicionales: identidad visual del logo, navegación administrativa con acordeón, responsive integral y validación según S1, S3, S6.
@@ -322,3 +341,6 @@ U7.5 y U7.6 implementadas. Verificador independiente del contrato: sin defectos 
 
 CI de #164 (b87fa4d) y #163 en 18/18. Revisión nativa de #164 consentida por el usuario («Revisar este cambio»), lentes riesgo y confiabilidad: aprobada y reconocida (linaje review-c7edf78cdd58da69). Una sugerencia no bloqueante (R3-001, `ListadoDeportistasDbTest.java:161-165`, prueba de aislamiento). El frontend quedó en riesgo medio bajo presupuesto: sin revisión nativa. Pendiente: aprobación visual del usuario. No integrar U7 ni empezar U8.
 
+### L27 — 2026-12-23
+
+Pedido del usuario (verbatim en S28–S31). Auditoría de S28: piden el listado `AdminDeportistasPage`, `LinkAthletes`, la verificación del alta (`AdminDeportistaNuevoPage`) y el auxiliar de `deportistas-consulta-alta.real.spec.ts`; ninguno lee `fechaNacimiento` (el esquema del frontend, también el de `main`, lo descarta). La extensión y los scripts no usan el endpoint. No hay incompatibilidad: se retira.
