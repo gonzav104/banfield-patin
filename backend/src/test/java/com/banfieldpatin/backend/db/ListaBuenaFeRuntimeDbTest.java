@@ -48,6 +48,7 @@ import com.banfieldpatin.backend.lbf.CategoriaCompetencia;
 import com.banfieldpatin.backend.lbf.DatosListaAdminService;
 import com.banfieldpatin.backend.lbf.FuncionResponsable;
 import com.banfieldpatin.backend.lbf.ListaBuenaFeService;
+import com.banfieldpatin.backend.lbf.LibroVerificado;
 import com.banfieldpatin.backend.lbf.ListaVersionService;
 import com.banfieldpatin.backend.lbf.dto.AjusteCategoriaSolicitud;
 import com.banfieldpatin.backend.lbf.dto.CabeceraListaSolicitud;
@@ -171,7 +172,7 @@ class ListaBuenaFeRuntimeDbTest {
 			assertThat(completa.exportable()).isTrue();
 			var repetida = tx.execute(t -> lista.vistaPrevia(admin, competencia));
 			assertThat(tx.execute(t -> lista.vistaPrevia(admin, competencia)).revision()).isEqualTo(repetida.revision());
-			versiones(owner, jdbc, origen, lista, admin, competencia, completa.revision());
+			var servicio = versiones(owner, jdbc, origen, lista, admin, competencia, completa.revision());
 			// El número de deportista es obligatorio en APM (RF-18) y no en Nacional.
 			owner.sql("UPDATE gestion_patin.deportista_temporada SET numero_corredor = NULL WHERE deportista_id = :id")
 					.param("id", bravo).update();
@@ -181,11 +182,19 @@ class ListaBuenaFeRuntimeDbTest {
 			owner.sql("UPDATE gestion_patin.competencia SET tipo = 'APM' WHERE id = :id").param("id", competencia).update();
 			assertThat(tx.execute(t -> lista.vistaPrevia(admin, competencia)).faltantes()).extracting(Faltante::campo)
 					.containsExactly("numeroCorredor");
+			// Con el número cargado, la misma competencia sale en el formato APM: borrador y versión definitiva.
+			owner.sql("UPDATE gestion_patin.deportista_temporada SET numero_corredor = '3' WHERE deportista_id = :id")
+					.param("id", bravo).update();
+			LibroVerificado.comprobar(servicio.borrador(admin, competencia, SIN_DATOS).bytes(), TipoCompetencia.APM, 3);
+			var apm = servicio.confirmar(admin, competencia, tx.execute(t -> lista.vistaPrevia(admin, competencia)).revision(),
+					SIN_DATOS);
+			LibroVerificado.comprobar(servicio.descargar(admin, competencia, apm.numero(), SIN_DATOS).bytes(),
+					TipoCompetencia.APM, 3);
 		});
 	}
 	/** F7-6: borrador, confirmación idempotente, versiones inmutables y descarga verificada por huella. */
-	private static void versiones(JdbcClient owner, JdbcClient jdbc, javax.sql.DataSource origen,
-			ListaBuenaFeService lista, UsuarioAutenticado admin, UUID competencia, String revision) {
+	private static ListaVersionService versiones(JdbcClient owner, JdbcClient jdbc, javax.sql.DataSource origen,
+			ListaBuenaFeService lista, UsuarioAutenticado admin, UUID competencia, String revision) throws Exception {
 		var guardados = new java.util.HashMap<UUID, byte[]>();
 		AlmacenDocumentos almacen = mock(AlmacenDocumentos.class);
 		when(almacen.prepararDestino())
@@ -203,7 +212,9 @@ class ListaBuenaFeRuntimeDbTest {
 				new CompetenciasPropiedades(true, Duration.ofSeconds(3)), proveedor, Clock.systemUTC(),
 				new DataSourceTransactionManager(origen));
 
-		assertThat(servicio.borrador(admin, competencia, SIN_DATOS).bytes()).startsWith((byte) 'P', (byte) 'K');
+		var borrador = servicio.borrador(admin, competencia, SIN_DATOS);
+		assertThat(borrador.nombre()).isEqualTo("lista-buena-fe-nacional-borrador.xlsx");
+		LibroVerificado.comprobar(borrador.bytes(), TipoCompetencia.NACIONAL, 3);
 		// Sin almacenamiento configurado no se confirma nada.
 		assertThatThrownBy(() -> servicio.confirmar(admin, competencia, revision, SIN_DATOS))
 				.isInstanceOfSatisfying(ExcepcionNegocio.class,
@@ -219,6 +230,7 @@ class ListaBuenaFeRuntimeDbTest {
 		assertThat(servicio.versiones(admin, competencia)).containsExactly(primera);
 		byte[] archivado = guardados.values().iterator().next().clone();
 		assertThat(servicio.descargar(admin, competencia, 1, SIN_DATOS).bytes()).isEqualTo(archivado);
+		LibroVerificado.comprobar(archivado, TipoCompetencia.NACIONAL, 3);
 		// Un objeto alterado no se entrega.
 		guardados.values().iterator().next()[10] ^= 1;
 		assertThatThrownBy(() -> servicio.descargar(admin, competencia, 1, SIN_DATOS))
@@ -237,6 +249,7 @@ class ListaBuenaFeRuntimeDbTest {
 				SELECT count(*) FROM gestion_patin.auditoria WHERE accion LIKE 'LISTA_%' AND accion <> 'LISTA_CATEGORIA_AJUSTADA'
 				  AND recurso_id = :id
 				""").param("id", competencia).query(Integer.class).single()).isGreaterThanOrEqualTo(3);
+		return servicio;
 	}
 
 }

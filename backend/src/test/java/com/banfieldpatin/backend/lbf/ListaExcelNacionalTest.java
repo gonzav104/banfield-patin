@@ -37,6 +37,12 @@ class ListaExcelNacionalTest {
 		return celda == null ? "" : celda.toString();
 	}
 
+	/** El año de cuatro cifras no entra en la columna: sin reducir hasta ajustar, Excel muestra ######## en lugar de la fecha. */
+	private static void fechaLegible(XSSFCell celda) {
+		assertThat(celda.getCellStyle().getDataFormatString()).isEqualTo("dd/mm/yyyy");
+		assertThat(celda.getCellStyle().getShrinkToFit()).isTrue();
+	}
+
 	@ParameterizedTest
 	@ValueSource(ints = { 1, 8, 9, 30 })
 	void unaSolaListaEnIntermediaConLaFormulaDeLicencia(int cantidad) throws Exception {
@@ -50,6 +56,8 @@ class ListaExcelNacionalTest {
 			for (int i = 1; i <= cantidad; i++) {
 				int fila = 12 + i;
 				assertThat(celda(libro, "A" + fila).getNumericCellValue()).isEqualTo(i);
+				// Con dos cifras tampoco entra en su columna.
+				assertThat(celda(libro, "A" + fila).getCellStyle().getShrinkToFit()).isTrue();
 				assertThat(celda(libro, "B" + fila).getCellType()).isEqualTo(CellType.FORMULA);
 				assertThat(celda(libro, "B" + fila).getCellFormula()).isEqualTo("+G" + fila);
 				assertThat(celda(libro, "B" + fila).getNumericCellValue()).isEqualTo(40000000 + i);
@@ -58,13 +66,13 @@ class ListaExcelNacionalTest {
 				assertThat(texto(libro, "E" + fila)).isEqualTo("Apellido" + i + " Nombre");
 				assertThat(celda(libro, "F" + fila).getLocalDateTimeCellValue().toLocalDate())
 						.isEqualTo(LocalDate.of(2013, 1, 1).plusDays(i));
-				assertThat(celda(libro, "F" + fila).getCellStyle().getDataFormatString()).isEqualTo("dd/mm/yyyy");
+				fechaLegible(celda(libro, "F" + fila));
 				assertThat(celda(libro, "G" + fila).getNumericCellValue()).isEqualTo(40000000 + i);
 				assertThat(texto(libro, "H" + fila)).isEqualTo("Cuarta Damas Transicion");
 			}
 			int tecnico = 21 + extra;
-			assertThat(celda(libro, "F" + tecnico).getCellStyle().getDataFormatString()).isEqualTo("dd/mm/yyyy");
-			assertThat(celda(libro, "F" + (tecnico + 1)).getCellStyle().getDataFormatString()).isEqualTo("dd/mm/yyyy");
+			fechaLegible(celda(libro, "F" + tecnico));
+			fechaLegible(celda(libro, "F" + (tecnico + 1)));
 			assertThat(texto(libro, "D" + tecnico)).isEqualTo("TECNICO/A");
 			assertThat(texto(libro, "E" + tecnico)).isEqualTo("Entrena Elsa");
 			assertThat(texto(libro, "D" + (tecnico + 1))).isEqualTo("DELEGADO/A");
