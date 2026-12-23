@@ -149,7 +149,7 @@ ADMIN: «Priorizar las tareas que requieren intervención.» «Indicadores claro
 - [x] U7.4 · S22 · propuesta de contrato presentada y aprobada (L24)
 - [x] U7.5 · S23, S24, S26 · contrato aditivo del listado, pruebas y documentación (PR #164) · inline · 0766859, b87fa4d
 - [x] U7.6 · S23–S25 · listado con columnas, filtros en la URL y «Ver apto» estable (PR #163) · inline · 655baa8, e5caf2d
-- [ ] U7.7 · S27 · verificación independiente, CI, versión navegable y comparativas
+- [x] U7.7 · S27 · verificación independiente, CI, versión navegable y comparativas
 
 ### L1 — 2026-12-18 (pedido original, tal como llegó)
 Fase 9-BIS completa: «Quiero una renovación visual y funcional de la experiencia de usuario de toda la aplicación, antes de comenzar la Fase 10. Busco una plataforma de gestión deportiva profesional, moderna, intuitiva y con identidad propia de Banfield San Pedro.» (Descubrimiento, identidad visual, navegación prioridad alta, rediseño de pantallas, responsive obligatorio, restricciones y «Primera entrega autorizada» según S1–S8.) Decisiones adicionales: identidad visual del logo, navegación administrativa con acordeón, responsive integral y validación según S1, S3, S6.
@@ -317,3 +317,8 @@ Pedido del usuario (verbatim en S23–S27): aprueba la ampliación del contrato 
 ### L25 — 2026-12-22
 
 U7.5 y U7.6 implementadas. Verificador independiente del contrato: sin defectos de producción; bloqueó por dos pruebas de base de datos con número de corredor repetido y faltaba el `404` en OpenAPI, corregidos en b87fa4d (también el colapso de espacios del filtro). Quedan como observaciones: las opciones de categoría y divisional incluyen las de deportistas inactivos; `LinkAthletes` y la comprobación de alta pagan las consultas de estados; una página enorme podría dar 500 (anterior a U7). Local: backend `./mvnw test` 1706, frontend 2395 pruebas, tsc, lint y build; 80 capturas con axe sin problemas. Pendiente: CI, revisión nativa del backend y aprobación visual. No se integra.
+
+### L26 — 2026-12-22
+
+CI de #164 (b87fa4d) y #163 en 18/18. Revisión nativa de #164 consentida por el usuario («Revisar este cambio»), lentes riesgo y confiabilidad: aprobada y reconocida (linaje review-c7edf78cdd58da69). Una sugerencia no bloqueante (R3-001, `ListadoDeportistasDbTest.java:161-165`, prueba de aislamiento). El frontend quedó en riesgo medio bajo presupuesto: sin revisión nativa. Pendiente: aprobación visual del usuario. No integrar U7 ni empezar U8.
+
