@@ -300,7 +300,7 @@ describe('sports history: the link to load data', () => {
   it('keeps the list filter and page on the way in and out of the load screen', async () => {
     const athlete = seedAthlete();
     backend.addSeason(2027);
-    open('/admin/deportistas?estado=TODOS&pagina=1');
+    open('/admin/deportistas?estado=TODOS');
     const user = userEvent.setup();
 
     await user.click(await screen.findByRole('link', { name: 'Sintética, Lucía' }));
@@ -312,6 +312,6 @@ describe('sports history: the link to load data', () => {
     await user.click(screen.getByRole('link', { name: 'Volver al historial deportivo' }));
     await screen.findByRole('heading', { level: 1, name: 'Datos deportivos' });
     await user.click(screen.getByRole('link', { name: 'Volver al detalle del deportista' }));
-    expect(await screen.findByRole('link', { name: 'Volver al listado' })).toHaveAttribute('href', '/admin/deportistas?estado=TODOS&pagina=1');
+    expect(await screen.findByRole('link', { name: 'Volver al listado' })).toHaveAttribute('href', '/admin/deportistas?estado=TODOS');
   });
 });

@@ -16,10 +16,29 @@ export const athleteSummarySchema = z.object({
   apellido: z.string(),
   dniEnmascarado: z.string().nullable().optional(),
   activo: z.boolean(),
+  /** Sports data of the applied season; null when the athlete has none. */
+  deportivo: z
+    .object({
+      categoria: z.string().nullable().optional(),
+      rama: z.string().nullable().optional(),
+      divisional: z.string().nullable().optional(),
+      numeroCorredor: z.string().nullable().optional(),
+    })
+    .nullable()
+    .optional(),
+  /** Null: the module is off (see `modulos`) or, for the apto and the registration, there is no season. */
+  estadoDni: z.string().nullable().optional(),
+  apto: z.string().nullable().optional(),
+  empadronamiento: z.string().nullable().optional(),
 });
 export type AthleteSummary = z.infer<typeof athleteSummarySchema>;
 
-export const athletePageSchema = pageSchema(athleteSummarySchema);
+export const athletePageSchema = pageSchema(athleteSummarySchema).extend({
+  temporadaId: z.string().nullable().optional(),
+  categorias: z.array(z.string()).optional(),
+  divisionales: z.array(z.string()).optional(),
+  modulos: z.object({ documentos: z.boolean(), empadronamiento: z.boolean() }).optional(),
+});
 export type AthletePage = z.infer<typeof athletePageSchema>;
 
 /**

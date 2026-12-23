@@ -36,6 +36,30 @@ function Row({ label, children, breakAll = false }: { label: string; children: s
   );
 }
 
+/** How long a section is held in place while what is above it is still loading. */
+const SETTLE_MS = 4000;
+
+/**
+ * Scrolls to a section and keeps it there while the blocks above it finish loading and grow, which would otherwise push it
+ * out of sight. The first wheel, touch, key or click hands the scroll back to the user.
+ */
+function keepAtStart(target: HTMLElement): (() => void) | undefined {
+  const scroll = () => target.scrollIntoView?.({ block: 'start' });
+  scroll();
+  if (typeof ResizeObserver === 'undefined' || !target.parentElement) return undefined;
+  const observer = new ResizeObserver(scroll);
+  observer.observe(target.parentElement);
+  const events = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
+  const stop = () => {
+    observer.disconnect();
+    window.clearTimeout(timer);
+    for (const name of events) window.removeEventListener(name, stop);
+  };
+  const timer = window.setTimeout(stop, SETTLE_MS);
+  for (const name of events) window.addEventListener(name, stop, { passive: true });
+  return stop;
+}
+
 /** «1998-04-09» -> «09/04/1998», without going through Date (no time zone can move the day). */
 export function formatBirthDate(iso: string | null | undefined): string | null {
   const match = iso ? /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/.exec(iso) : null;
@@ -86,8 +110,9 @@ function Detail({ athlete, notice: initialNotice, reload }: { athlete: AthleteDe
     if (!pendingFocus.current) return;
     const target = document.getElementById(pendingFocus.current);
     pendingFocus.current = null;
-    target?.focus();
-    target?.scrollIntoView?.({ block: 'start' });
+    if (!target) return;
+    target.focus();
+    return keepAtStart(target);
   }, [tab]);
   const jump = (next: SheetTab, sectionId: string) => {
     pendingFocus.current = sectionId;

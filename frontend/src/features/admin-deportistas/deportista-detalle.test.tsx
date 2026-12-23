@@ -281,7 +281,7 @@ describe('athlete detail: the «Datos deportivos» access (U10-A)', () => {
 
   it('keeps the list filter and page when going to the history and back, and never carries the search term', async () => {
     const athlete = seedFull();
-    open('/admin/deportistas?estado=TODOS&pagina=1');
+    open('/admin/deportistas?estado=TODOS');
     const user = userEvent.setup();
 
     await user.click(await screen.findByRole('link', { name: 'Sintética, Lucía' }));
@@ -291,7 +291,7 @@ describe('athlete detail: the «Datos deportivos» access (U10-A)', () => {
     expect(location()).toBe(`/admin/deportistas/${athlete.id}/temporadas`);
     await user.click(screen.getByRole('link', { name: 'Volver al detalle del deportista' }));
     const back = await screen.findByRole('link', { name: 'Volver al listado' });
-    expect(back).toHaveAttribute('href', '/admin/deportistas?estado=TODOS&pagina=1');
+    expect(back).toHaveAttribute('href', '/admin/deportistas?estado=TODOS');
   });
 });
 

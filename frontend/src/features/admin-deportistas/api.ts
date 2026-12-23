@@ -29,12 +29,19 @@ export interface AthleteListParams {
   page: number;
   /** Defaults to the list's page size. */
   size?: number;
+  /** Season of the data and of the two filters below; without it, the active one. */
+  temporadaId?: string | null;
+  categoria?: string;
+  divisional?: string;
 }
 
 /** The backend default is ACTIVOS, so `estado` always travels: what the screen shows is what is requested. */
-export async function listAthletes({ estado, busqueda, page, size = ATHLETE_PAGE_SIZE }: AthleteListParams): Promise<AthletePage> {
+export async function listAthletes({ estado, busqueda, page, size = ATHLETE_PAGE_SIZE, temporadaId, categoria, divisional }: AthleteListParams): Promise<AthletePage> {
   const query = new URLSearchParams({ estado, page: String(page), size: String(size) });
   if (busqueda !== '') query.set('busqueda', busqueda);
+  if (temporadaId) query.set('temporadaId', temporadaId);
+  if (categoria) query.set('categoria', categoria);
+  if (divisional) query.set('divisional', divisional);
   return parse(athletePageSchema, await apiGet(`/admin/deportistas?${query.toString()}`));
 }
 

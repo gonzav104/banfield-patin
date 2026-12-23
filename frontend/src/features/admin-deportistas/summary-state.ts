@@ -22,6 +22,10 @@ export const ENROLLMENT_STATES: Record<string, string> = {
   OBSERVADO: 'Observado',
 };
 
+/** The DNI state of a list row, which the backend already reduced to the worst side. */
+export const DNI_STATES: Record<string, string> = { FALTA: 'Incompleto', EN_REVISION: 'En revisión', OBSERVADO: 'Observado', CUMPLIDO: 'Aprobado' };
+export const DNI_TONES: Record<string, StatusTone> = { FALTA: 'error', EN_REVISION: 'info', OBSERVADO: 'warning', CUMPLIDO: 'ok' };
+
 export const APTO_TONES: Record<string, StatusTone> = { FALTA: 'error', EN_REVISION: 'info', OBSERVADO: 'warning', CUMPLIDO: 'ok', VENCIDO: 'error' };
 export const ENROLLMENT_TONES: Record<string, StatusTone> = {
   SIN_TRAMITE: 'neutral',

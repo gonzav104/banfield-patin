@@ -2220,10 +2220,69 @@ export class FakeBackend {
           [a.apellido, a.nombre, `${a.nombre} ${a.apellido}`, `${a.apellido} ${a.nombre}`].some((v) => v.toLowerCase().includes(search)) ||
           (dniSearch !== '' && a.dni.startsWith(dniSearch)),
       )
-      .sort((a, b) => a.apellido.toLowerCase().localeCompare(b.apellido.toLowerCase()) || a.nombre.toLowerCase().localeCompare(b.nombre.toLowerCase()) || a.id.localeCompare(b.id))
-      // DeportistaResumen: the DNI is MASKED and nothing else of the detail travels.
-      .map((a) => ({ id: a.id, nombre: a.nombre, apellido: a.apellido, dniEnmascarado: maskDni(a.dni), fechaNacimiento: a.fechaNacimiento, activo: a.activo }));
-    return { status: 200, body: this.page(rows, params) };
+      .sort((a, b) => a.apellido.toLowerCase().localeCompare(b.apellido.toLowerCase()) || a.nombre.toLowerCase().localeCompare(b.nombre.toLowerCase()) || a.id.localeCompare(b.id));
+
+    // The data of ONE season (the asked one, or the active one); category and division filter BEFORE paginating.
+    const asked = params.get('temporadaId');
+    const season = asked ? this.seasons.find((s) => s.id === asked) : this.seasons.find((s) => s.activa);
+    if (asked && !season) return this.error(404, 'TEMPORADA_NO_ENCONTRADA', 'La temporada no existe.');
+    const ofSeason = this.sportsRows.filter((r) => r.temporadaId === season?.id);
+    const same = (value: string | null, wanted: string) => wanted === '' || (value ?? '').toLowerCase() === wanted.toLowerCase();
+    const category = (params.get('categoria') ?? '').trim();
+    const division = (params.get('divisional') ?? '').trim();
+    const filtered = rows.filter((a) => {
+      if (category === '' && division === '') return true;
+      const row = ofSeason.find((r) => r.deportistaId === a.id);
+      return row !== undefined && same(row.categoria, category) && same(row.divisional, division);
+    });
+    const options = (values: (string | null)[]) => [...new Set(values.filter((v): v is string => !!v))].sort((a, b) => a.localeCompare(b));
+    const page = this.page(filtered, params);
+    const { documentos, empadronamiento } = this.listModules;
+    return {
+      status: 200,
+      body: {
+        ...page,
+        // DeportistaResumen: the DNI is MASKED and nothing else of the detail travels.
+        contenido: page.contenido.map((a) => {
+          const row = ofSeason.find((r) => r.deportistaId === a.id);
+          return {
+            id: a.id,
+            nombre: a.nombre,
+            apellido: a.apellido,
+            dniEnmascarado: maskDni(a.dni),
+            fechaNacimiento: a.fechaNacimiento,
+            activo: a.activo,
+            deportivo: row ? { categoria: row.categoria, rama: row.rama, divisional: row.divisional, numeroCorredor: row.numeroCorredor } : null,
+            estadoDni: documentos ? this.listDniState(a.id) : null,
+            apto: documentos && season ? (this.listAptos.get(`${a.id}:${season.id}`) ?? 'FALTA') : null,
+            empadronamiento: empadronamiento && season ? (this.enrollmentOf(a.id, season.id)?.estado ?? 'SIN_TRAMITE') : null,
+          };
+        }),
+        temporadaId: season?.id ?? null,
+        categorias: options(ofSeason.map((r) => r.categoria)),
+        divisionales: options(ofSeason.map((r) => r.divisional)),
+        modulos: this.listModules,
+      },
+    };
+  }
+
+  /** Which modules the athlete list reports as enabled. */
+  listModules = { documentos: true, empadronamiento: true };
+
+  private listAptos = new Map<string, string>();
+
+  /** The apto state the list shows for one athlete in one season (FALTA otherwise). */
+  setListApto(athleteId: string, seasonId: string, state: string) {
+    this.listAptos.set(`${athleteId}:${seasonId}`, state);
+  }
+
+  /** The worst side of the athlete's DNI, as the backend reduces it. */
+  private listDniState(athleteId: string): string {
+    const states: string[] = ['DNI_DEPORTISTA_FRENTE', 'DNI_DEPORTISTA_DORSO'].map((tipo) => {
+      const found = (this.documents.get(athleteId) ?? []).filter((d) => d.tipo === tipo).at(-1)?.estado;
+      return found === 'APROBADO' ? 'CUMPLIDO' : found === 'CARGADO' ? 'EN_REVISION' : found === 'OBSERVADO' ? 'OBSERVADO' : 'FALTA';
+    });
+    return ['OBSERVADO', 'FALTA', 'EN_REVISION'].find((s) => states.includes(s)) ?? 'CUMPLIDO';
   }
 
   private familyDetail(f: FakeFamily) {

@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
+import { Status, type StatusTone } from '@/components/ui/status';
+import { useAllSeasons } from '@/features/admin-datos-deportivos/hooks';
 import { useSession } from '@/features/auth/session';
 import { Pagination } from '@/features/familia/Pagination';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
@@ -11,13 +13,12 @@ import { ApiError } from '@/lib/api-error';
 import { ATHLETE_PAGE_SIZE, SEARCH_MAX_LENGTH } from './api';
 import { AthleteStatusBadge } from './AthleteStatusBadge';
 import { useAthleteList } from './hooks';
+import { DEFAULT_STATUS, listQuery, readListFilters, type ListFilters } from './list-params';
 import { listErrorMessage } from './messages';
-import { athleteStatusFilterSchema, type AthleteStatusFilter, type AthleteSummary } from './schemas';
+import { athleteStatusFilterSchema, type AthletePage, type AthleteStatusFilter, type AthleteSummary } from './schemas';
+import { APTO_STATES, APTO_TONES, DNI_STATES, DNI_TONES, ENROLLMENT_STATES, ENROLLMENT_TONES } from './summary-state';
 
 const SEARCH_DELAY_MS = 300;
-
-/** «Activos» is the default, as in the backend. */
-const DEFAULT_STATUS: AthleteStatusFilter = 'ACTIVOS';
 
 const STATUS_OPTIONS: { value: AthleteStatusFilter; label: string }[] = [
   { value: 'ACTIVOS', label: 'Activos' },
@@ -25,66 +26,132 @@ const STATUS_OPTIONS: { value: AthleteStatusFilter; label: string }[] = [
   { value: 'TODOS', label: 'Todos' },
 ];
 
-/** Status and page live in the address; the search term never does (it can be a name or a DNI). */
-function readStatus(value: string | null): AthleteStatusFilter {
-  const parsed = athleteStatusFilterSchema.safeParse(value);
-  return parsed.success ? parsed.data : DEFAULT_STATUS;
-}
+const ROW_COLUMNS = 'md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.3fr)]';
 
-/** The address counts pages from 1; anything that is not a positive integer means the first page. */
-function readPage(value: string | null): number {
-  return value !== null && /^[1-9][0-9]{0,5}$/.test(value) ? Number(value) - 1 : 0;
-}
+const SELECT = 'min-h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm';
 
-const ROW_COLUMNS = 'md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_7rem]';
-
-function AthleteRow({ athlete, listSearch }: { athlete: AthleteSummary; listSearch: string }) {
+function FilterSelect({ id, label, value, onChange, children }: { id: string; label: string; value: string; onChange: (value: string) => void; children: ReactNode }) {
   return (
-    <li className={`relative grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 px-4 py-4 hover:bg-surface-2 md:items-center ${ROW_COLUMNS}`}>
+    <div className="min-w-0">
+      <label htmlFor={id} className="mb-1 block text-sm font-semibold">
+        {label}
+      </label>
+      <select id={id} value={value} onChange={(event) => onChange(event.target.value)} className={SELECT}>
+        {children}
+      </select>
+    </div>
+  );
+}
+
+/** The options of the season, plus the chosen value when the season no longer offers it, so the screen never hides a filter. */
+function Options({ values, chosen }: { values: string[]; chosen: string }) {
+  const all = chosen === '' || values.some((value) => value.toLowerCase() === chosen.toLowerCase()) ? values : [chosen, ...values];
+  return (
+    <>
+      <option value="">Todas</option>
+      {all.map((value) => (
+        <option key={value} value={value}>
+          {value}
+        </option>
+      ))}
+    </>
+  );
+}
+
+function RowState({ term, value, labels, tones }: { term: string; value: string; labels: Record<string, string>; tones: Record<string, StatusTone> }) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <dt className="text-xs font-semibold text-muted md:w-32">{term}</dt>
+      <dd>
+        <Status tone={tones[value] ?? 'neutral'}>{labels[value] ?? value}</Status>
+      </dd>
+    </div>
+  );
+}
+
+function SportsData({ athlete, hasSeason }: { athlete: AthleteSummary; hasSeason: boolean }) {
+  const sports = athlete.deportivo;
+  if (!sports) return <p className="text-sm text-muted">{hasSeason ? 'Sin datos deportivos' : 'Sin temporada'}</p>;
+  return (
+    <div className="min-w-0 break-words text-sm">
+      <p className="font-semibold">
+        {sports.categoria || 'Sin categoría'} · {sports.divisional || 'Sin divisional'}
+      </p>
+      <p className="text-muted">
+        {sports.rama || 'Sin rama'} · {sports.numeroCorredor ? `N.º ${sports.numeroCorredor}` : 'Sin número'}
+      </p>
+    </div>
+  );
+}
+
+function AthleteRow({ athlete, listSearch, season, hasSeason }: { athlete: AthleteSummary; listSearch: string; season: string | null; hasSeason: boolean }) {
+  return (
+    <li className={`relative grid grid-cols-1 gap-x-4 gap-y-3 px-4 py-4 hover:bg-surface-2 md:items-center ${ROW_COLUMNS}`}>
       <div className="flex min-w-0 items-center gap-3">
         <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full border border-accent-line bg-accent-soft text-sm font-extrabold uppercase text-accent-strong">
           {athlete.nombre.charAt(0)}
           {athlete.apellido.charAt(0)}
         </span>
-        <p className="min-w-0 break-words font-semibold">
-          {/* The whole row opens the sheet: the link stretches over it, keeping one link and one accessible name. */}
-          <Link to={`/admin/deportistas/${encodeURIComponent(athlete.id)}`} state={{ listSearch }} className="text-ink underline-offset-4 after:absolute after:inset-0 hover:underline focus-visible:underline">
-            {athlete.apellido}, {athlete.nombre}
-          </Link>
-        </p>
-      </div>
-      <dl className="col-span-2 text-sm text-muted md:col-span-1">
-        <div className="flex gap-1">
-          <dt>DNI:</dt>
-          <dd className="break-all">{athlete.dniEnmascarado || 'No informado'}</dd>
+        <div className="min-w-0 space-y-1">
+          <p className="break-words font-semibold">
+            {/* The whole row opens the sheet: the link stretches over it, keeping one link and one accessible name. */}
+            <Link
+              to={`/admin/deportistas/${encodeURIComponent(athlete.id)}${season === null ? '' : `?temporada=${encodeURIComponent(season)}`}`}
+              state={{ listSearch }}
+              className="text-ink underline-offset-4 after:absolute after:inset-0 hover:underline focus-visible:underline"
+            >
+              {athlete.apellido}, {athlete.nombre}
+            </Link>
+          </p>
+          <p className="break-all text-sm text-muted">
+            DNI: <span>{athlete.dniEnmascarado || 'No informado'}</span>
+          </p>
+          <AthleteStatusBadge active={athlete.activo} />
         </div>
-      </dl>
-      <div className="justify-self-end md:justify-self-start">
-        <AthleteStatusBadge active={athlete.activo} />
       </div>
+      <SportsData athlete={athlete} hasSeason={hasSeason} />
+      <dl className="space-y-1.5">
+        {athlete.estadoDni ? <RowState term="DNI" value={athlete.estadoDni} labels={DNI_STATES} tones={DNI_TONES} /> : null}
+        {athlete.apto ? <RowState term="Apto físico" value={athlete.apto} labels={APTO_STATES} tones={APTO_TONES} /> : null}
+        {athlete.empadronamiento ? <RowState term="Empadronamiento" value={athlete.empadronamiento} labels={ENROLLMENT_STATES} tones={ENROLLMENT_TONES} /> : null}
+      </dl>
     </li>
+  );
+}
+
+/** Says why a state is missing from every row, so that an off module or a missing season never reads as «nothing pending». */
+function MissingStates({ data }: { data: AthletePage }) {
+  const notes = [
+    data.temporadaId === null ? 'No hay una temporada activa: elegí una para ver datos deportivos, apto y empadronamiento.' : null,
+    data.modulos?.documentos === false ? 'La documentación no está habilitada: no se muestran los estados de DNI ni de apto.' : null,
+    data.modulos?.empadronamiento === false ? 'El empadronamiento no está habilitado.' : null,
+  ].filter((note): note is string => note !== null);
+  return notes.length === 0 ? null : (
+    <div className="space-y-1 rounded-xl border border-line bg-surface-2 px-4 py-3 text-sm text-muted">
+      {notes.map((note) => (
+        <p key={note}>{note}</p>
+      ))}
+    </div>
   );
 }
 
 function AthleteList() {
   const [params, setParams] = useSearchParams();
-  const estado = readStatus(params.get('estado'));
-  const page = readPage(params.get('pagina'));
+  const filters = readListFilters(params);
+  const { estado, temporada, categoria, divisional, page } = filters;
   const [search, setSearch] = useState('');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const busqueda = useDebouncedValue(search.trim(), SEARCH_DELAY_MS);
 
-  const athletes = useAthleteList({ estado, busqueda, page });
+  const athletes = useAthleteList({ estado, busqueda, page, temporadaId: temporada, categoria, divisional });
+  const seasons = useAllSeasons(true).data ?? [];
   const data = athletes.data;
-  const filtering = estado !== DEFAULT_STATUS || busqueda !== '';
+  const activeFilters = [estado !== DEFAULT_STATUS, temporada !== null, categoria !== '', divisional !== ''].filter(Boolean).length;
+  const filtering = activeFilters > 0 || busqueda !== '';
 
-  function go(next: { estado?: AthleteStatusFilter; page?: number }) {
-    const nextStatus = next.estado ?? estado;
-    const nextPage = next.page ?? 0;
-    const query = new URLSearchParams();
-    if (nextStatus !== DEFAULT_STATUS) query.set('estado', nextStatus);
-    if (nextPage > 0) query.set('pagina', String(nextPage + 1));
-    setParams(query);
+  /** Any change of a filter goes back to the first page. */
+  function go(next: Partial<ListFilters>) {
+    setParams(listQuery({ ...filters, page: 0, ...next }));
   }
 
   function clearFilters() {
@@ -107,7 +174,7 @@ function AthleteList() {
         </Button>
       </header>
 
-      <section aria-label="Filtros" className="grid gap-3 rounded-2xl border border-line bg-surface p-4 md:grid-cols-[minmax(0,1fr)_12rem] md:items-end">
+      <section aria-label="Filtros" className="grid gap-3 rounded-2xl border border-line bg-surface p-4">
         <div>
           <label htmlFor="athlete-search" className="mb-1 block text-sm font-semibold">
             Buscar por nombre, apellido o DNI
@@ -121,30 +188,43 @@ function AthleteList() {
             spellCheck={false}
             onChange={(event) => {
               setSearch(event.target.value);
-              if (page > 0) go({ page: 0 });
+              if (page > 0) go({});
             }}
           />
         </div>
         {/* On small screens the search stays in sight and the rest folds under «Filtros». */}
         <Button type="button" variant="outline" className="md:hidden" aria-expanded={filtersOpen} aria-controls="athlete-more-filters" onClick={() => setFiltersOpen((open) => !open)}>
-          Filtros{estado === DEFAULT_STATUS ? '' : ' (1)'}
+          Filtros{activeFilters === 0 ? '' : ` (${activeFilters})`}
         </Button>
-        <div id="athlete-more-filters" className={filtersOpen ? '' : 'hidden md:block'}>
-          <label htmlFor="athlete-status-filter" className="mb-1 block text-sm font-semibold">
-            Estado
-          </label>
-          <select
-            id="athlete-status-filter"
-            value={estado}
-            onChange={(event) => go({ estado: readStatus(event.target.value), page: 0 })}
-            className="min-h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm"
+        <div id="athlete-more-filters" className={`gap-3 sm:grid-cols-2 md:grid md:grid-cols-4 ${filtersOpen ? 'grid' : 'hidden'}`}>
+          {/* The options of category and division belong to a season: changing it clears both. */}
+          <FilterSelect
+            id="athlete-season-filter"
+            label="Temporada"
+            value={temporada ?? data?.temporadaId ?? ''}
+            onChange={(value) => go({ temporada: value === '' || seasons.some((s) => s.id === value && s.activa) ? null : value, categoria: '', divisional: '' })}
           >
+            {(temporada ?? data?.temporadaId ?? null) === null ? <option value="">Sin temporada activa</option> : null}
+            {seasons.map((season) => (
+              <option key={season.id} value={season.id}>
+                {season.anio}
+                {season.activa ? ' (actual)' : ''}
+              </option>
+            ))}
+          </FilterSelect>
+          <FilterSelect id="athlete-category-filter" label="Categoría" value={categoria} onChange={(value) => go({ categoria: value })}>
+            <Options values={data?.categorias ?? []} chosen={categoria} />
+          </FilterSelect>
+          <FilterSelect id="athlete-division-filter" label="Divisional" value={divisional} onChange={(value) => go({ divisional: value })}>
+            <Options values={data?.divisionales ?? []} chosen={divisional} />
+          </FilterSelect>
+          <FilterSelect id="athlete-status-filter" label="Estado" value={estado} onChange={(value) => go({ estado: athleteStatusFilterSchema.catch(DEFAULT_STATUS).parse(value) })}>
             {STATUS_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
               </option>
             ))}
-          </select>
+          </FilterSelect>
         </div>
       </section>
 
@@ -152,16 +232,23 @@ function AthleteList() {
         {athletes.isError ? (
           <div className="space-y-3">
             <Alert tone="error">{listErrorMessage(ApiError.from(athletes.error))}</Alert>
-            <Button variant="outline" onClick={() => void athletes.refetch()}>
-              Reintentar
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" onClick={() => void athletes.refetch()}>
+                Reintentar
+              </Button>
+              {activeFilters > 0 ? (
+                <Button variant="outline" onClick={clearFilters}>
+                  Limpiar filtros
+                </Button>
+              ) : null}
+            </div>
           </div>
         ) : athletes.isPending || !data ? (
           <LoadingBlock label="Cargando deportistas…" />
         ) : data.contenido.length === 0 && data.totalElementos > 0 ? (
           <div className="space-y-3 rounded-2xl border border-dashed border-line bg-surface p-6 text-sm text-muted">
             <p>Esa página ya no existe.</p>
-            <Button variant="outline" onClick={() => go({ page: 0 })}>
+            <Button variant="outline" onClick={() => go({})}>
               Volver a la primera página
             </Button>
           </div>
@@ -179,14 +266,15 @@ function AthleteList() {
             <p role="status" className="text-sm text-muted">
               {data.totalElementos} {data.totalElementos === 1 ? 'deportista' : 'deportistas'}
             </p>
+            <MissingStates data={data} />
             <div aria-hidden="true" className={`hidden gap-x-4 px-4 text-xs font-bold uppercase tracking-wide text-muted md:grid ${ROW_COLUMNS}`}>
               <span>Deportista</span>
-              <span>Documento</span>
-              <span>Estado</span>
+              <span>Temporada</span>
+              <span>Estados</span>
             </div>
             <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
               {data.contenido.map((athlete) => (
-                <AthleteRow key={athlete.id} athlete={athlete} listSearch={params.toString()} />
+                <AthleteRow key={athlete.id} athlete={athlete} listSearch={params.toString()} season={temporada} hasSeason={data.temporadaId !== null} />
               ))}
             </ul>
             {totalPages > 1 ? (
