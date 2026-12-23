@@ -69,7 +69,7 @@ describe('enrollment ficha (mock backend)', () => {
       ] },
       { avisos: ['CORREO_INSTITUCIONAL_COMPARTIDO'], requisitos: [
         { codigo: 'DATOS_PERSONALES', estado: 'CUMPLIDO', detalle: [] },
-        { codigo: 'APTO_FISICO', estado: 'VENCIDO', detalle: ['APTO_VENCIDO'] },
+        { codigo: 'APTO_FISICO', estado: 'VENCIDO', detalle: ['CODIGO_NUEVO'] },
         { codigo: 'CERTIFICADO_WADA', estado: 'NO_APLICA', detalle: [] },
       ] },
     );
@@ -78,16 +78,69 @@ describe('enrollment ficha (mock backend)', () => {
     const procedure = screen.getByRole('region', { name: 'Trámite' });
     expect(within(procedure).getByText('Listo para presentar')).toBeInTheDocument();
     const checklist = await screen.findByRole('region', { name: 'Checklist federativo' });
-    expect(within(checklist).getByText('Faltan resolver 1 requisito.')).toBeInTheDocument();
+    expect(within(checklist).getByText('Falta resolver 1 requisito.')).toBeInTheDocument();
     expect(within(checklist).getByText('Apto físico vigente y aprobado')).toBeInTheDocument();
     expect(within(checklist).getByText('Vencido')).toBeInTheDocument();
-    expect(within(checklist).getByText('Detalle: APTO_VENCIDO')).toBeInTheDocument();
+    expect(checklist).toHaveTextContent('1 de 2 requisitos cumplidos'); // «no aplica» is not counted
+    expect(checklist).not.toHaveTextContent('CODIGO_NUEVO'); // a code is never shown to a person
     expect(within(checklist).getByText(/el club usa el institucional para todos/)).toBeInTheDocument();
     const entries = within(screen.getByRole('region', { name: 'Historial' })).getAllByRole('listitem');
     expect(entries).toHaveLength(2);
     expect(entries[0]).toHaveTextContent('Pendiente → Listo para presentar');
     expect(entries[0]).toHaveTextContent('Todo listo');
     expect(entries[1]).toHaveTextContent('Apertura → Pendiente');
+  });
+
+  it('lists first what is missing, in words and with the way to solve it, and comes back from there', async () => {
+    const { season, athlete } = setup({ estado: 'PENDIENTE' }, { requisitos: [
+      { codigo: 'DEPORTISTA_ACTIVO', estado: 'CUMPLIDO', detalle: [] },
+      { codigo: 'DATOS_PERSONALES', estado: 'FALTA', detalle: ['domicilio', 'codigoPostal'] },
+      { codigo: 'DNI_DEPORTISTA_FRENTE', estado: 'EN_REVISION', detalle: [] },
+      { codigo: 'DNI_DEPORTISTA_DORSO', estado: 'FALTA', detalle: [] },
+      { codigo: 'LICENCIA_COMPETITIVA', estado: 'CUMPLIDO', detalle: ['FEDERATIVA'] },
+      { codigo: 'PAGO_LICENCIA', estado: 'OBSERVADO', detalle: ['COMPROBANTE_INVALIDO'] },
+      { codigo: 'APTO_FISICO', estado: 'EN_REVISION', detalle: [] },
+      { codigo: 'RESPONSABLES', estado: 'FALTA', detalle: ['OTRO_RESPONSABLE_NO_ALCANZA'] },
+      { codigo: 'CORREO_FEDERATIVO', estado: 'FALTA', detalle: ['CORREO_INSTITUCIONAL_NO_CONFIGURADO'] },
+    ] });
+    await openFicha(athlete.id, season.id);
+    const checklist = await screen.findByRole('region', { name: 'Checklist federativo' });
+    const rows = within(within(checklist).getByRole('list', { name: 'Por resolver' })).getAllByRole('listitem');
+    expect(rows).toHaveLength(7);
+    const sheet = `/admin/deportistas/${athlete.id}`;
+    const expected: [string, string, string | null][] = [
+      ['Datos personales completos', 'Falta: domicilio, código postal.', `${sheet}/editar`],
+      ['DNI del deportista (frente)', 'falta que el club lo apruebe', `${sheet}?pestana=documentacion&temporada=${season.id}`],
+      ['DNI del deportista (dorso)', 'La familia todavía no lo cargó.', null],
+      ['Pago de la licencia', 'El comprobante ya no es válido', `${sheet}/temporadas/${season.id}/licencias`],
+      ['Apto físico vigente y aprobado', 'falta que el club lo apruebe', `${sheet}?pestana=documentacion&temporada=${season.id}`],
+      ['Responsables del menor', 'madre, padre o tutor legal', `${sheet}?pestana=familia&temporada=${season.id}`],
+      ['Correo federativo', 'correo institucional', null],
+    ];
+    expected.forEach(([label, text, href], i) => {
+      expect(rows[i]).toHaveTextContent(label);
+      expect(rows[i]).toHaveTextContent(text);
+      if (href === null) expect(within(rows[i]!).queryByRole('link')).not.toBeInTheDocument();
+      else expect(within(rows[i]!).getByRole('link')).toHaveAttribute('href', href);
+    });
+    expect(checklist).not.toHaveTextContent(/codigoPostal|COMPROBANTE_INVALIDO|NO_ALCANZA|FEDERATIVA/);
+    expect(within(checklist).getByRole('list', { name: 'Cumplidos o que no aplican' })).toHaveTextContent('Licencia competitiva vigente');
+
+    const user = userEvent.setup();
+    await user.click(within(rows[1]!).getByRole('link'));
+    await user.click(await screen.findByRole('link', { name: 'Volver al empadronamiento' }));
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(`${sheet}/temporadas/${season.id}/empadronamiento`));
+  });
+
+  it('says in which step the procedure is and what comes next', async () => {
+    const { season, athlete } = setup({ estado: 'PRESENTADO', version: 3, fechaPresentacion: '2026-12-03T10:00:00Z' });
+    await openFicha(athlete.id, season.id);
+    const procedure = await screen.findByRole('region', { name: 'Trámite' });
+    const steps = within(within(procedure).getByRole('list', { name: 'Pasos del trámite' })).getAllByRole('listitem');
+    expect(steps.map((s) => s.getAttribute('aria-current'))).toEqual([null, null, 'step']);
+    expect(procedure).toHaveTextContent('Falta la respuesta de la federación');
+    expect(procedure).toHaveTextContent('3 dic 2026');
+    expect(procedure).not.toHaveTextContent('Sin dato'); // a date that does not exist yet is not shown as missing
   });
 
   it('disables the actions that need a complete checklist and explains why', async () => {
@@ -106,7 +159,7 @@ describe('enrollment ficha (mock backend)', () => {
     expect(writes().at(-1)!.body).toEqual({ accion: 'MARCAR_LISTO', versionEsperada: '0' });
     await user.type(screen.getByLabelText(/Observación/), 'Se envía hoy');
     await user.click(screen.getByRole('button', { name: 'Registrar presentación' }));
-    await waitFor(() => expect(within(screen.getByRole('region', { name: 'Trámite' })).getByText('Presentado', { selector: 'dd' })).toBeInTheDocument());
+    await waitFor(() => expect(within(screen.getByRole('region', { name: 'Trámite' })).getByText('Presentado')).toBeInTheDocument());
     expect(writes().at(-1)!.body).toEqual({ accion: 'REGISTRAR_PRESENTACION', versionEsperada: '1', observacion: 'Se envía hoy' });
     expect(screen.getByLabelText(/Observación/)).toHaveValue('');
     expect(within(screen.getByRole('region', { name: 'Historial' })).getAllByRole('listitem')).toHaveLength(2);

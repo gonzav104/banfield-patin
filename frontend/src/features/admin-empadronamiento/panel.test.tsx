@@ -143,6 +143,31 @@ describe('enrollment panel (mock backend)', () => {
     expect(screen.queryByRole('button', { name: 'Siguiente' })).not.toBeInTheDocument();
   });
 
+  it('the procedure goes back to the panel as it was: season, state and page, and never the searched name', async () => {
+    const old = backend.addSeason(2026, false);
+    backend.addSeason(2027, true);
+    for (let n = 1; n <= 21; n += 1) seed(old, 'Ana', `Apellido ${String(n).padStart(3, '0')}`, { estado: 'PENDIENTE' });
+    const panel = `/admin/empadronamiento?temporada=${old.id}&estado=PENDIENTE&pagina=2`;
+    await openPanel(panel);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('link', { name: 'Apellido 021, Ana' }));
+    await screen.findByRole('heading', { level: 1, name: 'Apellido 021, Ana' });
+    await user.click(screen.getByRole('link', { name: 'Preparar la presentación del empadronamiento' }));
+    await user.click(await screen.findByRole('link', { name: 'Volver al trámite' }));
+    await user.click(await screen.findByRole('link', { name: 'Volver al panel' }));
+    await waitFor(() => expect(location()).toBe(panel));
+  });
+
+  it('tells the states apart with the same badges as the rest of the portal', async () => {
+    const season = backend.addSeason(2027, true);
+    seed(season, 'Ana', 'Alfa', { estado: 'OBSERVADO' });
+    seed(season, 'Bruno', 'Beta', { estado: 'EMPADRONADO' });
+    seed(season, 'Carla', 'Gama', { estado: 'PRESENTADO' });
+    await openPanel();
+    const rows = within(await screen.findByRole('list')).getAllByRole('listitem');
+    expect(['Observado', 'Empadronado', 'Presentado'].map((label, i) => within(rows[i]!).getByText(label).closest('[data-tone]')?.getAttribute('data-tone'))).toEqual(['warning', 'ok', 'info']);
+  });
+
   it('falls back to the active season when the address asks for one that does not exist', async () => {
     const season = backend.addSeason(2027, true);
     seed(season, 'Ana', 'Alfa');

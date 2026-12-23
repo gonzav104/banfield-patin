@@ -3,8 +3,11 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
+import { FilterSelect } from '@/components/ui/filter-panel';
+import { Status, Tag } from '@/components/ui/status';
 import { useAllSeasons } from '@/features/admin-datos-deportivos/hooks';
 import type { Season } from '@/features/admin-datos-deportivos/schemas';
+import { ENROLLMENT_TONES } from '@/features/admin-deportistas/summary-state';
 import { useSession } from '@/features/auth/session';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
 import { Pagination } from '@/features/familia/Pagination';
@@ -14,21 +17,10 @@ import { cn } from '@/lib/utils';
 import { PANEL_PAGE_SIZE, PANEL_SEARCH_MAX_LENGTH } from './api';
 import { usePanel } from './hooks';
 import { LICENSE_SITUATION_LABELS, LICENSE_TYPE_LABELS, NO_SEASONS_TEXT, NO_SEASONS_TITLE, panelErrorMessage, STATE_LABELS } from './messages';
-import { StateBadge } from './StateBadge';
-import { TRAMITE_STATES, tramiteFilterSchema, type PanelRow, type TramiteFilter } from './schemas';
+import { panelQuery, procedurePath, readPanelFilters } from './navigation';
+import { TRAMITE_STATES, type PanelRow, type TramiteFilter } from './schemas';
 
 const SEARCH_DELAY_MS = 300;
-
-/** Season, state and page live in the address; the search term never does (it can be a name or a DNI). */
-function readState(value: string | null): TramiteFilter {
-  const parsed = tramiteFilterSchema.safeParse(value);
-  return parsed.success ? parsed.data : 'TODOS';
-}
-
-/** The address counts pages from 1; anything that is not a positive integer means the first page. */
-function readPage(value: string | null): number {
-  return value !== null && /^[1-9][0-9]{0,5}$/.test(value) ? Number(value) - 1 : 0;
-}
 
 /** The season asked in the address if it exists, else the active one, else the newest. */
 function chooseSeason(seasons: Season[], requested: string | null): Season | undefined {
@@ -42,18 +34,19 @@ function licenseText(row: PanelRow): string {
   return `${type}${situation}`;
 }
 
-function Row({ row, seasonId }: { row: PanelRow; seasonId: string }) {
+function Row({ row, seasonId, panelSearch }: { row: PanelRow; seasonId: string; panelSearch: string }) {
   return (
-    <li className="grid gap-3 px-4 py-4 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_auto] md:items-center">
+    <li className="relative grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-2 p-4 hover:bg-surface-2 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_10.5rem] md:items-center">
       <p className="min-w-0 break-words font-semibold">
         <Link
-          to={`/admin/deportistas/${encodeURIComponent(row.deportistaId)}/temporadas/${encodeURIComponent(seasonId)}/empadronamiento`}
-          className="text-ink underline-offset-4 hover:underline focus-visible:underline"
+          to={procedurePath(row.deportistaId, seasonId)}
+          state={{ panelSearch }}
+          className="text-ink underline-offset-4 after:absolute after:inset-0 hover:underline focus-visible:underline"
         >
           {row.apellido}, {row.nombre}
         </Link>
       </p>
-      <dl className="text-sm text-muted">
+      <dl className="col-span-2 row-start-2 text-sm text-muted md:col-span-1 md:col-start-2 md:row-start-1">
         <div className="flex gap-1">
           <dt>DNI:</dt>
           <dd className="break-all">{row.dniEnmascarado || 'No informado'}</dd>
@@ -63,12 +56,12 @@ function Row({ row, seasonId }: { row: PanelRow; seasonId: string }) {
           <dd>{row.categoria || 'Sin categoría'}</dd>
         </div>
       </dl>
-      <p className="text-sm text-muted">
-        {licenseText(row)}
-        {row.cambioDeLicenciaEnCurso ? <span className="block font-semibold text-ink">Cambio de licencia en curso</span> : null}
-      </p>
-      <div className="md:justify-self-end">
-        <StateBadge state={row.estadoTramite} />
+      <div className="col-span-2 row-start-3 space-y-1 text-sm text-muted md:col-span-1 md:col-start-3 md:row-start-1">
+        <p>{licenseText(row)}</p>
+        {row.cambioDeLicenciaEnCurso ? <Tag>Cambio de licencia en curso</Tag> : null}
+      </div>
+      <div className="col-start-2 row-start-1 justify-self-end md:col-start-4 md:justify-self-start">
+        <Status tone={ENROLLMENT_TONES[row.estadoTramite] ?? 'neutral'}>{STATE_LABELS[row.estadoTramite]}</Status>
       </div>
     </li>
   );
@@ -77,9 +70,9 @@ function Row({ row, seasonId }: { row: PanelRow; seasonId: string }) {
 function Panel() {
   const [params, setParams] = useSearchParams();
   const seasons = useAllSeasons(true);
-  const season = seasons.data ? chooseSeason(seasons.data, params.get('temporada')) : undefined;
-  const estado = readState(params.get('estado'));
-  const page = readPage(params.get('pagina'));
+  const { temporada, estado, page } = readPanelFilters(params);
+  const season = seasons.data ? chooseSeason(seasons.data, temporada) : undefined;
+  const panelSearch = panelQuery({ temporada, estado, page }).toString();
   const [search, setSearch] = useState('');
   const busqueda = useDebouncedValue(search.trim(), SEARCH_DELAY_MS);
 
@@ -88,14 +81,9 @@ function Panel() {
   const filtering = estado !== 'TODOS' || busqueda !== '';
 
   function go(next: { season?: string; estado?: TramiteFilter; page?: number }) {
-    const query = new URLSearchParams();
     const nextSeason = next.season ?? season?.id;
-    const nextState = next.estado ?? estado;
-    const nextPage = next.page ?? 0;
-    if (nextSeason && nextSeason !== chooseSeason(seasons.data ?? [], null)?.id) query.set('temporada', nextSeason);
-    if (nextState !== 'TODOS') query.set('estado', nextState);
-    if (nextPage > 0) query.set('pagina', String(nextPage + 1));
-    setParams(query);
+    const byDefault = nextSeason === undefined || nextSeason === chooseSeason(seasons.data ?? [], null)?.id;
+    setParams(panelQuery({ temporada: byDefault ? null : nextSeason, estado: next.estado ?? estado, page: next.page ?? 0 }));
   }
 
   function clearFilters() {
@@ -114,35 +102,26 @@ function Panel() {
           <h1 className="mt-1 text-3xl font-extrabold tracking-tight">Empadronamiento</h1>
           <p className="mt-2 text-muted">Seguí el trámite federativo de los deportistas de la temporada. El DNI se muestra parcialmente.</p>
           {season ? (
-            <p className="mt-2 text-sm">
-              <Link to={`/admin/temporadas/${encodeURIComponent(season.id)}/aranceles`} className="font-semibold text-accent-fg underline-offset-4 hover:underline">
-                Configurar los aranceles de la temporada
-              </Link>
-              {' · '}
-              <Link to={`/admin/temporadas/${encodeURIComponent(season.id)}/transferencias`} className="font-semibold text-accent-fg underline-offset-4 hover:underline">
-                Resumen económico y transferencias
-              </Link>
-            </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Button asChild variant="outline">
+                <Link to={`/admin/temporadas/${encodeURIComponent(season.id)}/aranceles`} state={{ panelSearch }}>Configurar los aranceles de la temporada</Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link to={`/admin/temporadas/${encodeURIComponent(season.id)}/transferencias`} state={{ panelSearch }}>Resumen económico y transferencias</Link>
+              </Button>
+            </div>
           ) : null}
         </div>
         {seasons.data && seasons.data.length > 0 ? (
-          <div>
-            <label htmlFor="panel-season" className="mb-1 block text-sm font-semibold">
-              Temporada
-            </label>
-            <select
-              id="panel-season"
-              value={season?.id ?? ''}
-              onChange={(event) => go({ season: event.target.value, estado: 'TODOS', page: 0 })}
-              className="min-h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm sm:w-40"
-            >
+          <div className="sm:w-40 sm:shrink-0">
+            <FilterSelect id="panel-season" label="Temporada" value={season?.id ?? ''} onChange={(value) => go({ season: value, estado: 'TODOS', page: 0 })}>
               {[...seasons.data].sort((a, b) => b.anio - a.anio).map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.anio}
                   {s.activa ? ' (activa)' : ''}
                 </option>
               ))}
-            </select>
+            </FilterSelect>
           </div>
         ) : null}
       </header>
@@ -166,7 +145,26 @@ function Panel() {
         </div>
       ) : (
         <>
-          <section aria-label="Estado del trámite" className="flex flex-wrap gap-2">
+          <div className="space-y-4 rounded-2xl border border-line bg-surface p-4">
+          <section aria-label="Búsqueda">
+            <label htmlFor="panel-search" className="mb-1 block text-sm font-semibold">
+              Buscar por nombre, apellido o DNI
+            </label>
+            <Input
+              id="panel-search"
+              type="search"
+              value={search}
+              maxLength={PANEL_SEARCH_MAX_LENGTH}
+              autoComplete="off"
+              spellCheck={false}
+              className="md:max-w-md"
+              onChange={(event) => {
+                setSearch(event.target.value);
+                if (page > 0) go({ page: 0 });
+              }}
+            />
+          </section>
+          <section aria-label="Estado del trámite" className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
             <Button variant={estado === 'TODOS' ? 'primary' : 'outline'} aria-pressed={estado === 'TODOS'} onClick={() => go({ estado: 'TODOS', page: 0 })}>
               Todos{data ? ` (${total})` : ''}
             </Button>
@@ -186,25 +184,7 @@ function Panel() {
               </Button>
             ))}
           </section>
-
-          <section aria-label="Búsqueda">
-            <label htmlFor="panel-search" className="mb-1 block text-sm font-semibold">
-              Buscar por nombre, apellido o DNI
-            </label>
-            <Input
-              id="panel-search"
-              type="search"
-              value={search}
-              maxLength={PANEL_SEARCH_MAX_LENGTH}
-              autoComplete="off"
-              spellCheck={false}
-              className="sm:max-w-md"
-              onChange={(event) => {
-                setSearch(event.target.value);
-                if (page > 0) go({ page: 0 });
-              }}
-            />
-          </section>
+          </div>
 
           <section aria-label="Resultados" aria-busy={panel.isFetching} className="space-y-3">
             {panel.isError ? (
@@ -239,7 +219,7 @@ function Panel() {
                 </p>
                 <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
                   {data.deportistas.contenido.map((row) => (
-                    <Row key={row.deportistaId} row={row} seasonId={season.id} />
+                    <Row key={row.deportistaId} row={row} seasonId={season.id} panelSearch={panelSearch} />
                   ))}
                 </ul>
                 {totalPages > 1 ? (

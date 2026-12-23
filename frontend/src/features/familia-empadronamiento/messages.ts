@@ -16,9 +16,9 @@ export const PROCEDURE_LABELS: Record<ProcedureState, string> = {
 
 export const PROCEDURE_TONES: Record<ProcedureState, BadgeTone> = {
   SIN_INICIAR: 'neutral',
-  PENDIENTE: 'neutral',
-  LISTO_PARA_PRESENTAR: 'neutral',
-  PRESENTADO: 'positive',
+  PENDIENTE: 'info',
+  LISTO_PARA_PRESENTAR: 'info',
+  PRESENTADO: 'info',
   OBSERVADO: 'warning',
   EMPADRONADO: 'positive',
 };
@@ -36,12 +36,14 @@ export const PRESENTED_ON = 'Presentado el';
 export const CONFIRMED_ON = 'Confirmado el';
 
 export const REQUIREMENTS_TITLE = 'Requisitos';
+export const PENDING_REQUIREMENTS = 'Por resolver';
+export const DONE_REQUIREMENTS = 'Cumplidos o que no aplican';
 export const REQUIREMENTS_HELP = 'Si tenés dudas sobre un requisito, comunicate con el club.';
 export const NO_REQUIREMENTS = 'Todavía no hay requisitos para mostrar.';
 
 export const REQUIREMENT_STATE_LABELS: Record<RequirementState, string> = {
   CUMPLIDO: 'Cumplido',
-  FALTA: 'Pendiente',
+  FALTA: 'Falta',
   VENCIDO: 'Vencido',
   OBSERVADO: 'Observado',
   EN_REVISION: 'En revisión',
@@ -51,9 +53,9 @@ export const REQUIREMENT_STATE_LABELS: Record<RequirementState, string> = {
 export const REQUIREMENT_STATE_TONES: Record<RequirementState, BadgeTone> = {
   CUMPLIDO: 'positive',
   FALTA: 'warning',
-  VENCIDO: 'warning',
+  VENCIDO: 'error',
   OBSERVADO: 'warning',
-  EN_REVISION: 'neutral',
+  EN_REVISION: 'info',
   NO_APLICA: 'neutral',
 };
 

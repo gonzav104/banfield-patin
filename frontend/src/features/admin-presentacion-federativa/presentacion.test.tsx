@@ -97,6 +97,22 @@ describe('assisted federation submission', () => {
     expect(await screen.findByRole('button', { name: 'Habilitar el envío' })).toBeInTheDocument();
   });
 
+  it('keeps the explanation already written, and says why, when another session changed the submission', async () => {
+    const user = userEvent.setup();
+    await open({ envio: { id: 'envio-1', estado: 'INCIERTO', version: '1', iniciadoEn: '2026-03-01T10:00:00Z', actualizadoEn: '2026-03-01T10:00:00Z', observacionInicio: null, datosCambiados: false } });
+    const path = screen.getByTestId('location').textContent;
+    const preparation = backend.preparationOf(path.split('/')[3]!, path.split('/')[5]!, 'EMPADRONAMIENTO')!;
+    await user.type(screen.getByRole('textbox', { name: 'Cómo verificaste el resultado (obligatorio)' }), 'Llamé a la federación');
+    backend.override('post', `/admin/deportistas/${path.split('/')[3]}/temporadas/${path.split('/')[5]}/presentacion-federativa/EMPADRONAMIENTO/envios/envio-1/resolucion`, { status: 409, body: { codigo: 'EDICION_DESACTUALIZADA', mensaje: 'x' } });
+    (preparation.envio as { version: string }).version = '2';
+    await user.click(screen.getByRole('button', { name: 'La federación recibió el formulario' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Registrar como presentado' }));
+    expect(await screen.findByText(/Otra sesión cambió este envío/)).toBeInTheDocument();
+    await waitFor(() => expect(backend.requests.filter((r) => r.method === 'get' && /presentacion-federativa/.test(r.url))).toHaveLength(2));
+    expect(screen.getByRole('textbox', { name: 'Cómo verificaste el resultado (obligatorio)' })).toHaveValue('Llamé a la federación');
+    expect(screen.getByText(/Otra sesión cambió este envío/)).toBeInTheDocument();
+  });
+
   it('asks for the resolution of a flagged guardian case and blocks what is incomplete', async () => {
     const user = userEvent.setup();
     await open({ casos: ['SOLO_TUTOR_LEGAL'] });

@@ -92,7 +92,14 @@ export const NEEDS_CHECKLIST_HINT = 'Completá el checklist para poder avanzar.'
 export const OBSERVATION_REQUIRED = 'Escribí la observación de la federación.';
 export const NOT_OPENED_TITLE = 'Todavía no se abrió el trámite';
 export const NOT_OPENED_TEXT = 'El trámite se abre con la licencia competitiva vigente y el deportista activo.';
-export const FINAL_STATE_TEXT = 'El trámite está empadronado: es el estado final de la temporada.';
+/** What each state is waiting for (docs/U22-EMPADRONAMIENTO.md §3.1). */
+export const NEXT_STEP: Record<ProcedureState, string> = {
+  PENDIENTE: 'Completá los requisitos del checklist y marcá el trámite como listo para presentar.',
+  LISTO_PARA_PRESENTAR: 'Prepará la presentación y enviá el formulario de la federación. Después queda registrada como presentada.',
+  PRESENTADO: 'Falta la respuesta de la federación: registrá su confirmación o su observación.',
+  OBSERVADO: 'La federación observó la presentación. Corregí lo que indicó y retomá el trámite.',
+  EMPADRONADO: 'El trámite está empadronado: es el estado final de la temporada.',
+};
 export const CONFIRM_TITLE = 'Registrar la confirmación federativa';
 export const CONFIRM_TEXT = 'Es el estado final del trámite en esta temporada y no se puede deshacer.';
 export const CONFIRM_ACTION = 'Confirmar empadronamiento';

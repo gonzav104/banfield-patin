@@ -80,3 +80,4 @@ export const checklistSchema = z.object({
   requisitos: z.array(z.object({ codigo: z.string(), estado: z.enum(REQUIREMENT_STATES), detalle: z.array(z.string()) })),
 });
 export type Checklist = z.infer<typeof checklistSchema>;
+export type Requirement = Checklist['requisitos'][number];

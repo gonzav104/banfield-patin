@@ -1156,6 +1156,10 @@ export class FakeBackend {
     this.preparations.set(`${athleteId}:${seasonId}:${procedure}`, data);
   }
 
+  preparationOf(athleteId: string, seasonId: string, procedure: string): Record<string, unknown> | undefined {
+    return this.preparations.get(`${athleteId}:${seasonId}:${procedure}`);
+  }
+
   private preparationRoute(method: string, key: string, action: string, body: unknown) {
     const preparation = this.preparations.get(key);
     if (!preparation) return this.error(404, 'DEPORTISTA_NO_ENCONTRADO', 'El deportista no existe.');

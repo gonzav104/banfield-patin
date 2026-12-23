@@ -65,11 +65,14 @@ describe('Family enrollment section (read-only)', () => {
     const items = within(region).getAllByRole('listitem');
     const row = (label: string) => items.find((item) => within(item).queryByText(label) !== null)!;
     expect(row('Datos personales completos')).toHaveTextContent('Cumplido');
-    expect(row('DNI del deportista (frente)')).toHaveTextContent('Pendiente');
+    expect(row('DNI del deportista (frente)')).toHaveTextContent('Falta');
     expect(row('Apto físico vigente y aprobado')).toHaveTextContent('Observado');
     expect(row('Certificado WADA')).toHaveTextContent('Vencido');
     expect(row('Solicitud de licencia')).toHaveTextContent('En revisión');
     expect(row('Responsables del menor')).toHaveTextContent('No aplica');
+    // What is missing comes first.
+    expect(within(region).getByRole('list', { name: 'Por resolver' })).not.toHaveTextContent('Datos personales completos');
+    expect(within(region).getByRole('list', { name: 'Cumplidos o que no aplican' })).toHaveTextContent('Datos personales completos');
   });
 
   it('never shows an internal observation or the club detail of a requirement', async () => {
