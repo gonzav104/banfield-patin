@@ -24,13 +24,13 @@ const withChosen = (options: string[], chosen: string) => (chosen === '' || opti
 
 export function AuditoriaPage() {
   const [params, setParams] = useSearchParams();
-  const address = params.toString();
   const { criteria, page, anchor } = readAddress(params);
+  const applied = writeAddress(criteria, 0, null).toString();
   const [draft, setDraft] = useState<AuditCriteria>(criteria);
-  const [seen, setSeen] = useState(address);
-  // «Atrás» and «Adelante» change what is applied: the form follows it.
-  if (seen !== address) {
-    setSeen(address);
+  const [seen, setSeen] = useState(applied);
+  // «Atrás» and «Adelante» may change what is applied: the form follows it. A change of page leaves the form alone.
+  if (seen !== applied) {
+    setSeen(applied);
     setDraft(criteria);
   }
   const filters = useQuery({ queryKey: ['admin', 'audit', 'filters'], queryFn: fetchAuditFilters });
@@ -48,13 +48,14 @@ export function AuditoriaPage() {
   const totalPages = data ? Math.max(1, Math.ceil(data.totalElementos / AUDIT_PAGE_SIZE)) : 1;
 
   const set = (key: keyof AuditCriteria) => (value: string) => setDraft((current) => ({ ...current, [key]: value }));
-  const go = (next: AuditCriteria, nextPage = 0, nextAnchor: number | null = null) => {
+  const apply = (next: AuditCriteria) => {
     setDraft(next);
-    setParams(writeAddress(next, nextPage, nextAnchor));
+    setParams(writeAddress(next, 0, null));
   };
+  const goToPage = (next: number, nextAnchor: number | null) => setParams(writeAddress(criteria, next, nextAnchor));
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (!invalidRange) go(draft);
+    if (!invalidRange) apply(draft);
   };
 
   return (
@@ -75,7 +76,7 @@ export function AuditoriaPage() {
               {RANGES.map(({ label, days }) => {
                 const range = lastDays(days);
                 return (
-                  <Button key={label} type="button" variant="outline" aria-pressed={criteria.desde === range.desde && criteria.hasta === range.hasta} className="aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent-strong" onClick={() => go({ ...draft, ...range })}>
+                  <Button key={label} type="button" variant="outline" aria-pressed={criteria.desde === range.desde && criteria.hasta === range.hasta} className="aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent-strong" onClick={() => apply({ ...draft, ...range })}>
                     {label}
                   </Button>
                 );
@@ -119,7 +120,7 @@ export function AuditoriaPage() {
             <Button type="submit" disabled={invalidRange}>
               Filtrar
             </Button>
-            <Button type="button" variant="outline" onClick={() => go(EMPTY_CRITERIA)}>
+            <Button type="button" variant="outline" onClick={() => apply(EMPTY_CRITERIA)}>
               Limpiar
             </Button>
           </div>
@@ -148,7 +149,7 @@ export function AuditoriaPage() {
           {data.contenido.length === 0 && data.totalElementos > 0 ? (
             <div className="space-y-3 rounded-2xl border border-dashed border-line bg-surface p-6 text-sm text-muted">
               <p>Esa página ya no existe.</p>
-              <Button variant="outline" onClick={() => go(criteria)}>Volver a la primera página</Button>
+              <Button variant="outline" onClick={() => goToPage(0, null)}>Volver a la primera página</Button>
             </div>
           ) : null}
           {groupByDay(data.contenido).map(({ day, label, rows }) => (
@@ -181,10 +182,10 @@ export function AuditoriaPage() {
               page={page}
               totalPages={totalPages}
               total={data.totalElementos}
-              onPrevious={() => go(criteria, page - 1, anchor)}
+              onPrevious={() => goToPage(page - 1, anchor)}
               onNext={() => {
                 // While the previous list is still on screen its first event is not the anchor of this one.
-                if (!events.isPlaceholderData) go(criteria, page + 1, anchor ?? data.contenido[0]?.id ?? null);
+                if (!events.isPlaceholderData) goToPage(page + 1, anchor ?? data.contenido[0]?.id ?? null);
               }}
             />
           ) : null}

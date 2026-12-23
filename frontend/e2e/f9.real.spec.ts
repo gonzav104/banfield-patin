@@ -99,6 +99,8 @@ test('the family sees its pending tasks grouped by athlete', async () => {
 test('ADMIN filters the audit trail and the query itself is recorded', async () => {
   await admin.goto('/admin/auditoria');
   await expect(admin.getByRole('heading', { name: 'Auditoría', level: 1 })).toBeVisible();
+  // On a phone the filters fold.
+  await admin.getByRole('button', { name: 'Filtros' }).click();
   await admin.getByRole('combobox', { name: 'Acción' }).selectOption('DEPORTISTA_CREADO');
   await admin.getByRole('button', { name: 'Filtrar' }).click();
   // Only the filtered rows remain once the new page arrives.
