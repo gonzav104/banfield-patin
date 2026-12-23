@@ -125,6 +125,11 @@ test.describe('administrative family list (real backend)', () => {
     await expect(page.getByText('1 familia', { exact: true })).toBeVisible();
     await expect(rows(page)).toHaveCount(1);
     await expect(rows(page).first()).toContainText(NAME(WITH_ATHLETE));
+
+    // The whole row opens the family, the names of its members included.
+    const name = await rows(page).getByText(`${ATHLETE_NAME} Sintético`).boundingBox();
+    await page.mouse.click(name!.x + name!.width / 2, name!.y + name!.height / 2);
+    await expect(page).toHaveURL(/\/admin\/familias\/[0-9a-f-]{36}$/);
     await context.close();
   });
 

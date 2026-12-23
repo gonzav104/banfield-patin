@@ -98,6 +98,18 @@ it('starts unfolded when the person searched for would stay hidden', async () =>
   expect(await screen.findByText('Zulma Güiraldes', { selector: 'mark' })).toBeVisible();
 });
 
+it('unfolds for the person searched for even after folding the row by hand', async () => {
+  family('Numerosa', [], ['Ada', 'Bea', 'Cora', 'Zulma']);
+  await open();
+  await userEvent.click(screen.getByRole('button', { name: /^Ver más/ }));
+  await userEvent.click(screen.getByRole('button', { name: /^Ver menos/ }));
+
+  await search('zulma');
+  expect(await screen.findByText('Zulma Güiraldes', { selector: 'mark' })).toBeVisible();
+  await userEvent.click(screen.getByRole('button', { name: /^Ver menos/ }));
+  expect(screen.queryByText('Zulma Güiraldes')).not.toBeInTheDocument();
+});
+
 it('drops anything a member carries beyond the name', () => {
   const page = familyMembersPageSchema.parse({
     contenido: [{ id: 'f', nombreReferencia: 'F', activa: true, cantidadTutores: 1, cantidadDeportistasActivos: 0, tutores: [{ nombre: 'Ana', apellido: 'Paz', dni: '30111222' }], deportistas: [] }],

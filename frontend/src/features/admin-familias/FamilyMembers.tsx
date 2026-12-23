@@ -44,9 +44,10 @@ function MemberGroup({ label, icon, accent = false, members, empty, open, search
  */
 export function FamilyMembers({ family, search }: { family: FamilyWithMembers; search: string }) {
   const id = useId();
-  const [chosen, setChosen] = useState<boolean | null>(null);
+  // What was chosen holds for the search it was chosen in: another one may be looking for somebody who is folded.
+  const [chosen, setChosen] = useState<{ open: boolean; search: string } | null>(null);
   const hidden = [...family.tutores.slice(VISIBLE_MEMBERS), ...family.deportistas.slice(VISIBLE_MEMBERS)];
-  const open = chosen ?? hidden.some((member) => memberMatches(member, search));
+  const open = chosen?.search === search ? chosen.open : hidden.some((member) => memberMatches(member, search));
   return (
     <>
       <dl id={id} className="order-last col-span-2 grid gap-x-4 gap-y-3 text-sm sm:grid-cols-2 md:order-none md:contents">
@@ -56,7 +57,7 @@ export function FamilyMembers({ family, search }: { family: FamilyWithMembers; s
       {hidden.length > 0 ? (
         <div className="order-last col-span-2 -my-2 md:col-start-2">
           {/* Above the link that stretches over the row. */}
-          <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setChosen(!open)}
+          <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setChosen({ open: !open, search })}
             className="relative z-10 inline-flex min-h-11 items-center gap-1 rounded-md pl-6 pr-2 text-sm font-semibold text-accent-fg underline-offset-4 hover:underline">
             {open ? 'Ver menos' : `Ver más (${hidden.length})`}{' '}
             <span className="sr-only">integrantes de {family.nombreReferencia}</span>

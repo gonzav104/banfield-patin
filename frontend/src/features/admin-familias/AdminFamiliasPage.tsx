@@ -29,10 +29,10 @@ const COLUMNS = 'md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)_6.5re
 
 function FamilyRow({ family, listSearch, search }: { family: FamilyWithMembers; listSearch: string; search: string }) {
   return (
-    <li className={`relative grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-3 p-4 hover:bg-surface-2 md:items-start ${COLUMNS}`}>
+    <li className={`relative isolate grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-3 p-4 hover:bg-surface-2 md:items-start ${COLUMNS}`}>
       <p className="min-w-0 break-words font-semibold">
-        {/* The link stretches over the row, keeping one link and one accessible name. */}
-        <Link to={`/admin/familias/${encodeURIComponent(family.id)}`} state={{ listSearch }} className="text-ink underline-offset-4 after:absolute after:inset-0 hover:underline focus-visible:underline">
+        {/* The link stretches over the row, members included, keeping one link and one accessible name; only «Ver más» sits above it. */}
+        <Link to={`/admin/familias/${encodeURIComponent(family.id)}`} state={{ listSearch }} className="text-ink underline-offset-4 after:absolute after:inset-0 after:z-[1] hover:underline focus-visible:underline">
           {family.nombreReferencia}
         </Link>
       </p>
