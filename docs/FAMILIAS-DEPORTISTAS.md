@@ -497,3 +497,27 @@ SQL manuales sobre `familia_deportista` no mueven la revisión: no son un canal 
 
 Pruebas focales: `VinculoAdminServiceTest`, `VinculoAdminControllerWebMvcTest`, `OpenApiRutasTest`, `V11VersionVinculosDbTest`, `VinculosRevisionDbTest`,
 `VinculosRevisionConcurrenciaDbTest` y las de concurrencia, bloqueo y carga documental existentes adaptadas al contrato.
+
+## Listado administrativo de deportistas
+
+`GET /api/admin/deportistas` (ADMIN). La respuesta es aditiva: conserva `contenido`, `pagina`, `tamanio` y `totalElementos`, y cada fila conserva sus campos anteriores.
+
+| Parámetro | Efecto |
+|---|---|
+| `estado` | `ACTIVOS` (predeterminado), `INACTIVOS` o `TODOS` |
+| `busqueda` | Apellido, nombre o prefijo de DNI |
+| `temporadaId` | Temporada de los datos y filtros; sin ella, la activa. Una ajena o inexistente da `404 TEMPORADA_NO_ENCONTRADA` |
+| `categoria`, `divisional` | Coincidencia exacta sin distinguir mayúsculas dentro de la temporada |
+| `page`, `size` | Paginación; todos los filtros se aplican antes |
+
+La temporada no oculta a nadie por sí sola: quien no tiene datos en ella aparece con `deportivo: null`, y solo queda afuera si se filtra por categoría o divisional.
+
+Por fila se agregan `deportivo` (`categoria`, `rama`, `divisional`, `numeroCorredor`), `estadoDni`, `apto` y `empadronamiento`, calculados con las mismas reglas que la ficha. En la página se agregan `temporadaId` (nulo si no hay temporada activa), `categorias` y `divisionales` (opciones cargadas en esa temporada) y `modulos`.
+
+| Caso | Cómo se distingue |
+|---|---|
+| Módulo apagado | `modulos.documentos` o `modulos.empadronamiento` en `false`; sus estados van en `null` |
+| Información inexistente | `deportivo: null`, o `apto` y `empadronamiento` en `null` con `temporadaId: null` |
+| Requisito pendiente | Un estado explícito: `FALTA`, `SIN_TRAMITE`, etc. |
+
+El DNI viaja enmascarado. La edad no forma parte del listado. La cantidad de consultas no depende de la cantidad de filas y todas se limitan a la escuela de la sesión.

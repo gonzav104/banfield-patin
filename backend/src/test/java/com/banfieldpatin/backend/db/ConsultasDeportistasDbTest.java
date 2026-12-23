@@ -73,8 +73,8 @@ class ConsultasDeportistasDbTest extends BaseDbTest {
 
 	/** Busca por texto como lo hace el servicio: patron escapado y digitos del DNI. */
 	private List<String> nombres(FiltroEstado estado, String busqueda) {
-		return deportistas.buscar(escuelaA, estado.name(), Busqueda.patronLike(busqueda), Busqueda.digitos(busqueda),
-				PageRequest.of(0, 50)).getContent().stream().map(d -> d.getApellido() + " " + d.getNombre()).toList();
+		return deportistas.buscarPorTemporada(escuelaA, estado.name(), Busqueda.patronLike(busqueda),
+				Busqueda.digitos(busqueda), new UUID(0, 0), "", "", PageRequest.of(0, 50)).getContent().stream().map(d -> d.getApellido() + " " + d.getNombre()).toList();
 	}
 
 	private void sembrarBase() {
@@ -159,7 +159,7 @@ class ConsultasDeportistasDbTest extends BaseDbTest {
 		UUID gemeloUno = datos.deportista(escuelaA, "30000004", "Igual", "Igual");
 		UUID gemeloDos = datos.deportista(escuelaA, "30000005", "Igual", "Igual");
 
-		Page<Deportista> pagina = deportistas.buscar(escuelaA, "TODOS", "", "", PageRequest.of(0, 50));
+		Page<Deportista> pagina = deportistas.buscarPorTemporada(escuelaA, "TODOS", "", "", new UUID(0, 0), "", "", PageRequest.of(0, 50));
 
 		assertThat(pagina.getContent().stream().map(d -> d.getApellido() + " " + d.getNombre()))
 				.containsExactly("Alvarez beto", "Gomez Ana", "gomez Zoe", "Igual Igual", "Igual Igual");
@@ -177,10 +177,10 @@ class ConsultasDeportistasDbTest extends BaseDbTest {
 		}
 		datos.deportista(escuelaA, "39999999", "Otro", "Distinto");
 
-		Page<Deportista> primera = deportistas.buscar(escuelaA, "TODOS", "", "", Pagina.pedir(0, 20));
-		Page<Deportista> segunda = deportistas.buscar(escuelaA, "TODOS", "", "", Pagina.pedir(1, 20));
-		Page<Deportista> acotada = deportistas.buscar(escuelaA, "TODOS", "", "", Pagina.pedir(-3, 1000));
-		Page<Deportista> filtrada = deportistas.buscar(escuelaA, "TODOS", "apellido", "", Pagina.pedir(0, 20));
+		Page<Deportista> primera = deportistas.buscarPorTemporada(escuelaA, "TODOS", "", "", new UUID(0, 0), "", "", Pagina.pedir(0, 20));
+		Page<Deportista> segunda = deportistas.buscarPorTemporada(escuelaA, "TODOS", "", "", new UUID(0, 0), "", "", Pagina.pedir(1, 20));
+		Page<Deportista> acotada = deportistas.buscarPorTemporada(escuelaA, "TODOS", "", "", new UUID(0, 0), "", "", Pagina.pedir(-3, 1000));
+		Page<Deportista> filtrada = deportistas.buscarPorTemporada(escuelaA, "TODOS", "apellido", "", new UUID(0, 0), "", "", Pagina.pedir(0, 20));
 
 		assertThat(primera.getContent()).hasSize(20);
 		assertThat(primera.getTotalElements()).isEqualTo(26);
@@ -267,11 +267,11 @@ class ConsultasDeportistasDbTest extends BaseDbTest {
 		UUID id = datos.deportista(escuelaA, "30000099", "Objetivo", "Unico");
 
 		long listar = sentencias(() -> {
-			var pagina = servicio.listar(adminA, FiltroEstado.TODOS, "", Pagina.pedir(0, 20));
+			var pagina = servicio.listar(adminA, FiltroEstado.TODOS, "", null, "", "", Pagina.pedir(0, 20));
 			assertThat(pagina.contenido()).hasSize(9);
 		});
 		long buscando = sentencias(() -> {
-			var pagina = servicio.listar(adminA, FiltroEstado.ACTIVOS, "30000", Pagina.pedir(0, 3));
+			var pagina = servicio.listar(adminA, FiltroEstado.ACTIVOS, "30000", null, "", "", Pagina.pedir(0, 3));
 			assertThat(pagina.contenido()).hasSize(3);
 			assertThat(pagina.totalElementos()).isEqualTo(9);
 		});
@@ -286,7 +286,7 @@ class ConsultasDeportistasDbTest extends BaseDbTest {
 	void elServicioDevuelveElResumenSinDatosDeOtraEscuelaYConElTotalCorrecto() {
 		sembrarBase();
 
-		var pagina = servicio.listar(adminA, FiltroEstado.TODOS, "perez", Pagina.pedir(0, 20));
+		var pagina = servicio.listar(adminA, FiltroEstado.TODOS, "perez", null, "", "", Pagina.pedir(0, 20));
 
 		assertThat(pagina.totalElementos()).isEqualTo(2);
 		assertThat(pagina.contenido()).extracting(DeportistaResumen::nombre).containsExactly("Ana", "Juan");

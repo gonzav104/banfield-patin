@@ -45,6 +45,9 @@ import com.banfieldpatin.backend.deportistas.dto.DeportistaActualizacion;
 import com.banfieldpatin.backend.deportistas.dto.DeportistaDetalle;
 import com.banfieldpatin.backend.deportistas.dto.DeportistaResumen;
 import com.banfieldpatin.backend.deportistas.dto.DeportistaSolicitud;
+import com.banfieldpatin.backend.ficha.FiltroDeportivo;
+import com.banfieldpatin.backend.ficha.ListadoDeportistas;
+import com.banfieldpatin.backend.ficha.ListadoDeportistasService;
 import com.banfieldpatin.backend.seguridad.CookieBearerTokenResolver;
 import com.banfieldpatin.backend.seguridad.CookieSesion;
 import com.banfieldpatin.backend.seguridad.JwtConfig;
@@ -78,10 +81,30 @@ class DeportistaAdminControllerWebMvcTest {
 	SesionVigenteDePrueba.Verificador verificador;
 	@MockitoBean
 	DeportistaAdminService servicio;
+	@MockitoBean
+	ListadoDeportistasService listado;
 
 	private final UUID escuelaId = UUID.randomUUID();
 	private final UUID adminId = UUID.randomUUID();
 	private final UUID id = UUID.randomUUID();
+
+	private static ListadoDeportistas pagina(List<DeportistaResumen> filas, int numero, int tamanio, long total) {
+		return new ListadoDeportistas(filas, numero, tamanio, total, null, List.of(), List.of(),
+				new ListadoDeportistas.Modulos(false, false));
+	}
+
+	@Test
+	void losFiltrosDeTemporadaCategoriaYDivisionalLleganAlServicio() throws Exception {
+		UUID temporada = UUID.randomUUID();
+		when(listado.listar(any(), any(), any(), any(), any())).thenReturn(pagina(List.of(), 0, 20, 0));
+
+		mvc.perform(get(RUTA).param("temporadaId", temporada.toString()).param("categoria", " Infantil ")
+				.param("divisional", "A").cookie(admin())).andExpect(status().isOk())
+				.andExpect(jsonPath("$.modulos.documentos").value(false));
+
+		verify(listado).listar(any(), any(), any(), eq(new FiltroDeportivo(temporada, "Infantil", "A")), any());
+		mvc.perform(get(RUTA).param("temporadaId", "x").cookie(admin())).andExpect(status().isBadRequest());
+	}
 
 	private Cookie admin() {
 		return new Cookie("BP_SESION", tokens.emitir(adminId, Rol.ADMIN, escuelaId, null));
@@ -283,8 +306,8 @@ class DeportistaAdminControllerWebMvcTest {
 
 	@Test
 	void listarPorDefectoFiltraActivosYDevuelveLaPaginaSinEscuela() throws Exception {
-		when(servicio.listar(any(), any(), any(), any())).thenReturn(new Pagina<>(
-				List.of(new DeportistaResumen(id, "Juan", "Perez", "•••••222", LocalDate.of(2012, 5, 10), true)), 0, 20, 1));
+		when(listado.listar(any(), any(), any(), any(), any())).thenReturn(pagina(List.of(new DeportistaResumen(id, "Juan", "Perez", "•••••222", LocalDate.of(2012, 5, 10), true,
+				null, null, null, null)), 0, 20, 1));
 
 		mvc.perform(get(RUTA).cookie(admin())).andExpect(status().isOk())
 				.andExpect(jsonPath("$.contenido[0].id").value(id.toString()))
@@ -296,7 +319,7 @@ class DeportistaAdminControllerWebMvcTest {
 				.andExpect(jsonPath("$.totalElementos").value(1));
 
 		ArgumentCaptor<UsuarioAutenticado> actor = ArgumentCaptor.forClass(UsuarioAutenticado.class);
-		verify(servicio).listar(actor.capture(), eq(FiltroEstado.ACTIVOS), eq(""), any());
+		verify(listado).listar(actor.capture(), eq(FiltroEstado.ACTIVOS), eq(""), eq(new FiltroDeportivo(null, "", "")), any());
 		assertThat(actor.getValue().escuelaId()).isEqualTo(escuelaId);
 	}
 
@@ -305,7 +328,7 @@ class DeportistaAdminControllerWebMvcTest {
 		List<String> dnis = List.of("4412345", "30111222", "301113221");
 		List<DeportistaResumen> filas = dnis.stream().map(dni -> DeportistaResumen
 				.de(FixturesDominio.deportista(UUID.randomUUID(), escuelaId, dni, "Juan", "Perez", true))).toList();
-		when(servicio.listar(any(), any(), any(), any())).thenReturn(new Pagina<>(filas, 0, 20, 3));
+		when(listado.listar(any(), any(), any(), any(), any())).thenReturn(pagina(filas, 0, 20, 3));
 
 		String cuerpo = mvc.perform(get(RUTA).cookie(admin())).andExpect(status().isOk())
 				.andExpect(jsonPath("$.contenido[0].dniEnmascarado").value("••••345"))
@@ -329,12 +352,12 @@ class DeportistaAdminControllerWebMvcTest {
 
 	@Test
 	void listarAceptaLosTresEstadosYUnaBusquedaSinProcesar() throws Exception {
-		when(servicio.listar(any(), any(), any(), any())).thenReturn(new Pagina<>(List.of(), 0, 20, 0));
+		when(listado.listar(any(), any(), any(), any(), any())).thenReturn(pagina(List.of(), 0, 20, 0));
 
 		for (String estado : new String[] { "ACTIVOS", "INACTIVOS", "TODOS" }) {
 			mvc.perform(get(RUTA).param("estado", estado).param("busqueda", "100%_x").cookie(admin()))
 					.andExpect(status().isOk());
-			verify(servicio).listar(any(), eq(FiltroEstado.valueOf(estado)), eq("100%_x"), any());
+			verify(listado).listar(any(), eq(FiltroEstado.valueOf(estado)), eq("100%_x"), any(), any());
 		}
 	}
 
@@ -348,14 +371,14 @@ class DeportistaAdminControllerWebMvcTest {
 
 	@Test
 	void elTamanioYLaPaginaSeAcotanSinDar400() throws Exception {
-		when(servicio.listar(any(), any(), any(), any())).thenReturn(new Pagina<>(List.of(), 0, 100, 0));
+		when(listado.listar(any(), any(), any(), any(), any())).thenReturn(pagina(List.of(), 0, 100, 0));
 
 		mvc.perform(get(RUTA).param("size", "1000").param("page", "-3").cookie(admin())).andExpect(status().isOk());
 		mvc.perform(get(RUTA).param("size", "0").cookie(admin())).andExpect(status().isOk());
 
 		ArgumentCaptor<org.springframework.data.domain.Pageable> paginacion = ArgumentCaptor
 				.forClass(org.springframework.data.domain.Pageable.class);
-		verify(servicio, org.mockito.Mockito.times(2)).listar(any(), any(), any(), paginacion.capture());
+		verify(listado, org.mockito.Mockito.times(2)).listar(any(), any(), any(), any(), paginacion.capture());
 		assertThat(paginacion.getAllValues().get(0).getPageSize()).isEqualTo(100);
 		assertThat(paginacion.getAllValues().get(0).getPageNumber()).isZero();
 		assertThat(paginacion.getAllValues().get(1).getPageSize()).isEqualTo(1);
@@ -430,14 +453,14 @@ class DeportistaAdminControllerWebMvcTest {
 	@Test
 	void elParametroEscuelaIdSeIgnoraYLaEscuelaSaleDelToken() throws Exception {
 		when(servicio.obtener(any(), any())).thenReturn(detalle(true));
-		when(servicio.listar(any(), any(), any(), any())).thenReturn(new Pagina<>(List.of(), 0, 20, 0));
+		when(listado.listar(any(), any(), any(), any(), any())).thenReturn(pagina(List.of(), 0, 20, 0));
 
 		mvc.perform(get(RUTA + "/" + id + "?escuelaId=" + UUID.randomUUID()).cookie(admin())).andExpect(status().isOk());
 		mvc.perform(get(RUTA + "?escuelaId=" + UUID.randomUUID()).cookie(admin())).andExpect(status().isOk());
 
 		ArgumentCaptor<UsuarioAutenticado> actor = ArgumentCaptor.forClass(UsuarioAutenticado.class);
 		verify(servicio).obtener(actor.capture(), any());
-		verify(servicio).listar(actor.capture(), any(), any(), any());
+		verify(listado).listar(actor.capture(), any(), any(), any(), any());
 		assertThat(actor.getAllValues()).allSatisfy(a -> assertThat(a.escuelaId()).isEqualTo(escuelaId));
 	}
 
