@@ -28,6 +28,7 @@ Solo FAMILIA. `estados` tiene una entrada por deportista activo con vínculo act
 - `habilitado` sigue refiriéndose solo a las tareas (carga o competencias). Con `false` no se informan tareas, pero sí los estados disponibles.
 - No se informa ningún motivo escrito por ADMIN.
 - Una tarea `COMPETENCIA_SIN_RESPONDER` lleva `competenciaId`, el identificador público de `GET /api/familia/competencias/{id}`, que vuelve a autorizar a la familia en cada lectura. Las demás tareas no traen el campo. Un portal que no lo conozca lo ignora; uno nuevo contra un backend anterior enlaza al listado.
+- Las convocatorias sin responder usan las mismas reglas que Competencias ([F6-COMPETENCIAS.md](F6-COMPETENCIAS.md) §8), por lo que la suma de estas tareas es `resumen.respuestasPendientes` del listado. Por eso `deportistas` puede incluir a uno inactivo con una convocatoria que todavía se puede responder. Esa excepción no alcanza a documentos, apto ni empadronamiento: un inactivo no tiene entrada en `estados` ni tareas de esos módulos.
 - La cantidad de sentencias SQL no depende de la cantidad de deportistas (hay una prueba que lo exige).
 
 ## Despliegue

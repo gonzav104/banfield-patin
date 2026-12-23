@@ -8,6 +8,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -82,24 +83,37 @@ public class ConsolidadoAdminService {
 	private record Cabecera(EstadoCompetencia estado, long version) {
 	}
 
+	static final TotalesConvocatoria SIN_CONVOCADOS = new TotalesConvocatoria(0, 0, 0, 0, 0);
+
+	/** Totales de varias competencias en una sentencia; la que no convocó a nadie no figura. */
+	static Map<UUID, TotalesConvocatoria> totales(JdbcClient jdbc, UUID escuela, List<UUID> competencias) {
+		Map<UUID, TotalesConvocatoria> totales = new HashMap<>();
+		jdbc.sql("""
+				SELECT competencia_id,
+				       count(*) FILTER (WHERE desconvocado_en IS NULL) AS convocados,
+				       count(*) FILTER (WHERE desconvocado_en IS NULL AND estado = 'PARTICIPA') AS participa,
+				       count(*) FILTER (WHERE desconvocado_en IS NULL AND estado = 'NO_PARTICIPA') AS no_participa,
+				       count(*) FILTER (WHERE desconvocado_en IS NULL AND estado = 'SIN_RESPONDER') AS sin_responder,
+				       count(*) FILTER (WHERE desconvocado_en IS NOT NULL) AS desconvocados
+				 FROM gestion_patin.inscripcion_competencia
+				 WHERE escuela_id = :escuela AND competencia_id IN (:competencias)
+				 GROUP BY competencia_id
+				""").param("escuela", escuela).param("competencias", competencias)
+				.query(rs -> {
+					totales.put(rs.getObject("competencia_id", UUID.class),
+							new TotalesConvocatoria(rs.getLong("convocados"), rs.getLong("participa"),
+									rs.getLong("no_participa"), rs.getLong("sin_responder"), rs.getLong("desconvocados")));
+				});
+		return totales;
+	}
+
 	@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
 	public ConsolidadoRespuesta consolidado(UsuarioAutenticado admin, UUID competencia, EstadoInscripcion respuesta,
 			boolean desconvocados, Pageable pageable) {
 		exigirAdmin(admin);
 		UUID escuela = admin.escuelaId();
 		Cabecera cabecera = cabecera(escuela, competencia);
-		TotalesConvocatoria totales = jdbc.sql("""
-				SELECT count(*) FILTER (WHERE desconvocado_en IS NULL) AS convocados,
-				       count(*) FILTER (WHERE desconvocado_en IS NULL AND estado = 'PARTICIPA') AS participa,
-				       count(*) FILTER (WHERE desconvocado_en IS NULL AND estado = 'NO_PARTICIPA') AS no_participa,
-				       count(*) FILTER (WHERE desconvocado_en IS NULL AND estado = 'SIN_RESPONDER') AS sin_responder,
-				       count(*) FILTER (WHERE desconvocado_en IS NOT NULL) AS desconvocados
-				 FROM gestion_patin.inscripcion_competencia
-				 WHERE escuela_id = :escuela AND competencia_id = :competencia
-				""").param("escuela", escuela).param("competencia", competencia)
-				.query((rs, n) -> new TotalesConvocatoria(rs.getLong("convocados"), rs.getLong("participa"),
-						rs.getLong("no_participa"), rs.getLong("sin_responder"), rs.getLong("desconvocados")))
-				.single();
+		TotalesConvocatoria totales = totales(jdbc, escuela, List.of(competencia)).getOrDefault(competencia, SIN_CONVOCADOS);
 		String filtro = respuesta == null ? null : respuesta.name();
 		long total = jdbc.sql("SELECT count(*)" + FILAS + FILTROS).param("escuela", escuela)
 				.param("competencia", competencia).param("desconvocados", desconvocados).param("respuesta", filtro)

@@ -9,13 +9,18 @@ Ramas: `feat/9bis-u10-competencias-admin` (ADMIN, sin cambios de contrato) y las
 - S5 · Diseño y calidad: «Mantener el sistema de diseño aprobado, responsive integral, accesibilidad, ambos temas y confirmaciones de acciones sensibles.» «Cumplí ODD, verificación independiente, RDD y CI según corresponda.» «Dejá disponible una demo navegable de ambos roles con datos sintéticos y comparativas visuales.»
 - S6 · Límites: «Si necesitás ampliar contratos backend, presentame previamente la propuesta y su impacto.» «Autorizo implementación, commits y publicación de los PR de U10.» «No integres U10 sin mi aprobación.» «No avances con U11, no actives banderas, no despliegues ni inicies Fase 10.»
 - S7 · Correo federativo: «Mantener el correo federativo como configuración del servidor y documentar su verificación antes de producción.»
+- S8 · Ampliación aprobada (2026-12-23):
+  1. Familia: «Incorporar el filtro opcional situacion.» «Incorporar el resumen de cantidades calculado en el servidor.» «Eliminar definitivamente la limitación de 50 competencias.» «Aplicar los filtros antes de paginar.» «Garantizar coherencia entre dashboard, contadores, pendientes y listado.» «Diferenciar correctamente pendientes, respondidas, cerradas e historial.» «Contemplar familias con varios deportistas convocados a una misma competencia y respuestas diferentes.»
+  2. Dados de baja: «Una convocatoria existente podrá aparecer como pendiente aunque el deportista esté inactivo, exclusivamente cuando: El vínculo familiar siga activo. La familia esté activa. La convocatoria continúe vigente. La competencia esté abierta. El plazo de respuesta no haya vencido. El servidor permita efectivamente responder.» «No habilitar nuevas convocatorias para deportistas inactivos.» «No extender esta excepción a documentación, aptos físicos ni otros trámites.» «Utilizar las mismas reglas de elegibilidad para responder que utiliza actualmente Competencias.»
+  3. ADMIN: «Incorporar el filtro opcional por tipo.» «Incorporar incluirConvocatoria=true.» «Mostrar totales de convocados, participantes, no participantes y pendientes.» «Garantizar coherencia con el consolidado.» «Evitar consultas N+1.» «Evitar consultas adicionales cuando no se soliciten los totales.»
+  4. General: «Mantener compatibilidad con los contratos existentes.» «Respetar permisos, aislamiento por escuela y familia, y feature flags.» «Mantener las reglas actuales de licencias y aptos.» «No modificar las reglas de exportación LBF.» «Actualizar OpenAPI, documentación y ODD.» «Incorporar pruebas con más de 50 competencias, múltiples deportistas, convocatorias revocadas, vínculos inactivos, vencimientos y paginación.» «Verificá también el resultado definitivo de la CI posterior de main del #174 y del PR #175.» «Dejá disponibles ambos portales actualizados para mi revisión visual definitiva.»
 
 ## Tasks
 - [x] T1 · S7 · verificación del correo federativo antes de producción · inline · `6eb8e8b`
 - [x] T2 · S1 S3 S4 S5 · listado, alta, edición y detalle ADMIN: secciones, estados, contexto en la URL y confirmaciones · inline · `1f8e8d2`
 - [x] T3 · S1 S4 S5 · lista de buena fe: validación, categorías, historial y descarga · inline · `1f8e8d2`
-- [ ] T4 · S2 S3 · ampliación del contrato (propuesta en L3) · inline · **espera aprobación**
-- [ ] T5 · S2 S3 S5 · portal familiar sobre el contrato ampliado · inline · depende de T4
+- [x] T4 · S2 S3 S8 · ampliación del contrato (L3, aprobada en L5) · inline · rama `feat/9bis-u10-competencias-contrato`
+- [ ] T5 · S2 S3 S5 S8 · portal familiar sobre el contrato ampliado · inline · depende de T4
 - [ ] T6 · S5 S6 · demo de ambos roles, comparativas, verificación independiente, RDD y CI · inline
 
 ## Log
@@ -49,3 +54,13 @@ Aditiva, sin migraciones, permisos ni reglas nuevas.
 - **Hallazgos corregidos al mirar:** una competencia cerrada decía «solo lectura» mientras la lista de buena fe se edita; una abierta con el límite vencido no se distinguía.
 - **RDD:** `1f8e8d2` riesgo medio, `under_budget`: sin revisión nativa.
 - **Riesgo:** ninguno de la lista; usa componentes y contratos existentes sin cambiarlos.
+
+### L5 — 2026-12-23 — Aprobación de la ampliación
+«Apruebo las tres ampliaciones del contrato backend propuestas para U10.» Detalle textual en S8. «Autorizo implementación, commits y publicación de los PR necesarios para completar U10.» «No integres ningún PR de U10 sin mi aprobación. No avances con U11. No actives banderas, no despliegues ni inicies Fase 10.»
+
+### L6 — 2026-12-23 — T4
+- **Una sola regla:** `ConvocatoriasFamilia` define el alcance y cuándo se puede responder; la usan listado, detalle, respuesta e inicio. Así los contadores no pueden divergir.
+- **Inactivos:** `/familia/pendientes` lee también a los deportistas vinculados dados de baja, solo para convocatorias; no reciben `estados` ni tareas documentales.
+- **Consultas:** el listado familiar hace 4 sentencias con una o con varias competencias. El de ADMIN hace 2 sin totales y 3 con totales.
+- **Pruebas:** 1711 unitarias y 35 de base de datos sobre un PostgreSQL 17 descartable local, más `PendientesFamiliaDbTest` y `ConsolidadoRuntimeDbTest`.
+- **Riesgo:** ítem 3 (contrato que otros consumen): verificación independiente al cierre.

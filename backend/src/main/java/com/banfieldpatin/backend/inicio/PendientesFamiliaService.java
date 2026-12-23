@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.banfieldpatin.backend.compartido.error.ExcepcionNegocio;
 import com.banfieldpatin.backend.competencias.CompetenciasPropiedades;
+import com.banfieldpatin.backend.competencias.ConvocatoriasFamilia;
 import com.banfieldpatin.backend.documentos.CatalogoRequisitosDocumentales;
 import com.banfieldpatin.backend.documentos.DocumentoMetadatos;
 import com.banfieldpatin.backend.documentos.EstadoDocumento;
@@ -60,10 +61,7 @@ public class PendientesFamiliaService {
 		this.reloj = reloj;
 	}
 
-	private record Convocatoria(UUID competencia, String nombre) {
-	}
-
-	private record Atleta(UUID id, String nombre, String apellido) {
+	private record Atleta(UUID id, String nombre, String apellido, boolean activo) {
 	}
 
 	private record Temporada(UUID id, int anio) {
@@ -83,21 +81,23 @@ public class PendientesFamiliaService {
 		}
 		UUID escuela = usuario.escuelaId();
 		List<Atleta> atletas = jdbc.sql("""
-				SELECT d.id, d.nombre, d.apellido
+				SELECT d.id, d.nombre, d.apellido, d.activo
 				FROM gestion_patin.familia_deportista fd
 				JOIN gestion_patin.familia f ON f.id = fd.familia_id AND f.escuela_id = fd.escuela_id AND f.activa
-				JOIN gestion_patin.deportista d ON d.id = fd.deportista_id AND d.escuela_id = fd.escuela_id AND d.activo
+				JOIN gestion_patin.deportista d ON d.id = fd.deportista_id AND d.escuela_id = fd.escuela_id
 				WHERE fd.escuela_id = :e AND fd.familia_id = :f AND fd.estado = 'ACTIVO'
 				ORDER BY lower(d.apellido), lower(d.nombre), d.id
 				""").param("e", escuela).param("f", usuario.familiaId())
-				.query((rs, n) -> new Atleta(rs.getObject("id", UUID.class), rs.getString("nombre"), rs.getString("apellido")))
+				.query((rs, n) -> new Atleta(rs.getObject("id", UUID.class), rs.getString("nombre"), rs.getString("apellido"),
+						rs.getBoolean("activo")))
 				.list();
 		if (atletas.isEmpty()) {
 			return new PendientesFamilia(habilitado, List.of(), List.of());
 		}
-		// Every query below is restricted to these ids: the family's own, active athletes.
-		List<UUID> ids = atletas.stream().map(Atleta::id).toList();
-		Temporada temporada = jdbc.sql("SELECT id, anio FROM gestion_patin.temporada WHERE escuela_id = :e AND activa")
+		// Documents, aptos and enrolment only look at these ids: the family's own, active athletes.
+		List<UUID> ids = atletas.stream().filter(Atleta::activo).map(Atleta::id).toList();
+		boolean documentos = this.documentos && !ids.isEmpty();
+		Temporada temporada = ids.isEmpty() ? null : jdbc.sql("SELECT id, anio FROM gestion_patin.temporada WHERE escuela_id = :e AND activa")
 				.param("e", escuela).query((rs, n) -> new Temporada(rs.getObject("id", UUID.class), rs.getInt("anio")))
 				.optional().orElse(null);
 		Set<UUID> inscriptos = temporada == null ? Set.of() : inscriptos(escuela, temporada.id(), ids);
@@ -106,15 +106,21 @@ public class PendientesFamiliaService {
 		Map<UUID, EstadoTramiteDeFamilia> tramites = empadronamiento.habilitado() && temporada != null
 				? tramites(escuela, temporada.id(), ids, inscriptos)
 				: Map.of();
-		Map<UUID, List<Convocatoria>> sinResponder = competencias.habilitado() ? sinResponder(escuela, ids) : Map.of();
+		// An existing call-up of an inactive athlete can still be answered, so it is still owed: same rule as the portal's list.
+		Map<UUID, List<ConvocatoriasFamilia.SinResponder>> sinResponder = competencias.habilitado()
+				? ConvocatoriasFamilia.sinResponder(jdbc, escuela, usuario.familiaId()).stream()
+						.collect(Collectors.groupingBy(ConvocatoriasFamilia.SinResponder::deportista))
+				: Map.of();
 
 		var conTareas = new ArrayList<PendientesFamilia.DeportistaPendiente>();
 		var estados = new ArrayList<PendientesFamilia.EstadoDeportista>();
 		for (Atleta atleta : atletas) {
 			var requisitos = dni.getOrDefault(atleta.id(), List.of());
 			EstadoApto apto = aptos.get(atleta.id());
-			estados.add(new PendientesFamilia.EstadoDeportista(atleta.id(), CatalogoRequisitosDocumentales.peor(requisitos), apto,
-					tramites.get(atleta.id())));
+			if (atleta.activo()) {
+				estados.add(new PendientesFamilia.EstadoDeportista(atleta.id(), CatalogoRequisitosDocumentales.peor(requisitos),
+						apto, tramites.get(atleta.id())));
+			}
 			var tareas = new ArrayList<PendientesFamilia.Tarea>();
 			if (carga) {
 				tareasDocumentales(requisitos, apto, tareas);
@@ -196,20 +202,5 @@ public class PendientesFamiliaService {
 				.list().stream().collect(Collectors.toMap(Fila::deportista, Fila::valor));
 		return inscriptos.stream().collect(Collectors.toMap(Function.identity(),
 				id -> abiertos.getOrDefault(id, EstadoTramiteDeFamilia.SIN_INICIAR)));
-	}
-
-	/** Same conditions under which the portal lets the family answer. */
-	private Map<UUID, List<Convocatoria>> sinResponder(UUID escuela, List<UUID> ids) {
-		return jdbc.sql("""
-				SELECT i.deportista_id, c.id AS competencia_id, c.nombre
-				FROM gestion_patin.inscripcion_competencia i
-				JOIN gestion_patin.competencia c ON c.id = i.competencia_id AND c.escuela_id = i.escuela_id
-				WHERE i.escuela_id = :e AND i.deportista_id IN (:ids) AND i.desconvocado_en IS NULL AND i.estado = 'SIN_RESPONDER'
-				  AND c.estado = 'ABIERTA' AND c.publicada_en IS NOT NULL AND clock_timestamp() <= c.fecha_limite_confirmacion
-				ORDER BY c.fecha_limite_confirmacion, c.id
-				""").param("e", escuela).param("ids", ids)
-				.query((rs, n) -> new Fila<>(rs.getObject("deportista_id", UUID.class),
-						new Convocatoria(rs.getObject("competencia_id", UUID.class), rs.getString("nombre")))).list()
-				.stream().collect(Collectors.groupingBy(Fila::deportista, Collectors.mapping(Fila::valor, Collectors.toList())));
 	}
 }

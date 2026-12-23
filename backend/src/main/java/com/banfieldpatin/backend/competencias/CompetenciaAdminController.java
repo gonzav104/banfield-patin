@@ -25,6 +25,7 @@ import com.banfieldpatin.backend.compartido.web.DatosSolicitud;
 import com.banfieldpatin.backend.compartido.web.Pagina;
 import com.banfieldpatin.backend.seguridad.UsuarioAutenticado;
 
+import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
@@ -43,9 +44,12 @@ public class CompetenciaAdminController {
 	public Pagina<CompetenciaRespuesta> listar(@AuthenticationPrincipal Jwt jwt,
 			@RequestParam(required = false) UUID temporadaId,
 			@RequestParam(required = false) EstadoCompetencia estado,
+			@RequestParam(required = false) TipoCompetencia tipo,
+			@Parameter(description = "Agrega a cada fila los totales de su convocatoria") @RequestParam(defaultValue = "false") boolean incluirConvocatoria,
 			@RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "" + Pagina.TAMANIO_POR_DEFECTO) int size) {
-		return servicio.listar(UsuarioAutenticado.desde(jwt), temporadaId, estado, Pagina.pedir(page, size));
+		return servicio.listar(UsuarioAutenticado.desde(jwt), temporadaId, estado, tipo, incluirConvocatoria,
+				Pagina.pedir(page, size));
 	}
 
 	@PostMapping

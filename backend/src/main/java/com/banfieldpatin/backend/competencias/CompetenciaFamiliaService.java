@@ -1,5 +1,8 @@
 package com.banfieldpatin.backend.competencias;
 
+import static com.banfieldpatin.backend.competencias.ConvocatoriasFamilia.ALCANCE;
+import static com.banfieldpatin.backend.competencias.ConvocatoriasFamilia.puedeResponder;
+
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -25,6 +28,7 @@ import com.banfieldpatin.backend.competencias.dto.CompetenciasDeFamilia;
 import com.banfieldpatin.backend.competencias.dto.DeportistaConvocado;
 import com.banfieldpatin.backend.competencias.dto.DetalleCompetenciaDeFamilia;
 import com.banfieldpatin.backend.competencias.dto.RespuestaSolicitud;
+import com.banfieldpatin.backend.competencias.dto.ResumenCompetenciasFamilia;
 import com.banfieldpatin.backend.compartido.auditoria.AccionAuditoria;
 import com.banfieldpatin.backend.compartido.auditoria.AuditoriaService;
 import com.banfieldpatin.backend.compartido.bd.LockTimeoutTransaccion;
@@ -52,17 +56,6 @@ import com.banfieldpatin.backend.usuarios.Rol;
 @Service
 public class CompetenciaFamiliaService {
 
-	/** Alcance de la familia sobre las convocatorias de la competencia {@code c}. */
-	private static final String ALCANCE = """
-			 FROM gestion_patin.inscripcion_competencia i
-			 JOIN gestion_patin.familia_deportista fd ON fd.deportista_id = i.deportista_id AND fd.escuela_id = i.escuela_id
-				  AND fd.familia_id = :familia AND fd.estado = 'ACTIVO'
-			 JOIN gestion_patin.familia f ON f.id = fd.familia_id AND f.escuela_id = fd.escuela_id AND f.activa
-			 JOIN gestion_patin.deportista d ON d.id = i.deportista_id AND d.escuela_id = i.escuela_id
-			 WHERE i.escuela_id = :escuela AND i.competencia_id = c.id
-			   AND (i.desconvocado_en IS NULL OR coalesce(i.desconvocada_publicada, i.desconvocado_en >= c.publicada_en))
-			""";
-
 	private static final String COLUMNAS = """
 			SELECT c.id, t.anio, c.nombre, c.tipo, c.lugar, c.fecha, c.fecha_limite_confirmacion, c.descripcion, c.estado
 			""";
@@ -73,15 +66,38 @@ public class CompetenciaFamiliaService {
 			   AND EXISTS (SELECT 1
 			""" + ALCANCE + ")";
 
+	/**
+	 * Las visibles con su situación. {@code now()} es el inicio de la transacción: el resumen y la página miran el mismo
+	 * instante aunque un plazo venza entre las dos sentencias.
+	 */
+	private static final String CON_SITUACION = """
+			 FROM (
+				SELECT c.id, t.anio, c.nombre, c.tipo, c.lugar, c.fecha, c.fecha_limite_confirmacion, c.descripcion, c.estado,
+					   a.sin_responder,
+					   CASE WHEN a.sin_responder > 0 THEN 'PENDIENTES'
+							WHEN a.abiertas > 0 THEN 'RESPONDIDAS'
+							WHEN c.estado <> 'FINALIZADA'
+								AND c.fecha >= (now() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date THEN 'CERRADAS'
+							ELSE 'HISTORIAL' END AS situacion
+				 FROM gestion_patin.competencia c
+				 JOIN gestion_patin.temporada t ON t.id = c.temporada_id AND t.escuela_id = c.escuela_id
+				 CROSS JOIN LATERAL (
+					SELECT count(*) AS propias,
+						   count(*) FILTER (WHERE %1$s) AS abiertas,
+						   count(*) FILTER (WHERE i.estado = 'SIN_RESPONDER' AND %1$s) AS sin_responder
+					%2$s
+				 ) a
+				 WHERE c.escuela_id = :escuela AND c.publicada_en IS NOT NULL AND a.propias > 0
+			 ) v
+			""".formatted(puedeResponder("now()"), ALCANCE);
+
 	private static final String DEPORTISTAS = """
 			SELECT c.id AS competencia_id, a.*
 			 FROM gestion_patin.competencia c
 			 CROSS JOIN LATERAL (
 				SELECT i.id AS inscripcion_id, i.deportista_id, d.nombre, d.apellido, i.estado, i.version,
 					   i.desconvocado_en IS NULL AS convocado,
-					   c.estado = 'ABIERTA' AND i.desconvocado_en IS NULL
-						   AND clock_timestamp() <= c.fecha_limite_confirmacion AS puede
-			""" + ALCANCE + """
+			""" + puedeResponder("clock_timestamp()") + " AS puede" + ALCANCE + """
 			 ) a
 			 WHERE c.escuela_id = :escuela AND c.publicada_en IS NOT NULL AND c.id IN (:ids)
 			 ORDER BY lower(a.apellido), lower(a.nombre), a.deportista_id
@@ -120,20 +136,45 @@ public class CompetenciaFamiliaService {
 	}
 
 	@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-	public CompetenciasDeFamilia listar(UsuarioAutenticado usuario, Pageable pageable) {
+	public CompetenciasDeFamilia listar(UsuarioAutenticado usuario, SituacionFamilia situacion, Pageable pageable) {
 		exigirFamilia(usuario);
 		if (!propiedades.habilitado()) {
-			return new CompetenciasDeFamilia(false, List.of(), pageable.getPageNumber(), pageable.getPageSize(), 0);
+			return new CompetenciasDeFamilia(false, List.of(), pageable.getPageNumber(), pageable.getPageSize(), 0, null);
 		}
-		long total = jdbc.sql("SELECT count(*)" + VISIBLES).param("escuela", usuario.escuelaId())
-				.param("familia", usuario.familiaId()).query(Long.class).single();
+		ResumenCompetenciasFamilia resumen = resumen(usuario);
 		List<Fila> filas = jdbc
-				.sql(COLUMNAS + VISIBLES + " ORDER BY c.fecha DESC, lower(c.nombre), c.id LIMIT :limite OFFSET :desde")
+				.sql("SELECT v.*" + CON_SITUACION
+						+ " WHERE CAST(:situacion AS text) IS NULL OR v.situacion = CAST(:situacion AS text)"
+						+ " ORDER BY " + SituacionFamilia.orden(situacion) + " LIMIT :limite OFFSET :desde")
 				.param("escuela", usuario.escuelaId()).param("familia", usuario.familiaId())
+				.param("situacion", situacion == null ? null : situacion.name())
 				.param("limite", pageable.getPageSize()).param("desde", pageable.getOffset())
 				.query((rs, n) -> fila(rs)).list();
 		return new CompetenciasDeFamilia(true, completar(usuario, filas), pageable.getPageNumber(), pageable.getPageSize(),
-				total);
+				total(resumen, situacion), resumen);
+	}
+
+	private ResumenCompetenciasFamilia resumen(UsuarioAutenticado usuario) {
+		return jdbc.sql("""
+				SELECT count(*) FILTER (WHERE v.situacion = 'PENDIENTES') AS pendientes,
+				       count(*) FILTER (WHERE v.situacion = 'RESPONDIDAS') AS respondidas,
+				       count(*) FILTER (WHERE v.situacion = 'CERRADAS') AS cerradas,
+				       count(*) FILTER (WHERE v.situacion = 'HISTORIAL') AS historial,
+				       coalesce(sum(v.sin_responder), 0) AS respuestas
+				""" + CON_SITUACION).param("escuela", usuario.escuelaId()).param("familia", usuario.familiaId())
+				.query((rs, n) -> new ResumenCompetenciasFamilia(rs.getLong("pendientes"), rs.getLong("respondidas"),
+						rs.getLong("cerradas"), rs.getLong("historial"), rs.getLong("respuestas")))
+				.single();
+	}
+
+	private static long total(ResumenCompetenciasFamilia r, SituacionFamilia situacion) {
+		return switch (situacion) {
+			case null -> r.pendientes() + r.respondidas() + r.cerradas() + r.historial();
+			case PENDIENTES -> r.pendientes();
+			case RESPONDIDAS -> r.respondidas();
+			case CERRADAS -> r.cerradas();
+			case HISTORIAL -> r.historial();
+		};
 	}
 
 	@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)

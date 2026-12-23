@@ -217,7 +217,7 @@ class OpenApiEstadosRealesTest extends BaseOpenApiWebMvc {
 				new com.banfieldpatin.backend.competencias.dto.CompetenciaRespuesta(ID, ID, 2027, "Copa",
 						com.banfieldpatin.backend.competencias.TipoCompetencia.APM, "San Pedro", java.time.LocalDate.parse("2027-05-10"),
 						java.time.Instant.parse("2027-05-01T12:00:00Z"), null,
-						com.banfieldpatin.backend.competencias.EstadoCompetencia.BORRADOR, "0"));
+						com.banfieldpatin.backend.competencias.EstadoCompetencia.BORRADOR, "0", null));
 		mvc.perform(conCsrf(json(post("/api/admin/competencias"), "{\"temporadaId\":\"" + ID + "\",\"nombre\":\"Copa\","
 				+ "\"tipo\":\"APM\",\"lugar\":\"San Pedro\",\"fecha\":\"2027-05-10\","
 				+ "\"fechaLimiteConfirmacion\":\"2027-05-01T12:00:00Z\"}"), sesion(Rol.ADMIN)))

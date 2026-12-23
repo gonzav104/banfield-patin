@@ -2,6 +2,7 @@ package com.banfieldpatin.backend.competencias;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -30,6 +31,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import com.banfieldpatin.backend.competencias.dto.CompetenciasDeFamilia;
 import com.banfieldpatin.backend.competencias.dto.DeportistaConvocado;
 import com.banfieldpatin.backend.competencias.dto.RespuestaSolicitud;
+import com.banfieldpatin.backend.competencias.dto.ResumenCompetenciasFamilia;
 import com.banfieldpatin.backend.compartido.RelojConfig;
 import com.banfieldpatin.backend.compartido.error.ManejadorGlobalErrores;
 import com.banfieldpatin.backend.seguridad.CookieBearerTokenResolver;
@@ -84,16 +86,29 @@ class CompetenciaFamiliaControllerWebMvcTest {
 
 	@Test
 	void elListadoUsaLaSesionAcotaLaPaginaYNoSeCachea() throws Exception {
-		when(servicio.listar(any(), any())).thenReturn(new CompetenciasDeFamilia(true, List.of(), 0, 100, 0));
+		when(servicio.listar(any(), any(), any())).thenReturn(new CompetenciasDeFamilia(true, List.of(), 0, 100, 0,
+				new ResumenCompetenciasFamilia(1, 2, 3, 4, 5)));
 		mvc.perform(get(BASE + "?page=-1&size=999&familiaId=" + UUID.randomUUID()).cookie(familia()))
 				.andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
-				.andExpect(jsonPath("$.habilitado").value(true));
+				.andExpect(jsonPath("$.habilitado").value(true))
+				.andExpect(jsonPath("$.resumen.pendientes").value(1)).andExpect(jsonPath("$.resumen.historial").value(4))
+				.andExpect(jsonPath("$.resumen.respuestasPendientes").value(5));
 		var u = ArgumentCaptor.forClass(UsuarioAutenticado.class);
 		var p = ArgumentCaptor.forClass(Pageable.class);
-		verify(servicio).listar(u.capture(), p.capture());
+		verify(servicio).listar(u.capture(), isNull(), p.capture());
 		assertThat(u.getValue()).isEqualTo(new UsuarioAutenticado(usuario, escuela, familia, Rol.FAMILIA));
 		assertThat(p.getValue().getPageNumber()).isZero();
 		assertThat(p.getValue().getPageSize()).isEqualTo(100);
+	}
+
+	@Test
+	void laSituacionEsOpcionalYCerrada() throws Exception {
+		when(servicio.listar(any(), any(), any())).thenReturn(new CompetenciasDeFamilia(false, List.of(), 0, 20, 0, null));
+		mvc.perform(get(BASE + "?situacion=CERRADAS").cookie(familia())).andExpect(status().isOk())
+				.andExpect(jsonPath("$.resumen").doesNotExist());
+		verify(servicio).listar(any(), org.mockito.ArgumentMatchers.eq(SituacionFamilia.CERRADAS), any());
+		mvc.perform(get(BASE + "?situacion=OTRA").cookie(familia())).andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.codigo").value("SOLICITUD_INVALIDA"));
 	}
 
 	@Test

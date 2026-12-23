@@ -11,6 +11,7 @@ import static com.banfieldpatin.backend.db.V41CompetenciaDbTest.fuente;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
+import static org.mockito.Mockito.spy;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -35,6 +36,7 @@ import com.banfieldpatin.backend.competencias.ConvocatoriaAdminService;
 import com.banfieldpatin.backend.competencias.EstadoInscripcion;
 import com.banfieldpatin.backend.competencias.RespuestaFamilia;
 import com.banfieldpatin.backend.competencias.TipoCompetencia;
+import com.banfieldpatin.backend.competencias.dto.CompetenciaRespuesta;
 import com.banfieldpatin.backend.competencias.dto.CompetenciaSolicitud;
 import com.banfieldpatin.backend.competencias.dto.ConsolidadoRespuesta;
 import com.banfieldpatin.backend.competencias.dto.Desconvocatoria;
@@ -62,7 +64,7 @@ class ConsolidadoRuntimeDbTest {
 	private static final LocalDate FECHA = LocalDate.of(2027, 12, 15);
 	private static final Instant LIMITE = Instant.now().plus(Duration.ofDays(30)).truncatedTo(ChronoUnit.SECONDS);
 
-	private record Contexto(JdbcClient owner, DatosDb datos, V41CompetenciaDbTest.Escenario e,
+	private record Contexto(JdbcClient jdbc, JdbcClient owner, DatosDb datos, V41CompetenciaDbTest.Escenario e,
 			CompetenciaAdminService competencias, ConvocatoriaAdminService convocatorias, ConsolidadoAdminService consolidado,
 			TransactionTemplate tx, TransactionTemplate foto, UsuarioAutenticado admin) {
 
@@ -154,14 +156,14 @@ class ConsolidadoRuntimeDbTest {
 		enBase(false, (url, owner, runtime, e) -> {
 			conceder(url, "u22-1", "u22-3", "u22-7a", "u22-4", "u22-7b", "u22-8", "f6");
 			var fuente = fuente(url, "banfield_runtime", "solo-en-testcontainers");
-			var jdbc = JdbcClient.create(fuente);
+			var jdbc = spy(JdbcClient.create(fuente));
 			var auditoria = new AuditoriaService(jdbc, JsonMapper.builder().build());
 			var propiedades = new CompetenciasPropiedades(true, Duration.ofSeconds(20));
 			var manejador = new DataSourceTransactionManager(fuente);
 			var foto = new TransactionTemplate(manejador);
 			foto.setReadOnly(true);
 			foto.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
-			var c = new Contexto(owner, new DatosDb(owner), e,
+			var c = new Contexto(jdbc, owner, new DatosDb(owner), e,
 					new CompetenciaAdminService(jdbc, auditoria, propiedades, Clock.systemUTC()),
 					new ConvocatoriaAdminService(jdbc, auditoria, propiedades),
 					new ConsolidadoAdminService(jdbc, auditoria, propiedades), new TransactionTemplate(manejador), foto,
@@ -214,6 +216,50 @@ class ConsolidadoRuntimeDbTest {
 			falla(() -> c.en(() -> c.consolidado().historial(ajeno, id, otro.id(), Pagina.pedir(0, 20))),
 					"COMPETENCIA_NO_ENCONTRADA");
 		});
+	}
+
+	@Test
+	void elListadoTraeLosTotalesDelConsolidadoEnUnaSolaConsultaYFiltraPorTipo() throws Exception {
+		conRuntime(c -> {
+			UUID zoe = c.atleta("32000001", "Zoe", "alvarez");
+			UUID respondida = c.publicada(c.e().dep(), c.e().otro(), zoe);
+			c.responder(respondida, c.fila(respondida, zoe), RespuestaFamilia.PARTICIPA, "Por teléfono");
+			c.responder(respondida, c.fila(respondida, c.e().dep()), RespuestaFamilia.NO_PARTICIPA, "Por teléfono");
+			var otro = c.fila(respondida, c.e().otro());
+			c.en(() -> c.convocatorias().desconvocar(c.admin(), respondida, otro.id(), new Desconvocatoria(0L, "Lesión"),
+					SIN_DATOS));
+			UUID nacional = c.borrador(TipoCompetencia.NACIONAL, FECHA, c.e().dep());
+			UUID vacia = c.en(() -> c.competencias().crear(c.admin(), new CompetenciaSolicitud(c.e().temporada(), "Copa",
+					TipoCompetencia.APM, "San Pedro", FECHA, LIMITE, null), SIN_DATOS)).id();
+
+			var filas = listar(c, null, true).contenido();
+			assertThat(filas).extracting(CompetenciaRespuesta::id).containsExactlyInAnyOrder(respondida, nacional, vacia);
+			for (CompetenciaRespuesta fila : filas) {
+				assertThat(fila.convocatoria()).isEqualTo(c.ver(fila.id(), null, false).totales());
+			}
+			assertThat(filas).filteredOn(f -> f.id().equals(respondida)).singleElement().satisfies(
+					f -> assertThat(f.convocatoria()).isEqualTo(new TotalesConvocatoria(2, 1, 1, 0, 1)));
+			assertThat(listar(c, TipoCompetencia.NACIONAL, true)).satisfies(p -> {
+				assertThat(p.totalElementos()).isEqualTo(1);
+				assertThat(p.contenido()).extracting(CompetenciaRespuesta::id).containsExactly(nacional);
+			});
+
+			// Not asked for: no totals and not one query more. Asked for: a single one, however many rows.
+			assertThat(listar(c, null, false).contenido()).allSatisfy(f -> assertThat(f.convocatoria()).isNull());
+			assertThat(CompetenciaFamiliaRuntimeDbTest.sentencias(c.jdbc(), () -> listar(c, null, false))).isEqualTo(2);
+			assertThat(CompetenciaFamiliaRuntimeDbTest.sentencias(c.jdbc(), () -> listar(c, null, true))).isEqualTo(3);
+			assertThat(CompetenciaFamiliaRuntimeDbTest.sentencias(c.jdbc(),
+					() -> listar(c, TipoCompetencia.NACIONAL, true))).isEqualTo(3);
+
+			UUID escuela = c.datos().escuela("u10-ajena");
+			var ajeno = new UsuarioAutenticado(c.datos().admin(escuela, "u10@ajena.invalid", true), escuela, null, Rol.ADMIN);
+			assertThat(c.en(() -> c.competencias().listar(ajeno, null, null, null, true, Pagina.pedir(0, 20))).contenido())
+					.isEmpty();
+		});
+	}
+
+	private static Pagina<CompetenciaRespuesta> listar(Contexto c, TipoCompetencia tipo, boolean totales) {
+		return c.en(() -> c.competencias().listar(c.admin(), null, null, tipo, totales, Pagina.pedir(0, 20)));
 	}
 
 	@Test

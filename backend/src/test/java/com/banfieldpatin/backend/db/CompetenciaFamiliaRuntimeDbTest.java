@@ -4,12 +4,17 @@ import static com.banfieldpatin.backend.db.V41CompetenciaDbTest.enBase;
 import static com.banfieldpatin.backend.db.V41CompetenciaDbTest.fuente;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockingDetails;
+import static org.mockito.Mockito.spy;
 
 import java.sql.Connection;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
@@ -35,16 +40,20 @@ import com.banfieldpatin.backend.competencias.CompetenciasPropiedades;
 import com.banfieldpatin.backend.competencias.ConvocatoriaAdminService;
 import com.banfieldpatin.backend.competencias.EstadoCompetencia;
 import com.banfieldpatin.backend.competencias.EstadoInscripcion;
+import com.banfieldpatin.backend.competencias.MotivoOmision;
 import com.banfieldpatin.backend.competencias.RespuestaFamilia;
+import com.banfieldpatin.backend.competencias.SituacionFamilia;
 import com.banfieldpatin.backend.competencias.TipoCompetencia;
 import com.banfieldpatin.backend.competencias.dto.CambioPublicado;
 import com.banfieldpatin.backend.competencias.dto.CompetenciaActualizacion;
 import com.banfieldpatin.backend.competencias.dto.CompetenciaDeFamilia;
 import com.banfieldpatin.backend.competencias.dto.CompetenciaSolicitud;
+import com.banfieldpatin.backend.competencias.dto.CompetenciasDeFamilia;
 import com.banfieldpatin.backend.competencias.dto.ConvocatoriaRespuesta;
 import com.banfieldpatin.backend.competencias.dto.DeportistaConvocado;
 import com.banfieldpatin.backend.competencias.dto.Desconvocatoria;
 import com.banfieldpatin.backend.competencias.dto.RespuestaSolicitud;
+import com.banfieldpatin.backend.competencias.dto.ResumenCompetenciasFamilia;
 import com.banfieldpatin.backend.compartido.auditoria.AuditoriaService;
 import com.banfieldpatin.backend.compartido.error.ExcepcionNegocio;
 import com.banfieldpatin.backend.compartido.web.DatosSolicitud;
@@ -114,7 +123,7 @@ class CompetenciaFamiliaRuntimeDbTest {
 		}
 
 		List<CompetenciaDeFamilia> visibles(UsuarioAutenticado u) {
-			var pagina = en(() -> portal.listar(u, Pagina.pedir(0, 100)));
+			var pagina = en(() -> portal.listar(u, null, Pagina.pedir(0, 100)));
 			assertThat(pagina.habilitado()).isTrue();
 			assertThat(pagina.totalElementos()).isEqualTo(pagina.contenido().size());
 			return pagina.contenido();
@@ -126,6 +135,41 @@ class CompetenciaFamiliaRuntimeDbTest {
 
 		DeportistaConvocado responder(UsuarioAutenticado u, UUID id, UUID deportista, RespuestaFamilia r, long version) {
 			return en(() -> portal.responder(u, versionSesion(u), id, deportista, new RespuestaSolicitud(r, version), SIN_DATOS));
+		}
+
+		CompetenciasDeFamilia listado(SituacionFamilia situacion, int pagina, int tamanio) {
+			return en(() -> portal.listar(familia, situacion, Pagina.pedir(pagina, tamanio)));
+		}
+
+		List<UUID> ids(SituacionFamilia situacion) {
+			return listado(situacion, 0, 100).contenido().stream().map(CompetenciaDeFamilia::id).toList();
+		}
+
+		/** The home of the family with only the competitions module on. */
+		List<PendientesFamilia.DeportistaPendiente> inicio() {
+			return new PendientesFamiliaService(runtime(), new CompetenciasPropiedades(true, Duration.ofSeconds(20)),
+					new EmpadronamientoPropiedades(false, Duration.ofSeconds(3)), false, false, Clock.systemUTC())
+					.consultar(familia).deportistas();
+		}
+
+		UUID hermana() {
+			UUID id = datos.deportista(e.escuela(), "20594103", "Hermana", "Sintética");
+			owner.sql("""
+					INSERT INTO gestion_patin.deportista_temporada (escuela_id, deportista_id, temporada_id)
+					VALUES (:e, :d, :t)
+					""").param("e", e.escuela()).param("d", id).param("t", e.temporada()).update();
+			datos.vinculo(e.escuela(), familia.familiaId(), id, "ACTIVO", false, e.admin());
+			return id;
+		}
+
+		void mover(UUID id, LocalDate fecha, Instant limite) {
+			long version = version(id);
+			en(() -> competencias.actualizar(admin, id, new CompetenciaActualizacion(e.temporada(), "Copa",
+					TipoCompetencia.APM, "San Pedro", fecha, limite, null, version, "MOTIVO-INTERNO " + version), SIN_DATOS));
+		}
+
+		void sql(String sentencia, UUID id) {
+			assertThat(owner.sql(sentencia).param("id", id).update()).isEqualTo(1);
 		}
 
 		DeportistaConvocado participa(UUID id, long version) {
@@ -244,6 +288,161 @@ class CompetenciaFamiliaRuntimeDbTest {
 			falla(() -> c.detalle(c.familia(), publicadas.getFirst()), NO_ENCONTRADA);
 			falla(() -> c.participa(publicadas.getFirst(), 0), NO_ENCONTRADA);
 		});
+	}
+
+	@Test
+	void cadaCompetenciaCaeEnUnaSolaSituacionYElResumenLasCuentaTodas() throws Exception {
+		conRuntime(c -> {
+			UUID dep = c.e().dep();
+			UUID hermana = c.hermana();
+			LocalDate ayer = LocalDate.now(ZoneId.of("America/Argentina/Buenos_Aires")).minusDays(1);
+
+			// Two siblings, one answer: the competition is still pending.
+			UUID aMedias = c.publicada(dep, hermana);
+			c.participa(aMedias, 0);
+			UUID distintas = c.publicada(dep, hermana);
+			c.participa(distintas, 0);
+			c.responder(c.familia(), distintas, hermana, RespuestaFamilia.NO_PARTICIPA, 0);
+			// Only the sibling that no longer is called up had not answered.
+			UUID conDesconvocada = c.publicada(dep, hermana);
+			c.participa(conDesconvocada, 0);
+			c.desconvocar(conDesconvocada, c.convocatoria(conDesconvocada, hermana));
+
+			UUID vencida = c.publicada(dep);
+			c.editar(vencida, "Copa", Instant.now().minusSeconds(1));
+			UUID cerrada = c.publicada(dep);
+			c.en(() -> c.competencias().cerrar(c.admin(), cerrada, 1, SIN_DATOS));
+			UUID cancelada = c.publicada(dep);
+			c.en(() -> c.competencias().cancelar(c.admin(), cancelada, 1, "MOTIVO-INTERNO", SIN_DATOS));
+			UUID soloDesconvocada = c.publicada(dep, c.e().otro());
+			c.desconvocar(soloDesconvocada, c.convocatoria(soloDesconvocada, dep));
+
+			UUID finalizada = c.publicada(dep);
+			c.en(() -> c.competencias().cerrar(c.admin(), finalizada, 1, SIN_DATOS));
+			c.en(() -> c.competencias().finalizar(c.admin(), finalizada, 2, SIN_DATOS));
+			UUID pasada = c.publicada(dep);
+			c.mover(pasada, ayer, Instant.now().minus(Duration.ofDays(3)));
+
+			assertThat(c.ids(SituacionFamilia.PENDIENTES)).containsExactly(aMedias);
+			assertThat(c.ids(SituacionFamilia.RESPONDIDAS)).containsExactlyInAnyOrder(distintas, conDesconvocada);
+			assertThat(c.ids(SituacionFamilia.CERRADAS)).containsExactlyInAnyOrder(vencida, cerrada, cancelada,
+					soloDesconvocada);
+			assertThat(c.ids(SituacionFamilia.HISTORIAL)).containsExactly(finalizada, pasada); // the most recent first
+			var resumen = new ResumenCompetenciasFamilia(1, 2, 4, 2, 1);
+			for (SituacionFamilia situacion : SituacionFamilia.values()) {
+				var pagina = c.listado(situacion, 0, 100);
+				assertThat(pagina.resumen()).isEqualTo(resumen); // the same whatever the filter
+				assertThat(pagina.totalElementos()).isEqualTo(pagina.contenido().size());
+			}
+			assertThat(c.listado(null, 0, 1).totalElementos()).isEqualTo(9);
+			assertThat(c.ids(null)).hasSize(9).doesNotHaveDuplicates();
+			assertThat(c.inicio()).singleElement().satisfies(d -> {
+				assertThat(d.deportistaId()).isEqualTo(hermana);
+				assertThat(d.tareas()).extracting(PendientesFamilia.Tarea::competenciaId).containsExactly(aMedias);
+			});
+		});
+	}
+
+	@Test
+	void masDeCincuentaSeFiltranAntesDePaginarYElInicioCuentaLasMismas() throws Exception {
+		conRuntime(c -> {
+			UUID hermana = c.hermana();
+			// The answered ones run later: by date alone they would fill the first pages.
+			List<UUID> respondidas = new ArrayList<>();
+			for (int i = 0; i < 12; i++) {
+				UUID id = c.publicada(c.e().dep());
+				c.participa(id, 0);
+				respondidas.add(id);
+			}
+			List<UUID> pendientes = new ArrayList<>();
+			for (int i = 0; i < 53; i++) {
+				UUID id = c.publicada(c.e().dep(), hermana);
+				c.mover(id, FECHA.minusDays(20), LIMITE.minus(Duration.ofHours(i)));
+				pendientes.addFirst(id); // each one expires before the previous one
+			}
+
+			List<UUID> recorridas = new ArrayList<>();
+			for (int pagina = 0; pagina < 3; pagina++) {
+				var vista = c.listado(SituacionFamilia.PENDIENTES, pagina, 20);
+				assertThat(vista.totalElementos()).isEqualTo(53);
+				assertThat(vista.resumen()).isEqualTo(new ResumenCompetenciasFamilia(53, 12, 0, 0, 106));
+				vista.contenido().forEach(x -> recorridas.add(x.id()));
+			}
+			assertThat(recorridas).containsExactlyElementsOf(pendientes);
+			assertThat(c.listado(SituacionFamilia.PENDIENTES, 3, 20).contenido()).isEmpty();
+			assertThat(c.ids(SituacionFamilia.RESPONDIDAS)).containsExactlyInAnyOrderElementsOf(respondidas);
+			assertThat(c.listado(null, 0, 10).contenido()).extracting(CompetenciaDeFamilia::id)
+					.isSubsetOf(respondidas); // without the parameter, the order of always
+			assertThat(c.inicio().stream().mapToLong(d -> d.tareas().size()).sum()).isEqualTo(106);
+		});
+	}
+
+	@Test
+	void unDeportistaInactivoSoloDebeLoQueElServidorTodaviaLeDejaResponder() throws Exception {
+		conRuntime(c -> {
+			UUID dep = c.e().dep();
+			UUID vigente = c.publicada(dep, c.e().otro());
+			UUID vencida = c.publicada(dep);
+			c.editar(vencida, "Copa", Instant.now().minusSeconds(1));
+			UUID cerrada = c.publicada(dep);
+			c.en(() -> c.competencias().cerrar(c.admin(), cerrada, 1, SIN_DATOS));
+			UUID nueva = c.publicada(c.e().otro());
+			c.sql("UPDATE gestion_patin.deportista SET activo = false WHERE id = :id", dep);
+
+			assertThat(c.inicio()).singleElement().satisfies(d -> assertThat(d.tareas()).containsExactly(
+					new PendientesFamilia.Tarea(PendientesFamilia.Tipo.COMPETENCIA_SIN_RESPONDER, "Copa", vigente)));
+			assertThat(c.ids(SituacionFamilia.PENDIENTES)).containsExactly(vigente);
+			assertThat(c.listado(null, 0, 1).resumen().respuestasPendientes()).isEqualTo(1);
+			// No new call-up for someone inactive.
+			var resultado = c.en(() -> c.convocatorias().convocar(c.admin(), nueva, List.of(dep), SIN_DATOS));
+			assertThat(resultado.convocados()).isEmpty();
+			assertThat(resultado.omitidos()).singleElement()
+					.satisfies(o -> assertThat(o.motivo()).isEqualTo(MotivoOmision.DEPORTISTA_INACTIVO));
+
+			// Each condition on its own takes the task away, and the server agrees by refusing the answer.
+			c.sql("UPDATE gestion_patin.familia SET activa = false WHERE id = :id", c.familia().familiaId());
+			sinNadaQueResponder(c, vigente);
+			c.sql("UPDATE gestion_patin.familia SET activa = true WHERE id = :id", c.familia().familiaId());
+			c.sql("UPDATE gestion_patin.familia_deportista SET estado = 'REVOCADO', es_principal = false WHERE id = :id",
+					c.vinculo());
+			sinNadaQueResponder(c, vigente);
+			c.sql("UPDATE gestion_patin.familia_deportista SET estado = 'ACTIVO', es_principal = true WHERE id = :id", c.vinculo());
+
+			assertThat(c.participa(vigente, 0).respuesta()).isEqualTo(EstadoInscripcion.PARTICIPA);
+			assertThat(c.inicio()).isEmpty();
+			assertThat(c.ids(SituacionFamilia.RESPONDIDAS)).containsExactly(vigente);
+			c.desconvocar(vigente, c.convocatoria(vigente, dep));
+			assertThat(c.ids(SituacionFamilia.CERRADAS)).contains(vigente);
+		});
+	}
+
+	private static void sinNadaQueResponder(Contexto c, UUID id) {
+		assertThat(c.inicio()).isEmpty();
+		assertThat(c.listado(null, 0, 20).resumen()).isEqualTo(new ResumenCompetenciasFamilia(0, 0, 0, 0, 0));
+		falla(() -> c.participa(id, 0), NO_ENCONTRADA);
+	}
+
+	@Test
+	void elListadoHaceLasMismasConsultasConUnaCompetenciaQueConVarias() throws Exception {
+		conRuntime(c -> {
+			UUID hermana = c.hermana();
+			var espia = spy(c.runtime());
+			var portal = new CompetenciaFamiliaService(espia, mock(AuditoriaService.class),
+					new CompetenciasPropiedades(true, Duration.ofSeconds(20)));
+			c.publicada(c.e().dep());
+			long conUna = sentencias(espia, () -> portal.listar(c.familia(), SituacionFamilia.PENDIENTES, Pagina.pedir(0, 20)));
+			for (int i = 0; i < 6; i++) {
+				c.publicada(c.e().dep(), hermana);
+			}
+			assertThat(sentencias(espia, () -> portal.listar(c.familia(), SituacionFamilia.PENDIENTES, Pagina.pedir(0, 20))))
+					.isEqualTo(conUna).isEqualTo(4);
+		});
+	}
+
+	static long sentencias(JdbcClient espia, Runnable accion) {
+		clearInvocations(espia);
+		accion.run();
+		return mockingDetails(espia).getInvocations().stream().filter(i -> i.getMethod().getName().equals("sql")).count();
 	}
 
 	@Test
