@@ -66,7 +66,7 @@ function open(path: string) {
 
 describe('competition list', () => {
   it('opens a competition and comes back to the same filters and page', async () => {
-    get(`/admin/competencias?page=1&size=20&temporadaId=${seasonId}&estado=ABIERTA`, page([competition()], 25));
+    get(`/admin/competencias?page=1&size=20&temporadaId=${seasonId}&estado=ABIERTA&incluirConvocatoria=true`, page([competition()], 25));
     stubDetail(competition());
     const user = open(`/admin/competencias?temporada=${seasonId}&estado=ABIERTA&pagina=2`);
     await user.click(await screen.findByRole('link', { name: 'Copa Río' }));
@@ -80,7 +80,7 @@ describe('competition list', () => {
 
   it('tells apart an open competition whose deadline has passed, in the list and in the detail', async () => {
     const late = competition({ fechaLimiteConfirmacion: '2020-05-10T02:59:30Z' });
-    get('/admin/competencias?page=0&size=20', page([late, competition({ id: 'c-2', nombre: 'Copa Sur', estado: 'CERRADA', fechaLimiteConfirmacion: '2020-05-10T02:59:30Z' })]));
+    get('/admin/competencias?page=0&size=20&incluirConvocatoria=true', page([late, competition({ id: 'c-2', nombre: 'Copa Sur', estado: 'CERRADA', fechaLimiteConfirmacion: '2020-05-10T02:59:30Z' })]));
     stubDetail(late);
     const user = open('/admin/competencias');
     await screen.findByRole('link', { name: 'Copa Río' });
@@ -89,11 +89,32 @@ describe('competition list', () => {
     expect(await screen.findByText(/las familias no pueden responder\. Podés registrar las respuestas que falten, extender el límite o cerrarla/)).toBeInTheDocument();
   });
 
+  it('shows the totals of each call-up and filters by type, keeping the filter in the address', async () => {
+    const totals = { convocados: 12, participa: 8, noParticipa: 1, sinResponder: 3, desconvocados: 2 };
+    const none = { convocados: 0, participa: 0, noParticipa: 0, sinResponder: 0, desconvocados: 0 };
+    const national = competition({ id: 'c-3', nombre: 'Copa Nacional', tipo: 'NACIONAL' });
+    get('/admin/competencias?page=0&size=20&incluirConvocatoria=true', page([{ ...competition(), convocatoria: totals }, { ...competition({ id: 'c-2', nombre: 'Copa Sur', estado: 'BORRADOR' }), convocatoria: none }]));
+    get('/admin/competencias?page=0&size=20&tipo=NACIONAL&incluirConvocatoria=true', page([{ ...national, convocatoria: { ...none, convocados: 1, participa: 1 } }]));
+    const user = open('/admin/competencias');
+    await screen.findByRole('link', { name: 'Copa Río' });
+    const rows = () => within(screen.getByRole('region', { name: 'Resultados' })).getAllByRole('listitem');
+    expect(rows()[0]).toHaveTextContent('12 convocados: 8 participan, 1 no participa, 3 sin responder.');
+    expect(rows()[1]).toHaveTextContent('Sin convocados.');
+
+    await user.selectOptions(screen.getByLabelText('Tipo'), 'NACIONAL');
+    expect(await screen.findByRole('link', { name: 'Copa Nacional' })).toBeInTheDocument();
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]).toHaveTextContent('1 convocado: 1 participa, 0 no participan, 0 sin responder.');
+    get('/admin/competencias/c-3', national);
+    await user.click(screen.getByRole('link', { name: 'Copa Nacional' }));
+    expect(await screen.findByRole('link', { name: 'Volver a competencias' })).toHaveAttribute('href', '/admin/competencias?tipo=NACIONAL');
+  });
+
   it('is reachable from the menu and filters by season and state with pagination', async () => {
-    get('/admin/competencias?page=0&size=20', page([competition()], 25));
-    get('/admin/competencias?page=1&size=20', page([competition({ id: 'c-2', nombre: 'Segunda' })], 25));
-    get('/admin/competencias?page=0&size=20&estado=BORRADOR', page([]));
-    get(`/admin/competencias?page=0&size=20&temporadaId=${seasonId}&estado=BORRADOR`, page([]));
+    get('/admin/competencias?page=0&size=20&incluirConvocatoria=true', page([competition()], 25));
+    get('/admin/competencias?page=1&size=20&incluirConvocatoria=true', page([competition({ id: 'c-2', nombre: 'Segunda' })], 25));
+    get('/admin/competencias?page=0&size=20&estado=BORRADOR&incluirConvocatoria=true', page([]));
+    get(`/admin/competencias?page=0&size=20&temporadaId=${seasonId}&estado=BORRADOR&incluirConvocatoria=true`, page([]));
     const user = open('/admin');
     await user.click(await screen.findByRole('link', { name: 'Competencias' }));
     expect(await screen.findByRole('link', { name: 'Copa Río' })).toHaveAttribute('href', BASE);

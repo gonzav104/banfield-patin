@@ -6,7 +6,8 @@ export const competitionStateSchema = z.enum(COMPETITION_STATES);
 export type CompetitionState = z.infer<typeof competitionStateSchema>;
 
 export const COMPETITION_TYPES = ['APM', 'NACIONAL'] as const;
-const typeSchema = z.enum(COMPETITION_TYPES);
+export const typeSchema = z.enum(COMPETITION_TYPES);
+export type CompetitionType = z.infer<typeof typeSchema>;
 
 export const RESPONSES = ['PARTICIPA', 'NO_PARTICIPA', 'SIN_RESPONDER'] as const;
 const responseSchema = z.enum(RESPONSES);
@@ -27,7 +28,19 @@ export const competitionSchema = z.object({
   version: z.string(),
 });
 export type Competition = z.infer<typeof competitionSchema>;
-export const competitionPageSchema = pageSchema(competitionSchema);
+export const totalsSchema = z.object({
+  convocados: z.number(),
+  participa: z.number(),
+  noParticipa: z.number(),
+  sinResponder: z.number(),
+  desconvocados: z.number(),
+});
+export type Totals = z.infer<typeof totalsSchema>;
+
+/** The list asks for the totals of each call-up; every other answer comes without them. */
+export const listedCompetitionSchema = competitionSchema.extend({ convocatoria: totalsSchema.nullish() });
+export type ListedCompetition = z.infer<typeof listedCompetitionSchema>;
+export const competitionPageSchema = pageSchema(listedCompetitionSchema);
 
 export const changeSchema = z.object({
   campo: z.string(),
@@ -82,15 +95,6 @@ export const rowSchema = z.object({
   advertencias: z.array(z.string()),
 });
 export type Row = z.infer<typeof rowSchema>;
-
-export const totalsSchema = z.object({
-  convocados: z.number(),
-  participa: z.number(),
-  noParticipa: z.number(),
-  sinResponder: z.number(),
-  desconvocados: z.number(),
-});
-export type Totals = z.infer<typeof totalsSchema>;
 
 export const consolidatedSchema = z.object({
   competenciaId: z.string(),

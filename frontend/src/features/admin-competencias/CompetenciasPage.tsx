@@ -9,10 +9,21 @@ import { formatDayParts, formatInstant } from './datetime';
 import { useCompetitions } from './hooks';
 import { listQuery, readListFilters, type ListFilters } from './list-params';
 import { STATE_LABELS, TYPE_LABELS } from './messages';
-import { COMPETITION_STATES, type Competition } from './schemas';
+import { COMPETITION_STATES, COMPETITION_TYPES, type ListedCompetition, type Totals } from './schemas';
 import { deadlinePassed, PagedList, StateBadge } from './ui';
 
-function CompetitionRow({ competition, listSearch }: { competition: Competition; listSearch: string }) {
+/** The totals of the consolidated view, in words: they say what is missing without opening the competition. */
+function CallTotals({ totals }: { totals: Totals }) {
+  if (totals.convocados === 0) return <p className="text-sm text-muted">Sin convocados.</p>;
+  return (
+    <p className="text-sm">
+      <strong>{totals.convocados === 1 ? '1 convocado' : `${totals.convocados} convocados`}</strong>
+      {`: ${totals.participa} ${totals.participa === 1 ? 'participa' : 'participan'}, ${totals.noParticipa} no ${totals.noParticipa === 1 ? 'participa' : 'participan'}, ${totals.sinResponder} sin responder.`}
+    </p>
+  );
+}
+
+function CompetitionRow({ competition, listSearch }: { competition: ListedCompetition; listSearch: string }) {
   const { day, month, year } = formatDayParts(competition.fecha);
   return (
     <li className="relative flex gap-4 px-4 py-4 hover:bg-surface-2">
@@ -33,6 +44,7 @@ function CompetitionRow({ competition, listSearch }: { competition: Competition;
           </Link>
           <p className="text-sm">{competition.lugar}</p>
           <p className="text-sm text-muted">Confirmar hasta: {formatInstant(competition.fechaLimiteConfirmacion)} (hora de Argentina)</p>
+          {competition.convocatoria ? <CallTotals totals={competition.convocatoria} /> : null}
         </div>
         <div className="flex flex-wrap gap-2 md:justify-end">
           <Tag>{TYPE_LABELS[competition.tipo]}</Tag>
@@ -52,9 +64,9 @@ export function CompetenciasPage() {
   // A season of the address that no longer exists is ignored; until the seasons arrive it is taken as good.
   const known = seasons.isPending || seasons.isError || (seasons.data?.some((s) => s.id === filters.temporada) ?? false);
   const temporada = known ? filters.temporada : '';
-  const { estado, page } = filters;
-  const competitions = useCompetitions({ temporadaId: temporada, estado, page });
-  const active = [temporada, estado].filter(Boolean).length;
+  const { estado, tipo, page } = filters;
+  const competitions = useCompetitions({ temporadaId: temporada, estado, tipo, page });
+  const active = [temporada, estado, tipo].filter(Boolean).length;
   const results = useRef<HTMLElement>(null);
   const shownPage = useRef(page);
 
@@ -65,7 +77,7 @@ export function CompetenciasPage() {
   }, [page]);
 
   /** Any change of a filter goes back to the first page. */
-  const go = (next: Partial<ListFilters>) => setParams(listQuery({ temporada, estado, page: 0, ...next }));
+  const go = (next: Partial<ListFilters>) => setParams(listQuery({ temporada, estado, tipo, page: 0, ...next }));
 
   return (
     <div className="max-w-5xl space-y-6">
@@ -80,7 +92,7 @@ export function CompetenciasPage() {
         </Button>
       </header>
 
-      <FilterPanel active={active} columns="md:grid-cols-3">
+      <FilterPanel active={active} columns="md:grid-cols-4">
         <FilterSelect id="competition-season" label="Temporada" value={temporada} onChange={(value) => go({ temporada: value })}>
           <option value="">Todas</option>
           {[...(seasons.data ?? [])].sort((a, b) => b.anio - a.anio).map((s) => <option key={s.id} value={s.id}>{s.anio}{s.activa ? ' (activa)' : ''}</option>)}
@@ -89,7 +101,11 @@ export function CompetenciasPage() {
           <option value="">Todos</option>
           {COMPETITION_STATES.map((s) => <option key={s} value={s}>{STATE_LABELS[s]}</option>)}
         </FilterSelect>
-        {active > 0 ? <Button variant="outline" onClick={() => go({ temporada: '', estado: '' })}>Limpiar filtros</Button> : null}
+        <FilterSelect id="competition-type" label="Tipo" value={tipo} onChange={(value) => go({ tipo: value as ListFilters['tipo'] })}>
+          <option value="">Todos</option>
+          {COMPETITION_TYPES.map((t) => <option key={t} value={t}>{TYPE_LABELS[t]}</option>)}
+        </FilterSelect>
+        {active > 0 ? <Button variant="outline" onClick={() => go({ temporada: '', estado: '', tipo: '' })}>Limpiar filtros</Button> : null}
       </FilterPanel>
 
       <section ref={results} tabIndex={-1} aria-label="Resultados" aria-busy={competitions.isPlaceholderData || undefined} className={cn('outline-none', competitions.isPlaceholderData && 'opacity-60')}>
