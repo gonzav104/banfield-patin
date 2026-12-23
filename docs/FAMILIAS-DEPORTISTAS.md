@@ -62,7 +62,7 @@ es la especificación OpenAPI generada; esta tabla es su resumen legible y `Open
 | `PUT /api/admin/tutores/{id}` | ADMIN | `{nombre, apellido, dni?, telefono?, email?, parentesco?, versionEsperada, versionFamiliaEsperada}` (reemplazo completo; la familia no cambia) | `200` `TutorRespuesta` | `400`, `404 TUTOR_NO_ENCONTRADO`, `409 FAMILIA_INACTIVA`, `409 EDICION_DESACTUALIZADA` o `CONFLICTO_CONCURRENCIA` |
 | `POST /api/admin/tutores/{id}/activar` | ADMIN | `{versionEsperada}` | `200` `TutorRespuesta` (idempotente; no reabre vigencias) | `400`, `404 TUTOR_NO_ENCONTRADO`, `409 EDICION_DESACTUALIZADA` o `CONFLICTO_CONCURRENCIA` |
 | `POST /api/admin/tutores/{id}/desactivar` | ADMIN | `{versionEsperada}` | `200` `TutorRespuesta` (idempotente; cierra vigencias) | `400`, `404 TUTOR_NO_ENCONTRADO`, `409 EDICION_DESACTUALIZADA` o `CONFLICTO_CONCURRENCIA` |
-| `GET /api/admin/deportistas` | ADMIN | `estado` (por defecto `ACTIVOS`), `busqueda` (apellido, nombre, ambos órdenes o prefijo de DNI), `page`, `size` | `200` `Pagina<{id, nombre, apellido, dniEnmascarado, fechaNacimiento, activo}>` (el DNI completo **no** viaja en el listado; ver sección 11) | `400 SOLICITUD_INVALIDA` |
+| `GET /api/admin/deportistas` | ADMIN | `estado` (por defecto `ACTIVOS`), `busqueda` (apellido, nombre, ambos órdenes o prefijo de DNI), `temporadaId`, `categoria`, `divisional`, `incluirEstados`, `page`, `size` | `200` `{contenido: [{id, nombre, apellido, dniEnmascarado, activo, …}], pagina, tamanio, totalElementos, …}` (ni el DNI completo ni la fecha de nacimiento viajan en el listado; ver sección 11 y «Listado administrativo de deportistas») | `400 SOLICITUD_INVALIDA` |
 | `POST /api/admin/deportistas` | ADMIN | `{dni, nombre, apellido, cuil?, fechaNacimiento?, nacionalidad?, domicilio?, otrosDatosDomicilio?, localidad?, partido?, codigoPostal?, telefonoContacto?, emailFederativo?}` | `201` `DeportistaDetalle` + `Location` | `400 VALIDACION`, `409 DNI_DUPLICADO`, `409 DNI_RESERVADO_POR_INACTIVO`, `409 CUIL_DUPLICADO` |
 | `GET /api/admin/deportistas/{id}` | ADMIN | — | `200` `DeportistaDetalle` (datos permanentes, `activo` y `version`) | `400` (id no UUID), `404 DEPORTISTA_NO_ENCONTRADO` |
 | `PUT /api/admin/deportistas/{id}` | ADMIN | los mismos campos que el alta + `versionEsperada` (reemplazo completo; la revisión del detalle que se observó) | `200` `DeportistaDetalle` | `400 VALIDACION` (revisión ausente), `400 SOLICITUD_INVALIDA` (formato), `404 DEPORTISTA_NO_ENCONTRADO`, `409 EDICION_DESACTUALIZADA` o `CONFLICTO_CONCURRENCIA`, `409` (los tres de arriba) |
@@ -500,7 +500,7 @@ Pruebas focales: `VinculoAdminServiceTest`, `VinculoAdminControllerWebMvcTest`, 
 
 ## Listado administrativo de deportistas
 
-`GET /api/admin/deportistas` (ADMIN). La respuesta es aditiva: conserva `contenido`, `pagina`, `tamanio` y `totalElementos`, y cada fila conserva sus campos anteriores.
+`GET /api/admin/deportistas` (ADMIN). La respuesta conserva `contenido`, `pagina`, `tamanio` y `totalElementos`. Cada fila trae `id`, `nombre`, `apellido`, `dniEnmascarado` y `activo`; `fechaNacimiento` se retiró del listado (ningún consumidor la leía) y sigue en el detalle individual.
 
 | Parámetro | Efecto |
 |---|---|
@@ -508,11 +508,14 @@ Pruebas focales: `VinculoAdminServiceTest`, `VinculoAdminControllerWebMvcTest`, 
 | `busqueda` | Apellido, nombre o prefijo de DNI |
 | `temporadaId` | Temporada de los datos y filtros; sin ella, la activa. Una ajena o inexistente da `404 TEMPORADA_NO_ENCONTRADA` |
 | `categoria`, `divisional` | Coincidencia exacta sin distinguir mayúsculas dentro de la temporada |
+| `incluirEstados` | `false` por omisión. Con `true` agrega los datos de temporada, los estados, las opciones de los filtros y los módulos |
 | `page`, `size` | Paginación; todos los filtros se aplican antes |
 
 La temporada no oculta a nadie por sí sola: quien no tiene datos en ella aparece con `deportivo: null`, y solo queda afuera si se filtra por categoría o divisional.
 
-Por fila se agregan `deportivo` (`categoria`, `rama`, `divisional`, `numeroCorredor`), `estadoDni`, `apto` y `empadronamiento`, calculados con las mismas reglas que la ficha. En la página se agregan `temporadaId` (nulo si no hay temporada activa), `categorias` y `divisionales` (opciones cargadas en esa temporada) y `modulos`.
+Sin `incluirEstados`, los campos de esta sección van en `null` y no se consulta nada más que la página (y la temporada, si se filtra por ella): es lo que usan la vinculación de deportistas y la comprobación de un alta. Los filtros funcionan igual.
+
+Con `incluirEstados=true`, por fila se agregan `deportivo` (`categoria`, `rama`, `divisional`, `numeroCorredor`), `estadoDni`, `apto` y `empadronamiento`, calculados con las mismas reglas que la ficha. En la página se agregan `temporadaId` (nulo si no hay temporada activa), `categorias` y `divisionales` (los valores que tienen en esa temporada los deportistas del `estado` elegido, de modo que cada opción, por sí sola, encuentra a alguien) y `modulos`.
 
 | Caso | Cómo se distingue |
 |---|---|
@@ -520,4 +523,4 @@ Por fila se agregan `deportivo` (`categoria`, `rama`, `divisional`, `numeroCorre
 | Información inexistente | `deportivo: null`, o `apto` y `empadronamiento` en `null` con `temporadaId: null` |
 | Requisito pendiente | Un estado explícito: `FALTA`, `SIN_TRAMITE`, etc. |
 
-El DNI viaja enmascarado. La edad no forma parte del listado; la fila conserva `fechaNacimiento`, que ya publicaba, solo por compatibilidad. La cantidad de consultas no depende de la cantidad de filas y todas se limitan a la escuela de la sesión.
+El DNI viaja enmascarado. Ni la edad ni la fecha de nacimiento forman parte del listado. La cantidad de consultas no depende de la cantidad de filas y todas se limitan a la escuela de la sesión.
