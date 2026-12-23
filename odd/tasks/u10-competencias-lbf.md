@@ -20,8 +20,8 @@ Ramas: `feat/9bis-u10-competencias-admin` (ADMIN, sin cambios de contrato) y las
 - [x] T2 · S1 S3 S4 S5 · listado, alta, edición y detalle ADMIN: secciones, estados, contexto en la URL y confirmaciones · inline · `1f8e8d2`
 - [x] T3 · S1 S4 S5 · lista de buena fe: validación, categorías, historial y descarga · inline · `1f8e8d2`
 - [x] T4 · S2 S3 S8 · ampliación del contrato (L3, aprobada en L5) · inline · `0232fa1`, `51d9b30`, `0a28536` (#176)
-- [x] T5 · S2 S3 S5 S8 · portal familiar y totales del listado ADMIN sobre el contrato ampliado · inline · `160ab8c`, `c003ca4`; interfaz compartida `2ac8e73`, `11105e2` (#177)
-- [ ] T6 · S5 S6 · demo de ambos roles, comparativas, verificación independiente, RDD y CI · inline
+- [x] T5 · S2 S3 S5 S8 · portal familiar y totales del listado ADMIN sobre el contrato ampliado · inline · `160ab8c`, `c003ca4`; correcciones `c5eaa6a`; interfaz compartida `2ac8e73`, `11105e2` (#177)
+- [x] T6 · S5 S6 S8 · demo de ambos roles, comparativas, verificación independiente, RDD y CI · inline
 
 ## Log
 ### L1 — 2026-12-23 — Pedido
@@ -85,3 +85,9 @@ Aditiva, sin migraciones, permisos ni reglas nuevas.
 - **No corregido, por diseño:** con un servidor anterior sin `resumen`, las cuatro secciones mostrarían lo mismo. Pantallas y servidor se despliegan juntos.
 - **Dependencia:** aviso GHSA-26pv-57r2-4g6r de `axios`, publicado hoy, hace fallar la auditoría en `main` y en todos los PR. La app no está expuesta (usa la base `/api`). Se actualiza a 1.22.0 en `90416ec`, en #175 por ser el primero.
 - **Suite:** 2496 pruebas en verde, sola y con la dependencia nueva.
+
+### L9 — 2026-12-23 — Cierre
+- **Rechequeo independiente:** los cuatro defectos de T5 están corregidos y no hay bucles ni pedidos repetidos, aun con números que nunca coincidan. Queda un detalle menor: al responder una competencia abierta desde el inicio que no está en la primera página, el aviso «ya no está entre las pendientes» puede verse un instante antes del definitivo.
+- **CI:** #176 y #177 (`c5eaa6a`), 18 de 18 controles con los E2E reales.
+- **Prueba inestable de U9-BIS:** `documentos-federativos.real.spec.ts` falló una vez en #175 y pasó en la corrida gemela del mismo commit. Tocaba el botón antes de que cargaran los documentos; ahora espera esa carga. La pantalla se comporta como se diseñó.
+- **Pendiente:** aprobación del usuario. Orden de integración: #175, #176, #177.
