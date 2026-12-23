@@ -123,9 +123,9 @@ ADMIN: «Priorizar las tareas que requieren intervención.» «Indicadores claro
 - [x] U6.4 · S14–S16 · expansión en el inicio, competencia por `id` y acciones según `disponibilidad` (inicio y ficha), sin cambio de contrato · inline · f8f089c y el `fix(familia)` siguiente
 - [x] U6.5 · S17 · contrato cerrado sin datos personales en `PendientesFamiliaDbTest` · inline · d68e613
 - [x] U6.6 · S18–S21 · `competenciaId` en la tarea (contrato aditivo, PR #161) y enlace directo (PR #160) · inline
-- [ ] U7.1 · S22 · ficha con resumen general y pestañas; pestaña y temporada en la URL · inline
-- [ ] U7.2 · S22 · listado: filtros plegables, estados con texto, color e icono, regreso con los filtros · inline
-- [ ] U7.3 · S22 · formularios de alta y edición · inline
+- [x] U7.1 · S22 · ficha con resumen general y pestañas; pestaña y temporada en la URL · inline · d7e9c87, fdb67a7
+- [x] U7.2 · S22 · listado: filtros plegables, estados con texto, color e icono, regreso con los filtros · inline · 1f1d492
+- [x] U7.3 · S22 · formularios de alta y edición · inline · 1f1d492
 - [ ] U7.4 · S22 · columnas y filtro que requieren contrato: propuesta al usuario antes de tocar el backend
 
 ### L1 — 2026-12-18 (pedido original, tal como llegó)
@@ -276,3 +276,7 @@ Pendiente para U10 (pedido del usuario): «resolver el límite de 50 competencia
 ### L21 — 2026-12-22
 
 #160 integrado. La prueba intermitente se corrige en el PR #162 (solo la prueba: el foco se mueve en un efecto y se afirmaba sin esperarlo). Comienza U7 en `feat/9bis-u7-ficha`. Relevamiento: el listado no puede mostrar categoría, divisional, documentación, apto ni empadronamiento sin ampliar el contrato (hoy sería una consulta por fila).
+
+### L22 — 2026-12-22
+
+#162 integrado tras 18/18 y `main` en verde. U7.1–U7.3: ficha con cinco pestañas (`pestana` y `temporada` en la URL, estados en la cabecera desde el resumen existente), los enlaces de revisión abren «Documentación», listado con filtros plegables y estados con icono, formularios agrupados. Sin cambios de contrato. Se conservan dos decisiones de privacidad previas: el término de búsqueda no viaja en la URL ni en el estado de navegación, y el listado no lee la fecha de nacimiento (el prototipo muestra la edad: decisión pendiente del usuario). vitest 2388/2388, tsc, lint y build en verde; las E2E se ajustaron a las pestañas y se comprueban en CI (sin Docker local).
