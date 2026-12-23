@@ -166,9 +166,9 @@ ADMIN: «Priorizar las tareas que requieren intervención.» «Indicadores claro
 - [x] U7.5 · S23, S24, S26 · contrato aditivo del listado, pruebas y documentación (PR #164) · inline · 0766859, b87fa4d
 - [x] U7.6 · S23–S25 · listado con columnas, filtros en la URL y «Ver apto» estable (PR #163) · inline · 655baa8, e5caf2d
 - [x] U7.7 · S27 · verificación independiente, CI, versión navegable y comparativas
-- [ ] U7.8 · S28–S30 · contrato: sin `fechaNacimiento`, `incluirEstados` y opciones por estado (PR #164) · inline
-- [ ] U7.9 · S29–S31 · frontend: estados a pedido, filtros coherentes, demo (PR #163) · inline
-- [ ] U7.10 · S31 · verificación independiente, revisión nativa y CI de los commits definitivos
+- [x] U7.8 · S28–S30 · contrato: sin `fechaNacimiento`, `incluirEstados` y opciones por estado (PR #164) · inline · 5f44dc9
+- [x] U7.9 · S29–S31 · frontend: estados a pedido, filtros coherentes, demo (PR #163) · inline · 332af6b, 018c559 y el arreglo del aviso
+- [x] U7.10 · S31 · verificación independiente y revisión nativa; la CI del commit definitivo se informa en el PR
 
 ### L1 — 2026-12-18 (pedido original, tal como llegó)
 Fase 9-BIS completa: «Quiero una renovación visual y funcional de la experiencia de usuario de toda la aplicación, antes de comenzar la Fase 10. Busco una plataforma de gestión deportiva profesional, moderna, intuitiva y con identidad propia de Banfield San Pedro.» (Descubrimiento, identidad visual, navegación prioridad alta, rediseño de pantallas, responsive obligatorio, restricciones y «Primera entrega autorizada» según S1–S8.) Decisiones adicionales: identidad visual del logo, navegación administrativa con acordeón, responsive integral y validación según S1, S3, S6.
@@ -344,3 +344,9 @@ CI de #164 (b87fa4d) y #163 en 18/18. Revisión nativa de #164 consentida por el
 ### L27 — 2026-12-23
 
 Pedido del usuario (verbatim en S28–S31). Auditoría de S28: piden el listado `AdminDeportistasPage`, `LinkAthletes`, la verificación del alta (`AdminDeportistaNuevoPage`) y el auxiliar de `deportistas-consulta-alta.real.spec.ts`; ninguno lee `fechaNacimiento` (el esquema del frontend, también el de `main`, lo descarta). La extensión y los scripts no usan el endpoint. No hay incompatibilidad: se retira.
+
+### L28 — 2026-12-23
+
+`fechaNacimiento` retirada del listado (sigue en el detalle). `incluirEstados` es `false` por omisión: vínculos y verificación del alta no hacen consultas de estados; el listado integral lo pide. Las opciones salen de la temporada y el estado elegidos; un filtro que nadie tiene se retira de la dirección con un aviso. Además se corrigió la pérdida del primero de dos cambios de filtro muy seguidos, detectada con la demo.
+
+Verificador independiente: un bloqueo (una respuesta en caché podía retirar un filtro vigente), corregido en 018c559 con prueba que falla sin el arreglo; recomprobado. Notas del aviso (anuncio y persistencia), corregidas. Revisión nativa de 5f44dc9 consentida («Revisar este cambio»), riesgo y confiabilidad: aprobada y reconocida (linaje review-8772474f954c9834). R1-001, informativa: sin `incluirEstados` los campos nuevos van nulos; sin impacto, nunca estuvieron en `main`. Integración pendiente de la aprobación visual: #164 y después #163.
