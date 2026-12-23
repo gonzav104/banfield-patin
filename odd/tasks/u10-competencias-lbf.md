@@ -11,9 +11,9 @@ Ramas: `feat/9bis-u10-competencias-admin` (ADMIN, sin cambios de contrato) y las
 - S7 · Correo federativo: «Mantener el correo federativo como configuración del servidor y documentar su verificación antes de producción.»
 
 ## Tasks
-- [ ] T1 · S7 · verificación del correo federativo antes de producción · inline
-- [ ] T2 · S1 S3 S4 S5 · listado, alta, edición y detalle ADMIN: secciones, estados, contexto en la URL y confirmaciones · inline
-- [ ] T3 · S1 S4 S5 · lista de buena fe: validación, categorías, historial y descarga · inline
+- [x] T1 · S7 · verificación del correo federativo antes de producción · inline · `6eb8e8b`
+- [x] T2 · S1 S3 S4 S5 · listado, alta, edición y detalle ADMIN: secciones, estados, contexto en la URL y confirmaciones · inline · `1f8e8d2`
+- [x] T3 · S1 S4 S5 · lista de buena fe: validación, categorías, historial y descarga · inline · `1f8e8d2`
 - [ ] T4 · S2 S3 · ampliación del contrato (propuesta en L3) · inline · **espera aprobación**
 - [ ] T5 · S2 S3 S5 · portal familiar sobre el contrato ampliado · inline · depende de T4
 - [ ] T6 · S5 S6 · demo de ambos roles, comparativas, verificación independiente, RDD y CI · inline
@@ -41,3 +41,11 @@ Aditiva, sin migraciones, permisos ni reglas nuevas.
    - `resumen`: cantidad por situación y `respuestasPendientes`. Sin el parámetro, la lista y su orden no cambian.
 2. `GET /api/familia/pendientes`: las convocatorias sin responder usan el mismo alcance que el listado (todo deportista vinculado, activo o no). Misma forma de respuesta.
 3. `GET /api/admin/competencias`: filtro opcional `tipo` e `incluirConvocatoria=true`, que suma por fila `convocados`, `participa`, `noParticipa` y `sinResponder` en una sola consulta para toda la página.
+
+### L4 — 2026-12-23 — T2 y T3
+- **RED:** las pruebas nuevas contra el código anterior dieron 10 fallas de 31; contra el nuevo, todas verdes.
+- **Suite:** corre sola. En tres partes simultáneas satura la máquina y da fallas falsas por tiempo.
+- **Visual:** 17 pantallas en 320, 390, 820 y 1280, en ambos temas (136 combinaciones): sin desbordes ni violaciones de axe. 60 comparativas antes/después de ADMIN.
+- **Hallazgos corregidos al mirar:** una competencia cerrada decía «solo lectura» mientras la lista de buena fe se edita; una abierta con el límite vencido no se distinguía.
+- **RDD:** `1f8e8d2` riesgo medio, `under_budget`: sin revisión nativa.
+- **Riesgo:** ninguno de la lista; usa componentes y contratos existentes sin cambiarlos.

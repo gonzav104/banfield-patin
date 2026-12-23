@@ -192,7 +192,7 @@ export function ConsolidadoSection({ competitionId, state, view, onView }: {
                   <div className="flex flex-wrap gap-2 max-sm:gap-1">
                     {state === 'ABIERTA' && row.convocado ? (
                       <>
-                        <Button variant="outline" className="max-sm:px-2.5" aria-label={`Registrar respuesta de ${name}`} onClick={(e) => { setFailure(null); dialog.show({ kind: 'answer', row }, e.currentTarget); }}>Registrar respuesta</Button>
+                        <Button variant="outline" className="max-sm:px-2.5" aria-label={`Registrar respuesta de ${name}`} onClick={(e) => { setFailure(null); dialog.show({ kind: 'answer', row }, e.currentTarget); }}>Registrar<span className="max-sm:hidden"> respuesta</span></Button>
                         <Button variant="outline" className="max-sm:px-2.5" aria-label={`Desconvocar a ${name}`} onClick={(e) => { setFailure(null); dialog.show({ kind: 'uncall', row }, e.currentTarget); }}>Desconvocar</Button>
                       </>
                     ) : null}
