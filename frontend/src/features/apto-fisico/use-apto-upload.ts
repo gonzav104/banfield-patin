@@ -92,6 +92,7 @@ export function useAptoUpload({ identity, athleteId, seasonId, maxBytes, replace
   const refresh = useCallback(async () => {
     await queryClient.invalidateQueries({ queryKey: ['familia', identityKey(identity), 'apto', athleteId] });
     await queryClient.invalidateQueries({ queryKey: familyKeys.documents(identity, athleteId) });
+    await queryClient.invalidateQueries({ queryKey: familyKeys.enrollments(identity, athleteId) });
   }, [athleteId, identity, queryClient]);
 
   const choose = useCallback(

@@ -40,7 +40,7 @@ afterEach(() => {
   cleanup();
 });
 
-describe('Family enrollment section (read-only)', () => {
+describe('Family enrollment section', () => {
   it('shows the state of the procedure, the progress and every requirement as text', async () => {
     const { athlete } = own();
     backend.setEnrollment({ deportistaId: athlete.id, temporadaId: season.id, estado: 'PRESENTADO', fechaPresentacion: '2026-05-02', observacion: INTERNAL_OBSERVATION });
@@ -147,7 +147,8 @@ describe('Family enrollment section (read-only)', () => {
     expect(within(row('Datos personales completos')).getByRole('button', { name: 'Pedir una corrección de datos' })).toBeInTheDocument();
     expect(within(row('DNI del deportista (dorso)')).getByRole('button', { name: 'Ir a los documentos' })).toBeInTheDocument();
     expect(within(row('Apto físico vigente y aprobado')).getByRole('button', { name: 'Ir al apto físico' })).toBeInTheDocument();
-    for (const label of ['Licencia competitiva vigente', 'Pago de la licencia', 'Certificado WADA', 'DNI del deportista (frente)']) {
+    expect(within(row('Certificado WADA')).getByRole('button', { name: 'Cargar el documento: Certificado WADA' })).toBeInTheDocument();
+    for (const label of ['Licencia competitiva vigente', 'Pago de la licencia', 'DNI del deportista (frente)']) {
       expect(within(row(label)).queryByRole('button')).toBeNull(); // the club manages them, or there is nothing left to do
     }
   });
@@ -174,9 +175,10 @@ describe('Family enrollment section (read-only)', () => {
     await within(region).findByRole('button', { name: 'Ir a los datos de contacto' });
     await waitFor(() => expect(within(region).queryByRole('button', { name: 'Ir a los documentos' })).not.toBeInTheDocument());
     expect(within(region).queryByRole('button', { name: 'Ir al apto físico' })).not.toBeInTheDocument();
+    expect(within(region).queryByRole('button', { name: /^Cargar el documento/ })).not.toBeInTheDocument();
   });
 
-  it('is read-only: no form, no field and no request other than GET', async () => {
+  it('the procedure is read-only: no form, no field and no request other than GET', async () => {
     const { athlete } = own();
     backend.addLicense({ deportistaId: athlete.id, temporadaId: season.id, tipo: 'FEDERATIVA', estado: 'APROBADA', situacion: 'VIGENTE', pagoFecha: '2026-03-01' });
 

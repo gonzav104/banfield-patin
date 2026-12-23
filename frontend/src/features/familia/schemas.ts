@@ -104,6 +104,8 @@ export const athleteDocumentSchema = z.object({
   estado: documentStatusSchema,
   creadoEn: z.string(),
   motivoObservacion: z.string().nullable().optional(),
+  /** Only an approved WADA certificate has one (a calendar date). */
+  fechaVencimiento: z.string().nullable().optional(),
 });
 export type AthleteDocument = z.infer<typeof athleteDocumentSchema>;
 

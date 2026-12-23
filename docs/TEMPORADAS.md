@@ -461,6 +461,6 @@ Lectura solo ADMIN, sin bandera (como el resto de las lecturas); la pantalla es 
 lectura, el estado del trámite, el checklist federativo (cumplido, pendiente, observado, vencido, en revisión o no aplica) y las licencias
 de la temporada con su importe congelado y el estado del pago, leídos de `GET /api/familia/deportistas/{id}/temporadas/{id}/empadronamiento`
 (contrato y datos que no viajan en `U22-EMPADRONAMIENTO.md` §7). Reutiliza el selector de temporada y los circuitos existentes (documentos,
-apto, contacto y corrección de datos); con la bandera apagada la sección no aparece. No se informa ningún total: el importe de una solicitud
+apto, contacto y corrección de datos); con la bandera apagada la sección no aparece. Desde U9-BIS la sección también permite cargar la solicitud de licencia y el certificado WADA que pide el checklist de esa temporada (`DOCUMENTOS.md`, «Revisión de la solicitud de licencia y del certificado WADA»). No se informa ningún total: el importe de una solicitud
 de cambio a Nacional se ve aparte, sin sumarlo a la licencia vigente.
 
