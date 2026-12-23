@@ -153,6 +153,8 @@ function AthleteList() {
   const activeFilters = [estado !== DEFAULT_STATUS, temporada !== null, categoria !== '', divisional !== ''].filter(Boolean).length;
   const filtering = activeFilters > 0 || busqueda !== '';
 
+  const [dropped, setDropped] = useState<{ filters: string; address: string } | null>(null);
+
   // Two quick changes in a row must add up: the second one may run before the screen has rendered the first.
   const latest = useRef(params);
   useEffect(() => {
@@ -162,6 +164,7 @@ function AthleteList() {
   /** Any change of a filter goes back to the first page. */
   function go(next: Partial<ListFilters>, replace = false) {
     latest.current = listQuery({ ...readListFilters(latest.current), page: 0, ...next });
+    setDropped(null);
     setParams(latest.current, { replace });
   }
 
@@ -171,7 +174,6 @@ function AthleteList() {
   const missing = (value: string, options: string[] | null | undefined) => settled && value !== '' && !!options && !options.some((o) => sameOption(o, value));
   const lostCategory = missing(categoria, data?.categorias);
   const lostDivision = missing(divisional, data?.divisionales);
-  const [dropped, setDropped] = useState<{ filters: string; address: string } | null>(null);
   useEffect(() => {
     if (!lostCategory && !lostDivision) return;
     const names = [lostCategory ? `categoría «${categoria}»` : '', lostDivision ? `divisional «${divisional}»` : ''].filter(Boolean);
@@ -179,7 +181,7 @@ function AthleteList() {
     setDropped({ filters: names.join(' y '), address: latest.current.toString() });
   }, [lostCategory, lostDivision, categoria, divisional]);
 
-  // The notice belongs to the address it left: any other filter, page or step back takes it away.
+  // The notice belongs to the address it left: any other filter or page takes it away, and a step back hides it.
   const notice = dropped !== null && dropped.address === params.toString() ? `Quitamos el filtro de ${dropped.filters}: nadie lo tiene en esta temporada y estado.` : '';
 
   function clearFilters() {

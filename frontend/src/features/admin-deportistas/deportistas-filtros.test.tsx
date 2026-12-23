@@ -148,6 +148,7 @@ describe('admin athlete list: season data, states and filters', () => {
     expect(screen.queryByText(/Quitamos el filtro/)).not.toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText('Estado'), 'ACTIVOS');
     await within(screen.getByLabelText('Categoría')).findByRole('option', { name: 'Mayores' });
+    expect(screen.queryByText(/Quitamos el filtro/)).not.toBeInTheDocument(); // back at the same address, the old notice is gone
     await user.selectOptions(screen.getByLabelText('Categoría'), 'Mayores');
     expect(await screen.findByText('1 deportista')).toBeInTheDocument();
     expect(location()).toBe('/admin/deportistas?categoria=Mayores');
