@@ -12,8 +12,8 @@ Ramas: `feat/9bis-u9bis-revision-federativa` (ADMIN) y `feat/9bis-u9bis-carga-fe
 ## Tasks
 - [x] T1 · S2 S3 S4 · revisión ADMIN de los dos documentos, fechas y vencimiento del WADA, checklist · inline · `764022c` · PR #173
 - [x] T2 · S1 S3 S4 · carga familiar desde el empadronamiento, estado, observaciones, vencimiento y nueva versión · inline · `f1f7807` · PR #174
-- [ ] T3 · S5 · E2E real del circuito completo y documentación · inline · `f1f7807`, falta la CI
-- [ ] T4 · S5 S6 · demo, verificación independiente, RDD y CI · inline
+- [x] T3 · S5 · E2E real del circuito completo y documentación · inline · `f1f7807`, `0b157ab`
+- [x] T4 · S5 S6 · demo, verificación independiente, RDD y CI · inline · `d8b472b`
 
 ## Log
 ### L1 — 2026-12-23 — Pedido
@@ -42,4 +42,8 @@ Aprobación de U9 y autorización de #170 → #171 → #172. «Una vez completad
 
 ### L5 — 2026-12-23 — CI
 - «Extensión de formularios federativos» se canceló a los 15 minutos en `f1f7807` instalando Chromium en el runner (`playwright install --with-deps`), igual que antes en #171. No es una falla del código.
+- Primera corrida del E2E nuevo: falló al preparar los datos (`open enrollment: HTTP 409`), porque el trámite exige una licencia registrada. Corregido en la prueba (`0b157ab`).
+- `764022c` (#173) y `0b157ab` (#174): 18/18 controles. Los 6 escenarios de `documentos-federativos.real.spec.ts` pasaron contra el backend real.
 
+### L6 — 2026-12-23 — Estado
+U9 integrado: #170 `d5ce046`, #171 `ba856a1`, #172 `3628265`. U9-BIS queda sin integrar, a la espera de la aprobación del usuario. Propuesta opcional, no implementada: reemplazo encadenado para estos dos tipos (contrato y migración).
