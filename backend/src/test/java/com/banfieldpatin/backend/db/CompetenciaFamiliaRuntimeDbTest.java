@@ -295,7 +295,8 @@ class CompetenciaFamiliaRuntimeDbTest {
 		conRuntime(c -> {
 			UUID dep = c.e().dep();
 			UUID hermana = c.hermana();
-			LocalDate ayer = LocalDate.now(ZoneId.of("America/Argentina/Buenos_Aires")).minusDays(1);
+			LocalDate hoy = LocalDate.now(ZoneId.of("America/Argentina/Buenos_Aires"));
+			LocalDate ayer = hoy.minusDays(1);
 
 			// Two siblings, one answer: the competition is still pending.
 			UUID aMedias = c.publicada(dep, hermana);
@@ -323,19 +324,22 @@ class CompetenciaFamiliaRuntimeDbTest {
 			UUID pasada = c.publicada(dep);
 			c.mover(pasada, ayer, Instant.now().minus(Duration.ofDays(3)));
 
+			UUID deHoy = c.publicada(dep); // still ahead: it goes to the history tomorrow
+			c.mover(deHoy, hoy, Instant.now().minusSeconds(1));
+
 			assertThat(c.ids(SituacionFamilia.PENDIENTES)).containsExactly(aMedias);
 			assertThat(c.ids(SituacionFamilia.RESPONDIDAS)).containsExactlyInAnyOrder(distintas, conDesconvocada);
-			assertThat(c.ids(SituacionFamilia.CERRADAS)).containsExactlyInAnyOrder(vencida, cerrada, cancelada,
+			assertThat(c.ids(SituacionFamilia.CERRADAS)).containsExactlyInAnyOrder(vencida, deHoy, cerrada, cancelada,
 					soloDesconvocada);
 			assertThat(c.ids(SituacionFamilia.HISTORIAL)).containsExactly(finalizada, pasada); // the most recent first
-			var resumen = new ResumenCompetenciasFamilia(1, 2, 4, 2, 1);
+			var resumen = new ResumenCompetenciasFamilia(1, 2, 5, 2, 1);
 			for (SituacionFamilia situacion : SituacionFamilia.values()) {
 				var pagina = c.listado(situacion, 0, 100);
 				assertThat(pagina.resumen()).isEqualTo(resumen); // the same whatever the filter
 				assertThat(pagina.totalElementos()).isEqualTo(pagina.contenido().size());
 			}
-			assertThat(c.listado(null, 0, 1).totalElementos()).isEqualTo(9);
-			assertThat(c.ids(null)).hasSize(9).doesNotHaveDuplicates();
+			assertThat(c.listado(null, 0, 1).totalElementos()).isEqualTo(10);
+			assertThat(c.ids(null)).hasSize(10).doesNotHaveDuplicates();
 			assertThat(c.inicio()).singleElement().satisfies(d -> {
 				assertThat(d.deportistaId()).isEqualTo(hermana);
 				assertThat(d.tareas()).extracting(PendientesFamilia.Tarea::competenciaId).containsExactly(aMedias);
