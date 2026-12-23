@@ -22,9 +22,10 @@ function parse<T>(schema: z.ZodType<T>, data: unknown): T {
 
 export const PAGE_SIZE = 10;
 
-export async function listInvitations(params: { status?: InvitationStatus | undefined; page: number }): Promise<InvitationPage> {
+export async function listInvitations(params: { status?: InvitationStatus | undefined; familiaId?: string | undefined; page: number }): Promise<InvitationPage> {
   const query = new URLSearchParams({ page: String(params.page), size: String(PAGE_SIZE) });
   if (params.status) query.set('estado', params.status);
+  if (params.familiaId) query.set('familiaId', params.familiaId);
   return parse(invitationPageSchema, await apiGet(`/admin/invitaciones?${query.toString()}`));
 }
 

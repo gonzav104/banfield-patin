@@ -1,19 +1,30 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuditoriaPage } from './AuditoriaPage';
+import { groupByDay, lastDays, readAddress, resourcePath } from './presentation';
 import { EMPTY_CRITERIA, fetchAuditEvents, fetchAuditFilters } from './api';
 
 vi.mock('./api', () => ({ AUDIT_PAGE_SIZE: 20, EMPTY_CRITERIA: { desde: '', hasta: '', accion: '', recurso: '', usuarioId: '' }, fetchAuditEvents: vi.fn(), fetchAuditFilters: vi.fn() }));
 const events = vi.mocked(fetchAuditEvents);
 
-const show = () =>
+function Address() {
+  return <output data-testid="address">{useLocation().search}</output>;
+}
+
+const show = (path = '/admin/auditoria') =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <AuditoriaPage />
+      <MemoryRouter initialEntries={[path]}>
+        <AuditoriaPage />
+        <Address />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
+const FAMILY = '10000000-0000-4000-8000-000000000001';
+const event = (id: number, change = {}) => ({ id, fecha: '2026-12-17T15:00:00Z', accion: 'FAMILIA_ACTUALIZADA', recursoTipo: 'FAMILIA', recursoId: FAMILY, usuarioId: 'u1', usuario: 'Ana Sintética', ...change });
 
 describe('audit trail', () => {
   beforeEach(() => {
@@ -35,5 +46,67 @@ describe('audit trail', () => {
     expect(events).toHaveBeenCalledTimes(1);
     await userEvent.click(screen.getByRole('button', { name: 'Filtrar' }));
     expect(events).toHaveBeenLastCalledWith({ ...EMPTY_CRITERIA, accion: 'DOCUMENTO_DESCARGADO' }, 0, null);
+  });
+
+  it('restores the applied filters, the page and its anchor from the address, with one request', async () => {
+    events.mockResolvedValue({ contenido: [event(30)], pagina: 1, tamanio: 20, totalElementos: 45 });
+    show('/admin/auditoria?accion=FAMILIA_ACTUALIZADA&desde=2026-12-01&pagina=2&hastaId=50');
+    expect(await screen.findByText('45 eventos')).toBeInTheDocument();
+    expect(events).toHaveBeenCalledTimes(1);
+    expect(events).toHaveBeenCalledWith({ ...EMPTY_CRITERIA, accion: 'FAMILIA_ACTUALIZADA', desde: '2026-12-01' }, 1, 50);
+    expect(screen.getByRole('combobox', { name: 'Acción' })).toHaveDisplayValue('Familia actualizada');
+    await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+    expect(events).toHaveBeenLastCalledWith({ ...EMPTY_CRITERIA, accion: 'FAMILIA_ACTUALIZADA', desde: '2026-12-01' }, 2, 50);
+    await userEvent.click(screen.getByRole('button', { name: 'Limpiar' }));
+    expect(screen.getByTestId('address')).toBeEmptyDOMElement();
+    expect(screen.getByRole('combobox', { name: 'Acción' })).toHaveDisplayValue('Todas');
+  });
+
+  it('anchors the following pages at the first event of the first one', async () => {
+    events.mockResolvedValue({ contenido: [event(90), event(89)], pagina: 0, tamanio: 20, totalElementos: 45 });
+    show();
+    await userEvent.click(await screen.findByRole('button', { name: 'Siguiente' }));
+    await waitFor(() => expect(events).toHaveBeenLastCalledWith(EMPTY_CRITERIA, 1, 90));
+    expect(screen.getByTestId('address')).toHaveTextContent('?pagina=2&hastaId=90');
+  });
+
+  it('applies a quick period in one step and says which one is on', async () => {
+    show();
+    await screen.findByText('Ana Sintética');
+    await userEvent.click(screen.getByRole('button', { name: 'Últimos 7 días' }));
+    await waitFor(() => expect(events).toHaveBeenLastCalledWith({ ...EMPTY_CRITERIA, ...lastDays(7) }, 0, null));
+    expect(events).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole('button', { name: 'Últimos 7 días' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Hoy' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('groups the events by day and links the resources that have their own screen', async () => {
+    events.mockResolvedValue({ contenido: [event(2), event(1, { fecha: '2026-12-16T15:00:00Z', recursoTipo: 'DOCUMENTO' })], pagina: 0, tamanio: 20, totalElementos: 2 });
+    show();
+    expect(await screen.findByRole('heading', { level: 2, name: /17 de diciembre/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: /16 de diciembre/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Familia' })).toHaveAttribute('href', '/admin/familias/' + FAMILY);
+    expect(screen.queryByRole('link', { name: 'Documento' })).not.toBeInTheDocument();
+  });
+});
+
+describe('audit presentation', () => {
+  it('ignores anything unknown in the address', () => {
+    const read = (search: string) => readAddress(new URLSearchParams(search));
+    expect(read('accion=<x>&usuarioId=1&desde=2026-02-31&pagina=0&hastaId=-1')).toEqual({ criteria: EMPTY_CRITERIA, page: 0, anchor: null });
+    expect(read('desde=2026-12-10&hasta=2026-12-01').criteria).toEqual(EMPTY_CRITERIA);
+  });
+
+  it('counts the days in Argentina', () => {
+    const lateNight = new Date('2026-12-18T01:30:00Z'); // still the 17th there
+    expect(lastDays(1, lateNight)).toEqual({ desde: '2026-12-17', hasta: '2026-12-17' });
+    expect(lastDays(7, lateNight)).toEqual({ desde: '2026-12-11', hasta: '2026-12-17' });
+    expect(groupByDay([{ fecha: '2026-12-18T01:30:00Z' }, { fecha: '2026-12-17T12:00:00Z' }]).map((group) => group.day)).toEqual(['2026-12-17']);
+  });
+
+  it('links only identifiers it can open', () => {
+    expect(resourcePath('FAMILIA', 'x/../y')).toBeNull();
+    expect(resourcePath('DOCUMENTO', FAMILY)).toBeNull();
+    expect(resourcePath('toString', FAMILY)).toBeNull();
   });
 });

@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { FilterSelect } from '@/components/ui/filter-panel';
 import { useSession } from '@/features/auth/session';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
 import { Pagination } from '@/features/familia/Pagination';
@@ -33,9 +34,9 @@ type BatchOutcome = { name: string; result: string }[];
 
 function Fact({ label, children, breakAll = false }: { label: string; children: string; breakAll?: boolean }) {
   return (
-    <div className="flex min-w-0 flex-wrap gap-x-1">
-      <dt className="font-semibold">{label}:</dt>
-      <dd className={breakAll ? 'break-all' : 'break-words'}>{children}</dd>
+    <div className="min-w-0">
+      <dt className="text-muted">{label}</dt>
+      <dd className={breakAll ? 'break-all font-medium' : 'break-words font-medium'}>{children}</dd>
     </div>
   );
 }
@@ -96,14 +97,14 @@ function TutorRow({ tutor, selected, busy, onSelect, onVerify, onObserve }: { tu
           </p>
           <p className="text-sm text-muted">
             Familia:{' '}
-            <Link to={familyTutorPath(tutor)} aria-label={`Ver la ficha de ${name}`} className="font-semibold text-accent-fg underline-offset-4 hover:underline">
+            <Link to={familyTutorPath(tutor)} aria-label={`${tutor.familiaNombre ?? 'Ver la familia'}: ver la ficha de ${name}`} className="font-semibold text-accent-fg underline-offset-4 hover:underline">
               {tutor.familiaNombre ?? 'Ver la familia'}
             </Link>
           </p>
         </div>
-        <StatusBadge tone={declared ? 'neutral' : 'warning'} srLabel="Estado: ">{declared ? 'Pendiente de verificar' : 'Observado'}</StatusBadge>
+        <StatusBadge tone={declared ? 'info' : 'warning'} srLabel="Estado: ">{declared ? 'Pendiente de verificar' : 'Observado'}</StatusBadge>
       </div>
-      <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+      <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
         <Fact label="DNI">{tutor.dni ?? 'no informado'}</Fact>
         <Fact label="Teléfono">{tutor.telefono ?? 'no informado'}</Fact>
         <Fact label="Correo" breakAll>{tutor.email ?? 'no informado'}</Fact>
@@ -244,7 +245,7 @@ function PendingList() {
   const totalPages = data ? Math.max(1, Math.ceil(data.totalElementos / PAGE_SIZE)) : 1;
 
   return (
-    <div className="max-w-4xl space-y-6">
+    <div className="max-w-5xl space-y-6">
       <header>
         <p className="text-sm font-semibold text-accent-fg">Administración</p>
         <h1 tabIndex={-1} className="mt-1 text-3xl font-extrabold tracking-tight">Tutores por verificar</h1>
@@ -252,11 +253,12 @@ function PendingList() {
         <p className="mt-2 text-sm text-muted">{DNI_IMAGE_NOTE}</p>
       </header>
 
-      <section aria-label="Filtros" className="sm:max-w-xs">
-        <label htmlFor="verification-filter" className="mb-1 block text-sm font-semibold">Mostrar</label>
-        <select id="verification-filter" value={estado} onChange={(event) => go({ estado: readFilter(event.target.value) })} className="min-h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm">
-          {FILTER_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-        </select>
+      <section aria-label="Filtros" className="rounded-2xl border border-line bg-surface p-4">
+        <div className="sm:max-w-xs">
+          <FilterSelect id="verification-filter" label="Mostrar" value={estado} onChange={(value) => go({ estado: readFilter(value) })}>
+            {FILTER_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+          </FilterSelect>
+        </div>
       </section>
 
       {notice ? <Alert tone={notice.tone} role={notice.tone === 'error' ? 'alert' : 'status'}>{notice.text}</Alert> : null}

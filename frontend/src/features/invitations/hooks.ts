@@ -5,10 +5,10 @@ import type { CreatedInvitation, CreateInvitationInput, Invitation, InvitationSt
 
 const invitationsKey = ['admin', 'invitations'] as const;
 
-export function useInvitations(status: InvitationStatus | undefined, page: number) {
+export function useInvitations({ status, familiaId, page }: { status?: InvitationStatus | undefined; familiaId?: string | undefined; page: number }) {
   return useQuery({
-    queryKey: [...invitationsKey, { status: status ?? 'ALL', page }],
-    queryFn: () => listInvitations({ status, page }),
+    queryKey: [...invitationsKey, { status: status ?? 'ALL', familiaId: familiaId ?? null, page }],
+    queryFn: () => listInvitations({ status, familiaId, page }),
     placeholderData: keepPreviousData,
   });
 }

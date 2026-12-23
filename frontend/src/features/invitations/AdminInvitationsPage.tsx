@@ -1,32 +1,24 @@
 import { useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { z } from 'zod';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { FilterPanel, FilterSelect } from '@/components/ui/filter-panel';
+import { Status, type StatusTone } from '@/components/ui/status';
+import { FiltroFamilia } from '@/features/admin-solicitudes/FiltroFamilia';
 import { commonErrorMessage } from '@/features/auth/messages';
 import { identityOf, useSession } from '@/features/auth/session';
+import { Pagination } from '@/features/familia/Pagination';
 import { ApiError } from '@/lib/api-error';
-import { cn } from '@/lib/utils';
 import { PAGE_SIZE } from './api';
 import { CreateInvitationForm } from './CreateInvitationForm';
 import { formatDateTime, STATUS_LABEL } from './format';
 import { useInvitations, useRevokeInvitation } from './hooks';
 import { InvitationLink } from './InvitationLink';
 import { revokeErrorMessage } from './messages';
-import type { CreatedInvitation, Invitation, InvitationStatus } from './schemas';
+import { invitationStatusSchema, type CreatedInvitation, type Invitation, type InvitationStatus } from './schemas';
 
-const statusStyle: Record<InvitationStatus, string> = {
-  PENDIENTE: 'border-accent bg-accent-soft text-accent-strong',
-  USADA: 'border-night bg-night text-white',
-  REVOCADA: 'border-red-300 bg-red-50 text-red-900',
-  EXPIRADA: 'border-amber-300 bg-amber-50 text-amber-950',
-};
-
-function StatusBadge({ status }: { status: InvitationStatus }) {
-  return (
-    <span className={cn('inline-block rounded-full border px-2.5 py-0.5 text-xs font-bold', statusStyle[status])}>
-      {STATUS_LABEL[status]}
-    </span>
-  );
-}
+const TONE: Record<InvitationStatus, StatusTone> = { PENDIENTE: 'info', USADA: 'ok', REVOCADA: 'error', EXPIRADA: 'warning' };
 
 function InvitationRow({ invitation }: { invitation: Invitation }) {
   const revoke = useRevokeInvitation();
@@ -34,47 +26,49 @@ function InvitationRow({ invitation }: { invitation: Invitation }) {
 
   return (
     <li className="space-y-3 px-4 py-4">
-      <div className="grid gap-3 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_auto] md:items-center">
+      <div className="grid gap-3 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1.2fr)_13rem] md:items-center">
         <div className="min-w-0">
-          <p className="break-words font-semibold">{invitation.familia.nombreReferencia}</p>
+          <Link to={`/admin/familias/${encodeURIComponent(invitation.familia.id)}`} className="break-words font-semibold underline-offset-4 hover:underline">
+            {invitation.familia.nombreReferencia}
+          </Link>
           <p className="break-all text-sm text-muted">{invitation.emailSugerido ?? 'Sin correo sugerido'}</p>
         </div>
         <dl className="text-sm text-muted">
           <div className="flex gap-1">
-            <dt>Creada:</dt>
+            <dt className="shrink-0">Creada:</dt>
             <dd>{formatDateTime(invitation.creadoEn)}</dd>
           </div>
           <div className="flex gap-1">
-            <dt>{invitation.estado === 'PENDIENTE' ? 'Vence:' : invitation.estado === 'EXPIRADA' ? 'Venció:' : 'Vigencia hasta:'}</dt>
+            <dt className="shrink-0">{invitation.estado === 'PENDIENTE' ? 'Vence:' : invitation.estado === 'EXPIRADA' ? 'Venció:' : 'Vigencia hasta:'}</dt>
             <dd>{formatDateTime(invitation.expiraEn)}</dd>
           </div>
           {invitation.usadoEn ? (
             <div className="flex gap-1">
-              <dt>Usada:</dt>
+              <dt className="shrink-0">Usada:</dt>
               <dd>{formatDateTime(invitation.usadoEn)}</dd>
             </div>
           ) : null}
           {invitation.asociacionDePersona === 'ASOCIADA' ? (
             <div className="flex gap-1">
-              <dt>Persona:</dt>
+              <dt className="shrink-0">Persona:</dt>
               <dd>La cuenta quedó asociada a la persona invitada.</dd>
             </div>
           ) : null}
           {invitation.asociacionDePersona === 'NO_ASOCIADA' ? (
             <div className="flex gap-1 font-semibold text-amber-900">
-              <dt>Persona:</dt>
+              <dt className="shrink-0">Persona:</dt>
               <dd>La cuenta se registró, pero esa persona ya había sido reclamada por otra cuenta: quedó sin asociar. Revisalo en la familia.</dd>
             </div>
           ) : null}
           {invitation.revocadaEn ? (
             <div className="flex gap-1">
-              <dt>Revocada:</dt>
+              <dt className="shrink-0">Revocada:</dt>
               <dd>{formatDateTime(invitation.revocadaEn)}</dd>
             </div>
           ) : null}
         </dl>
-        <div className="flex items-center gap-3 md:justify-end">
-          <StatusBadge status={invitation.estado} />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Status tone={TONE[invitation.estado]}>{STATUS_LABEL[invitation.estado]}</Status>
           {invitation.estado === 'PENDIENTE' && !confirming ? (
             <Button
               variant="outline"
@@ -116,32 +110,62 @@ function InvitationRow({ invitation }: { invitation: Invitation }) {
   );
 }
 
-const FILTERS: { value: InvitationStatus | ''; label: string }[] = [
-  { value: '', label: 'Todas' },
+const FILTERS: { value: InvitationStatus; label: string }[] = [
   { value: 'PENDIENTE', label: 'Pendientes' },
   { value: 'USADA', label: 'Usadas' },
   { value: 'REVOCADA', label: 'Revocadas' },
   { value: 'EXPIRADA', label: 'Vencidas' },
 ];
 
+interface ListFilters {
+  estado: InvitationStatus | '';
+  familiaId: string | null;
+  page: number;
+}
+
+/** The address carries the filters and the page (from 1), never a link: anything unknown in it is ignored. */
+function readFilters(params: URLSearchParams): ListFilters {
+  const page = params.get('pagina');
+  return {
+    estado: invitationStatusSchema.safeParse(params.get('estado')).data ?? '',
+    familiaId: z.uuid().safeParse(params.get('familiaId')).data ?? null,
+    page: page !== null && /^[1-9][0-9]{0,5}$/.test(page) ? Number(page) - 1 : 0,
+  };
+}
+
 /** Everything here, one-time links included, belongs to one account: another one starts from an empty screen. */
 export function AdminInvitationsPage() {
   const session = useSession();
-  return <Invitations key={identityOf(session.status === 'authenticated' ? session.user : null)} />;
+  const identity = identityOf(session.status === 'authenticated' ? session.user : null);
+  return <Invitations key={identity} account={String(identity)} />;
 }
 
-function Invitations() {
-  const [status, setStatus] = useState<InvitationStatus | ''>('');
-  const [page, setPage] = useState(0);
+function Invitations({ account }: { account: string }) {
+  const [params, setParams] = useSearchParams();
+  const { estado: status, familiaId, page } = readFilters(params);
+  const [picking, setPicking] = useState(false);
+  const [picked, setPicked] = useState<{ id: string; nombre: string } | null>(null);
   const [creating, setCreating] = useState(false);
   const [created, setCreated] = useState<CreatedInvitation | null>(null);
-  const invitations = useInvitations(status || undefined, page);
+  const invitations = useInvitations({ status: status || undefined, familiaId: familiaId ?? undefined, page });
 
   const data = invitations.data;
   const totalPages = data ? Math.max(1, Math.ceil(data.totalElementos / PAGE_SIZE)) : 1;
+  const active = (status === '' ? 0 : 1) + (familiaId === null ? 0 : 1);
+  // Opened by its address the picker's choice is unknown, but every row of a single family carries its name.
+  const familyName = picked?.id === familiaId ? picked?.nombre : data?.contenido.find((row) => row.familia.id === familiaId)?.familia.nombreReferencia;
+
+  function go(change: Partial<ListFilters>) {
+    const next = { estado: status, familiaId, page: 0, ...change };
+    const query = new URLSearchParams();
+    if (next.estado) query.set('estado', next.estado);
+    if (next.familiaId) query.set('familiaId', next.familiaId);
+    if (next.page > 0) query.set('pagina', String(next.page + 1));
+    setParams(query);
+  }
 
   return (
-    <div className="max-w-4xl space-y-6">
+    <div className="max-w-5xl space-y-6">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-sm font-semibold text-accent-fg">Familias</p>
@@ -165,35 +189,45 @@ function Invitations() {
           onCreated={(result) => {
             setCreated(result);
             setCreating(false);
-            setPage(0);
+            go({ page: 0 });
           }}
         />
       ) : null}
 
       <section aria-labelledby="list-title" className="space-y-3">
-        <div className="flex items-end justify-between gap-3">
-          <h2 id="list-title" className="text-lg font-bold">Listado</h2>
-          <div>
-            <label htmlFor="status-filter" className="mb-1 block text-sm font-semibold">
-              Estado
-            </label>
-            <select
-              id="status-filter"
-              value={status}
-              onChange={(event) => {
-                setStatus(event.target.value as InvitationStatus | '');
-                setPage(0);
-              }}
-              className="min-h-11 rounded-lg border border-line-strong bg-surface px-3 text-sm"
-            >
-              {FILTERS.map((filter) => (
-                <option key={filter.value} value={filter.value}>
-                  {filter.label}
-                </option>
-              ))}
-            </select>
+        <h2 id="list-title" className="text-lg font-bold">Listado</h2>
+        <FilterPanel label="Filtros de invitaciones" active={active} columns="md:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]">
+          <FilterSelect id="status-filter" label="Estado" value={status} onChange={(value) => go({ estado: invitationStatusSchema.safeParse(value).data ?? '' })}>
+            <option value="">Todas</option>
+            {FILTERS.map((filter) => (
+              <option key={filter.value} value={filter.value}>
+                {filter.label}
+              </option>
+            ))}
+          </FilterSelect>
+          <div className="flex min-w-0 flex-wrap gap-2">
+            <Button variant="outline" aria-expanded={picking} onClick={() => setPicking(!picking)}>
+              Filtrar por familia
+            </Button>
+            {familiaId ? (
+              <Button variant="outline" onClick={() => go({ familiaId: null })}>
+                Ver todas las familias
+              </Button>
+            ) : null}
           </div>
-        </div>
+        </FilterPanel>
+        {familiaId ? <p className="break-words text-sm">{familyName ? `Familia: ${familyName}` : 'Invitaciones de una sola familia'}</p> : null}
+        {picking ? (
+          <FiltroFamilia
+            cuenta={account}
+            cerrar={() => setPicking(false)}
+            elegir={(family) => {
+              setPicked(family);
+              setPicking(false);
+              go({ familiaId: family.id });
+            }}
+          />
+        ) : null}
 
         {invitations.isError && !data ? (
           <div className="space-y-3">
@@ -212,11 +246,22 @@ function Invitations() {
             Cargando invitaciones…
           </p>
         ) : data && data.contenido.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-line bg-surface p-6 text-sm text-muted">
-            {status
-              ? 'No hay invitaciones con ese estado.'
-              : 'Todavía no creaste invitaciones. Usá «Nueva invitación» para invitar a una familia.'}
-          </p>
+          <div className="space-y-3 rounded-2xl border border-dashed border-line bg-surface p-6 text-sm text-muted">
+            <p>
+              {data.totalElementos > 0
+                ? 'Esa página ya no existe.'
+                : familiaId
+                  ? 'No hay invitaciones con esos filtros.'
+                  : status
+                    ? 'No hay invitaciones con ese estado.'
+                    : 'Todavía no creaste invitaciones. Usá «Nueva invitación» para invitar a una familia.'}
+            </p>
+            {data.totalElementos > 0 ? (
+              <Button variant="outline" onClick={() => go({ page: 0 })}>Volver a la primera página</Button>
+            ) : active > 0 ? (
+              <Button variant="outline" onClick={() => go({ estado: '', familiaId: null })}>Limpiar filtros</Button>
+            ) : null}
+          </div>
         ) : data ? (
           <>
             {invitations.isError ? (
@@ -227,17 +272,7 @@ function Invitations() {
                 <InvitationRow key={invitation.id} invitation={invitation} />
               ))}
             </ul>
-            <nav aria-label="Paginación" className="flex items-center justify-between gap-3 text-sm">
-              <Button variant="outline" disabled={page === 0} onClick={() => setPage((value) => Math.max(0, value - 1))}>
-                Anterior
-              </Button>
-              <p className="text-muted">
-                Página {page + 1} de {totalPages} · {data.totalElementos} en total
-              </p>
-              <Button variant="outline" disabled={page + 1 >= totalPages} onClick={() => setPage((value) => value + 1)}>
-                Siguiente
-              </Button>
-            </nav>
+            <Pagination page={page} totalPages={totalPages} total={data.totalElementos} onPrevious={() => go({ page: page - 1 })} onNext={() => go({ page: page + 1 })} />
           </>
         ) : null}
       </section>

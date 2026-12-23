@@ -1,39 +1,38 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { FilterPanel, FilterSelect } from '@/components/ui/filter-panel';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
 import { Pagination } from '@/features/familia/Pagination';
 import { AUDIT_PAGE_SIZE, EMPTY_CRITERIA, fetchAuditEvents, fetchAuditFilters, type AuditCriteria } from './api';
+import { groupByDay, lastDays, readable, readAddress, resourcePath, writeAddress } from './presentation';
 
-/** The codes carry no accents. */
-const ACCENTS: Record<string, string> = {
-  auditoria: 'auditoría',
-  categoria: 'categoría',
-  correccion: 'corrección',
-  federacion: 'federación',
-  invitacion: 'invitación',
-  presentacion: 'presentación',
-  transicion: 'transición',
-  version: 'versión',
-  vinculo: 'vínculo',
-};
-
-/** «DOCUMENTO_DESCARGADO» -> «Documento descargado». */
-function readable(value: string): string {
-  const words = value.toLowerCase().split('_').map((word) => ACCENTS[word] ?? word).join(' ');
-  return words.charAt(0).toUpperCase() + words.slice(1);
-}
-
-const when = new Intl.DateTimeFormat('es-AR', { dateStyle: 'short', timeStyle: 'medium', timeZone: 'America/Argentina/Buenos_Aires' });
+const time = new Intl.DateTimeFormat('es-AR', { timeStyle: 'medium', timeZone: 'America/Argentina/Buenos_Aires' });
 
 const FIELD = 'min-h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm';
+const COLUMNS = 'md:grid-cols-[7rem_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1.3fr)]';
+const RANGES = [
+  { label: 'Hoy', days: 1 },
+  { label: 'Últimos 7 días', days: 7 },
+  { label: 'Últimos 30 días', days: 30 },
+];
+
+/** A value that came in the address and the club does not list (any more) still shows as chosen, never as a blank select. */
+const withChosen = (options: string[], chosen: string) => (chosen === '' || options.includes(chosen) ? options : [...options, chosen]);
 
 export function AuditoriaPage() {
-  const [draft, setDraft] = useState<AuditCriteria>(EMPTY_CRITERIA);
-  const [criteria, setCriteria] = useState<AuditCriteria>(EMPTY_CRITERIA);
-  const [page, setPage] = useState(0);
-  const [anchor, setAnchor] = useState<number | null>(null);
+  const [params, setParams] = useSearchParams();
+  const address = params.toString();
+  const { criteria, page, anchor } = readAddress(params);
+  const [draft, setDraft] = useState<AuditCriteria>(criteria);
+  const [seen, setSeen] = useState(address);
+  // «Atrás» and «Adelante» change what is applied: the form follows it.
+  if (seen !== address) {
+    setSeen(address);
+    setDraft(criteria);
+  }
   const filters = useQuery({ queryKey: ['admin', 'audit', 'filters'], queryFn: fetchAuditFilters });
   // Every request is itself audited: no automatic refetch on focus.
   const events = useQuery({
@@ -45,20 +44,17 @@ export function AuditoriaPage() {
   });
   const data = events.data;
   const invalidRange = draft.desde !== '' && draft.hasta !== '' && draft.desde > draft.hasta;
+  const active = Object.values(criteria).filter((value) => value !== '').length;
+  const totalPages = data ? Math.max(1, Math.ceil(data.totalElementos / AUDIT_PAGE_SIZE)) : 1;
 
-  const set = (key: keyof AuditCriteria) => (event: { target: { value: string } }) => setDraft((current) => ({ ...current, [key]: event.target.value }));
-  const apply = (event: FormEvent) => {
-    event.preventDefault();
-    if (invalidRange) return;
-    setPage(0);
-    setAnchor(null);
-    setCriteria(draft);
+  const set = (key: keyof AuditCriteria) => (value: string) => setDraft((current) => ({ ...current, [key]: value }));
+  const go = (next: AuditCriteria, nextPage = 0, nextAnchor: number | null = null) => {
+    setDraft(next);
+    setParams(writeAddress(next, nextPage, nextAnchor));
   };
-  const clear = () => {
-    setDraft(EMPTY_CRITERIA);
-    setCriteria(EMPTY_CRITERIA);
-    setPage(0);
-    setAnchor(null);
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!invalidRange) go(draft);
   };
 
   return (
@@ -66,64 +62,73 @@ export function AuditoriaPage() {
       <header>
         <p className="text-sm font-semibold text-accent-fg">Administración</p>
         <h1 className="mt-1 text-3xl font-extrabold tracking-tight">Auditoría</h1>
-        <p className="mt-2 text-muted">Acciones sensibles registradas en tu escuela. Esta consulta también queda registrada.</p>
+        <p className="mt-2 text-muted">Acciones sensibles registradas en tu escuela. Esta consulta también queda registrada. Los horarios son de Argentina.</p>
       </header>
 
-      <form onSubmit={apply} className="grid gap-3 rounded-2xl border border-line bg-surface p-5 sm:grid-cols-2 lg:grid-cols-3">
-        <label className="text-sm font-semibold">
-          Desde
-          <input type="date" className={FIELD} value={draft.desde} onChange={set('desde')} />
-        </label>
-        <label className="text-sm font-semibold">
-          Hasta
-          <input type="date" className={FIELD} value={draft.hasta} onChange={set('hasta')} />
-        </label>
-        <label className="text-sm font-semibold">
-          Acción
-          <select className={FIELD} value={draft.accion} onChange={set('accion')}>
+      <form onSubmit={submit}>
+        <FilterPanel
+          label="Filtros de auditoría"
+          active={active}
+          columns="lg:grid-cols-3"
+          search={
+            <div role="group" aria-label="Períodos rápidos" className="flex flex-wrap gap-2">
+              {RANGES.map(({ label, days }) => {
+                const range = lastDays(days);
+                return (
+                  <Button key={label} type="button" variant="outline" aria-pressed={criteria.desde === range.desde && criteria.hasta === range.hasta} className="aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent-strong" onClick={() => go({ ...draft, ...range })}>
+                    {label}
+                  </Button>
+                );
+              })}
+            </div>
+          }
+        >
+          <label className="min-w-0 text-sm font-semibold">
+            <span className="mb-1 block">Desde</span>
+            <input type="date" className={FIELD} value={draft.desde} onChange={(event) => set('desde')(event.target.value)} />
+          </label>
+          <label className="min-w-0 text-sm font-semibold">
+            <span className="mb-1 block">Hasta</span>
+            <input type="date" className={FIELD} value={draft.hasta} onChange={(event) => set('hasta')(event.target.value)} />
+          </label>
+          <FilterSelect id="audit-action" label="Acción" value={draft.accion} onChange={set('accion')}>
             <option value="">Todas</option>
-            {filters.data?.acciones.map((value) => (
+            {withChosen(filters.data?.acciones ?? [], draft.accion).map((value) => (
               <option key={value} value={value}>
                 {readable(value)}
               </option>
             ))}
-          </select>
-        </label>
-        <label className="text-sm font-semibold">
-          Recurso
-          <select className={FIELD} value={draft.recurso} onChange={set('recurso')}>
+          </FilterSelect>
+          <FilterSelect id="audit-resource" label="Recurso" value={draft.recurso} onChange={set('recurso')}>
             <option value="">Todos</option>
-            {filters.data?.recursos.map((value) => (
+            {withChosen(filters.data?.recursos ?? [], draft.recurso).map((value) => (
               <option key={value} value={value}>
                 {readable(value)}
               </option>
             ))}
-          </select>
-        </label>
-        <label className="text-sm font-semibold">
-          Usuario
-          <select className={FIELD} value={draft.usuarioId} onChange={set('usuarioId')}>
+          </FilterSelect>
+          <FilterSelect id="audit-user" label="Usuario" value={draft.usuarioId} onChange={set('usuarioId')}>
             <option value="">Todos</option>
-            {filters.data?.usuarios.map((user) => (
-              <option key={user.id} value={user.id}>
-                {user.nombre}
+            {withChosen((filters.data?.usuarios ?? []).map((user) => user.id), draft.usuarioId).map((id) => (
+              <option key={id} value={id}>
+                {filters.data?.usuarios.find((user) => user.id === id)?.nombre ?? 'Usuario elegido'}
               </option>
             ))}
-          </select>
-        </label>
-        <div className="flex flex-wrap items-end gap-2">
-          <Button type="submit" disabled={invalidRange}>
-            Filtrar
-          </Button>
-          <Button type="button" variant="outline" onClick={clear}>
-            Limpiar
-          </Button>
-        </div>
-        {invalidRange ? (
-          <p role="alert" className="text-sm font-semibold text-accent-strong sm:col-span-2 lg:col-span-3">
-            «Desde» no puede ser posterior a «Hasta».
-          </p>
-        ) : null}
+          </FilterSelect>
+          <div className="flex flex-wrap items-end gap-2">
+            <Button type="submit" disabled={invalidRange}>
+              Filtrar
+            </Button>
+            <Button type="button" variant="outline" onClick={() => go(EMPTY_CRITERIA)}>
+              Limpiar
+            </Button>
+          </div>
+          {invalidRange ? (
+            <p role="alert" className="text-sm font-semibold text-red-800 sm:col-span-2 lg:col-span-3">
+              «Desde» no puede ser posterior a «Hasta».
+            </p>
+          ) : null}
+        </FilterPanel>
       </form>
 
       {events.isPending ? <LoadingBlock label="Cargando los eventos…" /> : null}
@@ -135,33 +140,55 @@ export function AuditoriaPage() {
           </Button>
         </div>
       ) : null}
-      {data && data.totalElementos === 0 ? <p className="rounded-2xl border border-line bg-surface p-5">No hay eventos con esos filtros.</p> : null}
-      {data && data.contenido.length > 0 ? (
-        <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">
-          {data.contenido.map((row) => (
-            <li key={row.id} className="grid gap-1 px-4 py-3 text-sm md:grid-cols-[10rem_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1.3fr)] md:gap-3">
-              <time dateTime={row.fecha}>{when.format(new Date(row.fecha))}</time>
-              <span className="font-semibold">{readable(row.accion)}</span>
-              <span className="break-words">{row.usuario ?? 'Sin usuario'}</span>
-              <span className="break-all text-muted">
-                {readable(row.recursoTipo)}
-                {row.recursoId ? ` · ${row.recursoId}` : ''}
-              </span>
-            </li>
+      {data ? (
+        <section aria-label="Eventos" aria-busy={events.isFetching} className="space-y-5">
+          <p role="status" className="text-sm text-muted">
+            {data.totalElementos === 0 ? 'No hay eventos con esos filtros.' : `${data.totalElementos} ${data.totalElementos === 1 ? 'evento' : 'eventos'}`}
+          </p>
+          {data.contenido.length === 0 && data.totalElementos > 0 ? (
+            <div className="space-y-3 rounded-2xl border border-dashed border-line bg-surface p-6 text-sm text-muted">
+              <p>Esa página ya no existe.</p>
+              <Button variant="outline" onClick={() => go(criteria)}>Volver a la primera página</Button>
+            </div>
+          ) : null}
+          {groupByDay(data.contenido).map(({ day, label, rows }) => (
+            <section key={day} aria-labelledby={`day-${day}`} className="space-y-2">
+              <h2 id={`day-${day}`} className="text-base font-bold">{label}</h2>
+              <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
+                {rows.map((row) => {
+                  const path = resourcePath(row.recursoTipo, row.recursoId);
+                  return (
+                    <li key={row.id} className={`grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-3 gap-y-1 px-4 py-3 text-sm md:gap-4 ${COLUMNS}`}>
+                      <time dateTime={row.fecha} className="row-span-3 text-muted md:row-span-1">{time.format(new Date(row.fecha))}</time>
+                      <span className="min-w-0 break-words font-semibold">{readable(row.accion)}</span>
+                      <span className="min-w-0 break-words">{row.usuario ?? 'Sin usuario'}</span>
+                      <span className="min-w-0">
+                        {path ? (
+                          <Link to={path} className="font-semibold text-accent-fg underline underline-offset-4">{readable(row.recursoTipo)}</Link>
+                        ) : (
+                          readable(row.recursoTipo)
+                        )}
+                        {row.recursoId ? <span className="block break-all text-xs text-muted">{row.recursoId}</span> : null}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
           ))}
-        </ul>
-      ) : null}
-      {data && data.totalElementos > AUDIT_PAGE_SIZE ? (
-        <Pagination
-          page={page}
-          totalPages={Math.ceil(data.totalElementos / AUDIT_PAGE_SIZE)}
-          total={data.totalElementos}
-          onPrevious={() => setPage((current) => Math.max(0, current - 1))}
-          onNext={() => {
-            setAnchor((current) => current ?? data.contenido[0]?.id ?? null);
-            setPage((current) => current + 1);
-          }}
-        />
+          {data.totalElementos > AUDIT_PAGE_SIZE ? (
+            <Pagination
+              page={page}
+              totalPages={totalPages}
+              total={data.totalElementos}
+              onPrevious={() => go(criteria, page - 1, anchor)}
+              onNext={() => {
+                // While the previous list is still on screen its first event is not the anchor of this one.
+                if (!events.isPlaceholderData) go(criteria, page + 1, anchor ?? data.contenido[0]?.id ?? null);
+              }}
+            />
+          ) : null}
+        </section>
       ) : null}
     </div>
   );

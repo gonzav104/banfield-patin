@@ -195,7 +195,7 @@ ADMIN: «Priorizar las tareas que requieren intervención.» «Indicadores claro
 - [x] U7.9 · S29–S31 · frontend: estados a pedido, filtros coherentes, demo (PR #163) · inline · 332af6b, 018c559 y el arreglo del aviso
 - [x] U7.10 · S31 · verificación independiente y revisión nativa; la CI del commit definitivo se informa en el PR
 - [x] U8.1 · S32 S34 S36 · solicitudes de ADMIN y FAMILIA: estados, bandeja con filtros plegables y comparaciones · inline
-- [ ] U8.2 · S32 S35 S36 · invitaciones, tutores por verificar y auditoría · inline
+- [x] U8.2 · S32 S35 S36 · invitaciones, tutores por verificar y auditoría · inline
 - [ ] U8.3 · S32 S33 S36 · familias, tutores y vínculos; adultos y datos propios en FAMILIA · inline
 - [ ] U8.4 · S33 S36 · propuesta de contrato para el listado de familias (presentar antes de implementar)
 - [ ] U8.5 · S37 · verificación independiente, RDD, CI, versión navegable y comparativas
@@ -394,3 +394,13 @@ Solicitudes de ADMIN y FAMILIA con estados diferenciados por palabra, color e ic
 Evidencia: vitest 2403/2403, tsc, eslint y build en verde; 120 capturas (320, 390, 820 y 1280 px, ambos temas) sin desborde horizontal ni fallas de axe. E2E en CI. Verificador independiente y RDD: pendientes en U8.5.
 
 Risk: none (presentación; el listado de deportistas comparte `FilterPanel` y conserva sus pruebas).
+
+### L31 · 2026-12-23 · U8.2 implementada
+
+Invitaciones: estados con palabra, color e icono; filtros por estado y por familia (`familiaId`, ya admitido por el backend) en la URL; enlace a la familia. El enlace de un solo uso sigue solo en memoria. Tutores por verificar: datos en grilla y estados unificados; se corrige un enlace cuyo nombre accesible no incluía el texto visible. Auditoría: eventos agrupados por día, períodos rápidos, filtros plegables, URL con filtros, página y ancla, y enlace a los recursos con pantalla propia. Cada consulta sigue siendo un único pedido y no se agregan relecturas automáticas; la política de auditoría no cambia.
+
+`StatusBadge` pasa a usar `Status`, con lo que todas las pantallas que ya lo usaban ganan icono.
+
+Evidencia: vitest 2412/2412, tsc, eslint y build en verde; 24 capturas sin desborde ni fallas de axe. E2E en CI.
+
+Risk: none (presentación y lectura; sin cambios de contratos ni confirmaciones).
