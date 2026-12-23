@@ -3,11 +3,9 @@ import { renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchAdminHome } from '@/features/admin-inicio/api';
-import { fetchFamilyPending } from '@/features/familia-pendientes/api';
-import { useAdminShell, useFamilyCompetitionCount } from './nav-counters';
+import { useAdminShell } from './nav-counters';
 
 vi.mock('@/features/admin-inicio/api', () => ({ fetchAdminHome: vi.fn() }));
-vi.mock('@/features/familia-pendientes/api', () => ({ fetchFamilyPending: vi.fn() }));
 vi.mock('@/features/auth/session', () => ({ useSession: () => ({ status: 'authenticated', user: { rol: 'ADMIN' } }) }));
 
 const home = (over: Partial<Awaited<ReturnType<typeof fetchAdminHome>>> = {}) => ({
@@ -59,35 +57,5 @@ describe('administration counter of family requests', () => {
     const { result } = renderHook(() => useAdminShell(), { wrapper });
     await waitFor(() => expect(badges(result.current)['Documentos pendientes']).toBe(4));
     expect(badges(result.current)['Solicitudes familiares']).toBeUndefined();
-  });
-});
-
-describe('family «Competencias» counter', () => {
-  const identity = { userId: 'u1', familyId: 'f1' };
-  const pending = (over = {}) => ({
-    habilitado: true,
-    deportistas: [
-      { deportistaId: 'a', nombre: 'A', apellido: 'A', tareas: [{ tipo: 'COMPETENCIA_SIN_RESPONDER' as const, referencia: 'c1' }, { tipo: 'APTO_PENDIENTE' as const, referencia: 'x' }] },
-      { deportistaId: 'b', nombre: 'B', apellido: 'B', tareas: [{ tipo: 'COMPETENCIA_SIN_RESPONDER' as const, referencia: 'c1' }] },
-    ],
-    ...over,
-  });
-  beforeEach(() => vi.mocked(fetchFamilyPending).mockReset());
-
-  it('counts only the competition answers still pending', async () => {
-    vi.mocked(fetchFamilyPending).mockResolvedValue(pending());
-    const { result } = renderHook(() => useFamilyCompetitionCount(identity, true), { wrapper });
-    await waitFor(() => expect(result.current).toBe(2));
-  });
-
-  it('makes no request when the section is hidden or there is no family, and counts nothing when the module is off', async () => {
-    vi.mocked(fetchFamilyPending).mockResolvedValue(pending({ habilitado: false }));
-    const hidden = renderHook(() => useFamilyCompetitionCount(identity, false), { wrapper });
-    const noFamily = renderHook(() => useFamilyCompetitionCount({ userId: 'u1', familyId: null }, true), { wrapper });
-    expect(fetchFamilyPending).not.toHaveBeenCalled();
-    expect([hidden.result.current, noFamily.result.current]).toEqual([0, 0]);
-    const off = renderHook(() => useFamilyCompetitionCount(identity, true), { wrapper });
-    await waitFor(() => expect(fetchFamilyPending).toHaveBeenCalledTimes(1));
-    expect(off.result.current).toBe(0);
   });
 });

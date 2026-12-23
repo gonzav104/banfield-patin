@@ -193,10 +193,16 @@ test('FAMILIA sees the pending answers on a 360 px phone and answers for its two
   await card.getByRole('group', { name: `Respuesta de ${alma.full}` }).getByRole('button', { name: 'Participa', exact: true }).focus();
   await portal.keyboard.press('Enter');
   await expect(portal.getByText(`Guardamos la respuesta de ${alma.full}.`)).toBeVisible();
-  const second = card.getByRole('group', { name: `Respuesta de ${bruno.full}` }).getByRole('button', { name: 'No participa', exact: true });
-  await second.click();
-  await expect(second).toHaveAttribute('aria-pressed', 'true');
-  await expect(card).not.toContainText('Falta tu respuesta');
+  await expect(card).toContainText('Falta tu respuesta'); // the sibling is still missing: it stays among the pending ones
+  await expect(portal.getByRole('tab', { name: 'Pendientes (1)' })).toHaveAttribute('aria-selected', 'true');
+  const second = () => card.getByRole('group', { name: `Respuesta de ${bruno.full}` }).getByRole('button', { name: 'No participa', exact: true });
+  await second().click();
+  await expect(portal.getByText('La competencia pasó a «Respondidas»')).toBeVisible();
+  await expect(portal.getByRole('tab', { name: 'Pendientes (0)' })).toBeVisible();
+  await portal.getByRole('tab', { name: 'Respondidas (1)' }).click();
+  await expect(portal).toHaveURL(/\?situacion=respondidas$/);
+  await expect(second()).toHaveAttribute('aria-pressed', 'true');
+  await expect(card).toContainText('Respondida');
   await expectPhoneUsable(portal);
 });
 
@@ -246,7 +252,7 @@ test('ADMIN sees the totals, corrects an answer with an observation, uncalls wit
 });
 
 test('FAMILIA sees the list closed and the uncalled athlete, without the motive or the observation', async () => {
-  await portal.goto('/familia/competencias');
+  await portal.goto('/familia/competencias?situacion=cerradas');
   const card = portal.getByRole('article', { name: competition });
   await expect(card).toContainText('Cerrada');
   const rows = card.getByRole('listitem');

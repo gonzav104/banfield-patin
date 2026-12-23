@@ -103,6 +103,9 @@ export function CompetitionCard(props: Omit<AthleteRowProps, 'athlete'>) {
   const { competition } = props;
   const titleId = `competencia-${competition.id}`;
   const pending = competition.deportistas.some(isPending);
+  const open = competition.estado === 'ABIERTA';
+  const answered = open && !pending && competition.deportistas.some((athlete) => athlete.puedeResponder);
+  const expired = open && !pending && !answered && competition.deportistas.some((athlete) => athlete.convocado);
 
   return (
     <article aria-labelledby={titleId} className={cn('space-y-3 rounded-2xl border bg-surface p-4 sm:p-5', pending ? 'border-2 border-amber-600' : 'border-line')}>
@@ -112,24 +115,26 @@ export function CompetitionCard(props: Omit<AthleteRowProps, 'athlete'>) {
           {competition.nombre}
         </h2>
         {pending ? <StatusBadge tone="warning">{PENDING_BADGE}</StatusBadge> : null}
+        {answered ? <StatusBadge tone="positive">Respondida</StatusBadge> : null}
+        {expired ? <StatusBadge tone="neutral">Límite vencido</StatusBadge> : null}
         {competition.estado === 'CANCELADA' ? <StatusBadge tone="warning">Cancelada</StatusBadge> : null}
         {competition.estado === 'CERRADA' ? <StatusBadge tone="neutral">Cerrada</StatusBadge> : null}
         {competition.estado === 'FINALIZADA' ? <StatusBadge tone="neutral">Finalizada</StatusBadge> : null}
       </div>
-      <dl className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
         <div>
           <dt className="text-muted">Fecha</dt>
           <dd className="font-medium">{formatEventDay(competition.fecha)}</dd>
-        </div>
-        <div className="min-w-0">
-          <dt className="text-muted">Lugar</dt>
-          <dd className="break-words font-medium">{competition.lugar}</dd>
         </div>
         <div>
           <dt className="text-muted">Tipo</dt>
           <dd className="font-medium">{competition.tipo === 'APM' ? 'APM' : 'Nacional'}</dd>
         </div>
-        <div>
+        <div className="col-span-2 min-w-0 sm:col-span-1">
+          <dt className="text-muted">Lugar</dt>
+          <dd className="break-words font-medium">{competition.lugar}</dd>
+        </div>
+        <div className="col-span-2 sm:col-span-1">
           <dt className="text-muted">Responder hasta</dt>
           <dd className="font-medium">{formatDeadline(competition.fechaLimiteConfirmacion)}</dd>
         </div>
