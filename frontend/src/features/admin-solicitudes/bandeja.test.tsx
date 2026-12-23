@@ -40,7 +40,7 @@ it('llega desde el menú y muestra datos declarados y coincidencia solo al abrir
   // The menu asks for every type, pending only, with a single read.
   expect(screen.getByTestId('location')).toHaveTextContent(ruta + '?tipo=TODAS&estado=PENDIENTE');
   expect(screen.getByRole('combobox', { name: 'Tipo de solicitud' })).toHaveDisplayValue('Todas las solicitudes');
-  expect(screen.getByRole('combobox', { name: 'Estado' })).toHaveDisplayValue('En revisión');
+  expect(screen.getByRole('combobox', { name: 'Estado' })).toHaveDisplayValue('Pendiente');
   expect(lecturas().map((r) => r.url)).toEqual([ruta + '?tipo=TODAS&page=0&size=20&estado=PENDIENTE']);
   expect(screen.getByRole('link', { name: /Revisar solicitud de Referente ficticio/ }))
     .toHaveAccessibleDescription('Incorporación de deportista');
@@ -137,4 +137,48 @@ it('trata un pedido de otra escuela como no encontrado y respeta la bandera apag
   renderApp(ruta + '/' + id);
   expect(await screen.findByText('No encontramos esta solicitud.')).toBeVisible();
   expect(screen.queryByText('45123456')).not.toBeInTheDocument();
+});
+
+it('distingue cada estado con palabras propias del club y limpia los filtros activos', async () => {
+  familia(familiaId, 'Referente ficticio');
+  backend.habilitarSolicitudesFamilia();
+  const estados = [['PENDIENTE', 'Pendiente'], ['OBSERVADA', 'Observada'], ['APROBADA', 'Aprobada'], ['RECHAZADA', 'Rechazada'], ['CANCELADA', 'Cancelada']] as const;
+  estados.forEach(([estado], i) => backend.agregarSolicitudAdmin(familiaId, { ...base, id: id.slice(0, -1) + i, estado }, { datosDeclarados: declarados }));
+  renderApp(ruta + '?tipo=TODAS');
+  const lista = within(await screen.findByRole('region', { name: 'Resultados' }));
+  for (const [, etiqueta] of estados) expect(lista.getByText(etiqueta)).toBeVisible();
+  expect(new Set(lista.getAllByText(/^(Pendiente|Observada|Aprobada|Rechazada|Cancelada)$/).map((e) => e.dataset.tone))).toHaveProperty('size', 5);
+  expect(screen.getByRole('button', { name: 'Filtros' })).toHaveAttribute('aria-expanded', 'false');
+
+  backend.override('get', ruta + '?tipo=RESPONSABILIDAD&page=0&size=20', { status: 200, body: { contenido: [], pagina: 0, tamanio: 20, totalElementos: 0, pendientes: 0 } });
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Tipo de solicitud' }), 'RESPONSABILIDAD');
+  await screen.findByText('No hay solicitudes para estos filtros.');
+  await userEvent.click(screen.getByRole('button', { name: 'Filtros (1)' }));
+  expect(screen.getByRole('button', { name: 'Filtros (1)' })).toHaveAttribute('aria-expanded', 'true');
+  await userEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
+  await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(new RegExp('tipo=TODAS$')));
+});
+
+it('nombra la familia filtrada al abrir la dirección, sin otra consulta', async () => {
+  familia(familiaId, 'Referente ficticio');
+  backend.habilitarSolicitudesFamilia().agregarSolicitudAdmin(familiaId, base, { datosDeclarados: declarados });
+  renderApp(ruta + '?tipo=TODAS&familiaId=' + familiaId);
+  expect(await screen.findByText('Familia: Referente ficticio')).toBeVisible();
+  expect(lecturas()).toHaveLength(1);
+});
+
+it('compara la ficha existente con lo declarado y marca solo lo distinto', async () => {
+  familia(familiaId, 'Referente ficticio');
+  backend.habilitarSolicitudesFamilia().agregarSolicitudAdmin(familiaId, base, {
+    datosDeclarados: declarados, coincidencia: { ...coincidencia, datos: { ...coincidencia.datos, localidad: 'Banfield' } },
+  });
+  renderApp(ruta + '/' + id);
+  const nombre = within(await screen.findByRole('group', { name: 'Nombre' }));
+  expect(nombre.getByText('Alejandro')).toBeVisible();
+  expect(nombre.getByText('Alex')).toBeVisible();
+  expect(nombre.getByText('Distinto')).toBeVisible();
+  expect(within(screen.getByRole('group', { name: 'DNI' })).queryByText('Distinto')).not.toBeInTheDocument();
+  const localidad = within(screen.getByRole('group', { name: 'Localidad' }));
+  expect(localidad.getByText('No declarado')).toBeVisible();
+  expect(localidad.queryByText('Distinto')).not.toBeInTheDocument();
 });

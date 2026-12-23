@@ -106,6 +106,31 @@ ADMIN: «Priorizar las tareas que requieren intervención.» «Indicadores claro
 
 «Acepto los tres estados apilados en una columna y la posición de «Ver apto», siempre que mantengan buena legibilidad y accesibilidad. Actualizá las pruebas, OpenAPI y documentación correspondientes. Autorizo actualizar los PR #164 y #163. Cumplí ODD, verificación independiente, RDD y CI según corresponda. Esperá también la CI de los commits documentales definitivos. Dejá disponible la demo actualizada para mi revisión visual final. No integres todavía. No avances con U8. No actives banderas ni despliegues.»
 
+### S32 — U8: alcance y prioridades (pedido del usuario)
+
+«U8 — Familias, tutores, solicitudes, invitaciones y auditoría.» «Mantener la identidad visual y consistencia con U7.» «Rediseñar listados, fichas y formularios.» «Incorporar filtros plegables y preservar el contexto de navegación.» «Incluí las pantallas de ADMIN y FAMILIA correspondientes al alcance de U8.»
+
+### S33 — U8: familias y vínculos (pedido del usuario)
+
+«Facilitar la identificación de integrantes y vínculos familiares.»
+
+### S34 — U8: solicitudes (pedido del usuario)
+
+«Diferenciar claramente solicitudes pendientes, observadas, aprobadas y rechazadas.» «Presentar las comparaciones entre datos actuales y propuestos de manera clara.»
+
+### S35 — U8: invitaciones y auditoría (pedido del usuario)
+
+«Mejorar la visualización de invitaciones y sus estados.» «Facilitar la lectura y utilización de los filtros de auditoría.» Sigue vigente la decisión de U6 de mantener intacta la política de auditoría.
+
+### S36 — U8: garantías (pedido del usuario)
+
+«Mantener las confirmaciones de acciones sensibles.» «Preservar permisos, privacidad, aislamiento y reglas de negocio.» «Evitar consultas N+1.» «Garantizar responsive integral, accesibilidad y ambos temas.» «Si necesitás ampliar contratos backend, presentame previamente la propuesta y su impacto.»
+
+### S37 — U8: entrega (pedido del usuario)
+
+«Podés dividir U8 en entregas y PR independientes según su complejidad.» «Cumplí ODD, verificación independiente, RDD y CI según corresponda.» «Autorizo implementación, commits y publicación de los PR de U8.» «Dejá una versión navegable con datos sintéticos y comparativas visuales para mi revisión antes de integrar.» «No integres U8 sin mi aprobación.» «No avances con U9.» «No actives banderas, no despliegues ni inicies Fase 10.»
+
+
 ## Tasks
 - [x] T1 · S1 · activos del logo (optimización, favicon, paleta, claro/oscuro) · inline
 - [x] T2 · S2 · auditoría con Playwright de la demo actual + capturas «actual» · inline
@@ -169,6 +194,11 @@ ADMIN: «Priorizar las tareas que requieren intervención.» «Indicadores claro
 - [x] U7.8 · S28–S30 · contrato: sin `fechaNacimiento`, `incluirEstados` y opciones por estado (PR #164) · inline · 5f44dc9
 - [x] U7.9 · S29–S31 · frontend: estados a pedido, filtros coherentes, demo (PR #163) · inline · 332af6b, 018c559 y el arreglo del aviso
 - [x] U7.10 · S31 · verificación independiente y revisión nativa; la CI del commit definitivo se informa en el PR
+- [x] U8.1 · S32 S34 S36 · solicitudes de ADMIN y FAMILIA: estados, bandeja con filtros plegables y comparaciones · inline
+- [ ] U8.2 · S32 S35 S36 · invitaciones, tutores por verificar y auditoría · inline
+- [ ] U8.3 · S32 S33 S36 · familias, tutores y vínculos; adultos y datos propios en FAMILIA · inline
+- [ ] U8.4 · S33 S36 · propuesta de contrato para el listado de familias (presentar antes de implementar)
+- [ ] U8.5 · S37 · verificación independiente, RDD, CI, versión navegable y comparativas
 
 ### L1 — 2026-12-18 (pedido original, tal como llegó)
 Fase 9-BIS completa: «Quiero una renovación visual y funcional de la experiencia de usuario de toda la aplicación, antes de comenzar la Fase 10. Busco una plataforma de gestión deportiva profesional, moderna, intuitiva y con identidad propia de Banfield San Pedro.» (Descubrimiento, identidad visual, navegación prioridad alta, rediseño de pantallas, responsive obligatorio, restricciones y «Primera entrega autorizada» según S1–S8.) Decisiones adicionales: identidad visual del logo, navegación administrativa con acordeón, responsive integral y validación según S1, S3, S6.
@@ -350,3 +380,17 @@ Pedido del usuario (verbatim en S28–S31). Auditoría de S28: piden el listado 
 `fechaNacimiento` retirada del listado (sigue en el detalle). `incluirEstados` es `false` por omisión: vínculos y verificación del alta no hacen consultas de estados; el listado integral lo pide. Las opciones salen de la temporada y el estado elegidos; un filtro que nadie tiene se retira de la dirección con un aviso. Además se corrigió la pérdida del primero de dos cambios de filtro muy seguidos, detectada con la demo.
 
 Verificador independiente: un bloqueo (una respuesta en caché podía retirar un filtro vigente), corregido en 018c559 con prueba que falla sin el arreglo; recomprobado. Notas del aviso (anuncio y persistencia), corregidas. Revisión nativa de 5f44dc9 consentida («Revisar este cambio»), riesgo y confiabilidad: aprobada y reconocida (linaje review-8772474f954c9834). R1-001, informativa: sin `incluirEstados` los campos nuevos van nulos; sin impacto, nunca estuvieron en `main`. Integración pendiente de la aprobación visual: #164 y después #163.
+
+### L29 — 2026-12-23
+
+El usuario aprueba U7 y autoriza integrar #164 y después #163 con merge commit, verificando los controles antes de cada integración y la CI de `main` después. #164 integrado (`ce4ff77`) y #163 integrado (`899f294`), 18/18 antes de cada uno y `main` en verde después de cada uno. Autoriza U8 (S32–S37).
+
+Relevamiento: solicitudes, invitaciones, verificación de tutores y auditoría se rediseñan con los contratos actuales. La bandeja de solicitudes no trae datos declarados por diseño (`docs/FAMILIAS-DEPORTISTAS.md`) y no se amplía. El listado de familias solo trae cantidades: mostrar los nombres de los integrantes requiere ampliar su contrato (U8.4). Entregas encadenadas: U8.1, U8.2 y U8.3.
+
+### L30 · 2026-12-23 · U8.1 implementada
+
+Solicitudes de ADMIN y FAMILIA con estados diferenciados por palabra, color e icono; bandeja con filtros plegables, «Limpiar filtros» y familia identificada al abrir por URL sin pedidos extra; comparación única para correcciones y coincidencias por DNI. `FilterPanel` se extrae del listado de deportistas y `Comparison` queda compartido. Confirmaciones y contratos sin cambios.
+
+Evidencia: vitest 2403/2403, tsc, eslint y build en verde; 120 capturas (320, 390, 820 y 1280 px, ambos temas) sin desborde horizontal ni fallas de axe. E2E en CI. Verificador independiente y RDD: pendientes en U8.5.
+
+Risk: none (presentación; el listado de deportistas comparte `FilterPanel` y conserva sus pruebas).

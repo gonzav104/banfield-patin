@@ -18,7 +18,7 @@ import { identityKey } from '@/features/familia/identity';
 import { Pagination } from '@/features/familia/Pagination';
 import { nombreCompletoDe } from '@/features/responsables/referencias';
 import { responsableTipoSchema, TIPO_OPTIONS } from '@/features/responsables/tipo';
-import { etiquetasEstado } from '@/features/solicitudes-familia/lectura';
+import { FilaSolicitud } from '@/features/solicitudes-familia/PresentacionSolicitud';
 import { CambioSesionSolicitud, verificarFamiliaParaEnviar } from '@/features/solicitudes-familia/sesion-escritura';
 import { ApiError } from '@/lib/api-error';
 import { apiWrite } from '@/lib/http';
@@ -237,7 +237,7 @@ function Alta({ cuenta, cerrar, retenida }: { cuenta: string; cerrar: () => void
   const { tutores, deportistas } = elegibles.data;
   const sinOpciones = !tutores.length || !deportistas.length;
   return (
-    <form className="space-y-4 rounded-xl border border-line bg-surface p-4" noValidate
+    <form className="space-y-4 rounded-2xl border border-line bg-surface p-4" noValidate
       onSubmit={(evento) => void handleSubmit((datos) => {
         if (!tutores.some((t) => t.id === datos.tutorId) || !deportistas.some((d) => d.id === datos.deportistaId)) {
           setMensaje('Seleccioná personas de la lista.');
@@ -281,7 +281,6 @@ function BotonAlta({ enfocar, abrir }: { enfocar: boolean; abrir: () => void }) 
   return <div ref={contenedor}><Button onClick={abrir}>Solicitar responsabilidad</Button></div>;
 }
 
-const fecha = new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium' });
 
 function ContenidoPagina({ cuenta }: { cuenta: string }) {
   const retenida = useRetained<AltaRetenida>(claveAlta(cuenta));
@@ -318,22 +317,15 @@ function ContenidoPagina({ cuenta }: { cuenta: string }) {
       {lista.isError && (
         <div className="space-y-3"><Alert tone="warning">No pudimos actualizar tu lista de solicitudes.</Alert>{reintentar}</div>
       )}
-      {datos && datos.contenido.length === 0 && <p role="status">Todavía no tenés solicitudes de responsabilidad.</p>}
+      {datos && datos.contenido.length === 0 && <p role="status" className="rounded-2xl border border-dashed border-line bg-surface p-6 text-sm text-muted">Todavía no tenés solicitudes de responsabilidad.</p>}
       {datos && datos.contenido.length > 0 && (
-        <ul aria-label="Tus solicitudes de responsabilidad" className="space-y-2">
+        <ul aria-label="Tus solicitudes de responsabilidad" className="space-y-3">
           {datos.contenido.map((solicitud) => (
-            <li key={solicitud.id} className="rounded-xl border border-line bg-surface p-4">
-              <Link className="inline-flex min-h-11 flex-wrap items-center gap-2 font-semibold text-accent-fg underline"
-                to={rutaPortalResponsabilidades + '/' + solicitud.id}>
-                Ver solicitud: {etiquetasEstado[solicitud.estado]} ·{' '}
-                <time dateTime={solicitud.creadaEn}>{fecha.format(new Date(solicitud.creadaEn))}</time>{' '}
-                <span className="w-full min-w-0 break-words font-normal">
-                  {solicitud.referencias
-                    ? `Adulto: ${nombreCompletoDe(solicitud.referencias.adulto)} · Deportista: ${nombreCompletoDe(solicitud.referencias.deportista)}`
-                    : 'Personas no disponibles'}
-                </span>
-              </Link>
-            </li>
+            <FilaSolicitud key={solicitud.id} prefijo="Ver solicitud:" to={rutaPortalResponsabilidades + '/' + solicitud.id} estado={solicitud.estado} creadaEn={solicitud.creadaEn}>
+              {solicitud.referencias
+                ? `Adulto: ${nombreCompletoDe(solicitud.referencias.adulto)} · Deportista: ${nombreCompletoDe(solicitud.referencias.deportista)}`
+                : 'Personas no disponibles'}
+            </FilaSolicitud>
           ))}
         </ul>
       )}
@@ -358,8 +350,11 @@ export function ResponsabilidadesFamiliaPage() {
         className="inline-flex min-h-11 items-center font-semibold text-accent-fg hover:underline">
         {id ? 'Volver a solicitudes' : 'Volver a Mi familia'}
       </Link>
-      <FocusIfLost key={id ?? 'lista'} as="h1" className="text-2xl font-extrabold">Solicitudes de responsabilidad</FocusIfLost>
-      <p>Una responsabilidad no concede permisos, no verifica identidad y no acredita representación legal.</p>
+      <header>
+        <p className="text-sm font-semibold text-accent-fg">Mi familia</p>
+        <FocusIfLost key={id ?? 'lista'} as="h1" className="mt-1 text-3xl font-extrabold tracking-tight">Solicitudes de responsabilidad</FocusIfLost>
+        <p className="mt-2 text-muted">Una responsabilidad no concede permisos, no verifica identidad y no acredita representación legal.</p>
+      </header>
       {cambioDeCuenta && <Alert tone="warning">{accountChangedNotice}</Alert>}
       {id ? <DetalleResponsabilidadPropia cuenta={identidad} id={id} /> : <ContenidoPagina key={identidad} cuenta={identidad} />}
     </div>

@@ -1,20 +1,15 @@
-import { FIELD_LABELS } from '@/features/admin-deportistas/athlete-form';
+import type { ComparedRow } from '@/components/ui/comparison';
+import { FIELD_LABELS, FIELDS } from '@/features/admin-deportistas/athlete-form';
 import { CONTACT_FIELDS } from '@/features/familia/contact-form';
-import type { DetalleAdminAdulto, DetalleAdminCorreccion } from './api';
+import type { DatosDeclarados, DetalleAdminAdulto, DetalleAdminCorreccion } from './api';
 
 export const REVISION_DNI = 'Si el frente o el dorso del DNI estaban aprobados, volverán a revisión.';
 
 const CAMPOS_IDENTIDAD = ['nombre', 'apellido', 'dni', 'cuil', 'fechaNacimiento'] as const;
 
-export interface FilaComparada {
-  campo: string;
-  etiqueta: string;
-  actual: string;
-  propuesto: string;
-  cambia: boolean;
-}
+export type FilaComparada = ComparedRow;
 
-const fechaLocal = (valor: string) => valor.split('-').reverse().join('/');
+export const fechaLocal = (valor: string) => valor.split('-').reverse().join('/');
 
 function filaIdentidad(campo: (typeof CAMPOS_IDENTIDAD)[number], actual: string | null | undefined,
   propuesto: string | null | undefined): FilaComparada {
@@ -54,3 +49,18 @@ export function filasComparadas({ identidad, contacto }: DetalleAdminCorreccion)
 }
 
 export const cambiaAlgo = (detalle: DetalleAdminCorreccion) => filasComparadas(detalle).some((fila) => fila.cambia);
+
+/**
+ * What the family declared against the athlete that already has that DNI. A field that neither has is left
+ * out, and one the family did not declare is not a difference: only the DNI and the name are required. */
+export function filasCoincidencia(ficha: DatosDeclarados, declarados: DatosDeclarados): FilaComparada[] {
+  const mostrar = (campo: (typeof FIELDS)[number], valor: string | null | undefined) =>
+    !valor ? 'Sin dato' : campo === 'fechaNacimiento' ? fechaLocal(valor) : valor;
+  return FIELDS.filter((campo) => ficha[campo] || declarados[campo]).map((campo) => ({
+    campo,
+    etiqueta: FIELD_LABELS[campo],
+    actual: mostrar(campo, ficha[campo]),
+    propuesto: declarados[campo] ? mostrar(campo, declarados[campo]) : 'No declarado',
+    cambia: Boolean(declarados[campo]) && declarados[campo] !== (ficha[campo] || null),
+  }));
+}

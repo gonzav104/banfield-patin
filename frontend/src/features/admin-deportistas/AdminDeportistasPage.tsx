@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { FilterPanel, FilterSelect } from '@/components/ui/filter-panel';
 import { Input } from '@/components/ui/field';
 import { Status, type StatusTone } from '@/components/ui/status';
 import { useAllSeasons } from '@/features/admin-datos-deportivos/hooks';
@@ -27,21 +28,6 @@ const STATUS_OPTIONS: { value: AthleteStatusFilter; label: string }[] = [
 ];
 
 const ROW_COLUMNS = 'md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.3fr)]';
-
-const SELECT = 'min-h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm';
-
-function FilterSelect({ id, label, value, onChange, children }: { id: string; label: string; value: string; onChange: (value: string) => void; children: ReactNode }) {
-  return (
-    <div className="min-w-0">
-      <label htmlFor={id} className="mb-1 block text-sm font-semibold">
-        {label}
-      </label>
-      <select id={id} value={value} onChange={(event) => onChange(event.target.value)} className={SELECT}>
-        {children}
-      </select>
-    </div>
-  );
-}
 
 const sameOption = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
@@ -144,7 +130,6 @@ function AthleteList() {
   const filters = readListFilters(params);
   const { estado, temporada, categoria, divisional, page } = filters;
   const [search, setSearch] = useState('');
-  const [filtersOpen, setFiltersOpen] = useState(false);
   const busqueda = useDebouncedValue(search.trim(), SEARCH_DELAY_MS);
 
   const athletes = useAthleteList({ estado, busqueda, page, temporadaId: temporada, categoria, divisional, incluirEstados: true });
@@ -206,7 +191,10 @@ function AthleteList() {
         </Button>
       </header>
 
-      <section aria-label="Filtros" className="grid gap-3 rounded-2xl border border-line bg-surface p-4">
+      <FilterPanel
+        active={activeFilters}
+        columns="md:grid-cols-4"
+        search={
         <div>
           <label htmlFor="athlete-search" className="mb-1 block text-sm font-semibold">
             Buscar por nombre, apellido o DNI
@@ -225,11 +213,14 @@ function AthleteList() {
             }}
           />
         </div>
-        {/* On small screens the search stays in sight and the rest folds under «Filtros». */}
-        <Button type="button" variant="outline" className="md:hidden" aria-expanded={filtersOpen} aria-controls="athlete-more-filters" onClick={() => setFiltersOpen((open) => !open)}>
-          Filtros{activeFilters === 0 ? '' : ` (${activeFilters})`}
-        </Button>
-        <div id="athlete-more-filters" className={`gap-3 sm:grid-cols-2 md:grid md:grid-cols-4 ${filtersOpen ? 'grid' : 'hidden'}`}>
+        }
+        footer={
+          // Always mounted, so that screen readers announce the text when it arrives.
+          <p aria-live="polite" className={notice === '' ? 'sr-only' : 'text-sm text-muted'}>
+            {notice}
+          </p>
+        }
+      >
           {/* The options of category and division belong to a season: changing it clears both. */}
           <FilterSelect
             id="athlete-season-filter"
@@ -254,12 +245,7 @@ function AthleteList() {
               </option>
             ))}
           </FilterSelect>
-        </div>
-{/* Always mounted, so that screen readers announce the text when it arrives. */}
-        <p aria-live="polite" className={notice === '' ? 'sr-only' : 'text-sm text-muted'}>
-          {notice}
-        </p>
-      </section>
+      </FilterPanel>
 
       <section aria-label="Resultados" aria-busy={athletes.isFetching} className="space-y-3">
         {athletes.isError ? (

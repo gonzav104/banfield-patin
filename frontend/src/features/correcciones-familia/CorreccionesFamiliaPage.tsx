@@ -9,13 +9,11 @@ import { useFamilyAccount } from '@/features/familia/account';
 import { LoadingBlock, NoFamilyNotice } from '@/features/familia/FamilyStates';
 import { identityKey } from '@/features/familia/identity';
 import { Pagination } from '@/features/familia/Pagination';
-import { etiquetasEstado } from '@/features/solicitudes-familia/lectura';
+import { FilaSolicitud } from '@/features/solicitudes-familia/PresentacionSolicitud';
 import { ApiError } from '@/lib/api-error';
 import { DetalleCorreccion } from './DetalleCorreccion';
 import { apagada, claveLista, etiquetasTipo, listarCorrecciones, mensajeCorreccion, sujetoDe, TODAVIA_NO } from './lectura';
 import { portalCorrecciones } from './rutas';
-
-const fecha = new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium' });
 
 function Listado({ cuenta }: { cuenta: string }) {
   const [pagina, setPagina] = useState(0);
@@ -35,23 +33,14 @@ function Listado({ cuenta }: { cuenta: string }) {
         si son tus datos, a <Link className="font-semibold text-accent-fg underline" to="/familia/mis-datos">mis datos</Link>.
       </p>
       {lista.isError && <div className="space-y-3"><Alert tone="error">{mensajeCorreccion(lista.error, 'lectura')}</Alert>{reintentar}</div>}
-      {datos && datos.contenido.length === 0 && <p role="status">Todavía no tenés solicitudes de corrección.</p>}
+      {datos && datos.contenido.length === 0 && <p role="status" className="rounded-2xl border border-dashed border-line bg-surface p-6 text-sm text-muted">Todavía no tenés solicitudes de corrección.</p>}
       {datos && datos.contenido.length > 0 && (
         <ul aria-label="Tus solicitudes de corrección" className="space-y-3">
           {datos.contenido.map((solicitud) => (
-            <li key={solicitud.id}>
-              <Link className="block min-w-0 rounded-xl border border-line bg-surface px-4 py-3 hover:underline focus-visible:outline-2"
-                to={`${portalCorrecciones}/${solicitud.id}`}>
-                <span className="block font-semibold">{etiquetasEstado[solicitud.estado]}</span>
-                <span className="block break-words text-sm">
-                  {etiquetasTipo[solicitud.tipo]} · {sujetoDe(solicitud)
-                    ?? (solicitud.tipo === 'CORRECCION_IDENTIDAD_ADULTO' ? 'Adulto no disponible' : 'Deportista no disponible')}
-                </span>
-                <span className="block text-sm text-muted">
-                  Enviada el <time dateTime={solicitud.creadaEn}>{fecha.format(new Date(solicitud.creadaEn))}</time>
-                </span>
-              </Link>
-            </li>
+            <FilaSolicitud key={solicitud.id} to={`${portalCorrecciones}/${solicitud.id}`} estado={solicitud.estado} creadaEn={solicitud.creadaEn}>
+              {etiquetasTipo[solicitud.tipo]} · {sujetoDe(solicitud)
+                ?? (solicitud.tipo === 'CORRECCION_IDENTIDAD_ADULTO' ? 'Adulto no disponible' : 'Deportista no disponible')}
+            </FilaSolicitud>
           ))}
         </ul>
       )}
@@ -76,7 +65,10 @@ export function CorreccionesFamiliaPage() {
         to={id ? portalCorrecciones : '/familia'}>
         {id ? 'Volver a solicitudes' : 'Volver a Mi familia'}
       </Link>
-      <FocusIfLost key={id ?? 'lista'} as="h1" className="text-2xl font-extrabold">Solicitudes de corrección</FocusIfLost>
+      <header>
+        <p className="text-sm font-semibold text-accent-fg">Mi familia</p>
+        <FocusIfLost key={id ?? 'lista'} as="h1" className="mt-1 text-3xl font-extrabold tracking-tight">Solicitudes de corrección</FocusIfLost>
+      </header>
       {cambioDeCuenta && <Alert tone="warning">{accountChangedNotice}</Alert>}
       {id ? <DetalleCorreccion cuenta={identidad} id={id} /> : <Listado key={identidad} cuenta={identidad} />}
     </div>
