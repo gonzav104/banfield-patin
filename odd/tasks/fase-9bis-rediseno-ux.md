@@ -70,6 +70,26 @@ ADMIN: «Priorizar las tareas que requieren intervención.» «Indicadores claro
 
 «No eliminar funcionalidades existentes ni modificar reglas de negocio.» «Si necesitás ampliar contratos backend, presentame previamente la propuesta y su impacto.» «Dejá una versión navegable y comparativas visuales para mi revisión antes de integrar.»
 
+### S23 — U7.4: listado, contrato e información (pedido del usuario)
+
+«Apruebo la ampliación del contrato backend para completar U7. Ampliar GET /api/admin/deportistas». Información: «Nombre y apellido», «DNI enmascarado», «Categoría», «Rama», «Divisional», «Número de corredor», «Estado del DNI», «Estado del apto físico», «Estado del empadronamiento», «Estado activo/inactivo». «Mientras el indicador documental evalúe únicamente el DNI, utilizar «DNI» como encabezado». «La edad permanecerá exclusivamente en la ficha individual. No incorporar la fecha de nacimiento al contrato del listado.»
+
+### S24 — U7.4: filtros (pedido del usuario)
+
+«Temporada», «Categoría», «Divisional», «Estado activo/inactivo», «Mantener la búsqueda existente». «Los filtros deben aplicarse en backend antes de paginar y conservarse al navegar entre listado, ficha y edición. Acepto que el texto buscado no se conserve por privacidad. La temporada activa será la predeterminada. No ocultar deportistas sin datos de temporada cuando no exista un filtro que los excluya expresamente.»
+
+### S25 — U7.4: experiencia visual (pedido del usuario)
+
+«Mantener fidelidad al prototipo aprobado.» «Agrupar información relacionada para evitar una tabla excesivamente ancha.» «Priorizar legibilidad y jerarquía visual.» «Adaptar el listado a tarjetas o filas reorganizadas en celular.» «Evitar desplazamiento horizontal involuntario.» «Diferenciar claramente los estados mediante texto, iconos y colores.» «Corregir el desplazamiento de «Ver apto» durante la carga de documentos.»
+
+### S26 — U7.4: backend y seguridad (pedido del usuario)
+
+«Mantener compatibilidad con los consumidores existentes.» «Garantizar una cantidad fija de consultas, sin N+1.» «Reutilizar las reglas de negocio existentes.» «Garantizar coherencia entre los estados del listado y la ficha.» «Evitar mezclar información de distintas temporadas.» «Respetar permisos, aislamiento por escuela y feature flags.» «Diferenciar módulos deshabilitados, información inexistente y requisitos pendientes.» «Actualizar OpenAPI y documentación.»
+
+### S27 — U7.4: verificación y entrega (pedido del usuario)
+
+«Incluir pruebas de filtros combinados, paginación, aislamiento, rendimiento, privacidad, accesibilidad y responsive. Cumplí ODD, verificación independiente, RDD y CI según corresponda.» «Autorizo implementar los cambios, realizar commits, actualizar el PR #163 y publicar un PR independiente de backend si corresponde. Dejá disponible una versión navegable con datos sintéticos que permita comprobar todos los estados, filtros y temporadas. Presentame los resultados y comparativas visuales antes de integrar. No integres U7 todavía. No avances con U8. No actives banderas, no despliegues ni inicies Fase 10.»
+
 ## Tasks
 - [x] T1 · S1 · activos del logo (optimización, favicon, paleta, claro/oscuro) · inline
 - [x] T2 · S2 · auditoría con Playwright de la demo actual + capturas «actual» · inline
@@ -126,7 +146,10 @@ ADMIN: «Priorizar las tareas que requieren intervención.» «Indicadores claro
 - [x] U7.1 · S22 · ficha con resumen general y pestañas; pestaña y temporada en la URL · inline · d7e9c87, fdb67a7
 - [x] U7.2 · S22 · listado: filtros plegables, estados con texto, color e icono, regreso con los filtros · inline · 1f1d492
 - [x] U7.3 · S22 · formularios de alta y edición · inline · 1f1d492
-- [ ] U7.4 · S22 · columnas y filtro que requieren contrato: propuesta al usuario antes de tocar el backend
+- [x] U7.4 · S22 · propuesta de contrato presentada y aprobada (L24)
+- [ ] U7.5 · S23, S24, S26 · contrato aditivo del listado, pruebas y documentación (PR backend independiente) · inline
+- [ ] U7.6 · S23–S25 · listado con columnas, filtros en la URL y «Ver apto» estable (PR #163) · inline
+- [ ] U7.7 · S27 · verificación independiente, CI, versión navegable y comparativas
 
 ### L1 — 2026-12-18 (pedido original, tal como llegó)
 Fase 9-BIS completa: «Quiero una renovación visual y funcional de la experiencia de usuario de toda la aplicación, antes de comenzar la Fase 10. Busco una plataforma de gestión deportiva profesional, moderna, intuitiva y con identidad propia de Banfield San Pedro.» (Descubrimiento, identidad visual, navegación prioridad alta, rediseño de pantallas, responsive obligatorio, restricciones y «Primera entrega autorizada» según S1–S8.) Decisiones adicionales: identidad visual del logo, navegación administrativa con acordeón, responsive integral y validación según S1, S3, S6.
@@ -287,3 +310,6 @@ Verificador independiente (solo lectura): 2 bloqueantes (editar y los enlaces de
 
 U7.4, propuesta pendiente de aprobación: ampliar de forma aditiva `GET /api/admin/deportistas` con los filtros opcionales `temporadaId` (por omisión la activa) y `categoria`, y con datos por fila de esa temporada: categoría, rama, divisional y número de corredor, estado del DNI, del apto y del empadronamiento (nulos con su módulo deshabilitado). Consultas por lotes en número fijo, sin migración ni cambios de reglas; el DNI sigue enmascarado.
 
+### L24 — 2026-12-22
+
+Pedido del usuario (verbatim en S23–S27): aprueba la ampliación del contrato del listado. Decisiones: respuesta aditiva; `fechaNacimiento` ya existía en la fila antes de U7, se conserva por compatibilidad, no se usa para la edad y el frontend no la lee (se informa al usuario). Las opciones de categoría y divisional viajan en la misma respuesta. Riesgo: ítem 2 (aislamiento por escuela en consultas nuevas), así que lleva verificador independiente.
