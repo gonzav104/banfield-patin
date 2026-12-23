@@ -2237,6 +2237,14 @@ export class FakeBackend {
     });
     const options = (values: (string | null)[]) => [...new Set(values.filter((v): v is string => !!v))].sort((a, b) => a.localeCompare(b));
     const page = this.page(filtered, params);
+    // Season data, states and options only on demand, as in the backend.
+    if (params.get('incluirEstados') !== 'true') {
+      const plain = { deportivo: null, estadoDni: null, apto: null, empadronamiento: null };
+      const contenido = page.contenido.map((a) => ({ id: a.id, nombre: a.nombre, apellido: a.apellido, dniEnmascarado: maskDni(a.dni), activo: a.activo, ...plain }));
+      return { status: 200, body: { ...page, contenido, temporadaId: null, categorias: null, divisionales: null, modulos: null } };
+    }
+    // The options are those of the athletes of the chosen status.
+    const offered = ofSeason.filter((r) => this.adminAthletes.some((a) => a.id === r.deportistaId && (estado === 'TODOS' || a.activo === (estado === 'ACTIVOS'))));
     const { documentos, empadronamiento } = this.listModules;
     return {
       status: 200,
@@ -2250,7 +2258,6 @@ export class FakeBackend {
             nombre: a.nombre,
             apellido: a.apellido,
             dniEnmascarado: maskDni(a.dni),
-            fechaNacimiento: a.fechaNacimiento,
             activo: a.activo,
             deportivo: row ? { categoria: row.categoria, rama: row.rama, divisional: row.divisional, numeroCorredor: row.numeroCorredor } : null,
             estadoDni: documentos ? this.listDniState(a.id) : null,
@@ -2259,8 +2266,8 @@ export class FakeBackend {
           };
         }),
         temporadaId: season?.id ?? null,
-        categorias: options(ofSeason.map((r) => r.categoria)),
-        divisionales: options(ofSeason.map((r) => r.divisional)),
+        categorias: options(offered.map((r) => r.categoria)),
+        divisionales: options(offered.map((r) => r.divisional)),
         modulos: this.listModules,
       },
     };

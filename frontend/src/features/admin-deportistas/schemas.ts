@@ -7,8 +7,8 @@ export const athleteStatusFilterSchema = z.enum(['TODOS', 'ACTIVOS', 'INACTIVOS'
 export type AthleteStatusFilter = z.infer<typeof athleteStatusFilterSchema>;
 
 /**
- * One row of the administrative list (DeportistaResumen). Only what the list shows is read: the DNI arrives MASKED and the
- * birth date, which the summary also carries, is deliberately not read (no wider exposure than the list needs).
+ * One row of the administrative list (DeportistaResumen). The DNI arrives MASKED and the birth date is only in the individual
+ * sheet. The season data and the states come only when the list asks for them (`incluirEstados`).
  */
 export const athleteSummarySchema = z.object({
   id: z.string(),
@@ -35,9 +35,9 @@ export type AthleteSummary = z.infer<typeof athleteSummarySchema>;
 
 export const athletePageSchema = pageSchema(athleteSummarySchema).extend({
   temporadaId: z.string().nullable().optional(),
-  categorias: z.array(z.string()).optional(),
-  divisionales: z.array(z.string()).optional(),
-  modulos: z.object({ documentos: z.boolean(), empadronamiento: z.boolean() }).optional(),
+  categorias: z.array(z.string()).nullable().optional(),
+  divisionales: z.array(z.string()).nullable().optional(),
+  modulos: z.object({ documentos: z.boolean(), empadronamiento: z.boolean() }).nullable().optional(),
 });
 export type AthletePage = z.infer<typeof athletePageSchema>;
 

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { FakeBackend } from '@/test/fakeBackend';
@@ -22,8 +22,8 @@ const lastList = () =>
   new URLSearchParams(backend.requests.filter((r) => r.method === 'get' && r.url.startsWith('/admin/deportistas?')).at(-1)!.url.split('?')[1]);
 const row = (name: string) => screen.getByRole('link', { name }).closest('li')!;
 
-function athlete(nombre: string, apellido: string, dni: string, season?: string, categoria?: string, divisional?: string) {
-  const created = backend.addAdminAthlete({ nombre, apellido, dni });
+function athlete(nombre: string, apellido: string, dni: string, season?: string, categoria?: string, divisional?: string, activo = true) {
+  const created = backend.addAdminAthlete({ nombre, apellido, dni, activo });
   if (season) backend.addSportsRow(created.id, season, { categoria, rama: 'Femenina', divisional, numeroCorredor: '7' });
   return created;
 }
@@ -95,5 +95,45 @@ describe('admin athlete list: season data, states and filters', () => {
     await user.click(await screen.findByRole('button', { name: 'Limpiar filtros' }));
     expect(await screen.findByRole('link', { name: 'Alfa, Ana' })).toBeInTheDocument();
     expect(location()).toBe('/admin/deportistas');
+  });
+
+  it('offers only the options of the chosen status and drops, saying so, a filter that nobody has any more', async () => {
+    seed();
+    athlete('Iris', 'Iota', '30000005', current, 'Mayores', 'C', false);
+    const user = userEvent.setup();
+    renderApp('/admin/deportistas');
+    await screen.findByRole('link', { name: 'Alfa, Ana' });
+    const options = () => within(screen.getByLabelText('Categoría')).getAllByRole('option').map((o) => o.textContent);
+    expect(options()).toEqual(['Todas', 'Infantil', 'Mini']);
+
+    await user.selectOptions(screen.getByLabelText('Estado'), 'INACTIVOS');
+    await waitFor(() => expect(options()).toEqual(['Todas', 'Mayores']));
+    await user.selectOptions(screen.getByLabelText('Categoría'), 'Mayores');
+    await user.selectOptions(screen.getByLabelText('Estado'), 'ACTIVOS');
+    expect(await screen.findByText('Quitamos el filtro de categoría «Mayores»: nadie lo tiene en esta temporada y estado.')).toBeInTheDocument();
+    await waitFor(() => expect(location()).toBe('/admin/deportistas'));
+    expect(options()).toEqual(['Todas', 'Infantil', 'Mini']);
+    expect(await screen.findByText('4 deportistas')).toBeInTheDocument();
+  });
+
+  it('adds up two filter changes made before the screen renders the first', async () => {
+    seed();
+    renderApp('/admin/deportistas');
+    await screen.findByRole('link', { name: 'Alfa, Ana' });
+    act(() => {
+      const [category, division] = [screen.getByLabelText('Categoría'), screen.getByLabelText('Divisional')];
+      fireEvent.change(category, { target: { value: 'Infantil' } });
+      fireEvent.change(division, { target: { value: 'A' } });
+    });
+    await waitFor(() => expect(location()).toBe('/admin/deportistas?categoria=Infantil&divisional=A'));
+  });
+
+  it('asks for the states only from the full list, never from the check of an uncertain creation or the linking screen', async () => {
+    const { listAthletes } = await import('./api');
+    await listAthletes({ estado: 'TODOS', busqueda: '', page: 0 });
+    expect(lastList().has('incluirEstados')).toBe(false);
+    renderApp('/admin/deportistas');
+    await screen.findByText(/deportistas registrados/);
+    expect(lastList().get('incluirEstados')).toBe('true');
   });
 });

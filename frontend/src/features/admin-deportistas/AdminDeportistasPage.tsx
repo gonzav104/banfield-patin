@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -43,18 +43,22 @@ function FilterSelect({ id, label, value, onChange, children }: { id: string; la
   );
 }
 
-/** The options of the season, plus the chosen value when the season no longer offers it, so the screen never hides a filter. */
-function Options({ values, chosen }: { values: string[]; chosen: string }) {
-  const all = chosen === '' || values.some((value) => value.toLowerCase() === chosen.toLowerCase()) ? values : [chosen, ...values];
+const sameOption = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
+/** A category or a division, as the backend offers it for the chosen season and status. */
+function OptionFilter({ id, label, options, chosen, onChange }: { id: string; label: string; options: string[] | null; chosen: string; onChange: (value: string) => void }) {
+  const offered = options?.find((option) => sameOption(option, chosen));
+  // Until the options arrive the chosen value is shown on its own, so the screen never hides an active filter.
+  const all = chosen === '' || offered !== undefined ? (options ?? []) : [chosen, ...(options ?? [])];
   return (
-    <>
+    <FilterSelect id={id} label={label} value={offered ?? chosen} onChange={onChange}>
       <option value="">Todas</option>
-      {all.map((value) => (
-        <option key={value} value={value}>
-          {value}
+      {all.map((option) => (
+        <option key={option} value={option}>
+          {option}
         </option>
       ))}
-    </>
+    </FilterSelect>
   );
 }
 
@@ -143,20 +147,47 @@ function AthleteList() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const busqueda = useDebouncedValue(search.trim(), SEARCH_DELAY_MS);
 
-  const athletes = useAthleteList({ estado, busqueda, page, temporadaId: temporada, categoria, divisional });
+  const athletes = useAthleteList({ estado, busqueda, page, temporadaId: temporada, categoria, divisional, incluirEstados: true });
   const seasons = useAllSeasons(true).data ?? [];
   const data = athletes.data;
   const activeFilters = [estado !== DEFAULT_STATUS, temporada !== null, categoria !== '', divisional !== ''].filter(Boolean).length;
   const filtering = activeFilters > 0 || busqueda !== '';
 
+  // Two quick changes in a row must add up: the second one may run before the screen has rendered the first.
+  const latest = useRef(params);
+  useEffect(() => {
+    latest.current = params;
+  }, [params]);
+
   /** Any change of a filter goes back to the first page. */
-  function go(next: Partial<ListFilters>) {
-    setParams(listQuery({ ...filters, page: 0, ...next }));
+  function go(next: Partial<ListFilters>, replace = false) {
+    latest.current = listQuery({ ...readListFilters(latest.current), page: 0, ...next });
+    setParams(latest.current, { replace });
+  }
+
+  // A category or division that nobody has in the chosen season and status is dropped, and said, instead of leaving a filter
+  // on that the options do not offer. `keepPreviousData` answers are of the previous filters: they decide nothing.
+  const settled = data !== undefined && !athletes.isPlaceholderData && !athletes.isError;
+  const missing = (value: string, options: string[] | null | undefined) => settled && value !== '' && !!options && !options.some((o) => sameOption(o, value));
+  const lostCategory = missing(categoria, data?.categorias);
+  const lostDivision = missing(divisional, data?.divisionales);
+  const [dropped, setDropped] = useState<string[]>([]);
+  useEffect(() => {
+    if (!lostCategory && !lostDivision) return;
+    setDropped([lostCategory ? `categoría «${categoria}»` : '', lostDivision ? `divisional «${divisional}»` : ''].filter(Boolean));
+    go({ ...(lostCategory ? { categoria: '' } : {}), ...(lostDivision ? { divisional: '' } : {}) }, true);
+  }, [lostCategory, lostDivision, categoria, divisional]);
+
+  function change(next: Partial<ListFilters>) {
+    setDropped([]);
+    go(next);
   }
 
   function clearFilters() {
     setSearch('');
-    setParams(new URLSearchParams());
+    setDropped([]);
+    latest.current = new URLSearchParams();
+    setParams(latest.current);
   }
 
   const totalPages = data ? Math.max(1, Math.ceil(data.totalElementos / ATHLETE_PAGE_SIZE)) : 1;
@@ -202,7 +233,7 @@ function AthleteList() {
             id="athlete-season-filter"
             label="Temporada"
             value={temporada ?? data?.temporadaId ?? ''}
-            onChange={(value) => go({ temporada: value === '' || seasons.some((s) => s.id === value && s.activa) ? null : value, categoria: '', divisional: '' })}
+            onChange={(value) => change({ temporada: value === '' || seasons.some((s) => s.id === value && s.activa) ? null : value, categoria: '', divisional: '' })}
           >
             {(temporada ?? data?.temporadaId ?? null) === null ? <option value="">Sin temporada activa</option> : null}
             {seasons.map((season) => (
@@ -212,13 +243,9 @@ function AthleteList() {
               </option>
             ))}
           </FilterSelect>
-          <FilterSelect id="athlete-category-filter" label="Categoría" value={categoria} onChange={(value) => go({ categoria: value })}>
-            <Options values={data?.categorias ?? []} chosen={categoria} />
-          </FilterSelect>
-          <FilterSelect id="athlete-division-filter" label="Divisional" value={divisional} onChange={(value) => go({ divisional: value })}>
-            <Options values={data?.divisionales ?? []} chosen={divisional} />
-          </FilterSelect>
-          <FilterSelect id="athlete-status-filter" label="Estado" value={estado} onChange={(value) => go({ estado: athleteStatusFilterSchema.catch(DEFAULT_STATUS).parse(value) })}>
+          <OptionFilter id="athlete-category-filter" label="Categoría" options={data?.categorias ?? null} chosen={categoria} onChange={(value) => change({ categoria: value })} />
+          <OptionFilter id="athlete-division-filter" label="Divisional" options={data?.divisionales ?? null} chosen={divisional} onChange={(value) => change({ divisional: value })} />
+          <FilterSelect id="athlete-status-filter" label="Estado" value={estado} onChange={(value) => change({ estado: athleteStatusFilterSchema.catch(DEFAULT_STATUS).parse(value) })}>
             {STATUS_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
@@ -226,6 +253,11 @@ function AthleteList() {
             ))}
           </FilterSelect>
         </div>
+        {dropped.length > 0 ? (
+          <p role="status" className="text-sm text-muted">
+            Quitamos el filtro de {dropped.join(' y ')}: nadie lo tiene en esta temporada y estado.
+          </p>
+        ) : null}
       </section>
 
       <section aria-label="Resultados" aria-busy={athletes.isFetching} className="space-y-3">
