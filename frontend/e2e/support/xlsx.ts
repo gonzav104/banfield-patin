@@ -5,7 +5,7 @@ import { crc32, inflateRawSync } from 'node:zlib';
  * workbook from bytes that only start like one: every ZIP starts with «PK», also a truncated one or one mangled as text.
  *
  * `readWorkbook` throws unless the whole package is sound: central directory, sizes and CRC of every part, a declared content type
- * for each one, and relationships whose targets exist. No dependency: `node:zlib` inflates and checks.
+ * for each one, well-formed XML, and relationships whose targets exist. No dependency: `node:zlib` inflates and checks.
  */
 export interface Workbook {
   /** Sheet names in order. */
@@ -24,10 +24,11 @@ const DIRECTORY_ENTRY = 0x02014b50;
 const LOCAL_ENTRY = 0x04034b50;
 const MAIN_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml';
 
-function unzip(file: Buffer): Map<string, Buffer> {
+export function unzip(file: Buffer): Map<string, Buffer> {
   let end = file.length - 22;
   while (end >= 0 && file.readUInt32LE(end) !== END_OF_DIRECTORY) end--;
   if (end < 0) throw new Error('Not a complete ZIP: there is no end of central directory.');
+  if (end + 22 + file.readUInt16LE(end + 20) !== file.length) throw new Error('Broken ZIP: bytes after the end of the directory.');
   const parts = new Map<string, Buffer>();
   const total = file.readUInt16LE(end + 10);
   let at = file.readUInt32LE(end + 16);
@@ -63,6 +64,19 @@ function tags(xml: string, name: string): Record<string, string>[] {
 /** The text of every `<t>` inside a piece of XML, joined: rich text is split in runs. */
 const plainText = (xml: string) => decode([...xml.matchAll(/<(?:\w+:)?t(?:\s[^>]*)?>([^<]*)<\/(?:\w+:)?t>/g)].map((m) => m[1]).join(''));
 
+/** Every tag closed in order and no loose `&` or `<`: what a strict XML parser, Excel's among them, stops at. */
+function checkXml(name: string, xml: string): void {
+  const open: string[] = [];
+  const markup = /<\?[^]*?\?>|<!--[^]*?-->|<(\/?)([\w:.-]+)((?:\s+[\w:.-]+\s*=\s*(?:"[^"<]*"|'[^'<]*'))*)\s*(\/?)>/g;
+  const rest = xml.replace(markup, (_, closing?: string, tag?: string, attributes?: string, alone?: string) => {
+    if (closing && open.pop() !== tag) throw new Error(`Broken XML in ${name}: </${tag}> closes nothing.`);
+    if (tag && !closing && !alone) open.push(tag);
+    return attributes ?? '';
+  });
+  if (open.length > 0) throw new Error(`Broken XML in ${name}: <${open.pop()}> is never closed.`);
+  if (/<|&(?!(?:lt|gt|amp|quot|apos|#\d+|#x[0-9a-f]+);)/i.test(rest)) throw new Error(`Broken XML in ${name}: loose markup.`);
+}
+
 function checkPackage(parts: Map<string, Buffer>): (name: string) => string {
   const text = (name: string) => {
     const part = parts.get(name);
@@ -75,6 +89,7 @@ function checkPackage(parts: Map<string, Buffer>): (name: string) => string {
   if (byPart.get('xl/workbook.xml') !== MAIN_TYPE) throw new Error('Not an .xlsx workbook: wrong content type.');
   for (const name of byPart.keys()) text(name);
   for (const name of parts.keys()) {
+    if (/\.(xml|rels)$/.test(name)) checkXml(name, text(name));
     if (name !== '[Content_Types].xml' && !byPart.has(name) && !byExtension.has(name.split('.').pop()!.toLowerCase())) throw new Error(`Broken workbook: ${name} has no content type.`);
     if (!name.endsWith('.rels')) continue;
     for (const relation of tags(text(name), 'Relationship')) if (relation.TargetMode !== 'External') text(target(name, relation.Target!));

@@ -5,20 +5,28 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.net.URI;
+import java.nio.ByteBuffer;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.zip.CRC32;
 import java.util.zip.ZipInputStream;
 
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilderFactory;
 
+import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
+import org.apache.commons.compress.archivers.zip.ZipFile;
+import org.apache.commons.compress.utils.SeekableInMemoryByteChannel;
 import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.ss.util.CellRangeAddress;
+import org.apache.poi.ss.util.CellReference;
 import org.apache.poi.xssf.usermodel.XSSFClientAnchor;
 import org.apache.poi.xssf.usermodel.XSSFPicture;
 import org.apache.poi.xssf.usermodel.XSSFSheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.openxmlformats.schemas.spreadsheetml.x2006.main.STCellType;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 
@@ -59,7 +67,8 @@ public final class LibroVerificado {
 				assertThat(ahora.getMergedRegions()).extracting(CellRangeAddress::formatAsString)
 						.containsExactlyInAnyOrderElementsOf(antes.getMergedRegions().stream()
 								.map(m -> desplazada(m, escrita && m.getFirstRow() >= primeraDelPie ? extra : 0)).toList());
-				formulas(antes, ahora, escrita);
+				formulas(antes, ahora, escrita, escrita && tipo == TipoCompetencia.NACIONAL ? extra : 0);
+				celdas(libro, ahora);
 			}
 			assertThat(libro.getSheetName(libro.getActiveSheetIndex())).isEqualTo(plantilla.hoja);
 			assertThat(libro.getSheet(plantilla.hoja).getRow(plantilla.primeraFila + deportistas - 2)
@@ -103,7 +112,7 @@ public final class LibroVerificado {
 	 * Ninguna fórmula da error. En la hoja que se escribe cada una trae guardado el mismo resultado que da recalcularla; las
 	 * demás hojas conservan las de la plantilla, que en la auxiliar de APM vienen sin resultado y Excel calcula al abrir.
 	 */
-	private static void formulas(XSSFSheet antes, XSSFSheet ahora, boolean escrita) {
+	private static void formulas(XSSFSheet antes, XSSFSheet ahora, boolean escrita, int agregadas) {
 		var evaluador = ahora.getWorkbook().getCreationHelper().createFormulaEvaluator();
 		int cantidad = 0;
 		for (var fila : ahora) {
@@ -124,7 +133,27 @@ public final class LibroVerificado {
 				}
 			}
 		}
-		assertThat(cantidad).isGreaterThanOrEqualTo(cantidadDeFormulas(antes));
+		assertThat(cantidad).as("fórmulas de %s", ahora.getSheetName()).isEqualTo(cantidadDeFormulas(antes) + agregadas);
+	}
+
+	/** Lo que Excel rechaza y POI tolera: filas o celdas fuera de orden y textos compartidos que no existen. */
+	private static void celdas(XSSFWorkbook libro, XSSFSheet hoja) {
+		int textos = libro.getSharedStringSource().getUniqueCount();
+		long filaAnterior = 0;
+		for (var fila : hoja.getCTWorksheet().getSheetData().getRowList()) {
+			assertThat(fila.getR()).as("orden de filas").isGreaterThan(filaAnterior);
+			filaAnterior = fila.getR();
+			int columnaAnterior = -1;
+			for (var celda : fila.getCList()) {
+				var referencia = new CellReference(celda.getR());
+				assertThat(referencia.getRow() + 1L).isEqualTo(filaAnterior);
+				assertThat((int) referencia.getCol()).as("orden de celdas").isGreaterThan(columnaAnterior);
+				columnaAnterior = referencia.getCol();
+				if (celda.getT() == STCellType.S) {
+					assertThat(Integer.parseInt(celda.getV())).as("texto de %s", celda.getR()).isBetween(0, textos - 1);
+				}
+			}
+		}
 	}
 
 	private static int cantidadDeFormulas(XSSFSheet hoja) {
@@ -172,12 +201,27 @@ public final class LibroVerificado {
 		}
 	}
 
-	/** {@link ZipInputStream} valida el CRC de cada parte al leerla entera. */
+	/**
+	 * {@link ZipInputStream} valida el CRC de cada parte al leerla entera, pero no mira el directorio final, que es el que usa
+	 * Excel: se comprueba que cierre el archivo y que declare las mismas partes, con su tamaño y su CRC.
+	 */
 	private static Map<String, byte[]> partes(byte[] bytes) throws IOException {
 		Map<String, byte[]> partes = new LinkedHashMap<>();
 		try (var zip = new ZipInputStream(new ByteArrayInputStream(bytes))) {
 			for (var entrada = zip.getNextEntry(); entrada != null; entrada = zip.getNextEntry()) {
 				assertThat(partes.put(entrada.getName(), zip.readAllBytes())).as("parte repetida").isNull();
+			}
+		}
+		assertThat(bytes.length).isGreaterThan(22);
+		assertThat(ByteBuffer.wrap(bytes, bytes.length - 22, 4).getInt()).as("cierre del ZIP").isEqualTo(0x504b0506);
+		try (var directorio = ZipFile.builder().setSeekableByteChannel(new SeekableInMemoryByteChannel(bytes)).get()) {
+			var declaradas = Collections.list(directorio.getEntries());
+			assertThat(declaradas).extracting(ZipArchiveEntry::getName).containsExactlyInAnyOrderElementsOf(partes.keySet());
+			for (var entrada : declaradas) {
+				var crc = new CRC32();
+				crc.update(partes.get(entrada.getName()));
+				assertThat(entrada.getCrc()).as("CRC de %s", entrada.getName()).isEqualTo(crc.getValue());
+				assertThat(entrada.getSize()).isEqualTo(partes.get(entrada.getName()).length);
 			}
 		}
 		return partes;

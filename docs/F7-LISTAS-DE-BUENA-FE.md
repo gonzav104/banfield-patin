@@ -158,12 +158,14 @@ Excel muestra `########` cuando un número o una fecha no entra en su columna, a
 
 | Qué se comprueba | Dónde |
 | --- | --- |
-| Paquete OOXML completo: CRC, XML, tipos y relaciones | `LibroVerificado` (backend) y `e2e/support/xlsx.ts`, un lector propio que no usa POI |
-| Fidelidad a la plantilla: hojas, imágenes, combinaciones, anchos, márgenes, papel, encabezado y fórmulas | `LibroVerificadoTest`, con 1 deportista, la capacidad, uno más y 30 |
+| Paquete OOXML completo: cierre y CRC del ZIP, XML bien formado, tipos y relaciones | `LibroVerificado` (backend) y `e2e/support/xlsx.ts`, un lector propio que no usa POI |
+| Fidelidad a la plantilla: hojas, imágenes, combinaciones, anchos, márgenes, papel, encabezado y fórmulas | `LibroVerificadoTest`, con 1 deportista, la capacidad, uno más y 30. No compara altos de fila ni textos fijos |
 | Borrador y versión definitiva en los dos formatos, contra PostgreSQL | `ListaBuenaFeRuntimeDbTest` |
 | Descarga desde el navegador: nombre, tipo, tamaño y, en la versión, SHA-256 igual al registrado | `competencias.real.spec.ts` |
 | Apertura sin reparación, celdas legibles y salida impresa | A mano, en Excel 16. Repetir si cambian la plantilla o el generador |
 
 Impresión, igual que en las plantillas: Nacional ocupa dos páginas de ancho y el título «Comité» sale recortado. En APM el pie pasa a otra página cuando la lista crece.
+
+Pendiente menor: un número de corredor de 7 cifras o más (8 en APM) se vería en notación científica. Los reales son mucho más cortos; el límite del campo se revisa en Fase 10 (A5).
 
 Para habilitarlo en un entorno: volver a ejecutar `autorizar-runtime-f7.sql` después de V45, cargar `escuela.nombre_federativo` (no tiene pantalla: sin él la lista queda incompleta) y permitir el tipo XLSX en el bucket privado. Un fallo entre la subida y el registro deja un objeto sin referencia, que nunca es una versión.

@@ -113,3 +113,9 @@ Aditiva, sin migraciones, permisos ni reglas nuevas.
 - **Excel 16:** cuatro archivos del sistema real y cinco de la demo, en los dos formatos, borradores y versiones: abren sin reparar, sin celdas ilegibles ni fórmulas con error.
 - **Demo:** la descarga pasa por el generador real del backend con los datos de la pantalla. Si no responde, muestra un error y no entrega un archivo.
 - **LibreOffice:** no está instalado; la herramienta independiente fue Excel, junto con el lector propio de los E2E.
+
+### L11 — 2026-12-23 — Verificación independiente de S9 y S10
+- **Excel:** aprobado. Plantillas intactas; comparado celda por celda con el código anterior, solo cambia el estilo de las columnas A y F de Nacional. Los once puntos de Fase 10 están y ninguno figura iniciado.
+- **Comprobadores:** dejaban pasar daños que Excel rechaza (cierre o directorio del ZIP, XML mal cerrado, filas fuera de orden, texto compartido inexistente, una fórmula reemplazada por su valor). Corregido; cada caso quedó como prueba.
+- **Pendiente menor, anterior a U10:** un número de corredor de 7 cifras o más se ve en notación científica. Anotado para Fase 10 (A5).
+- **RDD:** riesgo medio, `under_budget`: sin revisión nativa. Suite del backend: 1726 en verde antes de esta tanda.
