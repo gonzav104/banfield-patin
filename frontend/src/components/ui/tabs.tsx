@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 export interface TabItem {
@@ -41,9 +41,20 @@ export function Tabs({ label, items, value, onValueChange, className }: TabsProp
   };
 
   const current = items.find((item) => item.id === selected) ?? items[0];
+  const list = useRef<HTMLDivElement>(null);
+  const currentIndex = current ? items.indexOf(current) : -1;
+  useEffect(() => {
+    // On a narrow screen the row scrolls: a section opened from the address must show which tab is on. Only sideways.
+    const row = list.current;
+    const tab = buttons.current[currentIndex];
+    if (!row || !tab) return;
+    const [outer, own] = [row.getBoundingClientRect(), tab.getBoundingClientRect()];
+    if (own.right > outer.right) row.scrollLeft += own.right - outer.right;
+    else if (own.left < outer.left) row.scrollLeft -= outer.left - own.left;
+  }, [currentIndex]);
   return (
     <div className={className}>
-      <div role="tablist" aria-label={label} className="flex gap-1 overflow-x-auto border-b border-line">
+      <div ref={list} role="tablist" aria-label={label} className="flex gap-1 overflow-x-auto border-b border-line">
         {items.map((item, index) => {
           const active = item.id === current?.id;
           return (
