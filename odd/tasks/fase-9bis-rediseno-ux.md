@@ -451,3 +451,9 @@ Decisiones: la búsqueda alcanza solo a quienes la fila muestra; las filas no ll
 El listado muestra tutores y deportistas en columnas separadas, con encabezado e ícono propios; en celular cada familia es una tarjeta con sus dos grupos. Se ven hasta tres nombres por grupo y «Ver más» despliega el resto en el lugar. Lo que coincide con la búsqueda se resalta y, si estaba plegado, la familia aparece desplegada. El texto buscado sigue sin llegar a la dirección ni al almacenamiento. El filtro de familia de otras pantallas usa el contrato sin integrantes.
 
 Evidencia: vitest 2421/2421, tsc, eslint y build en verde; 32 capturas del listado (320, 390, 820 y 1280 px, ambos temas; normal, desplegado, con búsqueda y sin resultados) sin desborde ni fallas de axe. En la demo hay familias numerosas, sin deportistas, sin tutores activos y con nombres largos.
+
+### L36 · 2026-12-23 · Verificación independiente de U8.4
+
+Tres hallazgos, corregidos en una tanda y con prueba: los nombres de los integrantes tapaban el enlace de la fila (bloqueante); un nombre guardado con espacios de más no se encontraba (ahora la consulta también los junta); «Ver menos» impedía desplegar la familia en una búsqueda posterior. Privacidad, permisos, aislamiento, compatibilidad y cantidad de sentencias, sin observaciones; en un servidor real con la raíz en `DEBUG`, lo buscado no apareció en los logs.
+
+RDD: riesgo medio en ambos PR, `under_budget`; no corresponde revisión nativa.
