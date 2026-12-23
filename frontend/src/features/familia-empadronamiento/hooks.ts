@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { identityKey, type FamilyIdentity } from '@/features/familia/identity';
+import { familyKeys } from '@/features/familia/hooks';
+import type { FamilyIdentity } from '@/features/familia/identity';
 import { fetchFamilyEnrollment } from './api';
 
 const SAFE_ID = /^[A-Za-z0-9-]{1,64}$/;
@@ -7,7 +8,7 @@ const SAFE_ID = /^[A-Za-z0-9-]{1,64}$/;
 /** Identity + athlete + season: another user, family, athlete or season never shares an entry. */
 export const enrollmentKeys = {
   family: (identity: FamilyIdentity | null, athleteId: string, seasonId: string) =>
-    ['familia', identity ? identityKey(identity) : 'sin-sesion', 'empadronamiento', athleteId, seasonId] as const,
+    [...familyKeys.enrollments(identity, athleteId), seasonId] as const,
 };
 
 /** Same guards as the other family sections: a session with a family, safe ids, and `gcTime: 0` (nothing is kept once no screen shows it). */

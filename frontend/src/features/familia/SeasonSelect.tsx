@@ -7,7 +7,7 @@ export interface SeasonChoice {
 }
 
 /** The season picker of the family sections: shown only when there is more than one season to choose from. */
-export function SeasonSelect({ options, value, onChange, label = 'Temporada' }: { options: SeasonChoice[]; value: string | null; onChange: (id: string) => void; label?: string }) {
+export function SeasonSelect({ options, value, onChange, label = 'Temporada', lockedReason = null }: { options: SeasonChoice[]; value: string | null; onChange: (id: string) => void; label?: string; /** Why the season cannot change right now. */ lockedReason?: string | null }) {
   const selectId = useId();
   if (options.length <= 1) return null;
   return (
@@ -17,6 +17,8 @@ export function SeasonSelect({ options, value, onChange, label = 'Temporada' }: 
       </label>
       <select
         id={selectId}
+        disabled={lockedReason !== null}
+        aria-describedby={lockedReason ? `${selectId}-locked` : undefined}
         value={value ?? ''}
         onChange={(event) => onChange(event.target.value)}
         className="min-h-11 w-full rounded-md border border-line bg-surface px-3 text-base sm:w-auto"
@@ -28,6 +30,11 @@ export function SeasonSelect({ options, value, onChange, label = 'Temporada' }: 
           </option>
         ))}
       </select>
+      {lockedReason ? (
+        <p id={`${selectId}-locked`} className="text-sm text-muted">
+          {lockedReason}
+        </p>
+      ) : null}
     </div>
   );
 }

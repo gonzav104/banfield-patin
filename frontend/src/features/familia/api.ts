@@ -1,3 +1,4 @@
+import type { FederationDocumentType } from '@/features/documentos-federativos/federation-documents';
 import type { z } from 'zod';
 import { ApiError } from '@/lib/api-error';
 import { apiGet, apiWrite } from '@/lib/http';
@@ -117,6 +118,9 @@ export const DNI_TYPES = ['DNI_DEPORTISTA_FRENTE', 'DNI_DEPORTISTA_DORSO'] as co
 export const TUTOR_DNI_TYPES = ['DNI_TUTOR_FRENTE', 'DNI_TUTOR_DORSO'] as const;
 export type DniType = (typeof DNI_TYPES)[number] | (typeof TUTOR_DNI_TYPES)[number];
 
+/** What the upload flow can send: a DNI side or one of the two federation documents. */
+export type UploadType = DniType | FederationDocumentType;
+
 /** Whose documents a screen manages: an athlete (default) or a tutor of the family (U19). */
 export type DocumentOwnerKind = 'deportista' | 'tutor';
 const ownerPath = (kind: DocumentOwnerKind, id: string) => `/familia/${kind === 'tutor' ? 'tutores' : 'deportistas'}/${id}`;
@@ -149,7 +153,7 @@ const UPLOAD_TIMEOUT_MS = 120_000;
  */
 export async function uploadAthleteDocument(input: {
   athleteId: string;
-  tipo: DniType;
+  tipo: UploadType;
   prepared: PreparedDocument;
   idempotencyKey: string;
   kind?: DocumentOwnerKind;

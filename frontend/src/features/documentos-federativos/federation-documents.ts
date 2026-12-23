@@ -56,7 +56,14 @@ export function expiryText(document: Reviewed, today: string = schoolToday()): s
   return `${isExpired(document, today) ? 'Venció' : 'Vence'} el ${formatDay(document.fechaVencimiento)}.`;
 }
 
-/** These two types have no replacement chain: a later upload of the same type is the new version. */
-export const hasNewerVersion = (document: Reviewed, all: readonly Reviewed[]): boolean =>
-  (FEDERATION_DOCUMENT_TYPES as readonly string[]).includes(document.tipo) &&
-  all.some((other) => other.tipo === document.tipo && other.id !== document.id && Date.parse(other.creadoEn) > Date.parse(document.creadoEn));
+/**
+ * Whether the family still has to send another file because of an observed or expired document. These two types have no replacement
+ * chain, so the other uploads of the same type answer it: one that is approved and valid already meets the requirement (`covered`), and
+ * otherwise a later one is the new version (`newer`).
+ */
+export function successorOf(document: Reviewed, all: readonly Reviewed[]): 'covered' | 'newer' | null {
+  if (!(FEDERATION_DOCUMENT_TYPES as readonly string[]).includes(document.tipo)) return null;
+  const others = all.filter((other) => other.tipo === document.tipo && other.id !== document.id);
+  if (others.some((other) => other.estado === 'APROBADO' && !isExpired(other))) return 'covered';
+  return others.some((other) => Date.parse(other.creadoEn) > Date.parse(document.creadoEn)) ? 'newer' : null;
+}

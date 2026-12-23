@@ -36,7 +36,11 @@ export interface SlotUpload {
 const pickerLabel =
   'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg px-4 text-sm font-semibold peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent';
 
-export function Pickers({ title, onFile }: { title: string; onFile: (file: File) => void }) {
+/** Spanish needs the article of what is being uploaded: «Sacar foto del DNI», «Sacar foto de la Solicitud». */
+type Article = 'el' | 'la';
+const ofThe = (article: Article) => (article === 'el' ? 'del' : 'de la');
+
+export function Pickers({ title, article = 'el', onFile }: { title: string; article?: Article; onFile: (file: File) => void }) {
   const id = useId();
   const handle = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -48,24 +52,24 @@ export function Pickers({ title, onFile }: { title: string; onFile: (file: File)
       <span>
         <input id={`${id}-camera`} type="file" accept="image/*" capture="environment" className="peer sr-only" onChange={handle} />
         <label htmlFor={`${id}-camera`} className={cn(pickerLabel, 'bg-accent text-white hover:bg-accent-hover')}>
-          Sacar foto<span className="sr-only"> del {title}</span>
+          Sacar foto<span className="sr-only"> {ofThe(article)} {title}</span>
         </label>
       </span>
       <span>
         <input id={`${id}-file`} type="file" accept="image/*,application/pdf" className="peer sr-only" onChange={handle} />
         <label htmlFor={`${id}-file`} className={cn(pickerLabel, 'border border-line bg-surface text-ink hover:bg-accent-soft')}>
-          Elegir archivo<span className="sr-only"> para el {title}</span>
+          Elegir archivo<span className="sr-only"> para {article} {title}</span>
         </label>
       </span>
     </div>
   );
 }
 
-export function Preview({ title, prepared, previewUrl }: { title: string; prepared: PreparedDocument; previewUrl: string | null }) {
+export function Preview({ title, article = 'el', prepared, previewUrl }: { title: string; article?: Article; prepared: PreparedDocument; previewUrl: string | null }) {
   return (
     <div className="space-y-2">
       {previewUrl ? (
-        <img src={previewUrl} alt={`Vista previa del ${title}`} className="max-h-72 w-full rounded-lg border border-line object-contain" />
+        <img src={previewUrl} alt={`Vista previa ${ofThe(article)} ${title}`} className="max-h-72 w-full rounded-lg border border-line object-contain" />
       ) : (
         <p className="text-sm">PDF listo para enviar ({Math.max(1, Math.round(prepared.blob.size / 1000))} KB).</p>
       )}
@@ -75,7 +79,7 @@ export function Preview({ title, prepared, previewUrl }: { title: string; prepar
 }
 
 /**
- * One DNI side: its current state as the server reports it and, when the slot is empty (or its document is OBSERVED and
+ * One document (a DNI side, or a federation document): its current state as the server reports it and, when the slot is empty (or its document is OBSERVED and
  * can be replaced) and uploads are offered, the upload flow (choose → preview → send → retry). Presentational: the attempt is owned by `useDocumentUpload`.
  */
 export function DniSlot(props: {
@@ -83,19 +87,29 @@ export function DniSlot(props: {
   document: AthleteDocument | null;
   upload: SlotUpload | null;
   unavailableText: string | null;
+  article?: Article;
+  /** An approved document past its date: shown as expired, and a new one can be sent like for an observed one. */
+  expired?: boolean;
+  /** Until when it is valid, or since when it is not. */
+  expiry?: string | null;
+  /** Under a section title of its own the slot is one level deeper. */
+  headingLevel?: 'h3' | 'h4';
+  /** Where a link to this document lands. */
+  anchorId?: string;
 }) {
-  const { title, document, upload, unavailableText } = props;
+  const { title, document, upload, unavailableText, article = 'el', expired = false, expiry = null, headingLevel: Heading = 'h3', anchorId } = props;
   const headingId = useId();
-  const status = document ? STATUS[document.estado] : { label: 'Falta', tone: 'neutral' as const };
+  const canSend = !document || document.estado === 'OBSERVADO' || expired;
+  const status = document ? STATUS[expired ? 'VENCIDO' : document.estado] : { label: 'Falta', tone: 'neutral' as const };
   const date = document ? uploadedOn(document.creadoEn) : null;
   const state = upload?.state;
 
   return (
-    <article aria-labelledby={headingId} className="space-y-3 border-t border-line pt-4 first:border-t-0 first:pt-0">
+    <article id={anchorId} tabIndex={anchorId ? -1 : undefined} aria-labelledby={headingId} className={cn('space-y-3 border-t border-line pt-4 first:border-t-0 first:pt-0', anchorId && 'scroll-mt-20 outline-none')}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id={headingId} className="font-bold">
+        <Heading id={headingId} className="min-w-0 break-words font-bold">
           {title}
-        </h3>
+        </Heading>
         <StatusBadge tone={status.tone} srLabel="Estado: ">
           {status.label}
         </StatusBadge>
@@ -115,17 +129,26 @@ export function DniSlot(props: {
         </Alert>
       ) : null}
 
+      {expired ? (
+        <Alert tone="warning">
+          <p className="font-semibold">{expiry}</p>
+          {upload ? (state?.step === 'sent' ? null : <p className="mt-1">Subí uno nuevo para renovarlo.</p>) : <p className="mt-1">Comunicate con el club para resolverlo.</p>}
+        </Alert>
+      ) : expiry ? (
+        <p className="text-sm">{expiry}</p>
+      ) : null}
+
       {!document && !upload && unavailableText ? <p className="text-sm text-muted">{unavailableText}</p> : null}
 
       {/* Shown even when the list now reports a document (for example after a 409 refreshed it). */}
       {state?.step === 'idle' && state.notice ? <Alert tone="error">{state.notice}</Alert> : null}
-      {(!document || document.estado === 'OBSERVADO') && upload && state ? (
+      {canSend && upload && state ? (
         <div className="space-y-3">
-          {state.step === 'idle' ? <Pickers title={title} onFile={upload.choose} /> : null}
+          {state.step === 'idle' ? <Pickers title={title} article={article} onFile={upload.choose} /> : null}
           {state.step === 'preparing' ? <p role="status" className="text-sm text-muted">Preparando la imagen…</p> : null}
           {state.step === 'ready' ? (
             <>
-              <Preview title={title} prepared={state.prepared} previewUrl={state.previewUrl} />
+              <Preview title={title} article={article} prepared={state.prepared} previewUrl={state.previewUrl} />
               <p className="text-sm text-muted">{CHECK_BEFORE_SENDING}</p>
               <div className="flex flex-wrap gap-2">
                 <Button onClick={() => upload.send(state.prepared)}>Enviar</Button>
@@ -137,7 +160,7 @@ export function DniSlot(props: {
           ) : null}
           {state.step === 'sending' ? (
             <>
-              <Preview title={title} prepared={state.prepared} previewUrl={state.previewUrl} />
+              <Preview title={title} article={article} prepared={state.prepared} previewUrl={state.previewUrl} />
               <p role="status" className="text-sm font-semibold">
                 Enviando…{state.progress !== null ? ` ${Math.round(state.progress * 100)} %` : ''}
               </p>
@@ -145,7 +168,7 @@ export function DniSlot(props: {
           ) : null}
           {state.step === 'failed' ? (
             <>
-              <Preview title={title} prepared={state.prepared} previewUrl={state.previewUrl} />
+              <Preview title={title} article={article} prepared={state.prepared} previewUrl={state.previewUrl} />
               <Alert tone="error">{state.failure.message}</Alert>
               <div className="flex flex-wrap gap-2">
                 <Button onClick={() => upload.send(state.prepared)}>Reintentar</Button>

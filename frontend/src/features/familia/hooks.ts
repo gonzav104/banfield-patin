@@ -20,6 +20,9 @@ export const familyKeys = {
   /** User + family + athlete, like the sheet: another identity or athlete never shares an entry. */
   checklist: (identity: FamilyIdentity | null, athleteId: string | undefined) =>
     ['familia', identity ? identityKey(identity) : 'sin-sesion', 'checklist-documental', athleteId ?? 'sin-id'] as const,
+  /** Prefix of the federation enrollment of ONE athlete, in every season. */
+  enrollments: (identity: FamilyIdentity | null, athleteId: string) =>
+    ['familia', identity ? identityKey(identity) : 'sin-sesion', 'empadronamiento', athleteId] as const,
   /** User + family + athlete: another identity, family or athlete never shares an entry. */
   responsables: (identity: FamilyIdentity | null, athleteId: string | undefined) =>
     ['familia', identity ? identityKey(identity) : 'sin-sesion', 'responsables', athleteId ?? 'sin-id'] as const,

@@ -138,7 +138,8 @@ test('mobile 375 px: the family reads the state, the checklist and both licenses
   await expect(requests).toContainText('Pago pendiente');
   await expect(section).not.toContainText(/Total|Deuda|Adeudado/i); // …and nothing is added up
 
-  await expect(section.locator('input, textarea, form')).toHaveCount(0);
+  // The only thing to fill in is the file of the documents the federation asks for (documentos-federativos.real.spec.ts).
+  await expect(section.locator('input:not([type=file]), textarea, form')).toHaveCount(0);
   await expect(section.getByRole('button', { name: /registrar|confirmar|pagar|presentar|cancelar|aprobar/i })).toHaveCount(0);
 
   // The only actions are links to circuits that already exist.

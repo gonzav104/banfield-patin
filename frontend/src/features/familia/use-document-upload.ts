@@ -1,13 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { replaceAthleteDocument, uploadAthleteDocument, type DniType, type DocumentOwnerKind } from './api';
+import { replaceAthleteDocument, uploadAthleteDocument, type DocumentOwnerKind, type UploadType } from './api';
 import { familyKeys } from './hooks';
 import type { FamilyIdentity } from './identity';
 import { prepareDocument, type PrepareFailure, type PreparedDocument } from './image-normalization';
 import { uploadFailure, type UploadFailure } from './upload-outcome';
 
 /**
- * One upload attempt of one DNI side. The attempt (Idempotency-Key + the EXACT normalized bytes) lives only in this
+ * One upload attempt of one document. The attempt (Idempotency-Key + the EXACT normalized bytes) lives only in this
  * component's memory: never in the query cache, the URL or the browser storage. A retry re-sends the same Blob with the
  * same key, so the server can answer with the document it already stored instead of storing it twice (re-encoding again
  * could produce different bytes and the server would reject the key).
@@ -40,12 +40,14 @@ export function newIdempotencyKey(): string {
 
 /**
  * `replaces` is the id of the OBSERVED document this attempt replaces (U18), or null for a first upload. The attempt
- * remembers it: a key is never reused for another document.
+ * remembers it: a key is never reused for another document. With `chained: false` the type has no replacement route (the two
+ * federation documents, U9-BIS): the new file travels as an upload of its own and the server's checklist takes the best one.
  */
-export function useDocumentUpload(options: { identity: FamilyIdentity; athleteId: string; tipo: DniType; maxBytes: number; replaces?: string | null; kind?: DocumentOwnerKind }) {
+export function useDocumentUpload(options: { identity: FamilyIdentity; athleteId: string; tipo: UploadType; maxBytes: number; replaces?: string | null; chained?: boolean; kind?: DocumentOwnerKind }) {
   const { identity, athleteId, tipo, maxBytes } = options;
   const kind = options.kind ?? 'deportista';
   const replaces = options.replaces ?? null;
+  const chained = options.chained ?? true;
   const queryClient = useQueryClient();
   const [state, setState] = useState<UploadStep>({ step: 'idle', notice: null });
   const attempt = useRef<{ key: string; prepared: PreparedDocument; replaces: string | null } | null>(null);
@@ -68,7 +70,7 @@ export function useDocumentUpload(options: { identity: FamilyIdentity; athleteId
 
   const mutation = useMutation({
     mutationFn: (input: Parameters<typeof uploadAthleteDocument>[0] & { replaces: string | null }) =>
-      input.replaces
+      input.replaces && chained
         ? replaceAthleteDocument({
             athleteId: input.athleteId,
             documentId: input.replaces,
@@ -122,6 +124,14 @@ export function useDocumentUpload(options: { identity: FamilyIdentity; athleteId
     [maxBytes, releasePreview],
   );
 
+  // The document itself and everything the server derives from it: the DNI checklist and the federation one, in every season.
+  const refresh = useCallback(async () => {
+    await queryClient.invalidateQueries({ queryKey: familyKeys.documents(identity, athleteId, kind) });
+    if (kind !== 'deportista') return;
+    await queryClient.invalidateQueries({ queryKey: familyKeys.checklist(identity, athleteId) });
+    await queryClient.invalidateQueries({ queryKey: familyKeys.enrollments(identity, athleteId) });
+  }, [athleteId, identity, kind, queryClient]);
+
   const send = useCallback(
     async (prepared: PreparedDocument) => {
       // The key is born on the first send of THESE bytes (for THIS document) and is reused, unchanged, by every retry.
@@ -141,27 +151,27 @@ export function useDocumentUpload(options: { identity: FamilyIdentity; athleteId
             if (mounted.current) setState((s) => (s.step === 'sending' ? { ...s, progress: fraction } : s));
           },
         });
-        if (!mounted.current) return;
-        releasePreview();
-        attempt.current = null;
-        setState({ step: 'sent' });
-        await queryClient.invalidateQueries({ queryKey: familyKeys.documents(identity, athleteId, kind) });
-        if (kind === 'deportista') await queryClient.invalidateQueries({ queryKey: familyKeys.checklist(identity, athleteId) });
+        if (mounted.current) {
+          releasePreview();
+          attempt.current = null;
+          setState({ step: 'sent' });
+        }
+        await refresh(); // also when the slot is gone: whoever shows this athlete next must not offer the document again
       } catch (error) {
-        if (!mounted.current) return;
-        const failure = uploadFailure(error, maxBytes, replaces !== null);
+        if (!mounted.current) {
+          await refresh(); // nobody can retry any more, and the server may have stored it
+          return;
+        }
+        const failure = uploadFailure(error, maxBytes, chained && replaces !== null);
         if (failure.action === 'retry-same') {
           setState({ step: 'failed', prepared, previewUrl: previewUrl.current, failure });
           return;
         }
         drop(failure.message);
-        if (failure.action === 'refresh') {
-          await queryClient.invalidateQueries({ queryKey: familyKeys.documents(identity, athleteId, kind) });
-          if (kind === 'deportista') await queryClient.invalidateQueries({ queryKey: familyKeys.checklist(identity, athleteId) });
-        }
+        if (failure.action === 'refresh') await refresh();
       }
     },
-    [athleteId, drop, identity, kind, maxBytes, mutation, queryClient, releasePreview, replaces, tipo],
+    [athleteId, chained, drop, maxBytes, mutation, refresh, releasePreview, replaces, tipo],
   );
 
   return { state, choose, send, discard: () => drop(null) };

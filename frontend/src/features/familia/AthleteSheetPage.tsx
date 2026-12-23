@@ -65,7 +65,7 @@ function AthleteSheet({ identity, athleteId }: { identity: FamilyIdentity | null
           {identity && athleteId ? <FamilyDocumentChecklist identity={identity} athleteId={athleteId} /> : null}
           {identity && athleteId ? <DocumentsSection identity={identity} athleteId={athleteId} /> : null}
           {identity && athleteId ? <FamilyAptoSection identity={identity} athleteId={athleteId} /> : null}
-          {identity && athleteId ? <FamilyEnrollmentSection identity={identity} athleteId={athleteId} /> : null}
+          {identity && athleteId ? <FamilyEnrollmentSection identity={identity} athleteId={athleteId} birthDateMissing={state.ficha.edad == null} /> : null}
         </>
       ) : (
         <>

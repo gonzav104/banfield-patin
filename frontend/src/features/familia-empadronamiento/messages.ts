@@ -3,7 +3,7 @@ import type { LicenseState } from '@/features/admin-licencias/schemas';
 import type { ProcedureState, RequirementState } from './schemas';
 
 export const SECTION_TITLE = 'Empadronamiento federativo';
-export const SECTION_INTRO = 'Es el trámite que hace el club ante la federación. Desde acá solo podés ver cómo va: lo gestiona el club.';
+export const SECTION_INTRO = 'Es el trámite que hace el club ante la federación. Acá podés ver cómo va y qué falta de tu parte.';
 export const SECTION_LOADING = 'Cargando el empadronamiento…';
 
 export const PROCEDURE_LABELS: Record<ProcedureState, string> = {
@@ -69,7 +69,15 @@ export function progressText(done: number, total: number): string {
 export const GO_TO_DOCUMENTS = 'Ir a los documentos';
 export const GO_TO_CONTACT = 'Ir a los datos de contacto';
 export const GO_TO_APTO = 'Ir al apto físico';
+export const UPLOAD_DOCUMENT = 'Cargar el documento';
+export const UPLOAD_NEW_DOCUMENT = 'Cargar uno nuevo';
 export const ASK_CORRECTION = 'Pedir una corrección de datos';
+
+export const FEDERATION_DOCUMENTS_TITLE = 'Documentos para la federación';
+export const FEDERATION_DOCUMENTS_HELP = 'Subí una foto o un PDF de cada documento. El club lo revisa antes de usarlo.';
+export const FEDERATION_DOCUMENTS_LOADING = 'Cargando los documentos…';
+export const SEASON_LOCKED = 'Terminá o descartá el envío en curso para cambiar de temporada.';
+export const WADA_NEEDS_BIRTH_DATE = 'El club todavía no tiene la fecha de nacimiento, y sin ella no se sabe si el certificado corresponde. Podés pedir que la completen en «Datos personales completos».';
 
 export const LICENSES_TITLE = 'Licencia';
 export const LICENSE_TONES: Record<LicenseState, BadgeTone> = { PENDIENTE: 'warning', SOLICITADA: 'info', APROBADA: 'positive', OBSERVADA: 'warning', VENCIDA: 'error' };
