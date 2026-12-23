@@ -59,7 +59,7 @@ export function Tabs({ label, items, value, onValueChange, className }: TabsProp
               onClick={() => select(item.id)}
               onKeyDown={(event) => onKeyDown(event, index)}
               className={cn(
-                'min-h-11 shrink-0 border-b-[3px] px-4 text-sm font-semibold transition-colors',
+                'min-h-11 shrink-0 border-b-[3px] px-4 focus-visible:-outline-offset-2 text-sm font-semibold transition-colors',
                 active ? 'border-accent text-accent-strong' : 'border-transparent text-muted hover:text-ink',
               )}
             >

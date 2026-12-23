@@ -294,3 +294,20 @@ describe('athlete detail: the «Datos deportivos» access (U10-A)', () => {
     expect(back).toHaveAttribute('href', '/admin/deportistas?estado=TODOS&pagina=1');
   });
 });
+
+describe('athlete sheet: tab, season and list filters survive navigating (U7)', () => {
+  it('comes back from the edit screen to the same tab and season, and the list keeps its filter', async () => {
+    const athlete = seedFull();
+    open('/admin/deportistas?estado=TODOS');
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('link', { name: 'Sintética, Lucía' }));
+    await user.click(await screen.findByRole('tab', { name: 'Documentación' }));
+    await user.click(screen.getByRole('link', { name: 'Editar deportista' }));
+    await user.click(await screen.findByRole('link', { name: 'Volver al deportista' }));
+
+    expect(await screen.findByRole('tab', { name: 'Documentación' })).toHaveAttribute('aria-selected', 'true');
+    expect(location()).toBe(`/admin/deportistas/${athlete.id}?pestana=documentacion`);
+    expect(screen.getByRole('link', { name: 'Volver al listado' })).toHaveAttribute('href', '/admin/deportistas?estado=TODOS');
+  });
+});

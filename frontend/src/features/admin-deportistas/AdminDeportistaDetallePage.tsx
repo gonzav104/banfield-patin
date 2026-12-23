@@ -120,7 +120,6 @@ function Detail({ athlete, notice: initialNotice, reload }: { athlete: AthleteDe
             <Row label="Partido">{athlete.partido}</Row>
             <Row label="Código postal">{athlete.codigoPostal}</Row>
           </Section>
-          <AthleteStatusControl athlete={athlete} onNotice={setNotice} reload={reload} />
         </div>
       ),
     },
@@ -183,6 +182,8 @@ function Detail({ athlete, notice: initialNotice, reload }: { athlete: AthleteDe
           </Link>
         </Button>
       </header>
+      {/* Outside the tabs: an operation in progress, or one that must be verified, survives changing tab. */}
+      <AthleteStatusControl athlete={athlete} onNotice={setNotice} reload={reload} />
       <Tabs label="Secciones de la ficha" items={items} value={tab} onValueChange={(id) => setTab(id as SheetTab)} />
     </div>
   );

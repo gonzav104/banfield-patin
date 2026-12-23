@@ -1,8 +1,8 @@
 import { type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { sportsHistoryPath } from '@/features/admin-datos-deportivos/navigation';
+import { forwardedListState, sportsHistoryPath } from '@/features/admin-datos-deportivos/navigation';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
 import { ADMIN_DOCUMENTS_SECTION_ID } from './AthleteDocumentsView';
 import { SeasonSelect } from './SeasonSelect';
@@ -40,6 +40,8 @@ const LINK = 'text-sm font-semibold text-accent-fg underline';
 
 function Blocks({ athleteId, data, onJump }: { athleteId: string; data: AthleteSummaryData; onJump?: (tab: SheetTab, sectionId: string) => void }) {
   const season = data.temporadaId;
+  const location = useLocation();
+  const state = forwardedListState(location.state, location.search); // comes back to this tab and season
   const jumpTo = (tab: SheetTab, id: string) => () => {
     if (onJump) return onJump(tab, id);
     const target = document.getElementById(id);
@@ -63,7 +65,7 @@ function Blocks({ athleteId, data, onJump }: { athleteId: string; data: AthleteS
             title="Temporada"
             status={data.deportivo ? [SPORTS_STATES[data.deportivo.estado] ?? data.deportivo.estado, data.deportivo.categoria].filter(Boolean).join(' · ') : 'Sin datos deportivos'}
           >
-            <Link className={LINK} to={sportsHistoryPath(athleteId)}>
+            <Link className={LINK} to={sportsHistoryPath(athleteId)} state={state}>
               Ver datos deportivos
             </Link>
           </Card>
@@ -80,7 +82,7 @@ function Blocks({ athleteId, data, onJump }: { athleteId: string; data: AthleteS
         ) : null}
         {data.empadronamiento && season !== null ? (
           <Card title="Empadronamiento" status={ENROLLMENT_STATES[data.empadronamiento] ?? data.empadronamiento}>
-            <Link className={LINK} to={`/admin/deportistas/${encodeURIComponent(athleteId)}/temporadas/${encodeURIComponent(season)}/empadronamiento`}>
+            <Link className={LINK} to={`/admin/deportistas/${encodeURIComponent(athleteId)}/temporadas/${encodeURIComponent(season)}/empadronamiento`} state={state}>
               Ver empadronamiento
             </Link>
           </Card>

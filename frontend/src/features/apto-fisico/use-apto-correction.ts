@@ -89,6 +89,7 @@ export function useAptoCorrection(athleteId: string) {
     } finally {
       if (current()) {
         await client.invalidateQueries({ queryKey: aptoKeys.adminAthlete(athleteId) });
+        await client.invalidateQueries({ queryKey: ['admin', 'athlete-detail', athleteId, 'summary'] });
         // A correction that withdrew an approval puts the apto back in the inbox of documents waiting for review.
         await client.invalidateQueries({ queryKey: ['admin', 'pending-documents'] });
       }

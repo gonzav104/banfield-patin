@@ -90,6 +90,8 @@ export function useDocumentReview(athleteId: string, kind: DocumentOwnerKind = '
         if (kind === 'deportista') await client.invalidateQueries({ queryKey: athleteChecklistKey(athleteId), exact: true });
         // The apto of every season of this athlete is derived from the document that was just reviewed.
         if (kind === 'deportista') await client.invalidateQueries({ queryKey: aptoKeys.adminAthlete(athleteId) });
+        // The states in the header of the sheet come from the summary.
+        if (kind === 'deportista') await client.invalidateQueries({ queryKey: ['admin', 'athlete-detail', athleteId, 'summary'] });
       }
       unsubscribe();
       active.current = null;
