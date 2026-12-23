@@ -30,7 +30,7 @@ afterEach(() => {
 });
 
 async function openDetail() {
-  renderApp(`/admin/deportistas/${athlete.id}`);
+  renderApp(`/admin/deportistas/${athlete.id}?pestana=documentacion`);
   await screen.findByRole('heading', { level: 1, name: 'Lucía Sintética' });
 }
 

@@ -142,7 +142,7 @@ describe('responsables of an athlete: what the administrator sees (mock backend)
   it('is reachable from the athlete detail through a link, and merely opening the screen writes nothing', async () => {
     const { athlete } = seed();
     backend.signIn('marcos@example.com');
-    renderApp(`/admin/deportistas/${athlete.id}`);
+    renderApp(`/admin/deportistas/${athlete.id}?pestana=familia`);
     const card = await screen.findByRole('region', { name: 'Responsables' });
     expect(within(card).getByRole('link', { name: 'Ver responsables' })).toHaveAttribute('href', path(athlete.id));
     await userEvent.click(within(card).getByRole('link', { name: 'Ver responsables' }));

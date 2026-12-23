@@ -34,6 +34,12 @@ async function prepare(user: ReturnType<typeof userEvent.setup>) { await user.cl
 async function confirm(user: ReturnType<typeof userEvent.setup>) { await user.click(modal().getByRole('button', { name: 'Confirmar vinculación' })); }
 
 describe('family athlete selection and linking', () => {
+  it('asks for the plain list: no season data nor states, which cost extra queries', async () => {
+    await start();
+    const lists = backend.requests.filter((r) => r.method === 'get' && r.url.startsWith('/admin/deportistas?'));
+    expect(lists.length).toBeGreaterThan(0);
+    expect(lists.every((r) => !r.url.includes('incluirEstados'))).toBe(true);
+  });
   it('requires accessible confirmation, cancel preserves selection and no POST is sent', async () => {
     const { user } = await start(); await select(user); await prepare(user);
     const dialog = screen.getByRole('dialog', { name: 'Confirmar vinculación de deportistas' });

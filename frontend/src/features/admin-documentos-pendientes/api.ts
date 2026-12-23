@@ -43,6 +43,6 @@ export async function listPendingDocuments({ titular, page }: PendingParams): Pr
 
 /** Where the review happens: the ficha of the athlete or of the tutor (null when the owner cannot be addressed safely). */
 export function fichaPath(document: PendingDocument): string | null {
-  if (document.titularTipo === 'DEPORTISTA') return `/admin/deportistas/${encodeURIComponent(document.titularId)}`;
+  if (document.titularTipo === 'DEPORTISTA') return `/admin/deportistas/${encodeURIComponent(document.titularId)}?pestana=documentacion`;
   return document.familiaId ? `/admin/familias/${encodeURIComponent(document.familiaId)}/tutores/${encodeURIComponent(document.titularId)}` : null;
 }

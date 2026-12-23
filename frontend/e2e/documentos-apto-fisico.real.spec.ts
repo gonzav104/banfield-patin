@@ -92,7 +92,7 @@ async function openFamilySheet(page: Page): Promise<void> {
 }
 
 async function openAdminDetail(): Promise<void> {
-  await adminPage.goto(`/admin/deportistas/${athleteId}`);
+  await adminPage.goto(`/admin/deportistas/${athleteId}?pestana=documentacion`);
   await expect(adminPage.getByRole('heading', { level: 1 })).toContainText(ATHLETE);
   await expect(aptoRegion(adminPage)).toBeVisible();
 }
@@ -291,7 +291,7 @@ test('the pending inbox lists the apto and leads to the ficha where it is review
   const link = adminPage.getByRole('link', { name: new RegExp(`^Revisar Apto físico de .*${ATHLETE}`) });
   await expect(link).toBeVisible();
   await link.click();
-  await expect(adminPage).toHaveURL(new RegExp(`/admin/deportistas/${athleteId}$`));
+  await expect(adminPage).toHaveURL(new RegExp(`/admin/deportistas/${athleteId}\\?pestana=documentacion$`));
   await expect(aptoRegion(adminPage).getByRole('button', { name: 'Aprobar documento: Apto físico' })).toBeVisible();
 });
 

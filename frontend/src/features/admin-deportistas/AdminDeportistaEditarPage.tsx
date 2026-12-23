@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useLocation } from 'react-router-dom';
+import { forwardedListState, withSheetState } from '@/features/admin-datos-deportivos/navigation';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useUnsavedChangesGuard } from '@/features/admin-familias/useUnsavedChangesGuard';
@@ -94,7 +95,10 @@ function AthleteEditForm({ athlete, reload }: AthleteEditFormProps) {
 
   const dirty = !sameValues(values, base.original);
   const guard = useUnsavedChangesGuard(dirty && !update.isPending);
-  const detailPath = `/admin/deportistas/${encodeURIComponent(athlete.id)}`;
+  const location = useLocation();
+  // Back to the sheet as it was left: same tab, same season and the same list filters.
+  const detailPath = withSheetState(`/admin/deportistas/${encodeURIComponent(athlete.id)}`, location.state);
+  const detailState = forwardedListState(location.state);
   const removed = phase === 'editing' ? clearedFields(base.original, values) : [];
 
   function set(field: FieldName, value: string) {
@@ -119,7 +123,7 @@ function AthleteEditForm({ athlete, reload }: AthleteEditFormProps) {
         onSettled: () => {
           sending.current = false;
         },
-        onSuccess: () => void navigate(detailPath, { replace: true, state: { athleteUpdated: true } }),
+        onSuccess: () => void navigate(detailPath, { replace: true, state: { ...detailState, athleteUpdated: true } }),
         onError: (error) => {
           const apiError = ApiError.from(error);
           const kind = classifyEditFailure(apiError);
@@ -187,8 +191,8 @@ function AthleteEditForm({ athlete, reload }: AthleteEditFormProps) {
   const serverChanged = kinds ? FIELDS.some((field) => kinds[field] !== 'unchanged' && kinds[field] !== 'mine') : false;
 
   return (
-    <div className="max-w-2xl space-y-6">
-      <Link to={detailPath} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-fg underline-offset-4 hover:underline">
+    <div className="max-w-3xl space-y-6">
+      <Link to={detailPath} state={detailState} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-fg underline-offset-4 hover:underline">
         Volver al deportista
       </Link>
       <header>
@@ -199,7 +203,7 @@ function AthleteEditForm({ athlete, reload }: AthleteEditFormProps) {
         </p>
       </header>
 
-      <form noValidate aria-label="Editar deportista" onSubmit={submit} className="space-y-5 rounded-2xl border border-line bg-surface p-5">
+      <form noValidate aria-label="Editar deportista" onSubmit={submit} className="space-y-5">
         {guard.panel}
 
         {failure && phase !== 'reviewing' ? (
@@ -311,7 +315,7 @@ function AthleteEditForm({ athlete, reload }: AthleteEditFormProps) {
                 {matchesDraft ? null : <p>{EDIT_CONTINUE_NOTE}</p>}
                 <div className="flex flex-col gap-2 sm:flex-row">
                   {matchesDraft ? (
-                    <Button variant="outline" onClick={() => void navigate(detailPath)}>
+                    <Button variant="outline" onClick={() => void navigate(detailPath, { state: detailState })}>
                       Cerrar
                     </Button>
                   ) : (
@@ -319,7 +323,7 @@ function AthleteEditForm({ athlete, reload }: AthleteEditFormProps) {
                       <Button variant="outline" disabled={pending.length > 0} onClick={continueOnCurrent}>
                         Seguir editando con los datos vigentes
                       </Button>
-                      <Button variant="outline" onClick={() => void navigate(detailPath)}>
+                      <Button variant="outline" onClick={() => void navigate(detailPath, { state: detailState })}>
                         Descartar mi borrador
                       </Button>
                     </>
@@ -333,7 +337,7 @@ function AthleteEditForm({ athlete, reload }: AthleteEditFormProps) {
 
         <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
           <Button asChild variant="outline">
-            <Link to={detailPath}>Cancelar</Link>
+            <Link to={detailPath} state={detailState}>Cancelar</Link>
           </Button>
           <Button type="submit" disabled={saving || phase !== 'editing' || !dirty} aria-busy={saving}>
             {saving ? 'Guardando…' : 'Guardar cambios'}

@@ -185,7 +185,7 @@ test('the inbox lists the new documents of athletes and tutors, links to their f
 
   // The athlete's front goes the same way through its own ficha, and only that one leaves.
   await openRow(admin, 'DEPORTISTA', ATHLETE_FULL, FRONT);
-  await expect(admin).toHaveURL(new RegExp(`/admin/deportistas/${athleteId}$`));
+  await expect(admin).toHaveURL(new RegExp(`/admin/deportistas/${athleteId}\\?pestana=documentacion$`));
   await review(admin, FRONT, 'Aprobar');
   const left = await rowTexts(admin, 'DEPORTISTA', ATHLETE_FULL);
   expect(left).toHaveLength(1);
@@ -194,7 +194,7 @@ test('the inbox lists the new documents of athletes and tutors, links to their f
 
 test('an observed document leaves the inbox and its replacement comes back marked as a replacement', async () => {
   test.setTimeout(240_000);
-  await admin.goto(`/admin/deportistas/${athleteId}`);
+  await admin.goto(`/admin/deportistas/${athleteId}?pestana=documentacion`);
   await expect(admin.getByRole('heading', { level: 1 })).toContainText(ATHLETE);
   await review(admin, BACK, 'Observar');
   expect(await rowTexts(admin, 'DEPORTISTA', ATHLETE_FULL)).toHaveLength(0);

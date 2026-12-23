@@ -281,6 +281,7 @@ describe('athletes of a family: navigation', () => {
     await user.click(screen.getByRole('link', { name: 'Lucía Sintética' }));
     expect(location()).toBe(`/admin/deportistas/${lucia.id}`);
     expect(await screen.findByRole('heading', { level: 1, name: 'Lucía Sintética' })).toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: 'Familia y responsables' }));
     await user.click(screen.getByRole('link', { name: 'Ver familias vinculadas' }));
     expect(location()).toBe(`/admin/deportistas/${lucia.id}/vinculos`);
     await user.click(await screen.findByRole('link', { name: 'Familia Gómez' }));

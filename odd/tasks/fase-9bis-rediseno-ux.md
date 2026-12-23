@@ -64,6 +64,48 @@ ADMIN: «Priorizar las tareas que requieren intervención.» «Indicadores claro
 
 «Mantener compatibilidad con respuestas anteriores.» «Actualizar OpenAPI y las pruebas correspondientes.» «Incluir pruebas con competencias de nombre idéntico, más de 50 competencias y pérdida de autorización.»
 
+### S22 — U7: listado y ficha integral de deportistas (pedido del usuario)
+
+«Comenzá U7 — Listado y ficha integral de deportistas.» Prioridades: «Fidelidad visual al prototipo aprobado. Listado profesional con búsqueda, filtros plegables y paginación. Visualización de categoría, divisional, documentación, apto y empadronamiento. Estados identificables mediante texto, colores e iconos. Ficha organizada mediante pestañas y resumen general. Preservar la temporada seleccionada y los filtros al navegar. Mejorar los formularios de creación y edición. Mantener el DNI enmascarado en los listados. Respetar permisos, privacidad y feature flags. Evitar consultas N+1. Garantizar responsive integral, accesibilidad y ambos temas.»
+
+«No eliminar funcionalidades existentes ni modificar reglas de negocio.» «Si necesitás ampliar contratos backend, presentame previamente la propuesta y su impacto.» «Dejá una versión navegable y comparativas visuales para mi revisión antes de integrar.»
+
+### S23 — U7.4: listado, contrato e información (pedido del usuario)
+
+«Apruebo la ampliación del contrato backend para completar U7. Ampliar GET /api/admin/deportistas». Información: «Nombre y apellido», «DNI enmascarado», «Categoría», «Rama», «Divisional», «Número de corredor», «Estado del DNI», «Estado del apto físico», «Estado del empadronamiento», «Estado activo/inactivo». «Mientras el indicador documental evalúe únicamente el DNI, utilizar «DNI» como encabezado». «La edad permanecerá exclusivamente en la ficha individual. No incorporar la fecha de nacimiento al contrato del listado.»
+
+### S24 — U7.4: filtros (pedido del usuario)
+
+«Temporada», «Categoría», «Divisional», «Estado activo/inactivo», «Mantener la búsqueda existente». «Los filtros deben aplicarse en backend antes de paginar y conservarse al navegar entre listado, ficha y edición. Acepto que el texto buscado no se conserve por privacidad. La temporada activa será la predeterminada. No ocultar deportistas sin datos de temporada cuando no exista un filtro que los excluya expresamente.»
+
+### S25 — U7.4: experiencia visual (pedido del usuario)
+
+«Mantener fidelidad al prototipo aprobado.» «Agrupar información relacionada para evitar una tabla excesivamente ancha.» «Priorizar legibilidad y jerarquía visual.» «Adaptar el listado a tarjetas o filas reorganizadas en celular.» «Evitar desplazamiento horizontal involuntario.» «Diferenciar claramente los estados mediante texto, iconos y colores.» «Corregir el desplazamiento de «Ver apto» durante la carga de documentos.»
+
+### S26 — U7.4: backend y seguridad (pedido del usuario)
+
+«Mantener compatibilidad con los consumidores existentes.» «Garantizar una cantidad fija de consultas, sin N+1.» «Reutilizar las reglas de negocio existentes.» «Garantizar coherencia entre los estados del listado y la ficha.» «Evitar mezclar información de distintas temporadas.» «Respetar permisos, aislamiento por escuela y feature flags.» «Diferenciar módulos deshabilitados, información inexistente y requisitos pendientes.» «Actualizar OpenAPI y documentación.»
+
+### S27 — U7.4: verificación y entrega (pedido del usuario)
+
+«Incluir pruebas de filtros combinados, paginación, aislamiento, rendimiento, privacidad, accesibilidad y responsive. Cumplí ODD, verificación independiente, RDD y CI según corresponda.» «Autorizo implementar los cambios, realizar commits, actualizar el PR #163 y publicar un PR independiente de backend si corresponde. Dejá disponible una versión navegable con datos sintéticos que permita comprobar todos los estados, filtros y temporadas. Presentame los resultados y comparativas visuales antes de integrar. No integres U7 todavía. No avances con U8. No actives banderas, no despliegues ni inicies Fase 10.»
+
+### S28 — U7: privacidad del listado (pedido del usuario)
+
+«Auditá todos los consumidores de fechaNacimiento en GET /api/admin/deportistas. Si ningún consumidor necesita ese dato y es compatible retirarlo, eliminá el campo del listado. La fecha de nacimiento debe seguir disponible en la ficha individual. Si existe una incompatibilidad contractual, presentame el impacto antes de eliminarlo.»
+
+### S29 — U7: rendimiento (pedido del usuario)
+
+«Autorizo incorporar un parámetro opcional incluirEstados=true, o una solución equivalente técnicamente justificada. El listado integral de deportistas debe solicitar los estados deportivos y documentales. Las pantallas de vínculos y alta deben evitar consultas adicionales que no necesitan. Mantener compatibilidad con los consumidores existentes y garantizar ausencia de N+1.»
+
+### S30 — U7: opciones de los filtros (pedido del usuario)
+
+«Las opciones de categoría y divisional deben ser coherentes con la temporada y el estado seleccionado. Evitar ofrecer opciones que correspondan exclusivamente a deportistas inactivos cuando se filtra por activos. Conservar la coherencia de filtros y paginación.»
+
+### S31 — U7: diseño y entrega (pedido del usuario)
+
+«Acepto los tres estados apilados en una columna y la posición de «Ver apto», siempre que mantengan buena legibilidad y accesibilidad. Actualizá las pruebas, OpenAPI y documentación correspondientes. Autorizo actualizar los PR #164 y #163. Cumplí ODD, verificación independiente, RDD y CI según corresponda. Esperá también la CI de los commits documentales definitivos. Dejá disponible la demo actualizada para mi revisión visual final. No integres todavía. No avances con U8. No actives banderas ni despliegues.»
+
 ## Tasks
 - [x] T1 · S1 · activos del logo (optimización, favicon, paleta, claro/oscuro) · inline
 - [x] T2 · S2 · auditoría con Playwright de la demo actual + capturas «actual» · inline
@@ -117,6 +159,16 @@ ADMIN: «Priorizar las tareas que requieren intervención.» «Indicadores claro
 - [x] U6.4 · S14–S16 · expansión en el inicio, competencia por `id` y acciones según `disponibilidad` (inicio y ficha), sin cambio de contrato · inline · f8f089c y el `fix(familia)` siguiente
 - [x] U6.5 · S17 · contrato cerrado sin datos personales en `PendientesFamiliaDbTest` · inline · d68e613
 - [x] U6.6 · S18–S21 · `competenciaId` en la tarea (contrato aditivo, PR #161) y enlace directo (PR #160) · inline
+- [x] U7.1 · S22 · ficha con resumen general y pestañas; pestaña y temporada en la URL · inline · d7e9c87, fdb67a7
+- [x] U7.2 · S22 · listado: filtros plegables, estados con texto, color e icono, regreso con los filtros · inline · 1f1d492
+- [x] U7.3 · S22 · formularios de alta y edición · inline · 1f1d492
+- [x] U7.4 · S22 · propuesta de contrato presentada y aprobada (L24)
+- [x] U7.5 · S23, S24, S26 · contrato aditivo del listado, pruebas y documentación (PR #164) · inline · 0766859, b87fa4d
+- [x] U7.6 · S23–S25 · listado con columnas, filtros en la URL y «Ver apto» estable (PR #163) · inline · 655baa8, e5caf2d
+- [x] U7.7 · S27 · verificación independiente, CI, versión navegable y comparativas
+- [x] U7.8 · S28–S30 · contrato: sin `fechaNacimiento`, `incluirEstados` y opciones por estado (PR #164) · inline · 5f44dc9
+- [x] U7.9 · S29–S31 · frontend: estados a pedido, filtros coherentes, demo (PR #163) · inline · 332af6b, 018c559 y el arreglo del aviso
+- [x] U7.10 · S31 · verificación independiente y revisión nativa; la CI del commit definitivo se informa en el PR
 
 ### L1 — 2026-12-18 (pedido original, tal como llegó)
 Fase 9-BIS completa: «Quiero una renovación visual y funcional de la experiencia de usuario de toda la aplicación, antes de comenzar la Fase 10. Busco una plataforma de gestión deportiva profesional, moderna, intuitiva y con identidad propia de Banfield San Pedro.» (Descubrimiento, identidad visual, navegación prioridad alta, rediseño de pantallas, responsive obligatorio, restricciones y «Primera entrega autorizada» según S1–S8.) Decisiones adicionales: identidad visual del logo, navegación administrativa con acordeón, responsive integral y validación según S1, S3, S6.
@@ -263,3 +315,38 @@ El usuario aprueba U6 y autoriza integrar con merge commit #161 y después #160,
 
 Pendiente para U10 (pedido del usuario): «resolver el límite de 50 competencias y garantizar la coherencia entre los contadores y «Tus pendientes»».
 
+### L21 — 2026-12-22
+
+#160 integrado. La prueba intermitente se corrige en el PR #162 (solo la prueba: el foco se mueve en un efecto y se afirmaba sin esperarlo). Comienza U7 en `feat/9bis-u7-ficha`. Relevamiento: el listado no puede mostrar categoría, divisional, documentación, apto ni empadronamiento sin ampliar el contrato (hoy sería una consulta por fila).
+
+### L22 — 2026-12-22
+
+#162 integrado tras 18/18 y `main` en verde. U7.1–U7.3: ficha con cinco pestañas (`pestana` y `temporada` en la URL, estados en la cabecera desde el resumen existente), los enlaces de revisión abren «Documentación», listado con filtros plegables y estados con icono, formularios agrupados. Sin cambios de contrato. Se conservan dos decisiones de privacidad previas: el término de búsqueda no viaja en la URL ni en el estado de navegación, y el listado no lee la fecha de nacimiento (el prototipo muestra la edad: decisión pendiente del usuario). vitest 2388/2388, tsc, lint y build en verde; las E2E se ajustaron a las pestañas y se comprueban en CI (sin Docker local).
+
+### L23 — 2026-12-22
+
+Verificador independiente (solo lectura): 2 bloqueantes (editar y los enlaces del resumen perdían pestaña, temporada y filtros) y 5 menores. Corregidos en ff05b53: los dos bloqueantes, estados de cabecera tras revisar o corregir un apto, estado del deportista fuera de las pestañas, aviso con el empadronamiento deshabilitado y foco de las pestañas. Queda un menor: «Ver apto» puede quedar desplazado mientras cargan los documentos de arriba. RDD assess: riesgo medio, `under_budget`, sin revisión nativa. CI del PR #163 en 9b7def3: 18/18. Demostración (backend simulado de las pruebas, datos sintéticos) y comparativas fuera del repositorio; 80 combinaciones de pantalla, ancho y tema sin desbordes ni infracciones axe. #163 queda sin integrar.
+
+U7.4, propuesta pendiente de aprobación: ampliar de forma aditiva `GET /api/admin/deportistas` con los filtros opcionales `temporadaId` (por omisión la activa) y `categoria`, y con datos por fila de esa temporada: categoría, rama, divisional y número de corredor, estado del DNI, del apto y del empadronamiento (nulos con su módulo deshabilitado). Consultas por lotes en número fijo, sin migración ni cambios de reglas; el DNI sigue enmascarado.
+
+### L24 — 2026-12-22
+
+Pedido del usuario (verbatim en S23–S27): aprueba la ampliación del contrato del listado. Decisiones: respuesta aditiva; `fechaNacimiento` ya existía en la fila antes de U7, se conserva por compatibilidad, no se usa para la edad y el frontend no la lee (se informa al usuario). Las opciones de categoría y divisional viajan en la misma respuesta. Riesgo: ítem 2 (aislamiento por escuela en consultas nuevas), así que lleva verificador independiente.
+
+### L25 — 2026-12-22
+
+U7.5 y U7.6 implementadas. Verificador independiente del contrato: sin defectos de producción; bloqueó por dos pruebas de base de datos con número de corredor repetido y faltaba el `404` en OpenAPI, corregidos en b87fa4d (también el colapso de espacios del filtro). Quedan como observaciones: las opciones de categoría y divisional incluyen las de deportistas inactivos; `LinkAthletes` y la comprobación de alta pagan las consultas de estados; una página enorme podría dar 500 (anterior a U7). Local: backend `./mvnw test` 1706, frontend 2395 pruebas, tsc, lint y build; 80 capturas con axe sin problemas. Pendiente: CI, revisión nativa del backend y aprobación visual. No se integra.
+
+### L26 — 2026-12-22
+
+CI de #164 (b87fa4d) y #163 en 18/18. Revisión nativa de #164 consentida por el usuario («Revisar este cambio»), lentes riesgo y confiabilidad: aprobada y reconocida (linaje review-c7edf78cdd58da69). Una sugerencia no bloqueante (R3-001, `ListadoDeportistasDbTest.java:161-165`, prueba de aislamiento). El frontend quedó en riesgo medio bajo presupuesto: sin revisión nativa. Pendiente: aprobación visual del usuario. No integrar U7 ni empezar U8.
+
+### L27 — 2026-12-23
+
+Pedido del usuario (verbatim en S28–S31). Auditoría de S28: piden el listado `AdminDeportistasPage`, `LinkAthletes`, la verificación del alta (`AdminDeportistaNuevoPage`) y el auxiliar de `deportistas-consulta-alta.real.spec.ts`; ninguno lee `fechaNacimiento` (el esquema del frontend, también el de `main`, lo descarta). La extensión y los scripts no usan el endpoint. No hay incompatibilidad: se retira.
+
+### L28 — 2026-12-23
+
+`fechaNacimiento` retirada del listado (sigue en el detalle). `incluirEstados` es `false` por omisión: vínculos y verificación del alta no hacen consultas de estados; el listado integral lo pide. Las opciones salen de la temporada y el estado elegidos; un filtro que nadie tiene se retira de la dirección con un aviso. Además se corrigió la pérdida del primero de dos cambios de filtro muy seguidos, detectada con la demo.
+
+Verificador independiente: un bloqueo (una respuesta en caché podía retirar un filtro vigente), corregido en 018c559 con prueba que falla sin el arreglo; recomprobado. Notas del aviso (anuncio y persistencia), corregidas. Revisión nativa de 5f44dc9 consentida («Revisar este cambio»), riesgo y confiabilidad: aprobada y reconocida (linaje review-8772474f954c9834). R1-001, informativa: sin `incluirEstados` los campos nuevos van nulos; sin impacto, nunca estuvieron en `main`. Integración pendiente de la aprobación visual: #164 y después #163.

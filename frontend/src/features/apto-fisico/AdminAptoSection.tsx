@@ -1,9 +1,10 @@
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { DocumentPreview } from '@/features/admin-deportistas/AthleteDocumentsView';
 import { DocumentReviewDialog } from '@/features/admin-deportistas/DocumentReviewDialog';
 import type { AdminDocument } from '@/features/admin-deportistas/schemas';
+import { useSheetParams } from '@/features/admin-deportistas/sheet-params';
 import { canReview, useDocumentReview } from '@/features/admin-deportistas/use-document-review';
 import { useDocumentViewer } from '@/features/admin-deportistas/use-document-viewer';
 import { AptoCorrectionDialog } from './AptoCorrectionDialog';
@@ -37,7 +38,7 @@ export function AdminAptoSection({ athleteId }: { athleteId: string }) {
   const titleId = 'admin-apto-title';
   const selectId = useId();
   const seasons = useAdminSeasons();
-  const [chosen, setChosen] = useState<string | null>(null);
+  const { seasonId: chosen, setSeasonId: setChosen } = useSheetParams(); // the season of the whole sheet, kept in the address
   const options = seasons.data ?? [];
   const seasonId = chosen && options.some((s) => s.id === chosen) ? chosen : (options.find((s) => s.activa) ?? options[0])?.id ?? null;
   const apto = useAdminApto(athleteId, seasonId);

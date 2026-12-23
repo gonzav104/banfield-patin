@@ -328,7 +328,7 @@ describe('H4: los otros puntos señalados y el segundo factor', () => {
     const temporada = h.backend.addSeason(2026, true);
     h.backend.seedApto(deportista.id, temporada.id, { estado: 'CARGADO', uploaderFamilyId: 'familia-1' });
     h.backend.signIn(admin.email);
-    const { queryClient } = renderApp('/admin/deportistas/' + deportista.id);
+    const { queryClient } = renderApp('/admin/deportistas/' + deportista.id + '?pestana=documentacion');
     await userEvent.click(await screen.findByRole('button', { name: 'Corregir los datos del apto físico' }));
     const matricula = await screen.findByLabelText('Matrícula');
     await userEvent.clear(matricula);
@@ -342,7 +342,7 @@ describe('H4: los otros puntos señalados y el segundo factor', () => {
     const deportista = h.backend.addAdminAthlete({ nombre: 'Persona', apellido: 'Prueba', dni: '30111322' });
     h.backend.seedDocument(deportista.id, { id: 'frente', tipo: 'DNI_DEPORTISTA_FRENTE', estado: 'CARGADO', version: '3' });
     h.backend.signIn(admin.email);
-    const { queryClient } = renderApp('/admin/deportistas/' + deportista.id);
+    const { queryClient } = renderApp('/admin/deportistas/' + deportista.id + '?pestana=documentacion');
     await userEvent.click(await screen.findByRole('button', { name: /Observar documento/ }));
     await userEvent.type(within(screen.getByRole('dialog')).getByRole('textbox'), 'Recorte deficiente');
     await prepararYPerderLaSesion(queryClient, pulsar('Confirmar observación'));

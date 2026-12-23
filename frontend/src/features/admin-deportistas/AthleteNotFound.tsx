@@ -1,21 +1,15 @@
 import { Link, useLocation } from 'react-router-dom';
+import { listQuery, readListFilters } from './list-params';
 import { NOT_FOUND_TEXT, NOT_FOUND_TITLE } from './messages';
-import { athleteStatusFilterSchema } from './schemas';
 
 /**
- * Where «Volver al listado» goes: the list the administrator came from, with its status filter and page. The list passes them in
- * the navigation state and ONLY those two values (never a search term, a name or a DNI); anything else is dropped here.
+ * Where «Volver al listado» goes: the list the administrator came from, with its filters and page. The list passes them in
+ * the navigation state and only those validated values (never a search term, a name or a DNI); anything else is dropped.
  */
 export function backToListPath(state: unknown): string {
   const raw = (state as { listSearch?: unknown } | null)?.listSearch;
   if (typeof raw !== 'string') return '/admin/deportistas';
-  const source = new URLSearchParams(raw);
-  const query = new URLSearchParams();
-  const estado = athleteStatusFilterSchema.safeParse(source.get('estado'));
-  if (estado.success) query.set('estado', estado.data);
-  const page = source.get('pagina');
-  if (page !== null && /^[1-9][0-9]{0,5}$/.test(page)) query.set('pagina', page);
-  const text = query.toString();
+  const text = listQuery(readListFilters(new URLSearchParams(raw))).toString();
   return text === '' ? '/admin/deportistas' : `/admin/deportistas?${text}`;
 }
 

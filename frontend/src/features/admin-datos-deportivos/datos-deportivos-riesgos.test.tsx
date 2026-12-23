@@ -244,6 +244,7 @@ describe('sports data: privacy', () => {
 
     await screen.findByRole('heading', { level: 1, name: 'Lucía Sintética' });
     seen.push(location());
+    await user.click(screen.getByRole('tab', { name: 'Datos deportivos' }));
     await user.click(screen.getByRole('link', { name: 'Ver datos deportivos' }));
     await screen.findByRole('list', { name: 'Historial deportivo' });
     seen.push(location());

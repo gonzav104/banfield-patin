@@ -67,7 +67,7 @@ describe('admin access to the athlete list (mock backend)', () => {
 
   it('shows the permission error when the API answers 403', async () => {
     backend.signIn('marcos@example.com');
-    backend.override('get', '/admin/deportistas?estado=ACTIVOS&page=0&size=20', { status: 403, body: { codigo: 'ACCESO_DENEGADO', mensaje: 'x' } });
+    backend.override('get', '/admin/deportistas?estado=ACTIVOS&page=0&size=20&incluirEstados=true', { status: 403, body: { codigo: 'ACCESO_DENEGADO', mensaje: 'x' } });
     renderApp('/admin/deportistas');
     expect(await screen.findByRole('alert')).toHaveTextContent('No tenés permiso para ver los deportistas.');
   });
@@ -79,7 +79,7 @@ describe('athlete list (mock backend)', () => {
     seed('Mateo', 'Álvarez', { dni: '40222333', activo: false });
     await openAthletes();
     const rows = await screen.findAllByRole('listitem');
-    expect(listRequests()[0]!.url).toBe('/admin/deportistas?estado=ACTIVOS&page=0&size=20');
+    expect(listRequests()[0]!.url).toBe('/admin/deportistas?estado=ACTIVOS&page=0&size=20&incluirEstados=true');
     expect(rows).toHaveLength(1); // the inactive one is not in the default view
     expect(rows[0]).toHaveTextContent('Zapata, Lucía');
     expect(rows[0]).toHaveTextContent('•••••322');
@@ -107,7 +107,7 @@ describe('athlete list (mock backend)', () => {
 
   it('shows a loading state while the list is on its way', async () => {
     seedMany(1);
-    const held = backend.hold('get', '/admin/deportistas?estado=ACTIVOS&page=0&size=20');
+    const held = backend.hold('get', '/admin/deportistas?estado=ACTIVOS&page=0&size=20&incluirEstados=true');
     backend.signIn('marcos@example.com');
     renderApp('/admin/deportistas');
     expect(await screen.findByText('Cargando deportistas…')).toBeInTheDocument();
@@ -125,7 +125,7 @@ describe('athlete list (mock backend)', () => {
 
   it('shows a safe error with a working retry', async () => {
     seedMany(1);
-    backend.override('get', '/admin/deportistas?estado=ACTIVOS&page=0&size=20', { status: 500, body: { codigo: 'ERROR_INTERNO', mensaje: 'detalle interno' } });
+    backend.override('get', '/admin/deportistas?estado=ACTIVOS&page=0&size=20&incluirEstados=true', { status: 500, body: { codigo: 'ERROR_INTERNO', mensaje: 'detalle interno' } });
     await openAthletes();
     expect(await screen.findByRole('alert')).toHaveTextContent('Ocurrió un problema en el servidor');
     expect(screen.getByRole('alert')).not.toHaveTextContent('detalle interno');
@@ -135,14 +135,14 @@ describe('athlete list (mock backend)', () => {
   });
 
   it('explains a network failure', async () => {
-    backend.override('get', '/admin/deportistas?estado=ACTIVOS&page=0&size=20', 'network');
+    backend.override('get', '/admin/deportistas?estado=ACTIVOS&page=0&size=20&incluirEstados=true', 'network');
     backend.signIn('marcos@example.com');
     renderApp('/admin/deportistas');
     expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos conectar con el servidor');
   });
 
   it('rejects a response with an unexpected shape without drawing it', async () => {
-    backend.override('get', '/admin/deportistas?estado=ACTIVOS&page=0&size=20', { status: 200, body: { contenido: [{ id: 1 }] } });
+    backend.override('get', '/admin/deportistas?estado=ACTIVOS&page=0&size=20&incluirEstados=true', { status: 200, body: { contenido: [{ id: 1 }] } });
     backend.signIn('marcos@example.com');
     renderApp('/admin/deportistas');
     expect(await screen.findByRole('alert')).toHaveTextContent('Ocurrió un problema en el servidor');
@@ -325,8 +325,8 @@ describe('privacy of the list (mock backend)', () => {
 
 describe('identity change in the list (mock backend)', () => {
   const OTHER = 'otra.admin@example.com';
-  const SEARCHED = '/admin/deportistas?estado=ACTIVOS&page=0&size=20&busqueda=marina';
-  const UNFILTERED = '/admin/deportistas?estado=ACTIVOS&page=0&size=20';
+  const SEARCHED = '/admin/deportistas?estado=ACTIVOS&page=0&size=20&incluirEstados=true&busqueda=marina';
+  const UNFILTERED = '/admin/deportistas?estado=ACTIVOS&page=0&size=20&incluirEstados=true';
 
   beforeEach(() => {
     backend.addUser({ ...admin, id: 'u-admin-3', nombre: 'Otra', email: OTHER, mfaEnrolado: true });
@@ -347,7 +347,7 @@ describe('identity change in the list (mock backend)', () => {
     await user.type(screen.getByRole('searchbox'), 'marina');
     await waitFor(() => expect(screen.queryByText('Visible, Otro')).not.toBeInTheDocument());
     expect(screen.getByText('Privada, Marina')).toBeInTheDocument();
-    const held = backend.hold('get', '/admin/deportistas?estado=TODOS&page=0&size=20');
+    const held = backend.hold('get', '/admin/deportistas?estado=TODOS&page=0&size=20&incluirEstados=true');
     await switchIdentity(queryClient);
     expect(await screen.findByText('Cargando deportistas…')).toBeInTheDocument(); // no old rows while the new query resolves
     expect(screen.queryByText('Privada, Marina')).not.toBeInTheDocument();

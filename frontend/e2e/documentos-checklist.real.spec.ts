@@ -71,7 +71,7 @@ async function familySheet(page: Page): Promise<void> {
 }
 
 async function adminFicha(page: Page): Promise<void> {
-  await page.goto(`/admin/deportistas/${athleteId}`);
+  await page.goto(`/admin/deportistas/${athleteId}?pestana=documentacion`);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(ATHLETE);
   await expect(checklist(page)).toBeVisible();
 }
