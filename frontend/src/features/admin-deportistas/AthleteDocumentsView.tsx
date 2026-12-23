@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { StatusBadge, type BadgeTone } from '@/features/familia/StatusBadge';
 import type { DocumentStatus } from '@/features/familia/schemas';
+import { expiryText, hasNewerVersion, isExpired } from '@/features/documentos-federativos/federation-documents';
 import { DOCUMENT_LOADING, DOCUMENTS_EMPTY, DOCUMENTS_LOADING, DOCUMENTS_NOTE, DOCUMENTS_TITLE, documentTypeLabel, PDF_READY, TUTOR_DOCUMENTS_EMPTY } from './messages';
 import type { DocumentReviewAction } from './api';
 import { canReview } from './use-document-review';
@@ -28,12 +29,14 @@ export function uploadDate(iso: string): string | null {
   return Number.isNaN(date.getTime()) ? null : dateFormat.format(date);
 }
 
-function DocumentRow({ document, busy, onOpen, rowRef, reviewDisabled, onReview, owner }: {
-  document: AdminDocument; busy: boolean; onOpen: () => void; rowRef: (node: HTMLLIElement | null) => void;
+function DocumentRow({ document, newer, busy, onOpen, rowRef, reviewDisabled, onReview, owner }: {
+  document: AdminDocument; /** The family already sent a later one of the same type. */ newer: boolean; busy: boolean; onOpen: () => void; rowRef: (node: HTMLLIElement | null) => void;
   reviewDisabled: boolean; onReview: (action: DocumentReviewAction) => void; owner: 'deportista' | 'tutor';
 }) {
   const label = documentTypeLabel(document.tipo);
-  const status = STATUS[document.estado];
+  const expired = isExpired(document);
+  const status = STATUS[expired ? 'VENCIDO' : document.estado];
+  const expiry = expiryText(document);
   const date = uploadDate(document.creadoEn);
   const reason = document.estado === 'OBSERVADO' ? document.motivoObservacion?.trim() : null;
   return (
@@ -45,8 +48,11 @@ function DocumentRow({ document, busy, onOpen, rowRef, reviewDisabled, onReview,
         </StatusBadge>
       </div>
       <p className="text-sm text-muted">Fecha de carga: {date ?? 'No informada'}</p>
+      {expiry ? <p className="text-sm">{expiry}</p> : null}
       {reason ? <p className="break-words text-sm">Motivo de la observación: {reason}</p> : null}
-      {document.estado === 'OBSERVADO' ? <p className="text-sm text-muted">Falta que la familia cargue un archivo nuevo.</p> : null}
+      {document.estado === 'OBSERVADO' || expired ? (
+        <p className="text-sm text-muted">{newer ? 'La familia ya cargó uno más nuevo.' : 'Falta que la familia cargue un archivo nuevo.'}</p>
+      ) : null}
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" disabled={busy} onClick={onOpen} aria-label={`Abrir documento: ${label}`}>
           Abrir documento
@@ -161,6 +167,7 @@ export function AthleteDocumentsView({ documents, loading, listError, onRetryLis
             <DocumentRow
               key={document.id}
               document={document}
+              newer={hasNewerVersion(document, documents)}
               busy={busy}
               reviewDisabled={reviewDisabled}
               owner={owner}

@@ -134,17 +134,17 @@ describe('enrollment ficha (mock backend)', () => {
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(`${sheet}/temporadas/${season.id}/empadronamiento`));
   });
 
-  it('does not send the administrator to load or review what no screen offers yet', async () => {
+  it('sends the administrator to review the license form and the WADA certificate, and says what an expired one needs', async () => {
     const { season, athlete } = setup({ estado: 'PENDIENTE' }, { requisitos: [
-      { codigo: 'SOLICITUD_LICENCIA', estado: 'FALTA', detalle: [] },
-      { codigo: 'CERTIFICADO_WADA', estado: 'EN_REVISION', detalle: [] },
+      { codigo: 'SOLICITUD_LICENCIA', estado: 'EN_REVISION', detalle: [] },
+      { codigo: 'CERTIFICADO_WADA', estado: 'VENCIDO', detalle: [] },
     ] });
     await openFicha(athlete.id, season.id);
     const rows = within(await screen.findByRole('list', { name: 'Por resolver' })).getAllByRole('listitem');
-    expect(rows[0]).toHaveTextContent('Por ahora no se puede cargar desde la aplicación.');
-    expect(within(rows[0]!).queryByRole('link')).not.toBeInTheDocument();
-    expect(rows[1]).toHaveTextContent('Por ahora no se puede revisar desde la aplicación.');
-    expect(within(rows[1]!).getByRole('link', { name: /^Ver los documentos/ })).toBeInTheDocument();
+    const documents = `/admin/deportistas/${athlete.id}?pestana=documentacion&temporada=${season.id}`;
+    expect(within(rows[0]!).getByRole('link', { name: /^Revisar el documento/ })).toHaveAttribute('href', documents);
+    expect(rows[1]).toHaveTextContent('El certificado venció: la familia tiene que cargar uno nuevo.');
+    expect(within(rows[1]!).getByRole('link', { name: /^Ver los documentos/ })).toHaveAttribute('href', documents);
   });
 
   it('goes back to the procedure remembering the list and the panel the administrator came from', async () => {

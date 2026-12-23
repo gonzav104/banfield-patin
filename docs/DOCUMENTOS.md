@@ -452,7 +452,8 @@ ADMIN revisa la `SOLICITUD_LICENCIA` y el `CERTIFICADO_WADA` del deportista con 
 
 - **WADA:** al aprobarlo, `fechaEmision` (no futura, desde el año 2000) y `fechaVencimiento` (posterior a la emisión) son obligatorias, como cadenas estrictas `aaaa-mm-dd`; en cualquier otra revisión se rechazan (`400 SOLICITUD_INVALIDA`). La auditoría registra ambas fechas.
 - V37: `documento.fecha_emision_wada` y `documento.fecha_vencimiento` (de V1, hasta ahora sin uso) son exclusivas del WADA; se fijan en la misma sentencia que lo aprueba y después no cambian (`U22_FECHAS_WADA_NO_EDITABLES`). Una observación posterior las conserva. El vencimiento se muestra en `fechaVencimiento` de los metadatos administrativos y también en los de la familia vinculada (es el vencimiento del certificado de su propio deportista, sin datos de terceros); la fecha de emisión solo la ve ADMIN en la auditoría.
-- Sin pantallas nuevas: la interfaz llega con el panel de U22-5. El checklist federativo (U22-2) usa el estado `APROBADO` y, para el WADA, que no esté vencido.
+- **Pantalla (U9-BIS):** «Documentos» en la ficha del deportista permite abrir, aprobar y observar ambos tipos; la bandeja de pendientes y el checklist llevan ahí. Al aprobar un WADA el diálogo pide las dos fechas, avisa si con ellas ya queda vencido y las conserva si la revisión no se pudo confirmar. Un WADA vencido se muestra «Vencido» con su fecha. Después de cada revisión se vuelven a pedir el checklist y el panel de empadronamiento.
+- La interfaz de U22-2 se completó recién en U9-BIS. El checklist federativo (U22-2) usa el estado `APROBADO` y, para el WADA, que no esté vencido.
 
 ## Comprobante de pago de licencia (U22-7a)
 
