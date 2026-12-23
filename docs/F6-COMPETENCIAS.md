@@ -253,6 +253,16 @@ momento de la lectura.
 | Listado, alta y detalle ADMIN (convocatoria, estados, consolidado, historial) | `/admin/competencias`, `/admin/competencias/nueva`, `/admin/competencias/{id}` |
 | Portal de familia (tarjeta de inicio y menú «Competencias» inferior en móvil, lateral en escritorio; solo con familia vinculada y módulo habilitado para el menú) | `/familia/competencias` |
 
+Desde 9-BIS U10, las pantallas ADMIN conservan su contexto en la dirección y ordenan el trabajo por etapas:
+
+- **Listado:** `temporada`, `estado` y `pagina` viajan en la dirección; abrir una competencia y volver conserva los tres.
+  Una competencia abierta con el límite cumplido se marca «Límite vencido».
+- **Detalle:** cabecera con etapa y próximo paso, resumen de respuestas y secciones Convocar (solo en borrador o abierta),
+  Inscripciones, Lista de buena fe e Historial. `pestana`, `respuesta`, `desconvocados` y `pagina` viajan en la dirección.
+  Cada número del resumen abre el listado filtrado.
+- **Confirmaciones:** convocar a todos siempre se confirma; convocar seleccionados se confirma si la competencia ya está
+  publicada, porque las familias lo ven enseguida. Antes de finalizar se informa si hay una lista confirmada, sin impedirlo.
+
 `frontend/e2e/competencias.real.spec.ts` recorre el circuito completo contra el backend real: alta, convocatoria con
 advertencias, publicación, respuesta familiar a 360 px, totales, corrección con observación, desconvocatoria con motivo,
 cierre con confirmación de totales y lectura familiar de la lista cerrada. Comprueba además axe (WCAG 2.1 A/AA), teclado en

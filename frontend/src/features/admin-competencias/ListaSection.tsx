@@ -2,16 +2,18 @@ import { useRef, useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Status, Tag } from '@/components/ui/status';
 import { ConfirmDialog } from '@/features/admin-temporadas/ConfirmDialog';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
 import { ApiError } from '@/lib/api-error';
 import { formatDay, formatInstant } from './datetime';
-import { competitionsKey, useWrite } from './hooks';
+import { competitionsKey, useListVersions, useWrite } from './hooks';
 import {
-  CATEGORIES, confirmVersion, downloadDraft, downloadVersion, getHeading, getPreview, getVersions, restoreStaff, saveHeading, saveStaff,
+  CATEGORIES, confirmVersion, downloadDraft, downloadVersion, getHeading, getPreview, restoreStaff, saveHeading, saveStaff,
   setCategory, STAFF_ROLES, type Heading, type Missing, type Participant, type Preview, type Staff, type StaffRole,
 } from './lista-api';
 import { writeErrorMessage } from './messages';
+import type { CompetitionState } from './schemas';
 import { ReadFailure, selectClass, useDialog, Warnings } from './ui';
 
 const inputClass = 'min-h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-base text-ink';
@@ -67,16 +69,20 @@ function save(blob: Blob, name: string) {
   URL.revokeObjectURL(url);
 }
 
+const missingText = (m: Missing) => FIELD_NAMES[m.campo] ?? m.campo;
+
+/** What prevents generating, said once per person: first the list itself, then each athlete. */
 function MissingList({ items, participants }: { items: Missing[]; participants: Participant[] }) {
+  const people = participants.map((p) => ({ p, missing: items.filter((m) => m.alcance === 'DEPORTISTA' && m.id === p.convocatoriaId) })).filter(({ missing }) => missing.length > 0);
+  const known = new Set(people.flatMap(({ missing }) => missing));
   return (
     <Alert tone="error">
       <p className="font-semibold">Faltan datos. No se puede generar la lista.</p>
-      <ul aria-label="Datos faltantes" className="list-disc pl-5">
-        {items.map((m) => {
-          const who = m.alcance === 'DEPORTISTA' ? participants.find((p) => p.convocatoriaId === m.id) : undefined;
-          return <li key={`${m.id}-${m.campo}`}>{who ? `${fullName(who)}: ` : ''}{FIELD_NAMES[m.campo] ?? m.campo}</li>;
-        })}
+      <ul aria-label="Datos faltantes" className="mt-1 list-disc space-y-0.5 pl-5">
+        {items.filter((m) => !known.has(m)).map((m) => <li key={`${m.id}-${m.campo}`}>{missingText(m)}</li>)}
+        {people.map(({ p, missing }) => <li key={p.convocatoriaId}>{fullName(p)}: {missing.map(missingText).join(', ')}</li>)}
       </ul>
+      {people.length > 0 ? <p className="mt-2">Los datos de cada deportista se completan en su ficha.</p> : null}
     </Alert>
   );
 }
@@ -98,7 +104,7 @@ function HeadingForm({ competitionId, heading, onError, onSaved }: {
     write.mutate(undefined, { onSuccess: () => onSaved('Encabezado guardado.'), onError: (e) => onError(errorText(e)) });
   }
   return (
-    <form onSubmit={submit} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+    <form onSubmit={submit} className="grid gap-3 rounded-2xl border border-line bg-surface p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
       <label className="text-sm font-semibold">Organizador
         <input className={inputClass} maxLength={150} value={organizer} onChange={(e) => setOrganizer(e.target.value)} />
       </label>
@@ -130,8 +136,9 @@ function StaffForm({ competitionId, role, current, onError, onSaved }: {
   const restore = useWrite(() => restoreStaff(competitionId, role, current?.version ?? '0'));
   const run = (competition: boolean) => {
     onError(null);
-    write.mutate(competition, { onSuccess: () => onSaved(`${ROLE_NAMES[role]} guardado.`), onError: (e) => onError(errorText(e)) });
+    write.mutate(competition, { onSuccess: () => onSaved(`${ROLE_NAMES[role]} guardado.`), onError: (e) => onError(errorText(e)), onSettled: dialog.close });
   };
+  const dialog = useDialog<true>();
   const busy = write.isPending || restore.isPending;
   const incomplete = last.trim() === '' || first.trim() === '';
 
@@ -150,53 +157,118 @@ function StaffForm({ competitionId, role, current, onError, onSaved }: {
         {own ? (
           <Button variant="outline" disabled={busy} onClick={() => { onError(null); restore.mutate(undefined, { onSuccess: () => onSaved(`${ROLE_NAMES[role]} del club restaurado.`), onError: (e) => onError(errorText(e)) }); }}>Volver al del club</Button>
         ) : (
-          <Button variant="outline" disabled={busy || incomplete} onClick={() => run(false)}>Guardar como predeterminado</Button>
+          <Button variant="outline" disabled={busy || incomplete} onClick={(e) => dialog.show(true, e.currentTarget)}>Guardar como predeterminado</Button>
         )}
       </div>
+      {dialog.open ? (
+        <ConfirmDialog title={`Cambiar el ${ROLE_NAMES[role].toLowerCase()} del club`} busy={busy} returnFocus={dialog.open.trigger} onCancel={dialog.close}
+          description={<p className="text-sm">Se usa en todas las competencias que no tengan uno propio. Las versiones definitivas ya confirmadas no cambian.</p>}>
+          <Button disabled={busy} onClick={() => run(false)}>Confirmar cambio</Button>
+        </ConfirmDialog>
+      ) : null}
     </fieldset>
   );
 }
 
-function Participants({ competitionId, participants, onError }: { competitionId: string; participants: Participant[]; onError: (text: string | null) => void }) {
-  const write = useWrite(({ p, value }: { p: Participant; value: string }) => setCategory(competitionId, p.convocatoriaId, value || null, p.version));
+/** Chosen first and saved with its own button: moving through the options with the keyboard must not write each of them. */
+function CategoryControl({ competitionId, participant: p, onError, onSaved }: { competitionId: string; participant: Participant; onError: (text: string | null) => void; onSaved: (text: string) => void }) {
+  const saved = p.categoriaAjustada ?? '';
+  const [draft, setDraft] = useState<string | null>(null);
+  const [seen, setSeen] = useState(p.version);
+  const select = useRef<HTMLSelectElement>(null);
+  // Another version arrived: what the server kept replaces the draft.
+  if (seen !== p.version) {
+    setSeen(p.version);
+    setDraft(null);
+  }
+  const value = draft ?? saved;
+  const write = useWrite(() => setCategory(competitionId, p.convocatoriaId, value || null, p.version));
+  const name = fullName(p);
+  function submit() {
+    if (write.isPending) return;
+    onError(null);
+    select.current?.focus(); // the button leaves once it is saved
+    write.mutate(undefined, { onSuccess: () => onSaved(`Categoría de ${name} guardada.`), onError: (e) => onError(errorText(e)) });
+  }
   return (
-    <ol aria-label="Lista de confirmados" className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
-      {participants.map((p, index) => (
-        <li key={p.convocatoriaId} className="grid gap-2 px-4 py-3 text-sm sm:grid-cols-[1fr_14rem] sm:items-center">
-          <div className="break-words">
-            <p className="font-semibold">{index + 1}. {fullName(p)}</p>
-            <p className="text-muted">
-              DNI {p.dniEnmascarado ?? 'sin dato'} · {p.fechaNacimiento ? formatDay(p.fechaNacimiento) : 'sin nacimiento'} · Nº {p.numeroCorredor ?? '—'} · {[p.rama, p.divisional].filter(Boolean).join(' ') || 'sin rama'}
-            </p>
-            <Warnings codes={p.advertencias} />
+    <div className="space-y-2">
+      <select ref={select} aria-label={`Categoría de ${name}`} aria-busy={write.isPending || undefined} className={selectClass} value={value} onChange={(e) => { if (!write.isPending) setDraft(e.target.value); }}>
+        <option value="">{p.categoriaCalculada ? `Por edad: ${CATEGORY_LABELS[p.categoriaCalculada]}` : 'Sin categoría por edad'}</option>
+        {CATEGORIES.map((c) => <option key={c} value={c}>Excepción: {CATEGORY_LABELS[c]}</option>)}
+      </select>
+      {value !== saved ? (
+        <div className="flex flex-wrap gap-2">
+          <Button disabled={write.isPending} aria-label={`Guardar la categoría de ${name}`}
+            onClick={submit}>Guardar</Button>
+          <Button variant="outline" disabled={write.isPending} aria-label={`Descartar el cambio de categoría de ${name}`} onClick={() => { select.current?.focus(); setDraft(null); }}>Descartar</Button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** Consecutive athletes of one category. The order is the server's, from «Mayor» to «Promocional», and it is never sorted here. */
+function byCategory(participants: Participant[]) {
+  const groups: { category: string | null; from: number; people: Participant[] }[] = [];
+  participants.forEach((p, index) => {
+    const last = groups.at(-1);
+    if (last && last.category === p.categoria) last.people.push(p);
+    else groups.push({ category: p.categoria, from: index + 1, people: [p] });
+  });
+  return groups;
+}
+
+function Participants({ competitionId, participants, onError, onSaved }: { competitionId: string; participants: Participant[]; onError: (text: string | null) => void; onSaved: (text: string) => void }) {
+  if (participants.length === 0) return <p className="rounded-2xl border border-dashed border-line bg-surface p-6 text-sm text-muted">Nadie confirmó su participación.</p>;
+  return (
+    <div className="space-y-4">
+      {byCategory(participants).map(({ category, from, people }) => {
+        const label = category === null ? 'Sin categoría' : (CATEGORY_LABELS[category] ?? category);
+        return (
+          <div key={`${category}-${from}`} className="space-y-2">
+            <h4 className="flex items-baseline gap-2 font-bold">{label}<span className="text-sm font-normal text-muted">{people.length === 1 ? '1 deportista' : `${people.length} deportistas`}</span></h4>
+            <ol aria-label={`Confirmados: ${label}`} start={from} className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
+              {people.map((p, index) => (
+                <li key={p.convocatoriaId} className="grid gap-3 px-4 py-3 text-sm md:grid-cols-[minmax(0,1fr)_16rem] md:items-center">
+                  <div className="min-w-0 break-words">
+                    <p className="text-base font-semibold">{from + index}. {fullName(p)}</p>
+                    <p className="text-muted">
+                      DNI {p.dniEnmascarado ?? 'sin dato'} · {p.fechaNacimiento ? formatDay(p.fechaNacimiento) : 'sin nacimiento'} · N.º {p.numeroCorredor ?? '—'} · {[p.rama, p.divisional].filter(Boolean).join(' ') || 'sin rama'}
+                    </p>
+                    <Warnings codes={p.advertencias} />
+                  </div>
+                  <CategoryControl competitionId={competitionId} participant={p} onError={onError} onSaved={onSaved} />
+                </li>
+              ))}
+            </ol>
           </div>
-          <label className="text-sm">
-            <span className="sr-only">Categoría de {fullName(p)}</span>
-            <select className={selectClass} disabled={write.isPending} value={p.categoriaAjustada ?? ''}
-              onChange={(e) => { onError(null); write.mutate({ p, value: e.target.value }, { onError: (x) => onError(errorText(x)) }); }}>
-              <option value="">{p.categoriaCalculada ? `Por edad: ${CATEGORY_LABELS[p.categoriaCalculada]}` : 'Sin categoría por edad'}</option>
-              {CATEGORIES.map((c) => <option key={c} value={c}>Excepción: {CATEGORY_LABELS[c]}</option>)}
-            </select>
-          </label>
-        </li>
-      ))}
-    </ol>
+        );
+      })}
+    </div>
   );
 }
 
 function Versions({ competitionId, onError }: { competitionId: string; onError: (text: string | null) => void }) {
-  const versions = useQuery({ queryKey: [...competitionsKey, competitionId, 'list-versions'], queryFn: () => getVersions(competitionId) });
+  const versions = useListVersions(competitionId);
+  const latest = Math.max(0, ...(versions.data ?? []).map((v) => v.numero));
   const download = useWrite(async (numero: number) => save(await downloadVersion(competitionId, numero), `lista-buena-fe-v${numero}.xlsx`));
   return (
     <div className="space-y-3">
-      <h3 className="font-bold">Versiones definitivas</h3>
+      <div>
+        <h3 className="text-lg font-bold">Versiones definitivas</h3>
+        <p className="text-sm text-muted">Cada versión guarda el Excel exacto que se confirmó. No se modifica ni se borra.</p>
+      </div>
+      {versions.isPending ? <LoadingBlock label="Cargando versiones…" /> : null}
       {versions.isError ? <ReadFailure error={versions.error} onRetry={() => void versions.refetch()} /> : null}
       {versions.data?.length === 0 ? <p className="text-sm text-muted">Todavía no hay versiones confirmadas.</p> : null}
       {versions.data && versions.data.length > 0 ? (
         <ul aria-label="Versiones" className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
           {versions.data.map((v) => (
             <li key={v.numero} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
-              <span><span className="font-semibold">Versión {v.numero}</span> · {v.participantes} deportistas · {formatInstant(v.confirmadaEn)}</span>
+              <div className="min-w-0 space-y-1">
+                <p className="flex flex-wrap items-center gap-2 text-base font-semibold">Versión {v.numero}{v.numero === latest ? <Status tone="ok">Última</Status> : null}</p>
+                <p className="text-muted">{v.participantes === 1 ? '1 deportista' : `${v.participantes} deportistas`} · {formatInstant(v.confirmadaEn)}</p>
+              </div>
               <Button variant="outline" disabled={download.isPending}
                 onClick={() => { onError(null); download.mutate(v.numero, { onError: (e) => onError(downloadErrorText(ApiError.from(e))) }); }}>
                 Descargar versión {v.numero}
@@ -227,16 +299,31 @@ function Content({ competitionId, preview, heading, onSaved }: {
     <>
       {failure ? <Alert tone="error">{failure}</Alert> : null}
       {done ? <Alert tone="success">{done}</Alert> : null}
+      <div className="flex flex-wrap items-center gap-2">
+        {preview.exportable ? <Status tone="ok">Lista completa</Status> : <Status tone="error">Lista incompleta</Status>}
+        <Tag>{preview.formato === 'NACIONAL' ? 'Formato Nacional · hoja Intermedia' : `Formato ${preview.formato}`}</Tag>
+        <Tag>{preview.participantes.length === 1 ? '1 deportista' : `${preview.participantes.length} deportistas`}</Tag>
+      </div>
       {preview.faltantes.length > 0 ? <MissingList items={preview.faltantes} participants={preview.participantes} /> : null}
+      <h3 className="text-lg font-bold">Encabezado</h3>
       {/* Keyed by version: after a write the form shows what the server kept. */}
       <HeadingForm key={heading.version} competitionId={competitionId} heading={heading} onError={report} onSaved={saved} />
+      <h3 className="text-lg font-bold">Responsables</h3>
       <div className="grid gap-4 md:grid-cols-2">
         {STAFF_ROLES.map((role) => {
           const current = preview.responsables.find((r) => r.funcion === role);
           return <StaffForm key={`${role}-${current?.origen}-${current?.version}`} competitionId={competitionId} role={role} current={current} onError={report} onSaved={saved} />;
         })}
       </div>
-      <Participants competitionId={competitionId} participants={preview.participantes} onError={report} />
+      <div>
+        <h3 className="text-lg font-bold">Deportistas confirmados</h3>
+        <p className="text-sm text-muted">De Mayor a Promocional y por apellido, como salen en el Excel. Las advertencias no impiden generar la lista.</p>
+      </div>
+      <Participants competitionId={competitionId} participants={preview.participantes} onError={report} onSaved={setDone} />
+      <div>
+        <h3 className="text-lg font-bold">Generar</h3>
+        <p className="text-sm text-muted">{preview.exportable ? 'Descargá el borrador, revisalo y después confirmá la versión definitiva.' : 'Completá los datos que faltan para poder generar la lista.'}</p>
+      </div>
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" disabled={!preview.exportable || draft.isPending}
           onClick={() => { report(null); draft.mutate(undefined, { onError: (e) => report(downloadErrorText(ApiError.from(e))) }); }}>
@@ -262,18 +349,37 @@ function Content({ competitionId, preview, heading, onSaved }: {
   );
 }
 
-/** Good-faith list of a closed competition. Personal data is dropped from memory when the screen leaves. */
-export function ListaSection({ competitionId }: { competitionId: string }) {
+/** Preparing the list of a closed competition. Personal data is dropped from memory when the screen leaves. */
+function Preparation({ competitionId, focusTitle }: { competitionId: string; focusTitle: () => void }) {
   const preview = useQuery({ queryKey: [...competitionsKey, competitionId, 'list-preview'], queryFn: () => getPreview(competitionId), gcTime: 0, retry: false });
   const heading = useQuery({ queryKey: [...competitionsKey, competitionId, 'list-heading'], queryFn: () => getHeading(competitionId), gcTime: 0, retry: false });
   const error = preview.error ?? heading.error;
+  if (error) return <ReadFailure error={error} onRetry={() => { void preview.refetch(); void heading.refetch(); }} />;
+  if (!preview.data || !heading.data) return <LoadingBlock label="Preparando la lista…" />;
+  return <Content competitionId={competitionId} preview={preview.data} heading={heading.data} onSaved={focusTitle} />;
+}
+
+/** What was confirmed stays available once the competition is finished or cancelled; nothing new can be generated. */
+function Archive({ competitionId }: { competitionId: string }) {
+  const [failure, setFailure] = useState<string | null>(null);
+  return (
+    <>
+      <Alert>La competencia ya no admite nuevas versiones de la lista.</Alert>
+      {failure ? <Alert tone="error">{failure}</Alert> : null}
+      <Versions competitionId={competitionId} onError={setFailure} />
+    </>
+  );
+}
+
+/** Good-faith list: one per competition, prepared only while it is closed. */
+export function ListaSection({ competitionId, state }: { competitionId: string; state: CompetitionState }) {
   const title = useRef<HTMLHeadingElement>(null);
   return (
     <section aria-labelledby="list-title" className="space-y-4">
       <h2 id="list-title" ref={title} tabIndex={-1} className="text-xl font-bold">Lista de buena fe</h2>
-      {error ? <ReadFailure error={error} onRetry={() => { void preview.refetch(); void heading.refetch(); }} />
-        : preview.data && heading.data ? <Content competitionId={competitionId} preview={preview.data} heading={heading.data} onSaved={() => title.current?.focus()} />
-          : <LoadingBlock label="Preparando la lista…" />}
+      {state === 'CERRADA' ? <Preparation competitionId={competitionId} focusTitle={() => title.current?.focus()} />
+        : state === 'FINALIZADA' || state === 'CANCELADA' ? <Archive competitionId={competitionId} />
+          : <p className="rounded-2xl border border-dashed border-line bg-surface p-6 text-sm text-muted">La lista se genera cuando la competencia está cerrada, con quienes confirmaron que participan.</p>}
     </section>
   );
 }

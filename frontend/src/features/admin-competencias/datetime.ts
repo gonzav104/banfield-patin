@@ -41,3 +41,13 @@ export function formatDay(day: string): string {
   const instant = new Date(`${day}T00:00:00Z`);
   return Number.isNaN(instant.getTime()) ? day : dayFormat.format(instant);
 }
+
+const dayPart = new Intl.DateTimeFormat('es-AR', { day: 'numeric', timeZone: 'UTC' });
+const monthPart = new Intl.DateTimeFormat('es-AR', { month: 'short', timeZone: 'UTC' });
+
+/** The same calendar day in pieces, for a date block. */
+export function formatDayParts(day: string): { day: string; month: string; year: string } {
+  const instant = new Date(`${day}T00:00:00Z`);
+  if (Number.isNaN(instant.getTime())) return { day, month: '', year: '' };
+  return { day: dayPart.format(instant), month: monthPart.format(instant).replace('.', ''), year: day.slice(0, 4) };
+}

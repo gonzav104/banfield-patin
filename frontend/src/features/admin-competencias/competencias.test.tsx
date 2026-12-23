@@ -65,6 +65,30 @@ function open(path: string) {
 }
 
 describe('competition list', () => {
+  it('opens a competition and comes back to the same filters and page', async () => {
+    get(`/admin/competencias?page=1&size=20&temporadaId=${seasonId}&estado=ABIERTA`, page([competition()], 25));
+    stubDetail(competition());
+    const user = open(`/admin/competencias?temporada=${seasonId}&estado=ABIERTA&pagina=2`);
+    await user.click(await screen.findByRole('link', { name: 'Copa Río' }));
+    await user.click(await screen.findByRole('tab', { name: 'Historial' })); // changing section keeps where it came from
+    expect(screen.getByRole('link', { name: 'Volver a competencias' })).toHaveAttribute('href', `/admin/competencias?temporada=${seasonId}&estado=ABIERTA&pagina=2`);
+    await user.click(screen.getByRole('link', { name: 'Volver a competencias' }));
+    expect(await screen.findByRole('link', { name: 'Copa Río' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Estado')).toHaveValue('ABIERTA');
+    await waitFor(() => expect(screen.getByLabelText('Temporada')).toHaveValue(seasonId));
+  });
+
+  it('tells apart an open competition whose deadline has passed, in the list and in the detail', async () => {
+    const late = competition({ fechaLimiteConfirmacion: '2020-05-10T02:59:30Z' });
+    get('/admin/competencias?page=0&size=20', page([late, competition({ id: 'c-2', nombre: 'Copa Sur', estado: 'CERRADA', fechaLimiteConfirmacion: '2020-05-10T02:59:30Z' })]));
+    stubDetail(late);
+    const user = open('/admin/competencias');
+    await screen.findByRole('link', { name: 'Copa Río' });
+    expect(screen.getAllByText('Límite vencido')).toHaveLength(1); // a closed one already says it
+    await user.click(screen.getByRole('link', { name: 'Copa Río' }));
+    expect(await screen.findByText(/las familias no pueden responder\. Podés registrar las respuestas que falten, extender el límite o cerrarla/)).toBeInTheDocument();
+  });
+
   it('is reachable from the menu and filters by season and state with pagination', async () => {
     get('/admin/competencias?page=0&size=20', page([competition()], 25));
     get('/admin/competencias?page=1&size=20', page([competition({ id: 'c-2', nombre: 'Segunda' })], 25));
@@ -156,7 +180,7 @@ describe('change history', () => {
       { campo: 'fechaLimiteConfirmacion', valorAnterior: '2027-05-08T02:00:00.000000Z', valorNuevo: '2027-05-10T02:59:00.000000Z', motivo: 'Más tiempo', version: '3', ocurridoEn: '2027-04-02T12:00:00Z' },
     ]));
     stubDetail(competition());
-    open(BASE);
+    open(`${BASE}?pestana=historial`);
     const list = await screen.findByRole('list', { name: 'Cambios' });
     expect(list).toHaveTextContent('Límite de confirmación');
     expect(list).toHaveTextContent(/Antes: 7 may 2027/);
@@ -194,6 +218,17 @@ describe('state changes', () => {
     expect(writes()[0]!.body).toEqual({ versionEsperada: '4', motivo: 'Suspendida' });
   });
 
+  it('says before finishing that no good-faith list was confirmed, without preventing it', async () => {
+    stubDetail(competition({ estado: 'CERRADA' }));
+    get(`${BASE}/lista-buena-fe/versiones`, []);
+    backend.override('post', `${BASE}/finalizar`, { status: 200, body: competition({ estado: 'FINALIZADA', version: '5' }) });
+    const user = open(BASE);
+    await user.click(await screen.findByRole('button', { name: 'Finalizar' }));
+    expect(await screen.findByText('Todavía no confirmaste ninguna versión de la lista de buena fe.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Confirmar finalización' }));
+    await waitFor(() => expect(writes()[0]).toMatchObject({ url: `${BASE}/finalizar`, body: { versionEsperada: '4' } }));
+  });
+
   it('explains that publishing needs a call-up', async () => {
     stubDetail(competition({ estado: 'BORRADOR' }), []);
     backend.override('post', `${BASE}/publicar`, { status: 409, body: { codigo: 'COMPETENCIA_SIN_CONVOCADOS' } });
@@ -224,18 +259,38 @@ describe('call-ups', () => {
     const result = { convocados: ['d-1'], reconvocados: [], yaConvocados: [], omitidos: [{ deportistaId: 'd-3', nombre: 'Carla', apellido: 'Gamma', motivo: 'SIN_TEMPORADA' }] };
     backend.override('post', `${BASE}/convocatorias`, { status: 200, body: result });
     backend.override('post', `${BASE}/convocatorias/todos`, { status: 200, body: result });
-    const user = open(BASE);
+    const user = open(`${BASE}?pestana=convocar`);
     const list = await screen.findByRole('list', { name: 'Deportistas para convocar' });
     expect(list).toHaveTextContent('Advertencia: Sin apto físico vigente para la fecha');
     expect(list).toHaveTextContent('No se puede convocar: Suspendido en la temporada');
     expect(within(list).getByRole('checkbox', { name: /Beta, Bruno/ })).toBeDisabled();
     await user.click(within(list).getByRole('checkbox', { name: /Alfa, Ana/ }));
-    await user.click(screen.getByRole('button', { name: 'Convocar seleccionados (1)' }));
+    // Another section and back: the selection is still there.
+    await user.click(screen.getByRole('tab', { name: 'Inscripciones' }));
+    await user.click(screen.getByRole('tab', { name: 'Convocar' }));
+    await user.click(await screen.findByRole('button', { name: 'Convocar seleccionados (1)' }));
+    expect(screen.getByRole('dialog', { name: 'Convocar a 1 deportista' })).toHaveTextContent('sus familias la ven enseguida');
+    expect(writes()).toHaveLength(0);
+    await user.click(screen.getByRole('button', { name: 'Confirmar convocatoria' }));
     expect(await screen.findByRole('list', { name: 'Deportistas omitidos' })).toHaveTextContent('Gamma, Carla: Sin datos deportivos en la temporada');
     expect(writes()[0]!.body).toEqual({ deportistaIds: ['d-1'] });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     await user.click(screen.getByRole('button', { name: 'Convocar todos' }));
+    expect(writes()).toHaveLength(1);
+    await user.click(within(screen.getByRole('dialog', { name: 'Convocar a todos' })).getByRole('button', { name: 'Confirmar convocatoria' }));
     await waitFor(() => expect(writes()).toHaveLength(2));
     expect(writes()[1]!.url).toBe(`${BASE}/convocatorias/todos`);
+  });
+
+  it('starts a draft by calling up, and sends the chosen ones without a dialog: nobody sees it yet', async () => {
+    get(`${BASE}/candidatos?page=0&size=20`, page([{ deportistaId: 'd-1', nombre: 'Ana', apellido: 'Alfa', categoria: null, divisional: null, elegible: true, motivo: null, convocado: false, advertencias: [] }]));
+    stubDetail(competition({ estado: 'BORRADOR' }), []);
+    backend.override('post', `${BASE}/convocatorias`, { status: 200, body: { convocados: ['d-1'], reconvocados: [], yaConvocados: [], omitidos: [] } });
+    const user = open(BASE);
+    await user.click(await screen.findByRole('checkbox', { name: /Alfa, Ana/ }));
+    await user.click(screen.getByRole('button', { name: 'Convocar seleccionados (1)' }));
+    expect(await screen.findByText(/Convocados: 1 ·/)).toBeInTheDocument();
+    expect(writes()).toHaveLength(1);
   });
 
   it('asks for a motive to uncall from a published competition', async () => {
@@ -256,7 +311,7 @@ describe('call-ups', () => {
   it('removes from a draft without a motive', async () => {
     stubDetail(competition({ estado: 'BORRADOR' }));
     backend.override('post', `${BASE}/convocatorias/i-1/desconvocar`, { status: 200, body: { id: 'i-1', deportistaId: 'd-1', version: '3' } });
-    const user = open(BASE);
+    const user = open(`${BASE}?pestana=inscripciones`);
     await user.click(await screen.findByRole('button', { name: 'Quitar a Alfa, Ana' }));
     await waitFor(() => expect(writes()[0]!.body).toEqual({ versionEsperada: '2' }));
   });
@@ -278,6 +333,19 @@ describe('consolidated view', () => {
     expect(item).toHaveTextContent('Respuesta: Sin responder → Participa');
     await user.selectOptions(screen.getByLabelText('Filtrar por respuesta'), 'PARTICIPA');
     expect(await screen.findByText('No hay convocados con esa respuesta.')).toBeInTheDocument();
+  });
+
+  it('opens the athletes behind a total, and keeps filter and page in the address', async () => {
+    get(`${BASE}/consolidado?page=0&size=20&respuesta=SIN_RESPONDER`, consolidated([row()], { filas: page([row()], 25) }));
+    get(`${BASE}/consolidado?page=1&size=20&respuesta=SIN_RESPONDER`, consolidated([], { filas: page([row({ id: 'i-9', nombre: 'Zoe', apellido: 'Zeta' })], 25) }));
+    stubDetail(competition(), [row({ respuesta: 'PARTICIPA' })]);
+    const user = open(`${BASE}?pestana=historial`);
+    await user.click(await screen.findByRole('button', { name: 'Sin responder: 2. Ver el listado' }));
+    expect(screen.getByRole('tab', { name: 'Inscripciones' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByLabelText('Filtrar por respuesta')).toHaveValue('SIN_RESPONDER');
+    await user.click(await screen.findByRole('button', { name: 'Siguiente' }));
+    expect(await screen.findByRole('listitem', { name: 'Zeta, Zoe' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Filtrar por respuesta')).toHaveValue('SIN_RESPONDER');
   });
 
   it('records an administration response with a mandatory observation', async () => {
