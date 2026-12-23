@@ -263,7 +263,7 @@ test('ADMIN approves and then corrects a datum: the screen warns that the approv
   await region.getByRole('button', { name: 'Aprobar documento: Apto físico' }).click();
   await adminPage.getByRole('button', { name: 'Confirmar aprobación' }).click();
   await expect(region.getByText('Documento aprobado.')).toBeVisible();
-  await expect(region.getByText('Aprobado')).toBeVisible();
+  await expect(region.getByText('Estado del apto: Aprobado', { exact: true })).toBeVisible(); // «Documento aprobado.» and «Una vez aprobado…» are not the state
   expect(aptoRows()[1]).toMatchObject({ estado: 'APROBADO' });
   expect(aptoRows()[1]!.reviewedBy).not.toBe('sin-revisor');
 
