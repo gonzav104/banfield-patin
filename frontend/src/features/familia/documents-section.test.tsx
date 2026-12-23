@@ -89,6 +89,20 @@ describe('documents of the athlete: what the family sees', () => {
     expect(backend.writes()).toHaveLength(0);
   });
 
+  it('explains how to upload only while there is a side to upload', async () => {
+    const athlete = own();
+    backend.enableDocumentUpload();
+    backend.seedDocument(athlete.id, { tipo: 'DNI_DEPORTISTA_FRENTE', estado: 'APROBADO' });
+    const back = backend.seedDocument(athlete.id, { tipo: 'DNI_DEPORTISTA_DORSO', estado: 'CARGADO' });
+    await openSheet(athlete.id);
+    await slot('DNI – dorso');
+    await waitFor(() => expect(screen.queryByText(/Subí una foto o un PDF/)).not.toBeInTheDocument());
+    cleanup();
+    back.estado = 'OBSERVADO';
+    await openSheet(athlete.id);
+    expect(await screen.findByText(/Subí una foto o un PDF/)).toBeInTheDocument();
+  });
+
   it('shows the state the server reports, and the reason ONLY for an observed document', async () => {
     const athlete = own();
     backend.seedDocument(athlete.id, { tipo: 'DNI_DEPORTISTA_FRENTE', estado: 'APROBADO' });

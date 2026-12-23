@@ -34,7 +34,7 @@ export function AthleteDocumentsSection({ athleteId, kind = 'deportista' }: { at
       />
       {review.selection ? (
         <DocumentReviewDialog document={review.selection.document} action={review.selection.action}
-          pending={review.pending} onCancel={review.close} onConfirm={review.confirm} />
+          draft={review.draft} pending={review.pending} onCancel={review.close} onConfirm={review.confirm} />
       ) : null}
     </>
   );

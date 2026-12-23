@@ -1,6 +1,7 @@
 import { Alert } from '@/components/ui/alert';
 import { StatusBadge } from '@/features/familia/StatusBadge';
-import { formatDay, NOTICE_TEXT, OBSERVED_BY_OTHER, OTHER_FAMILY_DATA, STATE_LABEL, STATE_TONE, validityText } from './messages';
+import { cn } from '@/lib/utils';
+import { formatDay, NOTICE_TEXT, OBSERVED_BY_OTHER, OTHER_FAMILY_DATA, remainingText, STATE_LABEL, STATE_TONE, validityText } from './messages';
 import type { Apto } from './schemas';
 
 const uploadedFormat = new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium', timeZone: 'America/Argentina/Buenos_Aires' });
@@ -26,13 +27,15 @@ export function AptoSummary({ apto }: { apto: Apto }) {
   const doc = apto.documento ?? null;
   const notices = visibleNotices(apto);
   const date = doc ? uploadedOn(doc.cargadoEn) : null;
+  const remaining = apto.estado === 'CUMPLIDO' ? remainingText(apto.vigencia.hasta) : null;
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <StatusBadge tone={STATE_TONE[apto.estado]} srLabel="Estado del apto: ">
           {STATE_LABEL[apto.estado]}
         </StatusBadge>
-        <p className="text-sm text-muted">{validityText(apto.vigencia, apto.estado)}</p>
+        <p className={cn('text-sm', apto.estado === 'CUMPLIDO' || apto.estado === 'VENCIDO' ? 'font-semibold text-ink' : 'text-muted')}>{validityText(apto.vigencia, apto.estado)}</p>
+        {remaining ? <p className="text-sm text-muted">{remaining}</p> : null}
       </div>
       {notices.map((text) => (
         <Alert key={text} tone="warning" role="status">
@@ -43,13 +46,13 @@ export function AptoSummary({ apto }: { apto: Apto }) {
         <div className="space-y-2">
           {date ? <p className="text-sm text-muted">Cargado el {date}.</p> : null}
           {doc.datosVisibles ? (
-            <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
-              <dt className="font-semibold">Fecha de emisión</dt>
-              <dd>{doc.fechaEmision ? formatDay(doc.fechaEmision) : 'No informada'}</dd>
-              <dt className="font-semibold">Médico</dt>
-              <dd className="break-words">{doc.medicoNombre ?? 'No informado'}</dd>
-              <dt className="font-semibold">Matrícula</dt>
-              <dd className="break-words">{doc.medicoMatricula ?? 'No informada'}</dd>
+            <dl className="grid gap-x-6 gap-y-1 rounded-xl border border-line bg-surface-2 p-4 text-sm sm:grid-cols-[auto_1fr]">
+              <dt className="text-muted">Fecha de emisión</dt>
+              <dd className="mb-2 font-semibold sm:mb-0">{doc.fechaEmision ? formatDay(doc.fechaEmision) : 'No informada'}</dd>
+              <dt className="text-muted">Médico</dt>
+              <dd className="mb-2 break-words font-semibold last:mb-0 sm:mb-0">{doc.medicoNombre ?? 'No informado'}</dd>
+              <dt className="text-muted">Matrícula</dt>
+              <dd className="mb-2 break-words font-semibold last:mb-0 sm:mb-0">{doc.medicoMatricula ?? 'No informada'}</dd>
             </dl>
           ) : (
             <p className="text-sm">{OTHER_FAMILY_DATA}</p>

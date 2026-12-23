@@ -146,6 +146,18 @@ ADMIN: «Priorizar las tareas que requieren intervención.» «Indicadores claro
 
 «Autorizo implementar la ampliación mediante los dos PR adicionales propuestos, backend y frontend.» «Actualizar OpenAPI, documentación y ODD.» «Incorporar pruebas de búsqueda, coincidencias múltiples, paginación, aislamiento, privacidad y rendimiento.» «Cumplí verificación independiente, RDD y CI según corresponda.» «Dejá disponible la demo actualizada con diferentes composiciones familiares y comparativas visuales.» «No integres todavía ningún PR de U8.» «No avances con U9, no actives banderas ni despliegues.»
 
+### S42 — U9: objetivos (pedido del usuario)
+
+«U9 — Documentación, aptos físicos, empadronamiento, licencias y pagos. Objetivos: Unificar la identidad visual con las unidades anteriores. Facilitar la carga, consulta y revisión de documentos. Diferenciar documentos pendientes, aprobados, observados y vencidos cuando corresponda. Mejorar la visualización de vigencias y vencimientos de aptos físicos. Presentar el checklist federativo de forma clara y accionable. Facilitar el seguimiento del empadronamiento. Mejorar la gestión de licencias, aranceles, pagos, comprobantes y transferencias. Diferenciar claramente importes recaudados, pendientes de cobro y pendientes de transferir. Preservar todos los mecanismos de confirmación de operaciones sensibles. Mejorar la experiencia tanto de ADMIN como de FAMILIA.»
+
+### S43 — U9: criterios generales (pedido del usuario)
+
+«Respetar estrictamente las reglas de negocio existentes. Mantener permisos, privacidad, aislamiento y feature flags. No introducir nuevas funcionalidades ajenas al rediseño. Garantizar responsive integral, accesibilidad y ambos temas. Evitar consultas redundantes y problemas de rendimiento. Conservar los filtros, la temporada y el contexto de navegación. No perder datos introducidos ante errores recuperables.» «Si necesitás ampliar contratos backend, presentame primero la propuesta y su impacto.»
+
+### S44 — U9: entrega (pedido del usuario)
+
+«Organizá U9 en entregas pequeñas y PR independientes según su complejidad. Optimizá los tiempos de ejecución mediante trabajo en paralelo cuando sea seguro, evitando verificaciones redundantes sin reducir los controles de calidad. Cumplí ODD, verificación independiente, RDD y CI según corresponda. Autorizo implementación, commits y publicación de los PR de U9. Al finalizar, dejá una demo navegable con datos sintéticos y comparativas visuales para mi revisión. No integres U9 sin mi aprobación. No avances con U10. No actives banderas, no despliegues ni inicies Fase 10.»
+
 ## Tasks
 - [x] T1 · S1 · activos del logo (optimización, favicon, paleta, claro/oscuro) · inline
 - [x] T2 · S2 · auditoría con Playwright de la demo actual + capturas «actual» · inline
@@ -215,6 +227,9 @@ ADMIN: «Priorizar las tareas que requieren intervención.» «Indicadores claro
 - [x] U8.4 · S33 S36 · propuesta de contrato para el listado de familias (aprobada el 2026-12-23)
 - [x] U8.4-A · S38 S40 S41 · backend: `incluirIntegrantes`, búsqueda sin acentos, logs, OpenAPI y docs · inline
 - [x] U8.4-B · S38 S39 S40 S41 · frontend: integrantes en el listado, «Ver más», demo y comparativas · inline
+- [x] U9.1 · S42 S43 S44 · documentos y aptos, ADMIN y FAMILIA: estados con un solo vocabulario, vigencias, revisión junto al archivo · inline
+- [ ] U9.2 · S42 S43 S44 · empadronamiento: panel, checklist accionable, trámite, presentaciones y sección de FAMILIA · inline
+- [ ] U9.3 · S42 S43 S44 · licencias, pagos, aranceles y transferencias, ADMIN y FAMILIA · inline
 - [x] U8.5 · S37 · verificación independiente, RDD, CI, versión navegable y comparativas
 
 ### L1 — 2026-12-18 (pedido original, tal como llegó)
@@ -468,3 +483,19 @@ El usuario: «Apruebo U8. Autorizo integrar mediante merge commit los siguientes
 
 - Verificación focalizada del arreglo de Auditoría: apto para integrar, sin bloqueantes. Un hallazgo menor: una fecha con un año de seis dígitos seguía a la vista aunque no se aplicaba. Corregido con prueba (rojo y verde) en #169.
 - El requisito de los logs quedó en `docs/ROADMAP.md` §1.3 y `docs/SEGURIDAD.md` §6.
+
+### L39 — 2026-12-23 — U8 integrada y comienzo de U9
+
+- #165 a #169 integrados en orden con merge commit; CI de `main` en verde después de cada uno. `main` en 740018e.
+- U9 en tres entregas. No hace falta ampliar contratos: el checklist, los totales y los estados que se muestran ya vienen del backend.
+- Problemas encontrados en las pantallas actuales: el checklist federativo muestra códigos internos (`codigoPostal`, `SIN_LICENCIA`) y no lleva a donde se resuelve; un apto que falta dice «Vigente hasta…»; el mismo documento figura «Cargado» en una lista y «En revisión» en otra; los diálogos de transferencias, licencias y trámite se cierran al fallar y pierden lo escrito; volver al panel pierde la temporada y los filtros.
+
+### L40 — 2026-12-23 — U9.1: documentos y aptos
+
+- Un solo vocabulario de estados: Falta, En revisión, Aprobado, Observado y Vencido, cada uno con su color e ícono. Antes el mismo documento decía «Cargado» o «En revisión» y un apto aprobado decía «Cumplido».
+- Vigencia del apto: solo un apto aprobado dice «Vigente hasta…», con los días que quedan. Los demás dicen «Una vez aprobado, vale hasta…». Los días son informativos: no crean un estado «por vencer».
+- ADMIN decide junto al archivo abierto, con las mismas confirmaciones. Si la revisión no se pudo confirmar, el motivo escrito se conserva.
+- Volver desde una ficha abierta en «Documentos pendientes» o «Aptos pendientes» lleva a esa lista con su filtro y página. En el estado de navegación solo viajan el nombre de la lista y los filtros validados.
+- FAMILIA: las instrucciones de carga aparecen solo cuando hay algo para cargar.
+- RED con 16 fallas y GREEN; tsc y eslint limpios; 56 combinaciones (dos temas, 320 a 1280) sin desborde ni violaciones de axe.
+- Risk: none. No cambian contratos, permisos ni reglas.

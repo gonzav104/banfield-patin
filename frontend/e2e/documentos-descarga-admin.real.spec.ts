@@ -215,7 +215,7 @@ test('mobile 360 px: «Documentos» lists both DNI sides as «Cargado», one «A
   await admin.setViewportSize({ width: 360, height: 800 });
   await openDetail(admin, 'main');
   for (const label of [FRONT, BACK]) {
-    await expect(row(admin, label).getByText('Estado: Cargado', { exact: true })).toBeVisible();
+    await expect(row(admin, label).getByText('Estado: En revisión', { exact: true })).toBeVisible();
     await expect(row(admin, label).getByText(/^Fecha de carga: /)).toBeVisible();
     await expect(openButton(admin, label)).toBeEnabled();
   }

@@ -47,7 +47,7 @@ describe('apto físico — ADMIN: consulta', () => {
     backend.seedApto(athlete.id, season.id, { estado: 'CARGADO', uploaderFamilyId: 'familia-1' });
     const { region } = await openDetail();
     expect(await within(region).findByText('En revisión')).toBeInTheDocument();
-    expect(within(region).getByText('Vigente hasta el 31 de diciembre de 2026.')).toBeInTheDocument();
+    expect(within(region).getByText('Una vez aprobado, vale hasta el 31 de diciembre de 2026.')).toBeInTheDocument();
     expect(within(region).getByText('Matrícula').nextSibling).toHaveTextContent(MATRICULA);
     expect(within(region).getByText('Médico').nextSibling).toHaveTextContent(MEDICO);
     expect(within(region).getByText('Fecha de emisión').nextSibling).toHaveTextContent('1 de marzo de 2026');
@@ -106,7 +106,37 @@ describe('apto físico — ADMIN: revisión', () => {
     expect(await within(region).findByText('Documento aprobado.')).toBeInTheDocument();
     expect(reviewRequests()).toHaveLength(1);
     expect(backend.aptosOf(athlete.id)[0]).toMatchObject({ id: apto.id, estado: 'APROBADO', version: '1' });
-    await waitFor(() => expect(within(region).getByText('Cumplido')).toBeInTheDocument());
+    await waitFor(() => expect(within(region).getByText('Aprobado')).toBeInTheDocument());
+  });
+
+  it('decides next to the open file, and the decision is offered only while the state allows it', async () => {
+    backend.seedApto(athlete.id, season.id, { uploaderFamilyId: 'familia-1' });
+    const user = userEvent.setup();
+    const { region } = await openDetail();
+    await user.click(await within(region).findByRole('button', { name: 'Abrir documento: Apto físico' }));
+    const viewer = await within(region).findByRole('region', { name: 'Documento abierto: Apto físico' });
+    await user.click(within(viewer).getByRole('button', { name: 'Aprobar el documento abierto: Apto físico' }));
+    await user.click(await screen.findByRole('button', { name: 'Confirmar aprobación' }));
+    expect(await within(region).findByText('Documento aprobado.')).toBeInTheDocument();
+    await waitFor(() => expect(within(viewer).queryByRole('button', { name: /^Aprobar/ })).not.toBeInTheDocument());
+    expect(within(viewer).getByRole('button', { name: 'Observar el documento abierto: Apto físico' })).toBeEnabled();
+  });
+
+  it('keeps the reason already written when the review could not be confirmed', async () => {
+    const apto = backend.seedApto(athlete.id, season.id, { uploaderFamilyId: 'familia-1' });
+    backend.override('post', `/admin/deportistas/${athlete.id}/documentos/${apto.id}/revision`, { status: 503, body: { codigo: 'SERVICIO_NO_DISPONIBLE', mensaje: 'x' } });
+    const user = userEvent.setup();
+    const { region } = await openDetail();
+    const observe = await within(region).findByRole('button', { name: 'Observar documento: Apto físico' });
+    await user.click(observe);
+    await user.type(screen.getByLabelText('Motivo de la observación'), MOTIVO);
+    await user.click(screen.getByRole('button', { name: 'Confirmar observación' }));
+    expect(await within(region).findByText(/No se pudo confirmar la revisión/)).toBeInTheDocument();
+    await waitFor(() => expect(observe).toBeEnabled());
+    await user.click(observe);
+    expect(screen.getByLabelText('Motivo de la observación')).toHaveValue(MOTIVO);
+    await user.click(screen.getByRole('button', { name: 'Confirmar observación' }));
+    expect(await within(region).findByText('Documento observado.')).toBeInTheDocument();
   });
 
   it('observes with a mandatory reason that the uploading family can then read', async () => {

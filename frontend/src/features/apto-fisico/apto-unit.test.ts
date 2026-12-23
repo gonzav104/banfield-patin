@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '@/lib/api-error';
 import { aptoDataSignature, aptoFormSchema, schoolToday } from './form';
-import { NOTICE_TEXT, formatDay, validityText } from './messages';
+import { NOTICE_TEXT, formatDay, remainingText, validityText } from './messages';
 import { aptoDocumentSchema, aptoSchema, familySeasonsSchema } from './schemas';
 import { aptoUploadFailure } from './upload-outcome';
 
@@ -116,10 +116,20 @@ describe('apto form validation (the backend rules)', () => {
 
 describe('apto messages', () => {
   it('shows the provisional rule as provisional and never as confirmed', () => {
-    expect(validityText({ hasta: '2027-12-31', confirmada: false }, 'EN_REVISION')).toBe('Vigente hasta el 31 de diciembre de 2027 (regla provisoria).');
+    expect(validityText({ hasta: '2027-12-31', confirmada: false }, 'EN_REVISION')).toBe('Una vez aprobado, vale hasta el 31 de diciembre de 2027 (regla provisoria).');
+    // A certificate that is missing or observed is not in force: it must never read «Vigente».
+    for (const state of ['FALTA', 'OBSERVADO'] as const) expect(validityText({ hasta: '2026-12-31', confirmada: true }, state)).toBe('Una vez aprobado, vale hasta el 31 de diciembre de 2026.');
     expect(validityText({ hasta: '2026-12-31', confirmada: true }, 'CUMPLIDO')).toBe('Vigente hasta el 31 de diciembre de 2026.');
     expect(validityText({ hasta: '2026-12-31', confirmada: true }, 'VENCIDO')).toBe('Venció el 31 de diciembre de 2026.');
     expect(NOTICE_TEXT.REQUISITOS_DE_LA_TEMPORADA_PENDIENTES_DE_CONFIRMACION).toMatch(/todavía no están confirmados/);
+  });
+
+  it('counts the calendar days left of an approved one, and stays quiet once it is over', () => {
+    expect(remainingText('2026-12-31', '2026-12-23')).toBe('Quedan 8 días.');
+    expect(remainingText('2026-12-31', '2026-12-30')).toBe('Queda 1 día.');
+    expect(remainingText('2026-12-31', '2026-12-31')).toBe('Vence hoy.');
+    expect(remainingText('2026-12-31', '2027-01-01')).toBeNull();
+    expect(remainingText('sin fecha', '2026-12-23')).toBeNull();
   });
 
   it('formats a calendar day without time-zone shifts', () => {

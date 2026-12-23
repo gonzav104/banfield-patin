@@ -31,6 +31,8 @@ export function useDocumentReview(athleteId: string, kind: DocumentOwnerKind = '
   const [selection, setSelection] = useState<Selection | null>(null);
   const [pending, setPending] = useState(false);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
+  // In memory only, for this document and until it is saved: a failed attempt never costs the reason already written.
+  const [draft, setDraft] = useState<{ documentId: string; reason: string } | null>(null);
 
   // The detail remounts for a different athlete or identity. Abort the old request; the server may already have confirmed it.
   useLayoutEffect(() => () => active.current?.abort(), [athleteId]);
@@ -75,10 +77,12 @@ export function useDocumentReview(athleteId: string, kind: DocumentOwnerKind = '
       }, controller.signal, kind);
       if (!current()) return;
       client.setQueryData<AdminDocument[]>(key, (documents) => documents?.map((item) => item.id === saved.id ? saved : item));
+      setDraft(null);
       setFeedback({ tone: 'success', message: action === 'APROBADO' ? 'Documento aprobado.' : 'Documento observado.' });
     } catch (error: unknown) {
       if (!current()) return;
       const failure = ApiError.from(error);
+      if (action === 'OBSERVADO') setDraft({ documentId: document.id, reason: motivoObservacion });
       setFeedback({ tone: 'error', message: failure.kind === 'conflict'
         ? 'El documento cambió o no pudo revisarse. Verificá su estado actualizado y volvé a decidir.'
         : 'No se pudo confirmar la revisión. Verificá el estado del documento antes de volver a decidir.' });
@@ -99,5 +103,5 @@ export function useDocumentReview(athleteId: string, kind: DocumentOwnerKind = '
     }
   }
 
-  return { selection, pending, feedback, open, close, confirm };
+  return { selection, draft: selection !== null && draft?.documentId === selection.document.id ? draft.reason : '', pending, feedback, open, close, confirm };
 }

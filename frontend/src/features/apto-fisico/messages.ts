@@ -1,3 +1,5 @@
+import type { BadgeTone } from '@/features/familia/StatusBadge';
+import { schoolToday } from './form';
 import type { AptoState } from './schemas';
 
 export const APTO_TITLE = 'Apto físico';
@@ -15,15 +17,15 @@ export const STATE_LABEL: Record<AptoState, string> = {
   FALTA: 'Falta',
   EN_REVISION: 'En revisión',
   OBSERVADO: 'Observado',
-  CUMPLIDO: 'Cumplido',
+  CUMPLIDO: 'Aprobado',
   VENCIDO: 'Vencido',
 };
-export const STATE_TONE: Record<AptoState, 'neutral' | 'positive' | 'warning'> = {
+export const STATE_TONE: Record<AptoState, BadgeTone> = {
   FALTA: 'neutral',
-  EN_REVISION: 'neutral',
+  EN_REVISION: 'info',
   OBSERVADO: 'warning',
   CUMPLIDO: 'positive',
-  VENCIDO: 'warning',
+  VENCIDO: 'error',
 };
 
 /** Known notice codes → text written for the screen. The server's own wording is never shown; an unknown code shows nothing. */
@@ -40,8 +42,18 @@ export function formatDay(iso: string): string {
   return Number.isNaN(date.getTime()) ? iso : dateFormat.format(date);
 }
 
+/** Only an approved certificate is in force: any other state says until when it would be, never «Vigente». */
 export function validityText(vigencia: { hasta: string; confirmada: boolean }, state: AptoState): string {
   const until = formatDay(vigencia.hasta);
   const provisional = vigencia.confirmada ? '' : ' (regla provisoria)';
-  return state === 'VENCIDO' ? `Venció el ${until}${provisional}.` : `Vigente hasta el ${until}${provisional}.`;
+  if (state === 'VENCIDO') return `Venció el ${until}${provisional}.`;
+  return state === 'CUMPLIDO' ? `Vigente hasta el ${until}${provisional}.` : `Una vez aprobado, vale hasta el ${until}${provisional}.`;
+}
+
+/** The calendar days an approved certificate has left, in the school's time zone; null once it is over or without a real date. */
+export function remainingText(until: string, today: string = schoolToday()): string | null {
+  const days = Math.round((Date.parse(`${until}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
+  if (Number.isNaN(days) || days < 0) return null;
+  if (days === 0) return 'Vence hoy.';
+  return days === 1 ? 'Queda 1 día.' : `Quedan ${days} días.`;
 }

@@ -83,7 +83,7 @@ describe('apto físico — family: first upload', () => {
     const user = userEvent.setup();
     const region = await open(athlete.id);
     expect(await within(region).findByText('Falta')).toBeInTheDocument();
-    expect(within(region).getByText('Vigente hasta el 31 de diciembre de 2026.')).toBeInTheDocument();
+    expect(within(region).getByText('Una vez aprobado, vale hasta el 31 de diciembre de 2026.')).toBeInTheDocument();
     expect(within(region).queryByText(/todavía no están confirmados/)).not.toBeInTheDocument();
     expect(within(region).getByText(/es informativo: no impide otras gestiones/)).toBeInTheDocument();
 
@@ -215,7 +215,7 @@ describe('apto físico — family: replacing an observed apto', () => {
       backend.seedApto(athlete.id, season2026.id, { estado, uploaderFamilyId: 'familia-1' });
       await open(athlete.id);
       const region = await section();
-      await within(region).findByText(estado === 'CARGADO' ? 'En revisión' : 'Cumplido');
+      await within(region).findByText(estado === 'CARGADO' ? 'En revisión' : 'Aprobado');
       expect(within(region).queryByLabelText(/Sacar foto/)).not.toBeInTheDocument();
       cleanup();
     }
@@ -264,7 +264,7 @@ describe('apto físico — privacy between two families of the same athlete', ()
     const athlete = own();
     backend.seedApto(athlete.id, season2026.id, { estado: 'APROBADO', uploaderFamilyId: 'familia-otra' });
     const region = await open(athlete.id);
-    expect(await within(region).findByText('Cumplido')).toBeInTheDocument();
+    expect(await within(region).findByText('Aprobado')).toBeInTheDocument();
     expect(region).not.toHaveTextContent(MEDICO);
     expect(within(region).getByText(/no sus datos/)).toBeInTheDocument();
   });
@@ -287,7 +287,7 @@ describe('apto físico — family: configuration and rules', () => {
     backend.seedApto(athlete.id, season.id, { uploaderFamilyId: 'familia-1' });
     const region = await open(athlete.id);
     expect(await within(region).findByText(/Los requisitos del apto para esta temporada todavía no están confirmados/)).toBeInTheDocument();
-    expect(within(region).getByText('Vigente hasta el 31 de diciembre de 2028 (regla provisoria).')).toBeInTheDocument();
+    expect(within(region).getByText('Una vez aprobado, vale hasta el 31 de diciembre de 2028 (regla provisoria).')).toBeInTheDocument();
     expect(region.textContent).not.toMatch(/confirmad[oa] por la federación|requisito federativo/i);
   });
 
@@ -299,7 +299,7 @@ describe('apto físico — family: configuration and rules', () => {
     const region = await open(athlete.id);
     expect(await within(region).findByText('Falta')).toBeInTheDocument(); // the active season is the default
     await user.selectOptions(within(region).getByLabelText('Temporada'), s2027.id);
-    expect(await within(region).findByText('Cumplido')).toBeInTheDocument();
+    expect(await within(region).findByText('Aprobado')).toBeInTheDocument();
     expect(backend.requests.filter((r) => r.url.endsWith('/apto-fisico')).map((r) => r.url)).toEqual([aptoUrl(athlete.id, season2026.id), aptoUrl(athlete.id, s2027.id)]);
   });
 

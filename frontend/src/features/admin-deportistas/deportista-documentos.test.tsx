@@ -113,7 +113,7 @@ describe('athlete documents: list (mock backend)', () => {
       body: { contenido: [{ id: 'doc-1', tipo: 'CERTIFICADO_WADA', estado: 'CARGADO', creadoEn: '2026-03-10T14:00:00Z', motivoObservacion: 'texto viejo' }], pagina: 0, tamanio: 100, totalElementos: 1 },
     });
     await openDetail();
-    expect(await within(section()).findByRole('listitem')).toHaveTextContent('Estado: Cargado');
+    expect(await within(section()).findByRole('listitem')).toHaveTextContent('Estado: En revisión');
     expect(section()).not.toHaveTextContent('texto viejo');
   });
 
@@ -452,6 +452,23 @@ describe('revisión administrativa de DNI', () => {
     expect(within(section()).getByText(/Motivo de la observación: Recorte/)).toBeInTheDocument();
     expect(within(section()).queryByRole('button', { name: /Aprobar|Observar|Reemplazar/ })).not.toBeInTheDocument();
     expect(reviewWrites()).toHaveLength(1);
+  });
+
+  it('ofrece la decisión junto al archivo abierto, según el estado actual del documento', async () => {
+    const document = backend.seedDocument(athlete.id, { tipo: 'DNI_DEPORTISTA_FRENTE', estado: 'CARGADO' });
+    backend.seedDocument(athlete.id, { tipo: 'SOLICITUD_LICENCIA', estado: 'CARGADO' });
+    await openDetail();
+    await userEvent.click(await within(section()).findByRole('button', { name: 'Abrir documento: Solicitud de licencia' }));
+    let viewer = await within(section()).findByRole('region', { name: 'Documento abierto: Solicitud de licencia' });
+    expect(within(viewer).queryByRole('button', { name: /^(Aprobar|Observar)/ })).not.toBeInTheDocument(); // not reviewable here
+    await userEvent.click(openButton('DNI – frente'));
+    viewer = await within(section()).findByRole('region', { name: 'Documento abierto: DNI – frente' });
+    await userEvent.click(within(viewer).getByRole('button', { name: 'Aprobar el documento abierto: DNI – frente' }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Confirmar aprobación' }));
+    expect(await within(section()).findByText('Documento aprobado.')).toBeInTheDocument();
+    expect(backend.documentsOf(athlete.id).find((d) => d.id === document.id)?.estado).toBe('APROBADO');
+    await waitFor(() => expect(within(viewer).queryByRole('button', { name: /^Aprobar/ })).not.toBeInTheDocument());
+    expect(viewer).toContainElement(globalThis.document.activeElement as HTMLElement); // the focus stays with what is being reviewed
   });
 
   it('recarga después de 409 y no reenvía la decisión con una nueva versión', async () => {

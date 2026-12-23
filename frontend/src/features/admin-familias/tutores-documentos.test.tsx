@@ -57,7 +57,7 @@ describe('tutor documents in the administrative detail (U19)', () => {
     await openTutor();
     const rows = await within(section()).findAllByRole('listitem');
     expect(rows.map((row) => within(row).getByRole('heading').textContent)).toEqual([FRONT, 'DNI del tutor – dorso']);
-    expect(rows[0]).toHaveTextContent('Estado: Cargado');
+    expect(rows[0]).toHaveTextContent('Estado: En revisión');
     expect(rows[0]).toHaveTextContent('Fecha de carga: 10 mar 2026');
     expect(rows[1]).toHaveTextContent('Motivo de la observación: Borroso.');
     expect(backend.requests.filter((r) => /\/documentos\?/.test(r.url)).map((r) => r.url)).toEqual([`/admin/tutores/${TUTOR.id}/documentos?page=0&size=100`]);
