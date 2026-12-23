@@ -111,6 +111,19 @@ describe('admin review of the federation documents (mock backend)', () => {
     const observed = (await within(region).findByText(/Falta la firma/)).closest('li')!;
     expect(observed).toHaveTextContent('La familia ya cargó uno más nuevo.');
     expect(observed).not.toHaveTextContent('Falta que la familia');
+    // two rows of the same type: every button says which one it is
+    expect(within(region).getAllByRole('button', { name: /^Abrir documento/ }).map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Abrir documento: Solicitud de licencia, cargado el 10 mar 2026, 11:00',
+      'Abrir documento: Solicitud de licencia, cargado el 12 mar 2026, 11:00',
+    ]);
+  });
+
+  it('an observed or expired document asks for nothing when another one is approved and valid', async () => {
+    backend.seedDocument(athlete.id, { tipo: 'CERTIFICADO_WADA', estado: 'APROBADO', fechaVencimiento: '2099-01-01', creadoEn: '2026-03-10T14:00:00Z' });
+    backend.seedDocument(athlete.id, { tipo: 'CERTIFICADO_WADA', estado: 'OBSERVADO', motivoObservacion: 'Repetido', creadoEn: '2026-03-12T14:00:00Z' });
+    const region = await open();
+    expect((await within(region).findByText(/Repetido/)).closest('li')).toHaveTextContent('Hay otro vigente y aprobado.');
+    expect(region).not.toHaveTextContent('Falta que la familia');
   });
 
   it('goes from the checklist to the certificate and back, and the requirement is met after approving it', async () => {

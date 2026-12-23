@@ -151,13 +151,17 @@ export function useDocumentUpload(options: { identity: FamilyIdentity; athleteId
             if (mounted.current) setState((s) => (s.step === 'sending' ? { ...s, progress: fraction } : s));
           },
         });
-        if (!mounted.current) return;
-        releasePreview();
-        attempt.current = null;
-        setState({ step: 'sent' });
-        await refresh();
+        if (mounted.current) {
+          releasePreview();
+          attempt.current = null;
+          setState({ step: 'sent' });
+        }
+        await refresh(); // also when the slot is gone: whoever shows this athlete next must not offer the document again
       } catch (error) {
-        if (!mounted.current) return;
+        if (!mounted.current) {
+          await refresh(); // nobody can retry any more, and the server may have stored it
+          return;
+        }
         const failure = uploadFailure(error, maxBytes, chained && replaces !== null);
         if (failure.action === 'retry-same') {
           setState({ step: 'failed', prepared, previewUrl: previewUrl.current, failure });

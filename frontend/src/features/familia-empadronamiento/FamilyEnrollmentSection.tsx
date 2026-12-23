@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { PedirCorreccion } from '@/features/correcciones-familia/PedirCorreccion';
 import { goTo } from '@/features/documentos-checklist/DocumentChecklistView';
@@ -13,11 +13,11 @@ import type { FamilyIdentity } from '@/features/familia/identity';
 import { SeasonSelect } from '@/features/familia/SeasonSelect';
 import { StatusBadge } from '@/features/familia/StatusBadge';
 import { useFamilyEnrollment } from './hooks';
-import { FederationDocuments, federationDocumentAnchor, isFederationDocument } from './FederationDocuments';
+import { FederationDocuments, goToFederationDocument, isFederationDocument, type UnfinishedUploads } from './FederationDocuments';
 import { LicensesBlock } from './LicensesBlock';
 import {
   CONFIRMED_ON, DONE_REQUIREMENTS, NO_REQUIREMENTS, PENDING_REQUIREMENTS, PRESENTED_ON, PROCEDURE_LABELS, PROCEDURE_TEXTS, PROCEDURE_TONES, REQUIREMENTS_HELP, REQUIREMENTS_TITLE,
-  REQUIREMENT_STATE_LABELS, REQUIREMENT_STATE_TONES, SECTION_INTRO, SECTION_LOADING, SECTION_TITLE, progressText, ASK_CORRECTION, GO_TO_APTO, GO_TO_CONTACT, GO_TO_DOCUMENTS, UPLOAD_DOCUMENT, UPLOAD_NEW_DOCUMENT,
+  REQUIREMENT_STATE_LABELS, REQUIREMENT_STATE_TONES, SECTION_INTRO, SECTION_LOADING, SECTION_TITLE, progressText, ASK_CORRECTION, GO_TO_APTO, GO_TO_CONTACT, GO_TO_DOCUMENTS, SEASON_LOCKED, UPLOAD_DOCUMENT, UPLOAD_NEW_DOCUMENT,
 } from './messages';
 import type { FamilyEnrollment, FamilyRequirement } from './schemas';
 
@@ -40,7 +40,7 @@ function Actions({ requirement, athleteId, uploadOff, birthDateMissing }: { requ
     if (uploadOff || (birthDateMissing && requirement.codigo === 'CERTIFICADO_WADA')) return null;
     const { codigo, estado } = requirement;
     return (
-      <Button variant="outline" onClick={() => goTo(federationDocumentAnchor(codigo))}>
+      <Button variant="outline" onClick={() => goToFederationDocument(codigo)}>
         {estado === 'FALTA' ? UPLOAD_DOCUMENT : UPLOAD_NEW_DOCUMENT}
         <span className="sr-only">: {REQUIREMENT_LABELS[codigo]}</span>
       </Button>
@@ -138,7 +138,7 @@ function Requirements({ requirements, ...context }: { requirements: FamilyRequir
   );
 }
 
-function Detail({ data, identity, ...context }: { data: FamilyEnrollment; identity: FamilyIdentity } & RequirementContext) {
+function Detail({ data, identity, onUnfinished, ...context }: { data: FamilyEnrollment; identity: FamilyIdentity; onUnfinished: UnfinishedUploads } & RequirementContext) {
   const state = data.estado ?? 'SIN_INICIAR';
   return (
     <div className="space-y-5">
@@ -159,7 +159,7 @@ function Detail({ data, identity, ...context }: { data: FamilyEnrollment; identi
         ) : null}
       </div>
       <Requirements requirements={data.requisitos} {...context} />
-      <FederationDocuments identity={identity} athleteId={context.athleteId} requirements={data.requisitos} birthDateMissing={context.birthDateMissing} />
+      <FederationDocuments identity={identity} athleteId={context.athleteId} requirements={data.requisitos} birthDateMissing={context.birthDateMissing} onUnfinished={onUnfinished} />
       <LicensesBlock licenses={data.licencias} />
     </div>
   );
@@ -175,6 +175,11 @@ function Detail({ data, identity, ...context }: { data: FamilyEnrollment; identi
 export function FamilyEnrollmentSection({ identity, athleteId, birthDateMissing = false }: { identity: FamilyIdentity; athleteId: string; birthDateMissing?: boolean }) {
   const seasons = useFamilySeasons(identity, athleteId);
   const [chosen, setChosen] = useState<string | null>(null);
+  // An upload in flight, or one whose result is unknown, belongs to the slots on screen: changing the season would lose its retry.
+  const [unfinished, setUnfinished] = useState<readonly string[]>([]);
+  const onUnfinished = useCallback<UnfinishedUploads>((tipo, active) => {
+    setUnfinished((all) => (all.includes(tipo) === active ? all : active ? [...all, tipo] : all.filter((t) => t !== tipo)));
+  }, []);
   const options = seasons.data ?? [];
   const seasonId = chosen && options.some((s) => s.id === chosen) ? chosen : defaultSeason(options);
   const enrollment = useFamilyEnrollment(identity, athleteId, seasonId);
@@ -195,10 +200,10 @@ export function FamilyEnrollmentSection({ identity, athleteId, birthDateMissing 
         <p className="text-sm leading-relaxed text-muted">{SECTION_INTRO}</p>
       </div>
       {seasons.isError ? <ErrorBlock error={seasons.error} onRetry={() => void seasons.refetch()} /> : null}
-      <SeasonSelect options={options} value={seasonId} onChange={setChosen} />
+      <SeasonSelect options={options} value={seasonId} onChange={setChosen} lockedReason={unfinished.length > 0 ? SEASON_LOCKED : null} />
       {seasonId && enrollment.isPending ? <LoadingBlock label={SECTION_LOADING} /> : null}
       {seasonId && enrollment.isError ? <ErrorBlock error={enrollment.error} onRetry={() => void enrollment.refetch()} /> : null}
-      {enrollment.data && seasonId ? <Detail key={seasonId} data={enrollment.data} identity={identity} athleteId={athleteId} uploadOff={uploadOff} birthDateMissing={birthDateMissing} /> : null}
+      {enrollment.data && seasonId ? <Detail key={seasonId} data={enrollment.data} identity={identity} athleteId={athleteId} uploadOff={uploadOff} birthDateMissing={birthDateMissing} onUnfinished={onUnfinished} /> : null}
     </section>
   );
 }

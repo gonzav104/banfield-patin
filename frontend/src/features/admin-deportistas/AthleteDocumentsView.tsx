@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { StatusBadge, type BadgeTone } from '@/features/familia/StatusBadge';
 import type { DocumentStatus } from '@/features/familia/schemas';
-import { expiryText, hasNewerVersion, isExpired } from '@/features/documentos-federativos/federation-documents';
+import { expiryText, isExpired, successorOf } from '@/features/documentos-federativos/federation-documents';
 import { DOCUMENT_LOADING, DOCUMENTS_EMPTY, DOCUMENTS_LOADING, DOCUMENTS_NOTE, DOCUMENTS_TITLE, documentTypeLabel, PDF_READY, TUTOR_DOCUMENTS_EMPTY } from './messages';
 import type { DocumentReviewAction } from './api';
 import { canReview } from './use-document-review';
@@ -29,8 +29,18 @@ export function uploadDate(iso: string): string | null {
   return Number.isNaN(date.getTime()) ? null : dateFormat.format(date);
 }
 
-function DocumentRow({ document, newer, busy, onOpen, rowRef, reviewDisabled, onReview, owner }: {
-  document: AdminDocument; /** The family already sent a later one of the same type. */ newer: boolean; busy: boolean; onOpen: () => void; rowRef: (node: HTMLLIElement | null) => void;
+const timeFormat = new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Argentina/Buenos_Aires' });
+/** Date and time: two uploads of the same type can be of the same day. */
+function uploadMoment(iso: string): string {
+  const day = uploadDate(iso);
+  return day ? `cargado el ${day}, ${timeFormat.format(new Date(iso))}` : 'sin fecha de carga';
+}
+
+/** What is left to do about an observed or expired document, given the other uploads of its type. */
+const NEXT_STEP = { covered: 'Hay otro vigente y aprobado.', newer: 'La familia ya cargó uno más nuevo.' } as const;
+
+function DocumentRow({ document, successor, repeated, busy, onOpen, rowRef, reviewDisabled, onReview, owner }: {
+  document: AdminDocument; successor: ReturnType<typeof successorOf>; /** Another row has the same type: the buttons need the date to be told apart. */ repeated: boolean; busy: boolean; onOpen: () => void; rowRef: (node: HTMLLIElement | null) => void;
   reviewDisabled: boolean; onReview: (action: DocumentReviewAction) => void; owner: 'deportista' | 'tutor';
 }) {
   const label = documentTypeLabel(document.tipo);
@@ -38,6 +48,7 @@ function DocumentRow({ document, newer, busy, onOpen, rowRef, reviewDisabled, on
   const status = STATUS[expired ? 'VENCIDO' : document.estado];
   const expiry = expiryText(document);
   const date = uploadDate(document.creadoEn);
+  const name = repeated ? `${label}, ${uploadMoment(document.creadoEn)}` : label;
   const reason = document.estado === 'OBSERVADO' ? document.motivoObservacion?.trim() : null;
   return (
     <li ref={rowRef} data-review-scope className="space-y-2 rounded-xl border border-line p-4">
@@ -51,17 +62,17 @@ function DocumentRow({ document, newer, busy, onOpen, rowRef, reviewDisabled, on
       {expiry ? <p className="text-sm">{expiry}</p> : null}
       {reason ? <p className="break-words text-sm">Motivo de la observación: {reason}</p> : null}
       {document.estado === 'OBSERVADO' || expired ? (
-        <p className="text-sm text-muted">{newer ? 'La familia ya cargó uno más nuevo.' : 'Falta que la familia cargue un archivo nuevo.'}</p>
+        <p className="text-sm text-muted">{successor ? NEXT_STEP[successor] : 'Falta que la familia cargue un archivo nuevo.'}</p>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        <Button variant="outline" disabled={busy} onClick={onOpen} aria-label={`Abrir documento: ${label}`}>
+        <Button variant="outline" disabled={busy} onClick={onOpen} aria-label={`Abrir documento: ${name}`}>
           Abrir documento
         </Button>
         {canReview(document, 'APROBADO', owner) ? (
-          <Button disabled={reviewDisabled} onClick={() => onReview('APROBADO')} aria-label={`Aprobar documento: ${label}`}>Aprobar</Button>
+          <Button disabled={reviewDisabled} onClick={() => onReview('APROBADO')} aria-label={`Aprobar documento: ${name}`}>Aprobar</Button>
         ) : null}
         {canReview(document, 'OBSERVADO', owner) ? (
-          <Button variant="outline" disabled={reviewDisabled} onClick={() => onReview('OBSERVADO')} aria-label={`Observar documento: ${label}`}>Observar</Button>
+          <Button variant="outline" disabled={reviewDisabled} onClick={() => onReview('OBSERVADO')} aria-label={`Observar documento: ${name}`}>Observar</Button>
         ) : null}
       </div>
     </li>
@@ -167,7 +178,8 @@ export function AthleteDocumentsView({ documents, loading, listError, onRetryLis
             <DocumentRow
               key={document.id}
               document={document}
-              newer={hasNewerVersion(document, documents)}
+              successor={successorOf(document, documents)}
+              repeated={documents.some((other) => other.id !== document.id && other.tipo === document.tipo)}
               busy={busy}
               reviewDisabled={reviewDisabled}
               owner={owner}

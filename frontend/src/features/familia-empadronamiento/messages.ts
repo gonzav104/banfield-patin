@@ -76,6 +76,7 @@ export const ASK_CORRECTION = 'Pedir una corrección de datos';
 export const FEDERATION_DOCUMENTS_TITLE = 'Documentos para la federación';
 export const FEDERATION_DOCUMENTS_HELP = 'Subí una foto o un PDF de cada documento. El club lo revisa antes de usarlo.';
 export const FEDERATION_DOCUMENTS_LOADING = 'Cargando los documentos…';
+export const SEASON_LOCKED = 'Terminá o descartá el envío en curso para cambiar de temporada.';
 export const WADA_NEEDS_BIRTH_DATE = 'El club todavía no tiene la fecha de nacimiento, y sin ella no se sabe si el certificado corresponde. Podés pedir que la completen en «Datos personales completos».';
 
 export const LICENSES_TITLE = 'Licencia';

@@ -154,4 +154,62 @@ describe('federation documents of the family (mock backend)', () => {
     await waitFor(async () => expect(within(await region()).queryByRole('article', { name: WADA })).not.toBeInTheDocument());
     expect(await slot(SOLICITUD)).toBeInTheDocument();
   });
+
+  it('keeps the season while an upload is in flight or its result is unknown, so that nothing is offered twice', async () => {
+    const athlete = own({ years: [2025, 2026] });
+    backend.override('post', uploadsUrl(athlete.id), { status: 503, body: { codigo: 'RESULTADO_CARGA_INCIERTO' } });
+    const held = backend.hold('post', uploadsUrl(athlete.id));
+    renderApp(`/familia/deportistas/${athlete.id}`);
+    await slot(SOLICITUD);
+    const season = within(await region()).getByRole('combobox');
+    expect(season).toBeEnabled();
+    await sendPdf(SOLICITUD, 'Elegir archivo para la Solicitud de licencia');
+    const retry = await within(await slot(SOLICITUD)).findByRole('button', { name: 'Reintentar' });
+    expect(season).toBeDisabled();
+    expect(season).toHaveAccessibleDescription('Terminá o descartá el envío en curso para cambiar de temporada.');
+    await userEvent.click(retry); // now in flight: the answer is held
+    expect(season).toBeDisabled();
+    act(() => held.release());
+    await waitFor(async () => expect(await row(SOLICITUD)).toHaveTextContent('En revisión'));
+    expect(season).toBeEnabled();
+  });
+
+  it('an upload that ends after leaving the sheet stops being offered on the sheet opened meanwhile', async () => {
+    const athlete = own();
+    const held = backend.hold('post', uploadsUrl(athlete.id));
+    renderApp(`/familia/deportistas/${athlete.id}`);
+    await slot(SOLICITUD);
+    await sendPdf(SOLICITUD, 'Elegir archivo para la Solicitud de licencia');
+    await userEvent.click(screen.getAllByRole('link', { name: 'Deportistas' })[0]!);
+    const back = await screen.findByRole('link', { name: /Ana/ });
+    // Back before the upload ends: the server has not published the document yet.
+    const nothingYet = { contenido: [], pagina: 0, tamanio: 100, totalElementos: 0 };
+    backend.override('get', `${uploadsUrl(athlete.id)}?page=0&size=100`, { status: 200, body: nothingYet });
+    await userEvent.click(back);
+    expect(await slot(SOLICITUD)).toHaveTextContent('Falta');
+    act(() => held.release());
+    await waitFor(async () => expect(await slot(SOLICITUD)).toHaveTextContent('En revisión'));
+    expect(within(await slot(SOLICITUD)).queryByLabelText(/^Elegir archivo/)).not.toBeInTheDocument();
+  });
+
+  it('keeps the focus on the document when the availability of uploads arrives later', async () => {
+    const athlete = own();
+    const held = backend.hold('get', '/familia/documentos/disponibilidad');
+    renderApp(`/familia/deportistas/${athlete.id}`);
+    await slot(SOLICITUD);
+    await userEvent.click(await within(await row(SOLICITUD)).findByRole('button', { name: /^Cargar el documento/ }));
+    expect(await slot(SOLICITUD)).toHaveFocus();
+    act(() => held.release());
+    expect(await within(await slot(SOLICITUD)).findByLabelText(/^Elegir archivo/)).toBeInTheDocument();
+    expect(await slot(SOLICITUD)).toHaveFocus();
+  });
+
+  it('without a birth date does not ask for another certificate either, even if one was observed', async () => {
+    const athlete = own({ edad: null });
+    backend.seedDocument(athlete.id, { tipo: 'CERTIFICADO_WADA', estado: 'OBSERVADO', motivoObservacion: 'No se lee' });
+    renderApp(`/familia/deportistas/${athlete.id}`);
+    expect(await slot(WADA)).toHaveTextContent('No se lee');
+    expect(within(await slot(SOLICITUD)).getByLabelText(/^Elegir archivo/)).toBeInTheDocument();
+    expect(within(await slot(WADA)).queryByLabelText(/^Elegir archivo/)).not.toBeInTheDocument();
+  });
 });
