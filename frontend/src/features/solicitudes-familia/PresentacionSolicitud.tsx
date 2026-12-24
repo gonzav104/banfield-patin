@@ -1,13 +1,12 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { z } from 'zod';
+import { schoolDay } from '@/lib/school-time';
 import { cn } from '@/lib/utils';
 import { EstadoSolicitud } from './EstadoSolicitud';
 import type { estadoSolicitud } from './lectura';
 
 type Estado = z.infer<typeof estadoSolicitud>;
-
-const fecha = new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium' });
 
 /** One request of the family's own list: state first, then what it is about and when it was sent. The whole card opens it. */
 export function FilaSolicitud({ to, estado, creadaEn, prefijo, children }: { to: string; estado: Estado; creadaEn: string; prefijo?: string; children?: ReactNode }) {
@@ -17,7 +16,7 @@ export function FilaSolicitud({ to, estado, creadaEn, prefijo, children }: { to:
         {prefijo ? <span className="sr-only">{prefijo}</span> : null}{' '}
         <EstadoSolicitud estado={estado} />{' '}
         {children ? <span className="block break-words font-semibold group-hover:underline">{children}</span> : null}{' '}
-        <span className="block text-sm text-muted">Enviada el <time dateTime={creadaEn}>{fecha.format(new Date(creadaEn))}</time></span>
+        <span className="block text-sm text-muted">Enviada el <time dateTime={creadaEn}>{schoolDay(new Date(creadaEn))}</time></span>
       </Link>
     </li>
   );

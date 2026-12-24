@@ -16,7 +16,7 @@ describe('school zone conversions', () => {
   it('shows a stored instant as Argentine wall time', () => {
     expect(toSchoolInput('2027-05-10T02:59:00Z')).toBe('2027-05-09T23:59');
     expect(toSchoolInput('2027-05-10T03:00:00.000000Z')).toBe('2027-05-10T00:00');
-    expect(formatInstant('2027-05-10T02:59:00Z')).toMatch(/9 may 2027.*11:59|9 may 2027.*23:59/);
+    expect(formatInstant('2027-05-10T02:59:00Z')).toBe('9 may 2027, 23:59');
   });
 
   it('never moves a calendar day', () => {

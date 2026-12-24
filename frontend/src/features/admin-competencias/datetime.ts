@@ -1,9 +1,9 @@
+import { SCHOOL_ZONE, schoolDateTime } from '@/lib/school-time';
+
 /**
  * Every date and time of a competition is read and typed in the school's zone, whatever the browser's zone is
  * (docs/F6-COMPETENCIAS.md, R11).
  */
-export const SCHOOL_ZONE = 'America/Argentina/Buenos_Aires';
-
 const wallClock = new Intl.DateTimeFormat('en-CA', {
   timeZone: SCHOOL_ZONE, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
 });
@@ -28,13 +28,12 @@ export function fromSchoolInput(value: string): string {
   return new Date(guess - (wallTime(first) - first)).toISOString();
 }
 
-const instantFormat = new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium', timeStyle: 'short', timeZone: SCHOOL_ZONE });
 /** A calendar day has no zone: it is formatted in UTC so that it never moves. */
 const dayFormat = new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium', timeZone: 'UTC' });
 
 export function formatInstant(iso: string): string {
   const instant = new Date(iso);
-  return Number.isNaN(instant.getTime()) ? iso : instantFormat.format(instant);
+  return Number.isNaN(instant.getTime()) ? iso : schoolDateTime(instant);
 }
 
 export function formatDay(day: string): string {

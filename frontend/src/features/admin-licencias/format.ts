@@ -1,6 +1,7 @@
+import { schoolDateTime } from '@/lib/school-time';
+
 const money = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' });
 const day = new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium', timeZone: 'UTC' });
-const instant = new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Argentina/Buenos_Aires' });
 
 /** An amount the backend sends as a decimal string («15000.00»). Anything else is shown as informed, never invented. */
 export function formatMoney(value: string): string {
@@ -14,5 +15,5 @@ export function formatDay(value: string): string {
 }
 
 export function formatInstant(value: string | null): string {
-  return value === null || Number.isNaN(Date.parse(value)) ? 'Sin dato' : instant.format(new Date(value));
+  return value === null || Number.isNaN(Date.parse(value)) ? 'Sin dato' : schoolDateTime(new Date(value));
 }

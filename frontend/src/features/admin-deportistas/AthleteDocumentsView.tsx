@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { schoolTime } from '@/lib/school-time';
 import { cn } from '@/lib/utils';
 import { StatusBadge, type BadgeTone } from '@/features/familia/StatusBadge';
 import type { DocumentStatus } from '@/features/familia/schemas';
@@ -29,11 +30,10 @@ export function uploadDate(iso: string): string | null {
   return Number.isNaN(date.getTime()) ? null : dateFormat.format(date);
 }
 
-const timeFormat = new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Argentina/Buenos_Aires' });
 /** Date and time: two uploads of the same type can be of the same day. */
 function uploadMoment(iso: string): string {
   const day = uploadDate(iso);
-  return day ? `cargado el ${day}, ${timeFormat.format(new Date(iso))}` : 'sin fecha de carga';
+  return day ? `cargado el ${day}, ${schoolTime(new Date(iso))}` : 'sin fecha de carga';
 }
 
 /** What is left to do about an observed or expired document, given the other uploads of its type. */

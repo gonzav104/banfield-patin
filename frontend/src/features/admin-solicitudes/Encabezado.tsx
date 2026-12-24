@@ -1,8 +1,7 @@
 import { FocusIfLost } from '@/components/ui/focus-if-lost';
 import { EstadoSolicitud } from '@/features/solicitudes-familia/EstadoSolicitud';
+import { schoolDateTime } from '@/lib/school-time';
 import type { DetalleAdminSolicitud, TipoSolicitud } from './api';
-
-export const fecha = new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Argentina/Buenos_Aires' });
 
 export const etiquetasTipoBandeja: Record<TipoSolicitud, string> = {
   ALTA_DEPORTISTA: 'Incorporación de deportista',
@@ -19,7 +18,7 @@ export function Encabezado({ solicitud, enfocar }: { solicitud: DetalleAdminSoli
       <div className="min-w-0 break-words">
         <p className="text-sm font-semibold text-accent-fg">{etiquetasTipoBandeja[solicitud.tipo]}</p>
         <FocusIfLost as="h2" active={enfocar} className="text-xl font-bold">{solicitud.familiaNombre}</FocusIfLost>
-        <p className="text-sm text-muted">Enviada el <time dateTime={solicitud.creadaEn}>{fecha.format(new Date(solicitud.creadaEn))}</time></p>
+        <p className="text-sm text-muted">Enviada el <time dateTime={solicitud.creadaEn}>{schoolDateTime(new Date(solicitud.creadaEn))}</time></p>
       </div>
       <p><span className="sr-only">Estado: </span><EstadoSolicitud estado={solicitud.estado} admin /></p>
     </header>

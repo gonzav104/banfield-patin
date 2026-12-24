@@ -9,6 +9,7 @@ import { ConfirmDialog } from '@/features/admin-temporadas/ConfirmDialog';
 import { useSession } from '@/features/auth/session';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
 import { ApiError } from '@/lib/api-error';
+import { schoolDateTime } from '@/lib/school-time';
 import { cn } from '@/lib/utils';
 import { forwardedListState, athleteDetailPath, withSheetState } from '@/features/admin-datos-deportivos/navigation';
 import { ENROLLMENT_TONES } from '@/features/admin-deportistas/summary-state';
@@ -24,8 +25,7 @@ import { ChecklistSection } from './ChecklistSection';
 import { licensesPath, panelPath, submissionPath } from './navigation';
 import type { Checklist, Enrollment, EnrollmentAction, ProcedureState } from './schemas';
 
-const dateFormat = new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Argentina/Buenos_Aires' });
-const formatInstant = (value: string | null) => (value === null || Number.isNaN(Date.parse(value)) ? 'Sin dato' : dateFormat.format(new Date(value)));
+const formatInstant = (value: string | null) => (value === null || Number.isNaN(Date.parse(value)) ? 'Sin dato' : schoolDateTime(new Date(value)));
 
 const LINK = 'inline-flex min-h-11 items-center text-sm font-semibold text-accent-fg underline-offset-4 hover:underline';
 

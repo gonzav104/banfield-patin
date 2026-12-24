@@ -1,3 +1,4 @@
+import { schoolDateTime } from '@/lib/school-time';
 import type { InvitationStatus } from './schemas';
 
 export const STATUS_LABEL: Record<InvitationStatus, string> = {
@@ -7,10 +8,8 @@ export const STATUS_LABEL: Record<InvitationStatus, string> = {
   EXPIRADA: 'Vencida',
 };
 
-const formatter = new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium', timeStyle: 'short' });
-
 export function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return '—';
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? '—' : formatter.format(date);
+  return Number.isNaN(date.getTime()) ? '—' : schoolDateTime(date);
 }
