@@ -4,6 +4,7 @@ import java.time.LocalDate;
 
 import com.banfieldpatin.backend.deportistas.Cuil;
 import com.banfieldpatin.backend.deportistas.Dni;
+import com.banfieldpatin.backend.deportistas.FechaNacimiento;
 import com.fasterxml.jackson.annotation.JsonAnySetter;
 
 import jakarta.validation.constraints.Email;
@@ -23,7 +24,7 @@ public record DeportistaSolicitud(
 		@NotBlank @Size(max = 100) String nombre,
 		@NotBlank @Size(max = 100) String apellido,
 		@Size(max = 20) @Cuil String cuil,
-		@Past LocalDate fechaNacimiento,
+		@Past @FechaNacimiento LocalDate fechaNacimiento,
 		@Size(max = 80) String nacionalidad,
 		@Size(max = 180) String domicilio,
 		@Size(max = 250) String otrosDatosDomicilio,

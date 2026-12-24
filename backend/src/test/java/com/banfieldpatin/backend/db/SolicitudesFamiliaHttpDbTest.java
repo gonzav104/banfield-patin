@@ -242,6 +242,20 @@ class SolicitudesFamiliaHttpDbTest extends BaseDbTest {
 	}
 
 	@Test
+	void unAltaGuardadaConFechaInvalidaNoSeCreaYExplicaElMotivo() throws Exception {
+		String id = solicitud(propia, DNI, UUID.randomUUID());
+		assertThat(jdbc.sql("UPDATE gestion_patin.solicitud_deportista SET fecha_nacimiento='0213-05-01' WHERE solicitud_id=CAST(:id AS uuid)")
+				.param("id", id).update()).isOne();
+
+		vincular(sesionAdmin(propia.escuela()), id, "CREAR_Y_VINCULAR", "").andExpect(status().isConflict())
+				.andExpect(jsonPath("$.codigo").value("FECHA_NACIMIENTO_INVALIDA"));
+
+		assertThat(estado(id)).isEqualTo("PENDIENTE");
+		assertThat(jdbc.sql("SELECT count(*) FROM gestion_patin.deportista WHERE escuela_id=:e").param("e", propia.escuela())
+				.query(Integer.class).single()).isZero();
+	}
+
+	@Test
 	void vincularExigeDniExactoActivoNoSobrescribeYConservaPrincipalPrevio() throws Exception {
 		String id = solicitud(propia, DNI, UUID.randomUUID());
 		var admin = sesionAdmin(propia.escuela());

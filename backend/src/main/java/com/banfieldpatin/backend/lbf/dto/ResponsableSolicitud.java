@@ -4,6 +4,7 @@ import java.time.LocalDate;
 
 import com.banfieldpatin.backend.competencias.dto.TextoCompetencia;
 import com.banfieldpatin.backend.deportistas.Dni;
+import com.banfieldpatin.backend.deportistas.FechaNacimiento;
 import com.banfieldpatin.backend.documentos.revision.RevisionDocumentoSolicitud.Cadena;
 import com.banfieldpatin.backend.familias.dto.VersionFamiliaDecimal;
 import com.fasterxml.jackson.annotation.JsonAnySetter;
@@ -32,7 +33,7 @@ public record ResponsableSolicitud(
 		apellido = TextoCompetencia.recortar(apellido);
 		nombre = TextoCompetencia.recortar(nombre);
 		dni = TextoCompetencia.opcional(dni);
-		if (fechaNacimiento != null && fechaNacimiento.getYear() < 1900) {
+		if (fechaNacimiento != null && fechaNacimiento.getYear() < FechaNacimiento.PRIMER_ANIO) {
 			throw new IllegalArgumentException("Fecha de nacimiento fuera del rango admitido");
 		}
 	}

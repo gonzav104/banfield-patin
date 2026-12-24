@@ -229,7 +229,7 @@ public class ListaBuenaFeService {
 				continue;
 			}
 			exigir(faltan, Alcance.RESPONSABLE, null, prefijo + ".dni", persona.dni());
-			exigir(faltan, Alcance.RESPONSABLE, null, prefijo + ".fechaNacimiento", persona.fechaNacimiento());
+			exigir(faltan, Alcance.RESPONSABLE, null, prefijo + ".fechaNacimiento", exportable(persona.fechaNacimiento()));
 		}
 		if (participantes.isEmpty()) {
 			faltan.add(new Faltante(Alcance.DEPORTISTA, null, "participantes"));
@@ -239,7 +239,7 @@ public class ListaBuenaFeService {
 			exigir(faltan, Alcance.DEPORTISTA, id, "apellido", p.apellido());
 			exigir(faltan, Alcance.DEPORTISTA, id, "nombre", p.nombre());
 			exigir(faltan, Alcance.DEPORTISTA, id, "dni", p.dni());
-			exigir(faltan, Alcance.DEPORTISTA, id, "fechaNacimiento", p.fechaNacimiento());
+			exigir(faltan, Alcance.DEPORTISTA, id, "fechaNacimiento", exportable(p.fechaNacimiento()));
 			exigir(faltan, Alcance.DEPORTISTA, id, "categoria", p.categoria());
 			exigir(faltan, Alcance.DEPORTISTA, id, "rama", p.rama());
 			exigir(faltan, Alcance.DEPORTISTA, id, "divisional", p.divisional());
@@ -249,6 +249,11 @@ public class ListaBuenaFeService {
 			}
 		}
 		return faltan;
+	}
+
+	/** Una fecha guardada que Excel no puede mostrar falta: se corrige en la ficha antes de exportar. */
+	private static LocalDate exportable(LocalDate nacimiento) {
+		return nacimiento == null || nacimiento.isBefore(HojaXlsx.PRIMERA_FECHA) ? null : nacimiento;
 	}
 
 	private static void exigir(List<Faltante> faltan, Alcance alcance, UUID id, String campo, Object valor) {

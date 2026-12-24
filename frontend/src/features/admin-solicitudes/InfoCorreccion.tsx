@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom';
 import { Comparison } from '@/components/ui/comparison';
 import type { DetalleAdminAdulto, DetalleAdminCorreccion } from './api';
-import { cambiaAlAdulto, cambiaAlgo, duplicadoEnFamilia, filasAdulto, filasComparadas, REVISION_DNI, type FilaComparada } from './comparacion';
+import { cambiaAlAdulto, cambiaAlgo, duplicadoEnFamilia, filasAdulto, filasComparadas, NACIMIENTO_INVALIDO,
+  nacimientoInvalido, REVISION_DNI, type FilaComparada } from './comparacion';
 import { Encabezado } from './Encabezado';
 import { motivosResolucion, nombresMotivo } from './resolucion-api';
 
@@ -129,6 +130,7 @@ export function InfoCorreccion({ detalle }: { detalle: DetalleAdminCorreccion })
       )}
       <Motivo codigo={detalle.motivoCodigo} detalle={detalle.motivoDetalle} />
       <Comparacion filas={filasComparadas(detalle)} />
+      {pendiente && detalle.vinculoActivo && nacimientoInvalido(detalle) && <p role="alert">{NACIMIENTO_INVALIDO}</p>}
       {identidad && <Coincidencias detalle={detalle} />}
       {pendiente && identidad && cambiaAlgo(detalle) && <p className="font-semibold">{REVISION_DNI}</p>}
     </div>

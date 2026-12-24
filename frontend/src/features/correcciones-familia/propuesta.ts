@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { isPastDate, isValidCuil, MAX_LENGTH, normalizeDni } from '@/features/admin-deportistas/athlete-form';
+import { isBirthDate, isValidCuil, MAX_LENGTH, normalizeDni } from '@/features/admin-deportistas/athlete-form';
 import { INVALID_BIRTH_DATE, INVALID_CUIL, INVALID_DNI } from '@/features/admin-deportistas/messages';
 import { contactFormSchema, toContactInput, textField } from '@/features/familia/contact-form';
 import type { TipoCorreccion } from './lectura';
@@ -20,7 +20,7 @@ const identitySchema = z.object({
   apellido: textField(MAX_LENGTH.apellido),
   dni: optional(MAX_LENGTH.dni, (value) => /^[0-9]{7,9}$/.test(normalizeDni(value)), INVALID_DNI),
   cuil: optional(MAX_LENGTH.cuil, isValidCuil, INVALID_CUIL),
-  fechaNacimiento: optional(MAX_LENGTH.fechaNacimiento, isPastDate, INVALID_BIRTH_DATE),
+  fechaNacimiento: optional(MAX_LENGTH.fechaNacimiento, isBirthDate, INVALID_BIRTH_DATE),
 });
 
 /** An adult's identity is name, surname and DNI. */

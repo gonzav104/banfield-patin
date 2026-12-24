@@ -123,6 +123,9 @@ public class SolicitudesAdminService {
 		UUID familia = solicitud.resumen().familiaId();
 		VinculoRespuesta vinculo = switch (orden.accion()) {
 			case CREAR_Y_VINCULAR -> {
+				if (!validator.validateProperty(solicitud.datos(), "fechaNacimiento").isEmpty()) {
+					throw ResolucionCorreccionService.nacimientoInvalido();
+				}
 				if (!validator.validate(solicitud.datos()).isEmpty()) {
 					throw new ExcepcionNegocio(HttpStatus.CONFLICT, "DATOS_INCOMPLETOS", "Revise los datos de la solicitud.");
 				}

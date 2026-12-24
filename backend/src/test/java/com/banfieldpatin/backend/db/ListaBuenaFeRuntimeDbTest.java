@@ -19,6 +19,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Tag;
@@ -170,6 +171,20 @@ class ListaBuenaFeRuntimeDbTest {
 			completa = tx.execute(t -> lista.vistaPrevia(admin, competencia));
 			assertThat(completa.faltantes()).isEmpty();
 			assertThat(completa.exportable()).isTrue();
+			// Una fecha guardada que Excel no puede mostrar se pide de nuevo, con nombre y apellido, en vez de frenar la exportación.
+			for (var caso : Map.of(LocalDate.of(213, 5, 1), 1, LocalDate.of(1900, 2, 28), 1, LocalDate.of(1900, 3, 1), 0).entrySet()) {
+				owner.sql("UPDATE gestion_patin.deportista SET fecha_nacimiento = :n WHERE id = :id").param("n", caso.getKey())
+						.param("id", bravo).update();
+				owner.sql("UPDATE gestion_patin.lista_responsable SET fecha_nacimiento = :n WHERE funcion = 'DELEGADO'")
+						.param("n", caso.getKey()).update();
+				var revisada = tx.execute(t -> lista.vistaPrevia(admin, competencia));
+				assertThat(revisada.faltantes()).as("%s", caso.getKey()).extracting(Faltante::campo).containsExactlyElementsOf(
+						caso.getValue() == 0 ? List.of() : List.of("delegado.fechaNacimiento", "fechaNacimiento"));
+				assertThat(revisada.exportable()).isEqualTo(caso.getValue() == 0);
+			}
+			owner.sql("UPDATE gestion_patin.deportista SET fecha_nacimiento = :n WHERE id = :id")
+					.param("n", LocalDate.of(anio - 12, 5, 1)).param("id", bravo).update();
+			owner.sql("UPDATE gestion_patin.lista_responsable SET fecha_nacimiento = DATE '1990-01-01'").update();
 			var repetida = tx.execute(t -> lista.vistaPrevia(admin, competencia));
 			assertThat(tx.execute(t -> lista.vistaPrevia(admin, competencia)).revision()).isEqualTo(repetida.revision());
 			var servicio = versiones(owner, jdbc, origen, lista, admin, competencia, completa.revision());

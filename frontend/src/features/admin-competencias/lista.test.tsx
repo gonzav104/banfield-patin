@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FakeBackend } from '@/test/fakeBackend';
@@ -100,6 +100,32 @@ describe('good-faith list', () => {
     expect(within(major).getAllByRole('listitem').map((li) => li.querySelector('p')!.textContent)).toEqual(['1. Alfa, Ana', '2. Beta, Ana']);
     expect(screen.getByRole('list', { name: 'Confirmados: Promocional' })).toHaveTextContent('3. Alba, Ana');
     expect(screen.getAllByRole('list', { name: /^Confirmados:/ })).toHaveLength(2);
+  });
+
+  it('asks for a valid birth date of the staff before sending anything', async () => {
+    stub();
+    backend.override('put', '/admin/competencias/c-1/responsables/ENTRENADOR', { status: 200, body: {} });
+    open();
+    const group = await screen.findByRole('group', { name: 'Entrenador' });
+    await userEvent.type(within(group).getByLabelText('Apellido'), 'Gómez');
+    await userEvent.type(within(group).getByLabelText('Nombre'), 'Eva');
+    for (const value of ['0213-05-04', '2999-01-01']) {
+      fireEvent.change(within(group).getByLabelText('Nacimiento'), { target: { value } });
+      for (const name of ['Usar en esta competencia', 'Guardar como predeterminado']) {
+        await userEvent.click(within(group).getByRole('button', { name }));
+        const field = within(group).getByLabelText('Nacimiento');
+        expect(field).toHaveAccessibleDescription('Ingresá una fecha de nacimiento válida, desde 1900 y anterior a hoy.');
+        expect(field).toBeInvalid();
+        expect(field).toHaveFocus();
+      }
+    }
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(writes()).toHaveLength(0);
+    fireEvent.change(within(group).getByLabelText('Nacimiento'), { target: { value: '1980-02-03' } });
+    expect(within(group).getByLabelText('Nacimiento')).toBeValid();
+    await userEvent.click(within(group).getByRole('button', { name: 'Usar en esta competencia' }));
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    expect(writes()[0]!.body).toMatchObject({ fechaNacimiento: '1980-02-03' });
   });
 
   it('confirms before changing a default of the club, which other competitions use', async () => {
