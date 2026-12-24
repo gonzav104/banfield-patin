@@ -127,6 +127,26 @@ class ListaExcelNacionalTest {
 		}
 	}
 
+	/** Un salto de línea o un espacio de más, que la ficha admite, no agranda la fila ni ensucia la lista. */
+	@Test
+	void losEspaciosYSaltosDelNombreSeUnifican() throws Exception {
+		var lista = ListasDePrueba.conNombre(1, " Prueba\r\n\tde  la Muestra", "Ana\n".repeat(3));
+		try (var libro = new XSSFWorkbook(new ByteArrayInputStream(ListaExcel.escribir(lista, ListasDePrueba.EMISION)))) {
+			assertThat(texto(libro, "E13")).isEqualTo("Prueba de la Muestra Ana Ana Ana");
+			assertThat(libro.getSheet(HOJA).getRow(12).getHeightInPoints()).isEqualTo(16.5f);
+		}
+	}
+
+	/** Excel no admite filas de más de 409,5 puntos: ni el peor nombre posible se acerca. */
+	@ParameterizedTest
+	@ValueSource(strings = { "W", "한", "漢" })
+	void ningunNombrePosibleSuperaElAltoMaximoDeExcel(String letra) throws Exception {
+		var lista = ListasDePrueba.conNombre(1, letra.repeat(100), letra.repeat(100));
+		try (var libro = new XSSFWorkbook(new ByteArrayInputStream(ListaExcel.escribir(lista, ListasDePrueba.EMISION)))) {
+			assertThat(libro.getSheet(HOJA).getRow(12).getHeightInPoints()).isBetween(151.5f, 226.5f);
+		}
+	}
+
 	/** El cálculo de líneas supone este ancho y esta letra: otra plantilla obliga a revisarlo. */
 	@Test
 	void laColumnaDeNombresEsLaQueSeMidio() throws Exception {

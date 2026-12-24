@@ -24,14 +24,15 @@ final class LineasDeTexto {
 
 	/** Con el ancho útil de la columna en píxeles. */
 	static int contar(String texto, int ancho) {
-		return Math.max(1, TILDES.matcher(Normalizer.normalize(texto, Normalizer.Form.NFD)).replaceAll("").lines()
-				.mapToInt(renglon -> partir(renglon, ancho * 100)).sum());
+		String sinTildes = TILDES.matcher(Normalizer.normalize(texto, Normalizer.Form.NFD)).replaceAll("");
+		// Vuelve a componer lo que no son tildes, como las sílabas coreanas.
+		return partir(Normalizer.normalize(sinTildes, Normalizer.Form.NFC), ancho * 100);
 	}
 
-	private static int partir(String renglon, int ancho) {
+	private static int partir(String texto, int ancho) {
 		int lineas = 1;
 		int usado = 0;
-		for (String palabra : CORTES.split(renglon)) {
+		for (String palabra : CORTES.split(texto)) {
 			int medida = medir(palabra.stripTrailing());
 			if (usado > 0 && usado + medida > ancho) {
 				lineas++;

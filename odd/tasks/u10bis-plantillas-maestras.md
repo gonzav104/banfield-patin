@@ -105,3 +105,5 @@ Textual: «Apruebo la alternativa C para U10-BIS.» con las siete decisiones, lo
 - El verificador exige esas dos excepciones tal como se declaran: rechaza otro alto, letra reducida, otra cantidad de páginas de ancho, escala fija o márgenes distintos.
 - Para B1: al cargar una plantilla hay que comprobar el ancho y la letra de la columna de nombres, y los bytes que siguen al final de cada imagen.
 - RED: 32 pruebas de listas fallaron antes de implementar.
+- Verificación independiente sin bloqueantes. Corregido: los espacios y saltos de línea de un nombre se unifican antes de medir y escribir, y una sílaba coreana cuenta como una letra. El peor nombre posible queda lejos del máximo de Excel.
+- Observaciones que no cambian la plantilla: la letra impresa ronda los 7 puntos por el ajuste al ancho, y la segunda página no repite los encabezados de columna.

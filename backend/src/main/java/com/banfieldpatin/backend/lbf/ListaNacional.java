@@ -111,7 +111,7 @@ final class ListaNacional {
 
 	private static void persona(Map<String, Object> valores, Map<String, String> reducidas, Map<String, Double> partidas, int fila,
 			String apellido, String nombre, LocalDate nacimiento, String dni) {
-		String completo = apellido + " " + nombre;
+		String completo = (apellido + " " + nombre).strip().replaceAll("\\s+", " ");
 		valores.put("E" + fila, completo);
 		int lineas = LineasDeTexto.contar(completo, ANCHO_NOMBRE);
 		if (lineas > 1) {

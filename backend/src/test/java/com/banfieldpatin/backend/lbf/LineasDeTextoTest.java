@@ -32,8 +32,12 @@ class LineasDeTextoTest {
 	}
 
 	@Test
-	void unTextoVacioOcupaUnaLineaYUnSaltoAgregaOtra() {
+	void unaSilabaCoreanaEsUnaSolaLetra() {
+		assertThat(LineasDeTexto.contar("한".repeat(18), 293)).isEqualTo(1);
+	}
+
+	@Test
+	void unTextoVacioOcupaUnaLinea() {
 		assertThat(LineasDeTexto.contar("", 293)).isEqualTo(1);
-		assertThat(LineasDeTexto.contar("Ana\nPrueba", 293)).isEqualTo(2);
 	}
 }
