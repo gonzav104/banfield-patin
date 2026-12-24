@@ -77,12 +77,30 @@ class VerificadorListaTest {
 			"imagen de lugar|drawing2.xml|xl/drawings/drawing2.xml|<xdr:col>[0-9]+</xdr:col>|<xdr:col>9</xdr:col>",
 			"estilo de la plantilla|styles.xml|xl/styles.xml|formatCode=\"mm/dd/yy\"|formatCode=\"yy\"",
 			"hoja oculta|workbook.xml|xl/workbook.xml|state=\"visible\"|state=\"hidden\"",
-			"otra hoja al abrir|no abre en la hoja de carga|xl/workbook.xml|activeTab=\"1\"|activeTab=\"0\"" })
+			"otra hoja al abrir|no abre en la hoja de carga|xl/workbook.xml|activeTab=\"1\"|activeTab=\"0\"",
+			"hoja de carga sin marcar|no está marcada|xl/worksheets/sheet2.xml|tabSelected=\"1\"|tabSelected=\"0\"",
+			"ventana oculta|workbook.xml|xl/workbook.xml|<workbookView |<workbookView visibility=\"veryHidden\" ",
+			"formato propio de Excel redefinido|formatos|xl/styles.xml|</numFmts>|<numFmt numFmtId=\"0\" formatCode=\";;;\"/></numFmts>",
+			"formato de la plantilla redefinido|formatos|xl/styles.xml|</numFmts>|<numFmt numFmtId=\"165\" formatCode=\";;;\"/></numFmts>",
+			"estilo agregado sin borde|cambió el estilo de la celda|xl/styles.xml|applyBorder=\"1\"([^>]*><alignment[^>]*shrinkToFit=\"1\")|applyBorder=\"0\"$1",
+			"celda duplicada|fuera de orden|xl/worksheets/sheet2.xml|(<c r=\"D25\"[^>]*>[^/]*</v></c>)|$1$1",
+			"celda sin referencia|fuera de orden|xl/worksheets/sheet2.xml|<c r=\"E14\"|<c",
+			"celda de otra fila|fuera de orden|xl/worksheets/sheet2.xml|<c r=\"E14\"|<c r=\"E15\"",
+			"fila duplicada|fuera de orden|xl/worksheets/sheet2.xml|(<row [^>]*r=\"40\"[^>]*>(?s:.*?)</row>)|$1$1",
+			"fórmula de matriz|fórmula de la celda B14|xl/worksheets/sheet2.xml|<f>\\+G14</f>|<f t=\"array\" ref=\"B14:B16\">+G14</f>",
+			"texto con otro formato|texto de la celda E14|xl/worksheets/sheet2.xml|<is><t[^>]*>Apellido2 Nombre</t></is>|<is><r><rPr><sz val=\"40\"/></rPr><t>Apellido2 Nombre</t></r></is>",
+			"agregado dentro de una celda|contenido de la celda A40|xl/worksheets/sheet2.xml|<c r=\"A40\"([^>]*)/>|<c r=\"A40\"$1><is><t>x</t></is></c>" })
 	void detieneLoQueNadieAutorizo(String caso, String motivo, String parte, String antes, String despues) throws Exception {
 		var cambios = cambios(12);
 		byte[] libro = alterar(ListaNacional.aplicar(NACIONAL.abrir(), cambios), parte, antes, despues);
 		assertThatThrownBy(() -> VerificadorLista.comprobar(NACIONAL.abrir(), libro, cambios))
 				.isInstanceOf(PlantillaNoCompatibleException.class).hasMessageContaining(motivo).hasMessageNotContainingAny("Apellido", "4000000");
+	}
+
+	/** Los cambios llevan nombres, documentos y fechas: impresos por error, no los muestran. */
+	@Test
+	void losCambiosNoSeImprimen() {
+		assertThat(cambios(3).toString()).doesNotContain("Apellido", "4000000", "2013");
 	}
 
 	@Test

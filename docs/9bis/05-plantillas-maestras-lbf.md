@@ -62,11 +62,13 @@ vista previa → plantilla vigente → motor (escribe) → verificador (POI, sol
 | --- | --- |
 | Partes del archivo | Son las mismas. Imágenes, textos compartidos, instructivo y Federados quedan iguales |
 | Datos | Cada uno se lee con POI igual al declarado, con su tipo: texto, número o fecha |
-| Resto de las celdas | Mismo contenido y estilo que en la plantilla. Una celda de más o de menos se rechaza |
+| Resto de las celdas | Mismo contenido y estilo que en la plantilla. Una fila o celda de más, repetida, de menos o fuera de orden se rechaza |
 | Fórmulas | Las de la plantilla, corridas si hubo filas nuevas. El resultado guardado es el que da recalcular |
-| Estilos | Los originales no cambian. Una celda reducida conserva fuente, bordes, relleno y alineación |
+| Estilos | Los estilos y formatos originales no cambian ni se redefinen. Una celda reducida conserva fuente, bordes, relleno y alineación |
 | Estructura | Altos, anchos, combinaciones, imágenes, saltos, márgenes, encabezado, pie y nombres definidos |
 | Al abrir | La hoja de carga es la activa y la única marcada |
+
+No compara datos auxiliares que Excel recalcula solo: la dimensión de la hoja, los contadores de estilos y el atributo `spans` de las filas.
 
 #### Límites del motor
 Clases `PaqueteXlsx`, `FormulaXlsx` y `HojaXlsx`. Escribir en celdas no pisa fórmulas ni celdas ocultas por una combinación. Agregar filas exige más: si el libro tiene algo que depende de las filas y el motor no sabe correr, se niega y lo nombra.

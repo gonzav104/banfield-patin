@@ -5,11 +5,15 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.IntUnaryOperator;
+import java.util.stream.IntStream;
 import java.util.zip.ZipInputStream;
 
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -55,6 +59,21 @@ final class VerificadorLista {
 		/** Dónde queda una fila de la plantilla. */
 		int corrida(int fila) {
 			return fila >= insercion ? fila + agregadas : fila;
+		}
+
+		boolean nueva(int fila) {
+			return fila >= insercion && fila < insercion + agregadas;
+		}
+
+		/** La fila de la plantilla que corresponde a una del resultado: las nuevas copian la anterior a la inserción, que es interior. */
+		int origen(int fila) {
+			return nueva(fila) ? insercion - 1 : fila >= insercion ? fila - agregadas : fila;
+		}
+
+		/** Sin los valores: son datos personales. */
+		@Override
+		public String toString() {
+			return "Cambios[" + hoja + ", " + valores.size() + " valores]";
 		}
 	}
 
@@ -116,6 +135,7 @@ final class VerificadorLista {
 			Document a = xml(original);
 			Document b = xml(escrita);
 			if (parte.equals(parteHoja)) {
+				celdas(a, b);
 				List.of(a, b).forEach(VerificadorLista::sinCeldas);
 				desmarcar(a);
 				desmarcar(b);
@@ -144,7 +164,75 @@ final class VerificadorLista {
 		}
 	}
 
-	/** Las celdas, sus combinaciones y la dimensión se comprueban aparte, con POI. */
+	/**
+	 * Lo que POI no muestra al leer: de una celda repetida se queda con la última, y no distingue una fórmula de matriz ni un texto con
+	 * formato propio. Filas y celdas van en orden, sin repetirse, y cada una lleva solo lo que ya traía o lo que se escribió.
+	 */
+	private void celdas(Document plantilla, Document hoja) {
+		Map<String, Element> originales = new HashMap<>();
+		elementos(plantilla, "c").forEach(c -> originales.put(c.getAttribute("r"), c));
+		int filaPrevia = 0;
+		for (Element fila : elementos(hoja, "row")) {
+			String numero = fila.getAttribute("r");
+			exigir(numero.matches("[1-9][0-9]{0,6}") && Integer.parseInt(numero) > filaPrevia, "hay una fila repetida o fuera de orden");
+			filaPrevia = Integer.parseInt(numero);
+			int columnaPrevia = -1;
+			for (Element c : hijos(fila)) {
+				String referencia = c.getAttribute("r");
+				exigir(c.getLocalName().equals("c") && referencia.matches("[A-Z]{1,3}" + numero), "hay una celda fuera de orden en la fila " + numero);
+				int columna = new CellReference(referencia).getCol();
+				exigir(columna > columnaPrevia, "hay una celda repetida o fuera de orden en la fila " + numero);
+				columnaPrevia = columna;
+				forma(c, originales.get(new CellReference(cambios.origen(filaPrevia) - 1, columna).formatAsString()), referencia);
+			}
+		}
+	}
+
+	private void forma(Element c, Element original, String referencia) {
+		for (var atributo : atributos(c)) {
+			exigir(Set.of("r", "s", "t").contains(atributo) || original != null && original.getAttribute(atributo).equals(c.getAttribute(atributo)),
+					"cambió un atributo de la celda " + referencia);
+		}
+		Element formulaOriginal = original == null ? null : parte(original, "f");
+		List<String> vistas = new ArrayList<>();
+		for (Element e : hijos(c)) {
+			String nombre = e.getLocalName();
+			exigir(!vistas.contains(nombre), "se repite el contenido de la celda " + referencia);
+			vistas.add(nombre);
+			switch (nombre) {
+				case "v" -> {
+				}
+				case "f" -> {
+					// Compartida o simple, da la misma fórmula y POI ya la compara; cualquier otra tiene que venir de la plantilla.
+					for (String atributo : atributos(e)) {
+						boolean compartida = Set.of("si", "ref").contains(atributo) && e.getAttribute("t").equals("shared")
+								|| atributo.equals("t") && Set.of("normal", "shared").contains(e.getAttribute("t"));
+						exigir(compartida || formulaOriginal != null && formulaOriginal.getAttribute(atributo).equals(e.getAttribute(atributo)),
+								"cambió la clase de fórmula de la celda " + referencia);
+					}
+				}
+				case "is" -> {
+					boolean escrita = cambios.valores().get(referencia) instanceof String;
+					boolean simple = hijos(e).size() == 1 && hijos(e).getFirst().getLocalName().equals("t");
+					Element previo = original == null ? null : parte(original, "is");
+					exigir(escrita || previo != null && previo.isEqualNode(e), "cambió el contenido de la celda " + referencia);
+					exigir(!escrita || simple, "cambió el formato del texto de la celda " + referencia);
+				}
+				default -> throw diferencia("cambió el contenido de la celda " + referencia);
+			}
+		}
+	}
+
+	private static Element parte(Element celda, String nombre) {
+		return hijos(celda).stream().filter(e -> e.getLocalName().equals(nombre)).findFirst().orElse(null);
+	}
+
+	private static List<String> atributos(Element elemento) {
+		var mapa = elemento.getAttributes();
+		return IntStream.range(0, mapa.getLength()).mapToObj(i -> mapa.item(i).getNodeName()).filter(n -> !n.startsWith("xmlns")).toList();
+	}
+
+	/** Las celdas, sus combinaciones y la dimensión se comprueban aparte. */
 	private static void sinCeldas(Document hoja) {
 		for (String nombre : List.of("sheetData", "mergeCells", "dimension")) {
 			elementos(hoja, nombre).forEach(e -> e.getParentNode().removeChild(e));
@@ -158,7 +246,12 @@ final class VerificadorLista {
 	/** Hoja activa y nombres definidos, que también se comprueban con POI. */
 	private static void libro(Document a, Document b) {
 		if (elementos(a, "bookViews").isEmpty()) {
-			elementos(b, "bookViews").forEach(v -> v.getParentNode().removeChild(v));
+			for (Element vistas : elementos(b, "bookViews")) {
+				var vista = hijos(vistas);
+				exigir(vista.size() == 1 && atributos(vista.getFirst()).equals(List.of("activeTab")) && hijos(vista.getFirst()).isEmpty(),
+						"hay un cambio no autorizado en la parte xl/workbook.xml");
+				vistas.getParentNode().removeChild(vistas);
+			}
 		}
 		for (Document d : List.of(a, b)) {
 			elementos(d, "workbookView").forEach(v -> v.removeAttribute("activeTab"));
@@ -166,8 +259,13 @@ final class VerificadorLista {
 		}
 	}
 
-	/** Solo se agregan estilos y formatos al final. */
+	/** Solo se agregan estilos y formatos al final. Un formato agregado no puede usar un número de Excel (hasta 163) ni repetir otro. */
 	private static void estilos(Document a, Document b) {
+		var usados = new HashSet<String>();
+		elementos(a, "numFmts").forEach(n -> hijos(n).forEach(f -> usados.add(f.getAttribute("numFmtId"))));
+		int previos = elementos(a, "numFmts").stream().mapToInt(n -> hijos(n).size()).sum();
+		elementos(b, "numFmts").stream().flatMap(n -> hijos(n).stream()).skip(previos).map(f -> f.getAttribute("numFmtId"))
+				.forEach(id -> exigir(id.matches("[1-9][0-9]{2,8}") && Integer.parseInt(id) > 163 && usados.add(id), "se redefinió uno de los formatos numéricos"));
 		for (String lista : List.of("cellXfs", "numFmts")) {
 			var originales = elementos(a, lista);
 			for (Element escrita : elementos(b, lista)) {
@@ -233,6 +331,7 @@ final class VerificadorLista {
 
 	private void hojas() {
 		exigir(libro.getActiveSheetIndex() == libro.getSheetIndex(ahora), "el libro no abre en la hoja de carga");
+		exigir(ahora.isSelected() || !ahora.getCTWorksheet().isSetSheetViews(), "la hoja de carga no está marcada");
 		for (int i = 0; i < libro.getNumberOfSheets(); i++) {
 			XSSFSheet hoja = libro.getSheetAt(i);
 			exigir(hoja == ahora || !hoja.isSelected(), "hay más de una hoja marcada");
@@ -244,10 +343,8 @@ final class VerificadorLista {
 		for (var r : ahora) {
 			XSSFRow fila = (XSSFRow) r;
 			int numero = fila.getRowNum() + 1;
-			boolean nueva = numero >= cambios.insercion() && numero < cambios.insercion() + cambios.agregadas();
-			// Las filas nuevas copian la anterior a la inserción, que es interior.
-			int origen = nueva ? cambios.insercion() - 1 : numero >= cambios.insercion() ? numero - cambios.agregadas() : numero;
-			XSSFRow original = antes.getRow(origen - 1);
+			boolean nueva = cambios.nueva(numero);
+			XSSFRow original = antes.getRow(cambios.origen(numero) - 1);
 			creadas += original == null ? 1 : 0;
 			exigir(original == null || aspecto(fila).equals(aspecto(original)), "cambió el aspecto de la fila " + numero);
 			for (var c : fila) {
@@ -340,13 +437,14 @@ final class VerificadorLista {
 		}
 		String formato = cambios.reducidas().get(referencia);
 		exigir(estilo.getShrinkToFit() && !estilo.getWrapText() && rasgos(estilo).equals(rasgos(previo))
+				&& estilo.getCoreXf().getApplyNumberFormat() == (formato != null || previo.getCoreXf().getApplyNumberFormat())
 				&& estilo.getDataFormatString().equals(formato == null ? previo.getDataFormatString() : formato), "cambió el estilo de la celda " + referencia);
 	}
 
 	/** Fuente, relleno, bordes, alineación y protección. */
 	private static List<Object> rasgos(XSSFCellStyle e) {
 		var x = e.getCoreXf();
-		return List.of(x.getFontId(), x.getFillId(), x.getBorderId(), x.getXfId(), e.getAlignment(), e.getVerticalAlignment(), e.getRotation(), e.getIndention(),
+		return List.of(x.getFontId(), x.getFillId(), x.getBorderId(), x.getXfId(), x.getApplyFont(), x.getApplyFill(), x.getApplyBorder(), x.getApplyProtection(), e.getAlignment(), e.getVerticalAlignment(), e.getRotation(), e.getIndention(),
 				e.getReadingOrder(), e.getLocked(), e.getHidden(), e.getQuotePrefixed());
 	}
 

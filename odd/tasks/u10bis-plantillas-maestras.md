@@ -76,9 +76,13 @@ Textual: «Apruebo la alternativa C para U10-BIS.» con las siete decisiones, lo
 
 ### L8 — 2026-12-24 — A2: Nacional con motor y verificador
 - `ListaNacional` declara los cambios, `HojaXlsx` los escribe y `VerificadorLista` compara el resultado con la plantilla en cada generación. APM no cambia.
-- RED: 50 pruebas fallaron contra métodos vacíos. GREEN: suite completa del backend, 1872 pruebas sin fallas.
+- RED: 50 pruebas fallaron contra métodos vacíos. GREEN: suite completa del backend, 1885 pruebas sin fallas.
 - Con 3 y con 30 deportistas cambian solo tres partes: la hoja Intermedia, la hoja activa en `workbook.xml` y los estilos agregados. Federados, instructivo, textos e imágenes conservan sus bytes.
-- 21 alteraciones deliberadas se rechazan, cada una por su motivo. Además: una parte de más, una imagen distinta y elementos que no acompañan a las filas.
+- 33 alteraciones deliberadas se rechazan, cada una por su motivo. Además: una parte de más, una imagen distinta y elementos que no acompañan a las filas.
 - Excel 16 abrió sin reparar las muestras de 3, 8, 12 y 30; rechazó un archivo roto a propósito. Imprimen en dos páginas, igual que la plantilla vacía.
 - La licencia se completa en la primera y la última fila aunque el modelo no la traiga: probado quitándola de la copia sanitizada.
 - Pendiente: la plantilla nueva no está todavía en la carpeta privada. Su validación y sanitización se hacen cuando llegue.
+- Verificación independiente: sin bloqueantes. Con 1 a 600 deportistas y textos especiales la salida es correcta, y APM conserva sus bytes respecto del código anterior (62 archivos). Encontró alteraciones que el verificador aceptaba (celdas o filas repetidas, formatos redefinidos, fórmula de matriz, texto con otro formato, hoja sin marcar): se corrigieron con 12 pruebas que antes fallaban y se repitieron sus sondas.
+- RDD: `medium`, `review_due: false` (`under_budget`).
+- Queda a decisión del responsable: un deportista puede registrarse con un nacimiento anterior a 1900, por ejemplo por un error de tipeo. Excel no admite esa fecha y la exportación se detiene con un error general. Antes salía una fecha rota. Los responsables ya tienen ese control.
+- Risk: item 6. Una diferencia con la plantilla oficial es difícil de notar a simple vista; la cubren el verificador en cada generación y la verificación independiente.
