@@ -168,6 +168,14 @@ describe('detalle comparativo', () => {
     expect(screen.queryByText(NACIMIENTO_INVALIDO)).not.toBeInTheDocument();
   });
 
+  it('sin vínculo activo no pide corregir el nacimiento: la familia ya no puede reenviar', async () => {
+    preparar(identidad({ vinculoActivo: false, identidad: { ...identidad().identidad, propuesta: { fechaNacimiento: '0213-05-01' } } }));
+    renderApp(ruta);
+    expect(await screen.findByText(/ya no tiene un vínculo activo/)).toBeVisible();
+    expect(screen.queryByText(NACIMIENTO_INVALIDO)).not.toBeInTheDocument();
+    sinAprobar();
+  });
+
   it('sin vínculo activo no ofrece aprobar', async () => {
     preparar(contacto({ vinculoActivo: false, deportistaActivo: false }));
     renderApp(ruta);

@@ -275,6 +275,23 @@ class ResolucionCorreccionHttpDbTest extends BaseDbTest {
 		resolver(rechazada, rechazar(0)).andExpect(status().isOk());
 	}
 
+	/** Pedir otra fecha no resuelve nada si la familia o el vínculo ya no permiten aprobar: ese motivo se informa primero. */
+	@Test
+	void unaFechaInvalidaNoTapaLosDemasImpedimentos() throws Exception {
+		var id = identidad(deportista, "\"fechaNacimiento\":\"2013-05-01\"");
+		proponerFecha(id, "0213-05-01");
+		conflicto(id, aprobar(0, 7), "EDICION_DESACTUALIZADA");
+		jdbc.sql("UPDATE gestion_patin.familia SET activa=false WHERE id=:f").param("f", familia).update();
+		conflicto(id, aprobar(0, 0), "FAMILIA_INACTIVA");
+		jdbc.sql("UPDATE gestion_patin.familia SET activa=true WHERE id=:f").param("f", familia).update();
+		datos.deportista(escuela, DNI_PROPUESTO, "Otra", "Persona");
+		jdbc.sql("UPDATE gestion_patin.solicitud_correccion SET dni=:dni WHERE solicitud_id=CAST(:id AS uuid)").param("dni", DNI_PROPUESTO)
+				.param("id", id).update();
+		var antes = foto();
+		conflicto(id, aprobar(0, 0), "DNI_DUPLICADO");
+		assertThat(foto()).isEqualTo(antes);
+	}
+
 	@Test
 	void unaFichaConFechaInvalidaAdmiteCorregirOtrosDatosOLaPropiaFecha() throws Exception {
 		jdbc.sql("UPDATE gestion_patin.deportista SET fecha_nacimiento='0213-05-01' WHERE id=:d").param("d", deportista).update();

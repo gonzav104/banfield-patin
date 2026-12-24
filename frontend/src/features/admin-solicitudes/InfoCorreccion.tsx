@@ -130,7 +130,7 @@ export function InfoCorreccion({ detalle }: { detalle: DetalleAdminCorreccion })
       )}
       <Motivo codigo={detalle.motivoCodigo} detalle={detalle.motivoDetalle} />
       <Comparacion filas={filasComparadas(detalle)} />
-      {pendiente && nacimientoInvalido(detalle) && <p role="alert">{NACIMIENTO_INVALIDO}</p>}
+      {pendiente && detalle.vinculoActivo && nacimientoInvalido(detalle) && <p role="alert">{NACIMIENTO_INVALIDO}</p>}
       {identidad && <Coincidencias detalle={detalle} />}
       {pendiente && identidad && cambiaAlgo(detalle) && <p className="font-semibold">{REVISION_DNI}</p>}
     </div>

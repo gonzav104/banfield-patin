@@ -90,15 +90,17 @@ public class ResolucionCorreccionService {
 	public Resultado resolver(UsuarioAutenticado admin, UUID id, Entrada orden) {
 		exigirDisponible(admin);
 		exigirCuerpo(orden, "versionDeportistaEsperada", orden.versionDeportistaEsperada());
-		if (orden.accion() == Accion.APROBAR) {
-			exigirNacimientoValido(admin, id, orden);
-		}
+		boolean nacimientoInvalido = orden.accion() == Accion.APROBAR && proponeNacimientoInvalido(admin, id);
 		return ResolucionResponsabilidadService.enConexionDedicada(conexiones, escritura,
 				repositorio::conexionDeCorreccionesAutorizada, () -> {
 					lockTimeout.aplicar();
 					var r = repositorio.resolverCorreccion(admin.escuelaId(), admin.id(), id, orden);
 					if (!"OK".equals(r.codigo())) {
 						throw error(r.codigo());
+					}
+					// After the database's own refusals, which matter more; the exception rolls everything back.
+					if (nacimientoInvalido) {
+						throw nacimientoInvalido();
 					}
 					return new Resultado(id, r.estado(), Long.toString(r.version()), r.deportistaId(),
 							r.versionDeportista() == null ? null : Long.toString(r.versionDeportista()), r.campos(),
@@ -108,17 +110,12 @@ public class ResolucionCorreccionService {
 
 	/**
 	 * A request sent before the rule existed can still hold an impossible date. The proposal only changes along with the request
-	 * version, so the one read here is the one approved; any other version is left to the database function, which refuses it.
+	 * version, which the database function checks: if it approves, it approves what was read here.
 	 */
-	private void exigirNacimientoValido(UsuarioAutenticado admin, UUID id, Entrada orden) {
-		boolean invalido = SolicitudesFamiliaService.proteger(() -> repositorio.consultarCorreccion(admin.escuelaId(), id))
-				.filter(d -> d.identidad() != null && d.solicitud().estado() == Estado.PENDIENTE
-						&& d.solicitud().version().equals(Long.toString(orden.versionEsperada())))
-				.map(d -> d.identidad().propuesta().fechaNacimiento())
+	private boolean proponeNacimientoInvalido(UsuarioAutenticado admin, UUID id) {
+		return SolicitudesFamiliaService.proteger(() -> repositorio.consultarCorreccion(admin.escuelaId(), id))
+				.map(Detalle::identidad).map(identidad -> identidad.propuesta().fechaNacimiento())
 				.filter(fecha -> !validator.validateValue(IdentidadSolicitada.class, "fechaNacimiento", fecha).isEmpty()).isPresent();
-		if (invalido) {
-			throw nacimientoInvalido();
-		}
 	}
 
 	static ExcepcionNegocio nacimientoInvalido() {
