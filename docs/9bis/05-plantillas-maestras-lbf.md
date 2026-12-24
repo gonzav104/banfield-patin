@@ -1,6 +1,6 @@
 # U10-BIS · Plantillas maestras de la lista de buena fe
 
-**Estado (23/12/2026):** alternativa C aprobada; diseño a la espera de aprobación. Sin código. No se inicia hasta aprobar este plan. Unidades y bitácora en `odd/tasks/u10bis-plantillas-maestras.md`.
+**Estado (23/12/2026):** alternativa C y plan aprobados. Sin código todavía: primero se cierran la remediación de privacidad y U10; después siguen A1 y A2. Unidades y bitácora en `odd/tasks/u10bis-plantillas-maestras.md`.
 
 ## Resultado buscado
 
@@ -35,10 +35,9 @@ Nacional usa siempre la hoja Intermedia, con todos juntos. El orden va de Mayor 
 | Nacimiento (F), también la del delegado | La plantilla muestra mes/día/año, y la del delegado no tiene formato de fecha | `dd/mm/aaaa`, reducido hasta entrar |
 | Orden (A) | Desde el 10 se ve `#` | Reducido hasta entrar |
 | Licencia (B13 y B20) | El modelo no trae la fórmula en esas dos filas | Se agrega la misma de las filas vecinas; las demás no se tocan |
+| Hoja activa | El modelo abre en Federados | El libro abre en Intermedia; las demás hojas quedan intactas |
 
 Cualquier otra excepción futura requiere aprobación.
-
-El libro se abre en la hoja que indique el original. En el modelo Nacional es Federados, no Intermedia como hoy.
 
 ### APM: pendiente
 Espera la plantilla en blanco y el instructivo oficial de categorías. Hasta entonces sigue el generador actual, con la categoría en texto completo. No se deducen códigos a partir de ejemplos.
@@ -53,6 +52,7 @@ vista previa → plantilla vigente → motor (escribe) → verificador (POI, sol
 - **Motor.** Lee el XLSX como ZIP y edita solo el XML de la hoja destino. Las demás partes se copian con sus bytes originales. La hoja se procesa con el lector XML del JDK: conserva el significado de todo lo no autorizado, no necesariamente cada byte.
 - **Textos.** Se escriben dentro de la celda (`inlineStr`), sin tocar la tabla compartida y nunca como fórmula.
 - **Estilos.** Solo las excepciones agregan estilos, al final de `styles.xml`. Los existentes no cambian.
+- **Hoja activa.** En Nacional cambian la hoja activa en `workbook.xml` y la marca de selección de Intermedia. No se modifica el XML de Federados ni del instructivo.
 - **Filas nuevas.** Se insertan antes de la última fila del bloque y copian una fila interior: alto, estilos y fórmulas relativas. Lo que sigue se desplaza: filas, combinaciones, fórmulas (también las compartidas), anclajes de imágenes y área de impresión.
 - **Fórmulas.** Conservan su texto. Se guarda además su resultado, porque Excel no calcula en Vista protegida.
 - **Verificador.** Abre el resultado con Apache POI y lo compara con la plantilla. Si una parte, celda o fórmula no autorizada cambió, o un dato no se lee igual, no se entrega el archivo.
@@ -77,6 +77,7 @@ El límite es deliberado: ADMIN no edita el mapa a mano, porque un error escribi
 
 - La vigente es la del último evento de activación o retiro. Se serializa por temporada y tipo.
 - Cargar el mismo archivo dos veces devuelve la misma revisión.
+- **Aislamiento.** La clave es escuela + temporada + tipo, con claves foráneas compuestas. Toda consulta filtra por la escuela de la sesión, nunca por un dato del cliente, y el objeto privado se resuelve solo desde el registro. Una plantilla de otra escuela responde `404`. No se agregan funciones multiclub.
 - `lista_version` no cambia: ya guarda la huella de la plantilla.
 
 ### API nueva (solo ADMIN)
@@ -113,6 +114,7 @@ Solo en el almacenamiento privado. **El repositorio es público:** no se version
 | Error propio al mover filas o fórmulas | Verificador independiente en cada generación, pruebas con 1, capacidad, +1 y 30, y apertura en Excel real |
 | Plantilla con datos personales | Rechazo previo al guardado y ningún valor en mensajes, registros o auditoría |
 | Archivo malicioso | Lista cerrada de contenidos, límites y antivirus obligatorio |
+| Acceso cruzado entre escuelas | Aislamiento en consultas y claves, con pruebas de dos escuelas en cada operación |
 | Detección equivocada de una columna | Rechazo ante ambigüedad, revisión de ADMIN y prueba obligatoria |
 | Reglas de categoría distintas en 2027 | La plantilla no cambia reglas: si el instructivo nuevo las modifica, es otra unidad |
 | Pérdida del historial | Sin actualizar ni borrar; las versiones guardan su propio archivo |
@@ -121,4 +123,4 @@ Solo en el almacenamiento privado. **El repositorio es público:** no se version
 ## Pendientes externos
 1. Plantilla APM en blanco.
 2. Instructivo oficial de categorías de APM.
-3. Modelo Nacional: la hoja Federados trae un texto en E13 que podría ser un nombre. Revisarlo y, si lo es, conseguir o guardar una copia limpia.
+3. Modelo Nacional: el responsable revisa la celda E13 de Federados. No frena A1 ni A2, que usan la copia sanitizada; sí la carga del original.

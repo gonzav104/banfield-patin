@@ -5,16 +5,20 @@ Rama del diseño: `docs/9bis-u10bis-plantillas-maestras` · entrega: un PR por u
 ## Specs
 - S1 · Fidelidad: «Quiero que el sistema complete las plantillas oficiales originales, conservando su estructura, diseño, imágenes, fórmulas y configuración de impresión.» «Edición selectiva del XML y validación independiente mediante Apache POI.»
 - S2 · Nacional: «Excepciones mínimas propuestas para Nacional.» (nacimiento `dd/mm/aaaa`, orden legible desde el 10 y las dos fórmulas de licencia que faltan). «Nacional seguirá utilizando exclusivamente la hoja Intermedia, con todos los participantes juntos.» «Mantener el orden de Mayor a Promocional.»
+  «Debe abrir directamente en la hoja Intermedia.» «Conservar las demás hojas intactas.» «Considerar el cambio de hoja activa una excepción explícitamente autorizada.»
 - S3 · Filas: «Las filas adicionales deben copiar una fila interior del bloque.»
-- S4 · Gestión: «Gestión de plantillas desde ADMIN, por temporada y tipo de competencia, con validación, prueba sintética, versionado y activación explícita.»
+- S4 · Gestión: «Gestión de plantillas desde ADMIN, por temporada y tipo de competencia, con validación, prueba sintética, versionado y activación explícita.» «Las plantillas deberán quedar aisladas por escuela, temporada y tipo de competencia, contemplando una futura incorporación de otros clubes, sin implementar todavía funcionalidades multiclub adicionales.»
 - S5 · Historial: «Mantener intactas las versiones históricas confirmadas.»
-- S6 · APM: «Voy a conseguir la plantilla original en blanco.» «No inventes equivalencias de categorías. Quedan pendientes hasta disponer del instructivo oficial.»
-- S7 · Privacidad: «No utilices archivos con datos personales como plantillas.»
-- S8 · Límites: «Separá la adaptación del generador de la gestión administrativa de plantillas.» «Presentame el plan antes de escribir código.» «No integres U10 hasta mi aprobación visual definitiva.» «No inicies U11 ni Fase 10, no actives banderas ni despliegues.»
+- S6 · APM: «Voy a conseguir la plantilla original en blanco.» «No inventes equivalencias de categorías. Quedan pendientes hasta disponer del instructivo oficial.» «Mantener el funcionamiento actual hasta conseguir la plantilla oficial vacía y el instructivo.»
+- S7 · Privacidad: «No utilices archivos con datos personales como plantillas.» «Incorporá una regla permanente para evitar que datos personales reales aparezcan en logs, conversaciones, pruebas, evidencias o repositorios.» «Utilizá exclusivamente datos sintéticos durante el desarrollo.»
+- S8 · Límites: «Separá la adaptación del generador de la gestión administrativa de plantillas.» «Presentame el plan antes de escribir código.» «No integres U10 hasta mi aprobación visual definitiva.» «No inicies U11 ni Fase 10, no actives banderas ni despliegues.» «Primero resolvamos la privacidad y cerremos U10. Después avanzaremos con A1 y A2 de U10-BIS.»
 
 ## Tasks
 - [x] T0 · Diseño funcional, técnico, riesgos y unidades (S8) · inline
-- [ ] **Aprobación del plan por el responsable.** Nada de lo que sigue empieza antes.
+- [x] Aprobación del plan por el responsable (L3)
+- [x] P1 · S7 · Regla permanente de datos personales en `AGENTS.md`, `CLAUDE.md` y `docs/SEGURIDAD.md`, y bloqueo de planillas en `.gitignore`
+- [ ] P2 · S7 · Remediación local: cifrado, bloqueo y limpieza de la transcripción. Requiere acciones del responsable.
+- [ ] P3 · S8 · Cierre de U10 con aprobación visual del responsable. A1 no empieza antes.
 
 **Etapa A · Generador** (sin base de datos, API ni pantallas)
 - [ ] A1 · S1, S3 · Motor de edición selectiva: lectura segura del ZIP, escritura de celdas, inserción y desplazamiento de filas, fórmulas, combinaciones y anclajes. Probado con libros sintéticos, sin conectarlo todavía.
@@ -40,3 +44,9 @@ Textual: «Apruebo la alternativa C para U10-BIS.» con las siete decisiones, lo
 - Prototipo descartable: APM y Nacional con 3, 12 y 30 deportistas sintéticos abren en Excel 16 sin reparar; cambia una sola parte del paquete.
 - El único APM original disponible es una lista usada: no sirve como plantilla. El modelo Nacional requiere revisar una celda.
 - El repositorio es público: los originales solo pueden vivir en el almacenamiento privado.
+
+### L3 — 2026-12-23 — Plan aprobado con condiciones
+- Textual: «Apruebo el plan de U10-BIS y la remediación del incidente, con las siguientes condiciones.» Las condiciones de producto están en S2, S4, S6, S7 y S8.
+- «Priorizá la remediación antes de continuar.» «Proponé el mecanismo de cifrado y bloqueo de acceso del asistente antes de aplicarlo.» «No elimines ni modifiques mis archivos originales.»
+- «No autoricé todavía integrar U10, comenzar U11, iniciar Fase 10, activar banderas ni desplegar.»
+- «Queda pendiente que yo revise la celda E13.»
