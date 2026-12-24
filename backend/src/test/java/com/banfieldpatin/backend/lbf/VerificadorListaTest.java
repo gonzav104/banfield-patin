@@ -1,0 +1,151 @@
+package com.banfieldpatin.backend.lbf;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.Map;
+import java.util.regex.Pattern;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import com.banfieldpatin.backend.competencias.TipoCompetencia;
+
+/** El verificador deja pasar la lista bien escrita y detiene cualquier diferencia con la plantilla que nadie autorizó. */
+class VerificadorListaTest {
+
+	private static final PlantillaAnual NACIONAL = PlantillaAnual.NACIONAL_2026;
+	private static final String INTERMEDIA = "xl/worksheets/sheet2.xml";
+
+	@ParameterizedTest
+	@ValueSource(ints = { 1, 3, 8, 9, 12, 30 })
+	void aceptaLaListaNacional(int cantidad) throws Exception {
+		var cambios = cambios(cantidad);
+		byte[] libro = ListaNacional.aplicar(NACIONAL.abrir(), cambios);
+		assertThatCode(() -> VerificadorLista.comprobar(NACIONAL.abrir(), libro, cambios)).doesNotThrowAnyException();
+	}
+
+	/** Solo cambian la hoja de carga, la hoja activa y los estilos que se agregan. Federados, el instructivo y las imágenes, ni un byte. */
+	@ParameterizedTest
+	@ValueSource(ints = { 3, 30 })
+	void todoLoDemasConservaSusBytes(int cantidad) throws Exception {
+		var antes = LibroSintetico.abrir(NACIONAL.abrir());
+		var despues = LibroSintetico.abrir(ListaNacional.aplicar(NACIONAL.abrir(), cambios(cantidad)));
+		assertThat(despues.keySet()).containsExactlyElementsOf(antes.keySet());
+		assertThat(antes.keySet().stream().filter(n -> !Arrays.equals(antes.get(n), despues.get(n))))
+				.containsExactlyInAnyOrder(INTERMEDIA, "xl/workbook.xml", "xl/styles.xml");
+	}
+
+	/** El modelo original no trae la fórmula de licencia en la primera ni en la última fila del bloque. */
+	@ParameterizedTest
+	@ValueSource(ints = { 3, 8, 12, 30 })
+	void completaLasLicenciasQueLeFaltanAlModelo(int cantidad) throws Exception {
+		byte[] modelo = alterar(alterar(NACIONAL.abrir(), INTERMEDIA, "<f>\\+G13</f>", ""), INTERMEDIA, "<f>\\+G20</f>", "");
+		var cambios = cambios(cantidad);
+		byte[] libro = ListaNacional.aplicar(modelo, cambios);
+		VerificadorLista.comprobar(modelo, libro, cambios);
+		var hoja = new String(LibroSintetico.abrir(libro).get(INTERMEDIA), StandardCharsets.UTF_8);
+		for (int fila = 13; fila <= 22 + Math.max(0, cantidad - 8); fila++) {
+			assertThat(hoja).contains("<f>+G" + fila + "</f>");
+		}
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@CsvSource(delimiter = '|', quoteCharacter = '~', value = {
+			"dato distinto|celda E14|xl/worksheets/sheet2.xml|Apellido2 Nombre|Apellido9 Nombre",
+			"documento distinto|celda B14|xl/worksheets/sheet2.xml|<v>40000002</v></c><c r=\"H|<v>40000003</v></c><c r=\"H",
+			"resultado de fórmula viejo|resultado guardado en la celda B14|xl/worksheets/sheet2.xml|<f>\\+G14</f><v>40000002</v>|<f>+G14</f><v>1</v>",
+			"fórmula cambiada|fórmula de la celda B15|xl/worksheets/sheet2.xml|<f>\\+G15</f>|<f>+G14</f>",
+			"fórmula de una fila nueva cambiada|fórmula de la celda B21|xl/worksheets/sheet2.xml|<f>\\+G21</f>|<f>+G20</f>",
+			"fórmula reemplazada por su valor|fórmula de la celda B14|xl/worksheets/sheet2.xml|<f>\\+G14</f>|",
+			"estilo de una celda|estilo de la celda H14|xl/worksheets/sheet2.xml|<c r=\"H14\" s=\"17\"|<c r=\"H14\" s=\"16\"",
+			"alto de una fila|aspecto de la fila 12|xl/worksheets/sheet2.xml|(<row [^>]*)ht=\"17.25\"|$1ht=\"40\"",
+			"ancho de una columna|sheet2.xml|xl/worksheets/sheet2.xml|width=\"37.38\"|width=\"50\"",
+			"combinación menos|celdas combinadas|xl/worksheets/sheet2.xml|<mergeCell ref=\"E11:H11\"/>|",
+			"orientación|sheet2.xml|xl/worksheets/sheet2.xml|orientation=\"portrait\"|orientation=\"landscape\"",
+			"pie de página|sheet2.xml|xl/worksheets/sheet2.xml|Página|Hoja",
+			"texto fijo borrado|contenido de la celda D25|xl/worksheets/sheet2.xml|(<c r=\"D25\"[^>]*) t=\"s\"><v>[0-9]+</v></c>|$1/>",
+			"celda de más|contenido de la celda A40|xl/worksheets/sheet2.xml|<c r=\"A40\"([^>]*)/>|<c r=\"A40\"$1><v>7</v></c>",
+			"Federados|sheet1.xml|xl/worksheets/sheet1.xml|width=\"[0-9.]+\"|width=\"30\"",
+			"instructivo|sheet3.xml|xl/worksheets/sheet3.xml|orientation=\"portrait\"|orientation=\"landscape\"",
+			"texto compartido|sharedStrings.xml|xl/sharedStrings.xml|DELEGADO/A|DELEGADO",
+			"imagen de lugar|drawing2.xml|xl/drawings/drawing2.xml|<xdr:col>[0-9]+</xdr:col>|<xdr:col>9</xdr:col>",
+			"estilo de la plantilla|styles.xml|xl/styles.xml|formatCode=\"mm/dd/yy\"|formatCode=\"yy\"",
+			"hoja oculta|workbook.xml|xl/workbook.xml|state=\"visible\"|state=\"hidden\"",
+			"otra hoja al abrir|no abre en la hoja de carga|xl/workbook.xml|activeTab=\"1\"|activeTab=\"0\"" })
+	void detieneLoQueNadieAutorizo(String caso, String motivo, String parte, String antes, String despues) throws Exception {
+		var cambios = cambios(12);
+		byte[] libro = alterar(ListaNacional.aplicar(NACIONAL.abrir(), cambios), parte, antes, despues);
+		assertThatThrownBy(() -> VerificadorLista.comprobar(NACIONAL.abrir(), libro, cambios))
+				.isInstanceOf(PlantillaNoCompatibleException.class).hasMessageContaining(motivo).hasMessageNotContainingAny("Apellido", "4000000");
+	}
+
+	@Test
+	void detienePartesDeMasOImagenesDistintas() throws Exception {
+		var cambios = cambios(3);
+		var partes = LibroSintetico.abrir(ListaNacional.aplicar(NACIONAL.abrir(), cambios));
+		partes.put("xl/vbaProject.bin", new byte[1]);
+		byte[] conMacros = LibroSintetico.zip(partes);
+		partes.remove("xl/vbaProject.bin");
+		partes.get("xl/media/image2.png")[100]++;
+		byte[] otraImagen = LibroSintetico.zip(partes);
+		for (byte[] libro : new byte[][] { conMacros, otraImagen }) {
+			assertThatThrownBy(() -> VerificadorLista.comprobar(NACIONAL.abrir(), libro, cambios)).isInstanceOf(PlantillaNoCompatibleException.class);
+		}
+	}
+
+	/** Con dibujos, nombres, saltos y orden de cálculo debajo del bloque, que el modelo Nacional no tiene. */
+	@ParameterizedTest
+	@ValueSource(ints = { 0, 1, 26 })
+	void acompanaTodoLoQueSeCorre(int agregadas) {
+		byte[] libro = sintetico(agregadas);
+		assertThatCode(() -> VerificadorLista.comprobar(new LibroSintetico().bytes(), libro, cambiosSinteticos(agregadas))).doesNotThrowAnyException();
+	}
+
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "una imagen|xl/drawings/drawing1.xml|<xdr:row>13</xdr:row>|<xdr:row>9</xdr:row>",
+			"orden de cálculo|xl/calcChain.xml|r=\"B12\"|r=\"D9\"", "un nombre definido|xl/workbook.xml|\\$F\\$15|\\$F\\$12",
+			"un salto de página|xl/worksheets/sheet2.xml|<brk ([^>]*)id=\"13\"|<brk $1id=\"9\"",
+			"celdas combinadas|xl/worksheets/sheet2.xml|<mergeCell ref=\"E10:F10\"/>|<mergeCell ref=\"D10:F10\"/>" })
+	void detieneLoQueNoAcompanoALasFilas(String motivo, String parte, String antes, String despues) throws Exception {
+		byte[] libro = alterar(sintetico(3), parte, antes, despues);
+		assertThatThrownBy(() -> VerificadorLista.comprobar(new LibroSintetico().bytes(), libro, cambiosSinteticos(3)))
+				.isInstanceOf(PlantillaNoCompatibleException.class).hasMessageContaining(motivo);
+	}
+
+	private static VerificadorLista.Cambios cambiosSinteticos(int agregadas) {
+		return new VerificadorLista.Cambios(LibroSintetico.HOJA, 8, agregadas, Map.of(), Map.of(), Map.of());
+	}
+
+	private static byte[] sintetico(int agregadas) {
+		var hoja = HojaXlsx.abrir(PaqueteXlsx.leer(new LibroSintetico().bytes()), LibroSintetico.HOJA);
+		hoja.ampliar(5, 8, agregadas);
+		// Las filas nuevas nacen sin resultado: quien las escribe lo completa.
+		for (int fila = 8; fila < 8 + agregadas; fila++) {
+			hoja.resultado("B" + fila, 0L);
+		}
+		hoja.resultado("F4", 10L);
+		hoja.resultado("F" + (12 + agregadas), "A8: 4");
+		hoja.activar();
+		return hoja.guardar().escribir();
+	}
+
+	private static VerificadorLista.Cambios cambios(int cantidad) {
+		return ListaNacional.cambios(NACIONAL, ListasDePrueba.lista(TipoCompetencia.NACIONAL, cantidad), ListasDePrueba.EMISION);
+	}
+
+	/** Cambia la primera aparición, que tiene que existir. */
+	private static byte[] alterar(byte[] libro, String parte, String antes, String despues) throws Exception {
+		var partes = LibroSintetico.abrir(libro);
+		String contenido = new String(partes.get(parte), StandardCharsets.UTF_8);
+		var m = Pattern.compile(antes).matcher(contenido);
+		assertThat(m.find()).as(antes).isTrue();
+		partes.put(parte, m.replaceFirst(despues == null ? "" : despues).getBytes(StandardCharsets.UTF_8));
+		return LibroSintetico.zip(partes);
+	}
+}

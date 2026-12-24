@@ -22,7 +22,8 @@ import com.banfieldpatin.backend.lbf.dto.VistaPreviaLista;
 
 /**
  * Escribe una lista exportable sobre una copia de la plantilla oficial de su formato. Los datos entran como valores
- * literales, nunca como fórmulas; si no caben, el bloque de deportistas crece y todo lo que sigue se desplaza.
+ * literales, nunca como fórmulas; si no caben, el bloque de deportistas crece y todo lo que sigue se desplaza. Nacional usa la
+ * edición selectiva de {@link ListaNacional}; APM sigue acá hasta contar con su plantilla en blanco.
  */
 final class ListaExcel {
 
@@ -36,13 +37,16 @@ final class ListaExcel {
 			throw new IllegalArgumentException("La lista tiene datos faltantes.");
 		}
 		var plantilla = PlantillaAnual.para(lista.temporada(), lista.formato());
+		return switch (lista.formato()) {
+			case APM -> apm(plantilla, lista, emision);
+			case NACIONAL -> ListaNacional.escribir(plantilla.abrir(), plantilla, lista, emision);
+		};
+	}
+
+	private static byte[] apm(PlantillaAnual plantilla, VistaPreviaLista lista, LocalDate emision) throws IOException {
 		try (var libro = new XSSFWorkbook(new ByteArrayInputStream(plantilla.abrir()));
 				var salida = new ByteArrayOutputStream()) {
-			Sheet hoja = libro.getSheet(plantilla.hoja);
-			switch (lista.formato()) {
-				case APM -> apm(hoja, plantilla, lista, emision);
-				case NACIONAL -> nacional(hoja, plantilla, lista, emision);
-			}
+			apm(libro.getSheet(plantilla.hoja), plantilla, lista, emision);
 			libro.write(salida);
 			return salida.toByteArray();
 		}
@@ -67,78 +71,6 @@ final class ListaExcel {
 		}
 		responsableApm(hoja, 15 + extra, responsable(lista, FuncionResponsable.DELEGADO), "DELEG");
 		responsableApm(hoja, 17 + extra, responsable(lista, FuncionResponsable.ENTRENADOR), "TECN");
-	}
-
-	/**
-	 * Siempre la hoja Intermedia. La columna de licencia es la fórmula de la plantilla (copia el DNI) y no se escribe a mano;
-	 * la de función queda vacía para los deportistas.
-	 */
-	private static void nacional(Sheet hoja, PlantillaAnual plantilla, VistaPreviaLista lista, LocalDate emision) {
-		fecha(celda(hoja, 6, 'E'), emision);
-		celda(hoja, 7, 'E').setCellValue(lista.institucion());
-		celda(hoja, 8, 'E').setCellValue(evento(lista));
-		celda(hoja, 9, 'E').setCellValue(lista.organizador());
-		if (lista.categoriaEncabezado() != null) {
-			celda(hoja, 11, 'E').setCellValue(lista.categoriaEncabezado());
-		}
-		int primera = plantilla.primeraFila;
-		// Entrenador y delegado ocupan las dos filas que siguen al bloque original y también llevan la fórmula.
-		int tecnico = primera + plantilla.capacidadInicial;
-		for (int fila = primera; fila <= tecnico + 1; fila++) {
-			celda(hoja, fila, 'B').removeFormula();
-		}
-		int extra = ampliar(hoja, plantilla, lista.participantes().size());
-		for (int fila = primera; fila <= tecnico + 1 + extra; fila++) {
-			celda(hoja, fila, 'B').setCellFormula("+G" + fila);
-		}
-		int filas = Math.max(plantilla.capacidadInicial, lista.participantes().size());
-		for (int i = 0; i < filas; i++) {
-			Cell orden = celda(hoja, primera + i, 'A');
-			orden.setCellValue(i + 1);
-			reducida(orden, orden.getCellStyle().getDataFormat());
-		}
-		int fila = primera;
-		for (ParticipanteLista p : lista.participantes()) {
-			numero(celda(hoja, fila, 'C'), p.numeroCorredor());
-			celda(hoja, fila, 'E').setCellValue(p.apellido() + " " + p.nombre());
-			nacimiento(celda(hoja, fila, 'F'), p.fechaNacimiento());
-			numero(celda(hoja, fila, 'G'), p.dni());
-			celda(hoja, fila, 'H').setCellValue(categoria(p));
-			fila++;
-		}
-		responsableNacional(hoja, tecnico + extra, responsable(lista, FuncionResponsable.ENTRENADOR));
-		responsableNacional(hoja, tecnico + 1 + extra, responsable(lista, FuncionResponsable.DELEGADO));
-		hoja.getWorkbook().getCreationHelper().createFormulaEvaluator().evaluateAll();
-		var libro = hoja.getWorkbook();
-		libro.setActiveSheet(libro.getSheetIndex(hoja));
-		libro.setSelectedTab(libro.getSheetIndex(hoja));
-	}
-
-	/** La plantilla trae mes/día/año con dos cifras; la lista se presenta día primero y con el año completo, en toda la columna. */
-	private static void nacimiento(Cell celda, LocalDate valor) {
-		celda.setCellValue(valor);
-		reducida(celda, celda.getSheet().getWorkbook().createDataFormat().getFormat("dd/mm/yyyy"));
-	}
-
-	/**
-	 * Si el número o la fecha no entra en el ancho de la plantilla, Excel muestra ######## en lugar del dato: el texto se reduce
-	 * hasta entrar, sin cambiar anchos ni la paginación.
-	 */
-	private static void reducida(Cell celda, short formato) {
-		CellStyle actual = celda.getCellStyle();
-		if (actual.getDataFormat() != formato || !actual.getShrinkToFit()) {
-			CellStyle estilo = celda.getSheet().getWorkbook().createCellStyle();
-			estilo.cloneStyleFrom(actual);
-			estilo.setDataFormat(formato);
-			estilo.setShrinkToFit(true);
-			celda.setCellStyle(estilo);
-		}
-	}
-
-	private static void responsableNacional(Sheet hoja, int fila, ResponsableRespuesta persona) {
-		celda(hoja, fila, 'E').setCellValue(persona.apellido() + " " + persona.nombre());
-		nacimiento(celda(hoja, fila, 'F'), persona.fechaNacimiento());
-		numero(celda(hoja, fila, 'G'), persona.dni());
 	}
 
 	private static void responsableApm(Sheet hoja, int fila, ResponsableRespuesta persona, String funcion) {
@@ -235,15 +167,15 @@ final class ListaExcel {
 		}
 	}
 
-	private static String evento(VistaPreviaLista lista) {
+	static String evento(VistaPreviaLista lista) {
 		return lista.evento() + " - " + FECHA.format(lista.fechaEvento());
 	}
 
-	private static String categoria(ParticipanteLista p) {
+	static String categoria(ParticipanteLista p) {
 		return p.categoria().nombre() + " " + p.rama() + " " + p.divisional();
 	}
 
-	private static ResponsableRespuesta responsable(VistaPreviaLista lista, FuncionResponsable funcion) {
+	static ResponsableRespuesta responsable(VistaPreviaLista lista, FuncionResponsable funcion) {
 		return lista.responsables().stream().filter(r -> r.funcion() == funcion).findFirst().orElseThrow();
 	}
 }

@@ -22,7 +22,7 @@ Rama del diseño: `docs/9bis-u10bis-plantillas-maestras` · entrega: un PR por u
 
 **Etapa A · Generador** (sin base de datos, API ni pantallas)
 - [x] A1 · S1, S3 · inline · Motor de edición selectiva: lectura segura del ZIP, escritura de celdas, inserción y desplazamiento de filas, fórmulas, combinaciones y anclajes. Probado con libros sintéticos, sin conectarlo todavía. Evidencia en L6.
-- [ ] A2 · S1, S2 · **Espera la confirmación de E13 (L5).** Verificador independiente con POI y Nacional generado con el motor, sobre la copia sanitizada actual. Excel 16 y archivo de muestra para el responsable. Verificación independiente.
+- [ ] A2 · S1, S2 · inline · Verificador independiente con POI y Nacional generado con el motor, sobre la copia sanitizada actual. Excel 16 y archivo de muestra para el responsable. Verificación independiente. Autorizada en L7, evidencia en L8. **Falta validar y sanitizar la plantilla nueva, que todavía no está en la carpeta privada, y la aprobación visual.**
 
 **Etapa B · Gestión de plantillas**
 - [ ] B1 · S4, S7 · Validación estructural, de seguridad y de privacidad; detección del mapa por rótulos. Verificación independiente (seguridad).
@@ -67,3 +67,18 @@ Textual: «Apruebo la alternativa C para U10-BIS.» con las siete decisiones, lo
 - Decisión: ante un elemento que depende de las filas y el motor no sabe correr, la ampliación se niega. Lista en el diseño, «Límites del motor».
 - Queda para A2: estilos de las excepciones, hoja activa y resultados de las fórmulas de Nacional.
 - Risk: none. Código nuevo sin conectar; la verificación independiente del motor corresponde a A2, cuando genera Nacional.
+
+### L7 — 2026-12-24 — A2 autorizada
+- Textual: «Confirmo que tengo una nueva plantilla Nacional limpia, Modelo LBF - carrera(2).xlsx. E13 está vacía y no contiene participantes cargados.» «Autorizo avanzar con A2 después de integrar A1 y verificar la CI de main.»
+- «Indicame dónde colocar ambas plantillas fuera del repositorio y de la carpeta protegida.» «Validá y sanitizá los metadatos.» «Mantener Intermedia como hoja inicial y única hoja de carga.» «Preservar Federados y el instructivo.» «Verificar con 3, 8, 12 y 30 deportistas sintéticos.» «Comparar estructura, fórmulas, imágenes, estilos e impresión.»
+- «Publicá el PR de A2 y prepará los Excel para mi revisión visual.» «No integres A2 ni avances con B1 sin mi aprobación.»
+- A1 integrada (#180, `cff3a11`) con la CI completa de `main` en verde.
+
+### L8 — 2026-12-24 — A2: Nacional con motor y verificador
+- `ListaNacional` declara los cambios, `HojaXlsx` los escribe y `VerificadorLista` compara el resultado con la plantilla en cada generación. APM no cambia.
+- RED: 50 pruebas fallaron contra métodos vacíos. GREEN: suite completa del backend, 1872 pruebas sin fallas.
+- Con 3 y con 30 deportistas cambian solo tres partes: la hoja Intermedia, la hoja activa en `workbook.xml` y los estilos agregados. Federados, instructivo, textos e imágenes conservan sus bytes.
+- 21 alteraciones deliberadas se rechazan, cada una por su motivo. Además: una parte de más, una imagen distinta y elementos que no acompañan a las filas.
+- Excel 16 abrió sin reparar las muestras de 3, 8, 12 y 30; rechazó un archivo roto a propósito. Imprimen en dos páginas, igual que la plantilla vacía.
+- La licencia se completa en la primera y la última fila aunque el modelo no la traiga: probado quitándola de la copia sanitizada.
+- Pendiente: la plantilla nueva no está todavía en la carpeta privada. Su validación y sanitización se hacen cuando llegue.

@@ -1,6 +1,6 @@
 # U10-BIS · Plantillas maestras de la lista de buena fe
 
-**Estado (24/12/2026):** alternativa C y plan aprobados, U10 integrada. El motor (A1) está escrito y todavía no se usa; A2 espera la revisión de la celda E13. Unidades y bitácora en `odd/tasks/u10bis-plantillas-maestras.md`.
+**Estado (24/12/2026):** alternativa C y plan aprobados, U10 integrada. El motor (A1) está integrado. Nacional ya se genera con él y con el verificador (A2, en revisión); APM sigue con el generador anterior. Unidades y bitácora en `odd/tasks/u10bis-plantillas-maestras.md`.
 
 ## Resultado buscado
 
@@ -55,7 +55,18 @@ vista previa → plantilla vigente → motor (escribe) → verificador (POI, sol
 - **Hoja activa.** En Nacional cambian la hoja activa en `workbook.xml` y la marca de selección de Intermedia. No se modifica el XML de Federados ni del instructivo.
 - **Filas nuevas.** Se insertan antes de la última fila del bloque y copian una fila interior: alto, estilos y fórmulas relativas. Lo que sigue se desplaza: filas, combinaciones, fórmulas (también las compartidas), anclajes de imágenes y área de impresión.
 - **Fórmulas.** Conservan su texto. Se guarda además su resultado, porque Excel no calcula en Vista protegida.
-- **Verificador.** Abre el resultado con Apache POI y lo compara con la plantilla. Si una parte, celda o fórmula no autorizada cambió, o un dato no se lee igual, no se entrega el archivo.
+- **Verificador.** `VerificadorLista` abre el resultado con Apache POI y lo compara con la plantilla, sin usar el código que lo escribió. Corre en cada generación de Nacional. Si hay una diferencia no declarada, o un dato no se lee igual, no se entrega ni se guarda el archivo. El motivo nombra la parte o la celda, nunca su contenido.
+
+#### Qué comprueba el verificador
+| Qué | Regla |
+| --- | --- |
+| Partes del archivo | Son las mismas. Imágenes, textos compartidos, instructivo y Federados quedan iguales |
+| Datos | Cada uno se lee con POI igual al declarado, con su tipo: texto, número o fecha |
+| Resto de las celdas | Mismo contenido y estilo que en la plantilla. Una celda de más o de menos se rechaza |
+| Fórmulas | Las de la plantilla, corridas si hubo filas nuevas. El resultado guardado es el que da recalcular |
+| Estilos | Los originales no cambian. Una celda reducida conserva fuente, bordes, relleno y alineación |
+| Estructura | Altos, anchos, combinaciones, imágenes, saltos, márgenes, encabezado, pie y nombres definidos |
+| Al abrir | La hoja de carga es la activa y la única marcada |
 
 #### Límites del motor
 Clases `PaqueteXlsx`, `FormulaXlsx` y `HojaXlsx`. Escribir en celdas no pisa fórmulas ni celdas ocultas por una combinación. Agregar filas exige más: si el libro tiene algo que depende de las filas y el motor no sabe correr, se niega y lo nombra.
@@ -68,7 +79,7 @@ Clases `PaqueteXlsx`, `FormulaXlsx` y `HojaXlsx`. Escribir en celdas no pisa fó
 
 Si una plantilla oficial necesita algo de la segunda columna, se agrega con sus pruebas.
 
-El generador actual (`ListaExcel`) queda como respaldo hasta cerrar APM; después se retira.
+`ListaNacional` declara qué celdas cambian y el motor las escribe. El generador anterior (`ListaExcel`) sigue solo para APM y se retira al cerrarla.
 
 ### Mapa de la plantilla
 El mapa dice dónde va cada dato. Se obtiene por los rótulos («FECHA DE EMISION», «APELLIDO Y NOMBRE», «TECNICO/A»…) y no por posiciones fijas. Se guarda con cada revisión.
@@ -134,4 +145,4 @@ Solo en el almacenamiento privado. **El repositorio es público:** no se version
 ## Pendientes externos
 1. Plantilla APM en blanco.
 2. Instructivo oficial de categorías de APM.
-3. Modelo Nacional: el responsable revisa la celda E13 de Federados. No frena A1 ni A2, que usan la copia sanitizada; sí la carga del original.
+3. Modelo Nacional: el responsable confirmó una plantilla nueva sin participantes y con E13 vacía. Falta que la coloque en la carpeta privada para validarla y sanitizar sus metadatos. Hasta entonces se usa la copia sanitizada del repositorio.

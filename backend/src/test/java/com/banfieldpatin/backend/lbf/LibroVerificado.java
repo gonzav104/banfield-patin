@@ -20,6 +20,7 @@ import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
 import org.apache.commons.compress.archivers.zip.ZipFile;
 import org.apache.commons.compress.utils.SeekableInMemoryByteChannel;
 import org.apache.poi.ss.usermodel.CellType;
+import org.apache.poi.ss.usermodel.PageMargin;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.ss.util.CellReference;
 import org.apache.poi.xssf.usermodel.XSSFClientAnchor;
@@ -82,7 +83,9 @@ public final class LibroVerificado {
 	}
 
 	private static void impresion(XSSFSheet antes, XSSFSheet ahora) {
-		assertThat(ahora.getCTWorksheet().getPageMargins().xmlText()).isEqualTo(antes.getCTWorksheet().getPageMargins().xmlText());
+		for (PageMargin margen : PageMargin.values()) {
+			assertThat(ahora.getMargin(margen)).as("margen %s", margen).isEqualTo(antes.getMargin(margen));
+		}
 		var a = antes.getPrintSetup();
 		var b = ahora.getPrintSetup();
 		assertThat(List.of(b.getPaperSize(), b.getOrientation(), b.getScale(), b.getFitWidth(), b.getFitHeight()))

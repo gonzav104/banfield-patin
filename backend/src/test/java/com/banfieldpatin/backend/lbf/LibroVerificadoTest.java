@@ -11,6 +11,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.openxmlformats.schemas.spreadsheetml.x2006.main.STCellType;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -23,7 +24,7 @@ import com.banfieldpatin.backend.lbf.dto.VistaPreviaLista;
 class LibroVerificadoTest {
 
 	@ParameterizedTest
-	@CsvSource({ "APM,1", "APM,4", "APM,5", "APM,30", "NACIONAL,1", "NACIONAL,8", "NACIONAL,9", "NACIONAL,30" })
+	@CsvSource({ "APM,1", "APM,4", "APM,5", "APM,30", "NACIONAL,1", "NACIONAL,3", "NACIONAL,8", "NACIONAL,9", "NACIONAL,12", "NACIONAL,30" })
 	void elLibroGeneradoEsValidoYFielALaPlantilla(TipoCompetencia tipo, int deportistas) throws Exception {
 		LibroVerificado.comprobar(ListaExcel.escribir(ListasDePrueba.lista(tipo, deportistas), ListasDePrueba.EMISION), tipo,
 				deportistas);
@@ -55,7 +56,13 @@ class LibroVerificadoTest {
 			switch (dano) {
 				case "formula" -> hoja.getRow(12).getCell(1).removeFormula();
 				case "orden" -> hoja.getCTWorksheet().getSheetData().getRowArray(12).setR(400);
-				default -> hoja.getRow(12).getCell(4).getCTCell().setV("99999");
+				default -> {
+					// Un texto compartido que no existe: el dato de la persona va dentro de la celda, así que se cambia de tipo.
+					var celda = hoja.getRow(12).getCell(4).getCTCell();
+					celda.unsetIs();
+					celda.setT(STCellType.S);
+					celda.setV("99999");
+				}
 			}
 			libro.write(salida);
 			assertThatThrownBy(() -> LibroVerificado.comprobar(salida.toByteArray(), TipoCompetencia.NACIONAL, 9))

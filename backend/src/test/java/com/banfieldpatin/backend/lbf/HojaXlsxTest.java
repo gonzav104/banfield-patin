@@ -12,6 +12,7 @@ import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 
 import org.apache.poi.ss.usermodel.CellType;
+import org.apache.poi.ss.usermodel.HorizontalAlignment;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.ss.util.CellReference;
 import org.apache.poi.xssf.usermodel.XSSFCell;
@@ -115,6 +116,52 @@ class HojaXlsxTest {
 		var libro = new LibroSintetico().cambiar(LibroSintetico.PARTE_LIBRO, "<workbookPr/>", "<workbookPr date1904=\"1\"/>");
 		leer(editar(libro, hoja -> hoja.fecha("E5", LocalDate.of(2013, 1, 2))),
 				hoja -> assertThat(celda(hoja, "E5").getLocalDateTimeCellValue()).isEqualTo(LocalDate.of(2013, 1, 2).atStartOfDay()));
+	}
+
+	/** El dato que no entra se achica; fuente, bordes, alineación y todos los estilos de la plantilla quedan como estaban. */
+	@Test
+	void reduceUnaCeldaConUnEstiloAgregadoAlFinal() throws Exception {
+		byte[] libro = editar(new LibroSintetico(), hoja -> {
+			hoja.fecha("E5", LocalDate.of(2013, 1, 2));
+			hoja.reducir("E5", "dd/mm/yyyy");
+			hoja.reducir("E6", "dd/mm/yyyy");
+			hoja.reducir("A8", null);
+		});
+		leer(libro, hoja -> {
+			assertThat(celda(hoja, "E5").getCellStyle().getDataFormatString()).isEqualTo("dd/mm/yyyy");
+			assertThat(celda(hoja, "E5").getCellStyle().getShrinkToFit()).isTrue();
+			assertThat(estilo(hoja, "E6")).as("mismo estilo, una sola vez").isEqualTo(estilo(hoja, "E5"));
+			assertThat(celda(hoja, "A8").getCellStyle().getShrinkToFit()).isTrue();
+			assertThat(celda(hoja, "A8").getCellStyle().getAlignment()).isEqualTo(HorizontalAlignment.RIGHT);
+			assertThat(celda(hoja, "A8").getCellStyle().getDataFormat()).isZero();
+			assertThat(List.of(estilo(hoja, "E7"), estilo(hoja, "A5"))).containsExactly(2, 1);
+			assertThat(hoja.getWorkbook().getNumCellStyles()).isEqualTo(6);
+		});
+	}
+
+	/** Dos hojas marcadas a la vez quedan agrupadas: lo que se escribe en una se escribe también en la otra. */
+	@Test
+	void abreEnLaHojaDestinoYSoloEnElla() throws Exception {
+		var libro = new LibroSintetico().cambiar("xl/worksheets/sheet1.xml", "<sheetData>",
+				"<sheetViews><sheetView tabSelected=\"1\" workbookViewId=\"0\"/></sheetViews><sheetData>");
+		leer(editar(libro, HojaXlsx::activar), hoja -> {
+			assertThat(hoja.getWorkbook().getActiveSheetIndex()).isEqualTo(1);
+			assertThat(hoja.isSelected()).isTrue();
+			assertThat(hoja.getWorkbook().getSheetAt(0).isSelected()).isFalse();
+		});
+		var sinVistas = new LibroSintetico().cambiar(LibroSintetico.PARTE_LIBRO, "<bookViews><workbookView activeTab=\"0\"/></bookViews>", "");
+		var antes = LibroSintetico.abrir(sinVistas.bytes());
+		byte[] activo = editar(sinVistas, HojaXlsx::activar);
+		leer(activo, hoja -> assertThat(hoja.getWorkbook().getActiveSheetIndex()).isEqualTo(1));
+		assertThat(LibroSintetico.abrir(activo).get("xl/worksheets/sheet1.xml")).isEqualTo(antes.get("xl/worksheets/sheet1.xml"));
+	}
+
+	@Test
+	void guardaTambienUnResultadoDeTexto() throws Exception {
+		leer(editar(new LibroSintetico(), hoja -> hoja.resultado("B9", "007")), hoja -> {
+			assertThat(celda(hoja, "B9").getCachedFormulaResultType()).isEqualTo(CellType.STRING);
+			assertThat(celda(hoja, "B9").getStringCellValue()).isEqualTo("007");
+		});
 	}
 
 	@ParameterizedTest

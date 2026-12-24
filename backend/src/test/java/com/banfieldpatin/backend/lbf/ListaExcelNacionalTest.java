@@ -44,7 +44,7 @@ class ListaExcelNacionalTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(ints = { 1, 8, 9, 30 })
+	@ValueSource(ints = { 1, 3, 8, 9, 12, 30 })
 	void unaSolaListaEnIntermediaConLaFormulaDeLicencia(int cantidad) throws Exception {
 		int extra = Math.max(0, cantidad - 8);
 		try (var libro = abrir(cantidad)) {
@@ -56,8 +56,8 @@ class ListaExcelNacionalTest {
 			for (int i = 1; i <= cantidad; i++) {
 				int fila = 12 + i;
 				assertThat(celda(libro, "A" + fila).getNumericCellValue()).isEqualTo(i);
-				// Con dos cifras tampoco entra en su columna.
-				assertThat(celda(libro, "A" + fila).getCellStyle().getShrinkToFit()).isTrue();
+				// Con dos cifras tampoco entra en su columna; con una, queda el estilo de la plantilla.
+				assertThat(celda(libro, "A" + fila).getCellStyle().getShrinkToFit()).isEqualTo(i > 9);
 				assertThat(celda(libro, "B" + fila).getCellType()).isEqualTo(CellType.FORMULA);
 				assertThat(celda(libro, "B" + fila).getCellFormula()).isEqualTo("+G" + fila);
 				assertThat(celda(libro, "B" + fila).getNumericCellValue()).isEqualTo(40000000 + i);
