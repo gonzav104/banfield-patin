@@ -129,6 +129,18 @@ Por lo tanto:
 - proteger rutas `/admin/**` con autorización real de backend;
 - ocultar una ruta no constituye una medida de seguridad.
 
+## Datos personales reales
+
+Regla permanente. Alcanza a personas y asistentes, en cualquier tarea.
+
+- desarrollar, probar y demostrar solo con datos sintéticos;
+- nunca llevar datos reales a logs, salidas de comandos, conversaciones, pruebas, evidencias, capturas, commits, issues o PR;
+- enmascarar no autoriza a usar un archivo real: primero pedir una versión en blanco o sintética;
+- si el responsable autoriza analizar un archivo real, informar solo cantidades, tipos y ubicaciones, nunca valores ni fragmentos;
+- no versionar planillas ni documentos recibidos de asociaciones, familias o el club: el repositorio es público;
+- no usar como plantilla un archivo que tuvo datos, aunque sus celdas estén vacías: los textos pueden seguir dentro;
+- ante una exposición: detener la tarea, avisar al responsable, medir el alcance sin repetir el dato y proponer la remediación.
+
 ## Base de datos
 
 - PostgreSQL.

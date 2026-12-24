@@ -7,3 +7,8 @@ node_modules/
 dist/
 *.log
 .atl/
+# Planillas recibidas o exportadas: pueden tener datos personales. Solo se versionan las copias sanitizadas.
+*.xls
+*.xlsx
+*.xlsm
+!backend/src/main/resources/lbf/2026/*.xlsx
