@@ -31,7 +31,7 @@ export const INVALID_DNI = 'El DNI debe tener entre 7 y 9 dígitos.';
 export const REQUIRED_NAME = 'Ingresá el nombre.';
 export const REQUIRED_LASTNAME = 'Ingresá el apellido.';
 export const INVALID_CUIL = 'El CUIL debe tener 11 dígitos y un dígito verificador válido.';
-export const INVALID_BIRTH_DATE = 'Ingresá una fecha de nacimiento válida y anterior a hoy.';
+export const INVALID_BIRTH_DATE = 'Ingresá una fecha de nacimiento válida, desde 1900 y anterior a hoy.';
 export const INVALID_EMAIL = 'Ingresá un correo electrónico válido.';
 export const maxLengthText = (max: number) => `Máximo ${max} caracteres.`;
 

@@ -218,6 +218,8 @@ class DeportistaAdminControllerWebMvcTest {
 				{ conCampo("cuil", "\"" + "2".repeat(21) + "\""), "cuil" },
 				{ conCampo("fechaNacimiento", "\"" + hoy + "\""), "fechaNacimiento" },
 				{ conCampo("fechaNacimiento", "\"" + manana + "\""), "fechaNacimiento" },
+				{ conCampo("fechaNacimiento", "\"0213-01-01\""), "fechaNacimiento" },
+				{ conCampo("fechaNacimiento", "\"1899-12-31\""), "fechaNacimiento" },
 				{ conCampo("emailFederativo", "\"no-es-email\""), "emailFederativo" },
 				{ conCampo("emailFederativo", "\"" + "a".repeat(175) + "@x.com\""), "emailFederativo" },
 				{ conCampo("nacionalidad", "\"" + "a".repeat(81) + "\""), "nacionalidad" },

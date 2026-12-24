@@ -11,6 +11,7 @@ import java.util.UUID;
 
 import com.banfieldpatin.backend.deportistas.Cuil;
 import com.banfieldpatin.backend.deportistas.Dni;
+import com.banfieldpatin.backend.deportistas.FechaNacimiento;
 import com.banfieldpatin.backend.deportistas.dto.DatosDeportista;
 import com.banfieldpatin.backend.familias.dto.VersionFamiliaDecimal;
 import com.banfieldpatin.backend.familias.portal.contacto.ContactoActualizacion;
@@ -52,7 +53,7 @@ public final class SolicitudCorreccionDtos {
 			@Size(max = 100) @Pattern(regexp = ContactoActualizacion.SIN_CONTROL) String apellido,
 			@Size(max = 20) @Dni String dni,
 			@Size(max = 20) @Cuil String cuil,
-			@Past LocalDate fechaNacimiento) {
+			@Past @FechaNacimiento LocalDate fechaNacimiento) {
 		public IdentidadSolicitada {
 			nombre = DatosDeportista.opcional(nombre);
 			apellido = DatosDeportista.opcional(apellido);

@@ -91,6 +91,11 @@ export function isPastDate(value: string): boolean {
   return value < schoolToday();
 }
 
+export const FIRST_BIRTH_DATE = '1900-01-01';
+
+/** A past date from 1900 on: an earlier one is a typo such as 0213 for 2013 (@FechaNacimiento). */
+export const isBirthDate = (value: string): boolean => isPastDate(value) && value >= FIRST_BIRTH_DATE;
+
 export function validate(values: Values): Errors {
   const errors: Errors = {};
   const dni = values.dni.trim();
@@ -111,7 +116,7 @@ export function validate(values: Values): Errors {
     else if (!isValidCuil(cuil)) errors.cuil = INVALID_CUIL;
   }
   const birth = values.fechaNacimiento.trim();
-  if (birth !== '' && !isPastDate(birth)) errors.fechaNacimiento = INVALID_BIRTH_DATE;
+  if (birth !== '' && !isBirthDate(birth)) errors.fechaNacimiento = INVALID_BIRTH_DATE;
 
   for (const field of ['nacionalidad', 'domicilio', 'otrosDatosDomicilio', 'localidad', 'partido', 'codigoPostal', 'telefonoContacto'] as const) {
     if (values[field].trim().length > MAX_LENGTH[field]) errors[field] = maxLengthText(MAX_LENGTH[field]);

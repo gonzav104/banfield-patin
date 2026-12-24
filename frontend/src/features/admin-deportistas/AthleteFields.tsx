@@ -1,5 +1,5 @@
 import { Field } from '@/components/ui/field';
-import { MAX_LENGTH, schoolToday, type Errors, type FieldName, type Values } from './athlete-form';
+import { FIRST_BIRTH_DATE, MAX_LENGTH, schoolToday, type Errors, type FieldName, type Values } from './athlete-form';
 
 const PANEL = 'min-w-0 space-y-4 rounded-2xl border border-line bg-surface p-5';
 
@@ -41,6 +41,7 @@ export function AthleteFields({ values, errors, onChange }: AthleteFieldsProps) 
           <Field
             label="Fecha de nacimiento (opcional)"
             type="date"
+            min={FIRST_BIRTH_DATE}
             max={schoolToday()}
             autoComplete="off"
             value={values.fechaNacimiento}
