@@ -14,6 +14,7 @@ No se ejecuta nada hasta la aprobación visual del prototipo. Cada unidad = rama
 | U8 | Familias, tutores, solicitudes, invitaciones, auditoría. | — | e2e |
 | U9 | Documentos y aptos (revisión), empadronamiento/licencias/pagos. | — | e2e |
 | U10 | Competencias / LBF (ADMIN y FAMILIA). | — | e2e |
+| U10-BIS | Plantillas maestras de la lista de buena fe: completar el XLSX oficial y gestionarlo desde ADMIN. Diseño en `05-plantillas-maestras-lbf.md`, pendiente de aprobación. | V46 y API ADMIN nueva | JUnit, e2e y Excel real |
 | U11 | Estados transversales (cargando, vacío, error, confirmación) y pase final de responsive/a11y en los 13 viewports + intermedios, zoom 200 %, teclado. | — | matriz Playwright completa, zoom 200 % |
 
 Entrega: PRs encadenados (skill `chained-pr`), RDD según assess por commit. Fuera de alcance: backend, rifas, Fase 10, banderas, despliegue.

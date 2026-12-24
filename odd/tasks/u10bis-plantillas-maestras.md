@@ -1,0 +1,42 @@
+# U10-BIS · Plantillas maestras de la lista de buena fe
+Objetivo: completar las plantillas oficiales originales conservando todo lo que no es dato variable · diseño: `docs/9bis/05-plantillas-maestras-lbf.md`.
+Rama del diseño: `docs/9bis-u10bis-plantillas-maestras` · entrega: un PR por unidad sobre `main`, después de integrar U10 · pruebas: JUnit, Vitest, E2E reales y Excel 16 · ruta: inline.
+
+## Specs
+- S1 · Fidelidad: «Quiero que el sistema complete las plantillas oficiales originales, conservando su estructura, diseño, imágenes, fórmulas y configuración de impresión.» «Edición selectiva del XML y validación independiente mediante Apache POI.»
+- S2 · Nacional: «Excepciones mínimas propuestas para Nacional.» (nacimiento `dd/mm/aaaa`, orden legible desde el 10 y las dos fórmulas de licencia que faltan). «Nacional seguirá utilizando exclusivamente la hoja Intermedia, con todos los participantes juntos.» «Mantener el orden de Mayor a Promocional.»
+- S3 · Filas: «Las filas adicionales deben copiar una fila interior del bloque.»
+- S4 · Gestión: «Gestión de plantillas desde ADMIN, por temporada y tipo de competencia, con validación, prueba sintética, versionado y activación explícita.»
+- S5 · Historial: «Mantener intactas las versiones históricas confirmadas.»
+- S6 · APM: «Voy a conseguir la plantilla original en blanco.» «No inventes equivalencias de categorías. Quedan pendientes hasta disponer del instructivo oficial.»
+- S7 · Privacidad: «No utilices archivos con datos personales como plantillas.»
+- S8 · Límites: «Separá la adaptación del generador de la gestión administrativa de plantillas.» «Presentame el plan antes de escribir código.» «No integres U10 hasta mi aprobación visual definitiva.» «No inicies U11 ni Fase 10, no actives banderas ni despliegues.»
+
+## Tasks
+- [x] T0 · Diseño funcional, técnico, riesgos y unidades (S8) · inline
+- [ ] **Aprobación del plan por el responsable.** Nada de lo que sigue empieza antes.
+
+**Etapa A · Generador** (sin base de datos, API ni pantallas)
+- [ ] A1 · S1, S3 · Motor de edición selectiva: lectura segura del ZIP, escritura de celdas, inserción y desplazamiento de filas, fórmulas, combinaciones y anclajes. Probado con libros sintéticos, sin conectarlo todavía.
+- [ ] A2 · S1, S2 · Verificador independiente con POI y Nacional generado con el motor, sobre la copia sanitizada actual. Excel 16 y archivo de muestra para el responsable. Verificación independiente.
+
+**Etapa B · Gestión de plantillas**
+- [ ] B1 · S4, S7 · Validación estructural, de seguridad y de privacidad; detección del mapa por rótulos. Verificación independiente (seguridad).
+- [ ] B2 · S4, S5 · V46, almacenamiento, API ADMIN, permisos, auditoría y bandera apagada. Verificación independiente (datos y permisos).
+- [ ] B3 · S1, S4, S5 · El generador usa la plantilla vigente; se quita la restricción fija a 2026; prueba de que las versiones confirmadas no cambian.
+- [ ] B4 · S4 · Pantalla ADMIN: cargar, revisar, probar y activar. Responsive, accesible, ambos temas, E2E y demo.
+
+**Etapa C · APM** (bloqueada por la plantilla en blanco y el instructivo)
+- [ ] C1 · S1, S3, S6 · APM con el motor y los códigos oficiales; retiro del generador anterior.
+
+Orden: A1 → A2 → B1 → B2 → B3 → B4. C1 entra cuando lleguen los insumos.
+Cada unidad: RED antes de GREEN, suite completa, evaluación RDD con consentimiento si corresponde y CI en verde. Riesgo alto previsto: B1 (seguridad), B2 (migración y permisos) y B3 (contrato del archivo).
+
+## Log
+### L1 — 2026-12-23 — Aprobación de la alternativa C
+Textual: «Apruebo la alternativa C para U10-BIS.» con las siete decisiones, los tres puntos de APM y los límites citados en S1 a S8. «Antes de implementar: […] Documentá el diseño funcional, técnico, los riesgos y las unidades ODD de U10-BIS.» «Mantené ODD, verificación independiente, RDD y CI según corresponda.»
+
+### L2 — 2026-12-23 — Evidencia de viabilidad
+- Prototipo descartable: APM y Nacional con 3, 12 y 30 deportistas sintéticos abren en Excel 16 sin reparar; cambia una sola parte del paquete.
+- El único APM original disponible es una lista usada: no sirve como plantilla. El modelo Nacional requiere revisar una celda.
+- El repositorio es público: los originales solo pueden vivir en el almacenamiento privado.
