@@ -13,6 +13,8 @@ import java.util.stream.IntStream;
 
 import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.ss.usermodel.HorizontalAlignment;
+import org.apache.poi.ss.usermodel.PageMargin;
+import org.apache.poi.ss.usermodel.VerticalAlignment;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.ss.util.CellReference;
 import org.apache.poi.xssf.usermodel.XSSFCell;
@@ -168,6 +170,77 @@ class HojaXlsxTest {
 	void sinConfiguracionDePaginaNoSeAjusta() {
 		var libro = new LibroSintetico().cambiar(LibroSintetico.PARTE_HOJA, "<pageSetup orientation=\"landscape\"/>", "");
 		assertThatThrownBy(() -> editar(libro, HojaXlsx::ajustarAlAncho)).isInstanceOf(PlantillaNoCompatibleException.class);
+	}
+
+	@Test
+	void centraEnElAltoConservandoLoQueYaTeniaLaCelda() throws Exception {
+		byte[] libro = editar(new LibroSintetico(), hoja -> {
+			hoja.reducir("A8", null);
+			hoja.centrar("A8");
+			hoja.partir("A7", 40);
+			hoja.centrar("A7");
+			hoja.centrar("A5");
+		});
+		leer(libro, hoja -> {
+			for (String referencia : List.of("A5", "A7", "A8")) {
+				assertThat(celda(hoja, referencia).getCellStyle().getVerticalAlignment()).isEqualTo(VerticalAlignment.CENTER);
+			}
+			assertThat(celda(hoja, "A8").getCellStyle().getShrinkToFit()).isTrue();
+			assertThat(celda(hoja, "A8").getCellStyle().getAlignment()).isEqualTo(HorizontalAlignment.RIGHT);
+			assertThat(celda(hoja, "A7").getCellStyle().getWrapText()).isTrue();
+			assertThat(celda(hoja, "A5").getCellStyle().getShrinkToFit()).isFalse();
+			assertThat(estilo(hoja, "A6")).isEqualTo(2);
+		});
+	}
+
+	@Test
+	void cambiaSoloLosMargenesLaterales() throws Exception {
+		leer(editar(new LibroSintetico(), hoja -> hoja.margenesLaterales(0.25)), hoja -> {
+			assertThat(List.of(hoja.getMargin(PageMargin.LEFT), hoja.getMargin(PageMargin.RIGHT))).containsExactly(0.25, 0.25);
+			assertThat(List.of(hoja.getMargin(PageMargin.TOP), hoja.getMargin(PageMargin.BOTTOM), hoja.getMargin(PageMargin.HEADER))).containsExactly(0.5, 0.5, 0.3);
+		});
+	}
+
+	/** Los elementos nuevos van donde el esquema los espera: fuera de lugar, Excel pide reparar el libro. */
+	@Test
+	void repiteUnaFilaYCortaLasPaginas() throws Exception {
+		byte[] libro = editar(sinTitulosNiSaltos(), hoja -> {
+			hoja.repetirAlImprimir(4);
+			hoja.cortarDespuesDe(List.of(6, 9));
+		});
+		var partes = LibroSintetico.abrir(libro);
+		assertThat(new String(partes.get(LibroSintetico.PARTE_LIBRO), StandardCharsets.UTF_8)).contains(
+				"</sheets><definedNames><definedName localSheetId=\"1\" name=\"_xlnm.Print_Titles\">'Lista de prueba'!$4:$4</definedName></definedNames></workbook>");
+		assertThat(new String(partes.get(LibroSintetico.PARTE_HOJA), StandardCharsets.UTF_8)).contains("<pageSetup orientation=\"landscape\"/><rowBreaks "
+				+ "count=\"2\" manualBreakCount=\"2\"><brk id=\"6\" man=\"1\" max=\"16383\"/><brk id=\"9\" man=\"1\" max=\"16383\"/></rowBreaks><drawing ");
+		leer(libro, hoja -> {
+			assertThat(hoja.getRepeatingRows().formatAsString()).isEqualTo("4:4");
+			assertThat(hoja.getRowBreaks()).containsExactly(5, 8);
+		});
+	}
+
+	@Test
+	void sinCortesNoAgregaNada() throws Exception {
+		assertThat(LibroSintetico.abrir(editar(sinTitulosNiSaltos(), hoja -> hoja.cortarDespuesDe(List.of()))).get(LibroSintetico.PARTE_HOJA))
+				.asString(StandardCharsets.UTF_8).doesNotContain("rowBreaks");
+	}
+
+	/** Una plantilla que ya decide su paginado se revisa antes de usarla: no se pisa ni se mezcla. */
+	@Test
+	void noPisaTitulosNiSaltosDeLaPlantilla() {
+		assertThatThrownBy(() -> editar(new LibroSintetico(), hoja -> hoja.repetirAlImprimir(4))).isInstanceOf(PlantillaNoCompatibleException.class);
+		assertThatThrownBy(() -> editar(new LibroSintetico(), hoja -> hoja.cortarDespuesDe(List.of(6)))).isInstanceOf(PlantillaNoCompatibleException.class);
+		var sinMargenes = new LibroSintetico().cambiar(LibroSintetico.PARTE_HOJA,
+				"<pageMargins left=\"0.5\" right=\"0.5\" top=\"0.5\" bottom=\"0.5\" header=\"0.3\" footer=\"0.3\"/>", "");
+		assertThatThrownBy(() -> editar(sinMargenes, hoja -> hoja.margenesLaterales(0.25))).isInstanceOf(PlantillaNoCompatibleException.class);
+	}
+
+	private static LibroSintetico sinTitulosNiSaltos() {
+		return new LibroSintetico()
+				.cambiar(LibroSintetico.PARTE_HOJA, "<rowBreaks count=\"1\" manualBreakCount=\"1\"><brk id=\"10\" max=\"16383\" man=\"1\"/></rowBreaks>", "")
+				.cambiar(LibroSintetico.PARTE_LIBRO, "<definedNames><definedName name=\"_xlnm.Print_Area\" localSheetId=\"1\">'Lista de prueba'!$A$1:$F$12</definedName>"
+						+ "<definedName name=\"_xlnm.Print_Titles\" localSheetId=\"1\">'Lista de prueba'!$A:$B,'Lista de prueba'!$4:$4</definedName>"
+						+ "<definedName name=\"Ajeno\">Otra!$A$9</definedName></definedNames>", "");
 	}
 
 	/** Dos hojas marcadas a la vez quedan agrupadas: lo que se escribe en una se escribe también en la otra. */

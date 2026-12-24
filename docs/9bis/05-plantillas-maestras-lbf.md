@@ -36,7 +36,11 @@ Nacional usa siempre la hoja Intermedia, con todos juntos. El orden va de Mayor 
 | Orden (A) | Desde el 10 se ve `#` | Reducido hasta entrar |
 | Licencia (B13 y B20) | El modelo no trae la fórmula en esas dos filas | Se agrega la misma de las filas vecinas; las demás no se tocan |
 | Nombres largos (E) | Un nombre que no entra en la columna se corta | Se parte en líneas y su fila crece, 15 puntos por línea. Letra 12, sin reducir. Las demás filas no cambian |
-| Impresión de Intermedia | El modelo ocupa dos páginas de ancho | Una página de ancho y las necesarias de alto. Papel, márgenes y orientación no cambian |
+| Impresión de Intermedia | El modelo ocupa dos páginas de ancho | Una página de ancho y las necesarias de alto. Papel, orientación y márgenes superior e inferior no cambian |
+| Márgenes laterales | Con 0,79" la letra impresa queda en 7 puntos | 0,25" (6,4 mm): unos 8,3 puntos. Con menos, la letra casi no crece y muchas impresoras no llegan |
+| Encabezados de columna | Solo están en la primera página | La fila 12 se repite arriba de cada página |
+| Cortes de página | Excel corta donde se acaba el papel y puede dejar sola la certificación | La última página lleva firmas y certificación junto con los responsables y al menos tres deportistas |
+| Orden en filas altas (A) | Queda abajo mientras el resto va centrado | Centrado en el alto, solo en esas filas |
 | Hoja activa | El modelo abre en Federados | El libro abre en Intermedia; las demás hojas quedan intactas |
 
 Cualquier otra excepción futura requiere aprobación.
@@ -56,6 +60,7 @@ vista previa → plantilla vigente → motor (escribe) → verificador (POI, sol
 - **Estilos.** Solo las excepciones agregan estilos, al final de `styles.xml`. Los existentes no cambian.
 - **Hoja activa.** En Nacional cambian la hoja activa en `workbook.xml` y la marca de selección de Intermedia. No se modifica el XML de Federados ni del instructivo.
 - **Alto de los nombres largos.** Excel no recalcula el alto al abrir, así que se escribe. `LineasDeTexto` cuenta las líneas con los anchos de Arial 12 y prefiere que sobre una: en 2400 nombres medidos con Excel 16 no faltó ninguna y sobró una en el 3 %. Vale para el ancho y la letra de esta plantilla; una prueba lo fija, y una plantilla con otra columna obliga a medir de nuevo.
+- **Cortes de página.** `Paginas` suma los altos de las filas y corta antes de llegar a 1150 puntos de hoja; Excel 16 admite cerca de 1200 con esos márgenes en A4. Entran 48 deportistas con nombres de una línea en una página. Solo se escriben cortes cuando hace falta más de una. Una plantilla que ya traiga cortes o títulos propios se rechaza hasta revisarla.
 - **Filas nuevas.** Se insertan antes de la última fila del bloque y copian una fila interior: alto, estilos y fórmulas relativas. Lo que sigue se desplaza: filas, combinaciones, fórmulas (también las compartidas), anclajes de imágenes y área de impresión.
 - **Fórmulas.** Conservan su texto. Se guarda además su resultado, porque Excel no calcula en Vista protegida.
 - **Verificador.** `VerificadorLista` abre el resultado con Apache POI y lo compara con la plantilla, sin usar el código que lo escribió. Corre en cada generación de Nacional. Si hay una diferencia no declarada, o un dato no se lee igual, no se entrega ni se guarda el archivo. El motivo nombra la parte o la celda, nunca su contenido.

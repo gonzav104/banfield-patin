@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.Test;
@@ -74,7 +75,14 @@ class VerificadorListaTest {
 			"todo en una sola página|página de ancho|xl/worksheets/sheet2.xml|fitToHeight=\"0\"|fitToHeight=\"1\"",
 			"sin ajustar al ancho|página de ancho|xl/worksheets/sheet2.xml|fitToPage=\"1\"|fitToPage=\"0\"",
 			"escala fija|página de ancho|xl/worksheets/sheet2.xml|<pageSetup |<pageSetup scale=\"40\" ",
-			"márgenes|sheet2.xml|xl/worksheets/sheet2.xml|left=\"0.7875\"|left=\"0.1\"",
+			"márgenes|sheet2.xml|xl/worksheets/sheet2.xml|top=\"[0-9.]+\"|top=\"0\"",
+			"margen lateral|márgenes laterales|xl/worksheets/sheet2.xml|left=\"0.25\"|left=\"0.1\"",
+			"encabezado sin repetir|encabezados no se repiten|xl/workbook.xml|<definedNames>.*</definedNames>|",
+			"otra fila repetida|encabezados no se repiten|xl/workbook.xml|\\$12:\\$12|\\$11:\\$12",
+			"columnas repetidas|encabezados no se repiten|xl/workbook.xml|('LBF_Modelo_Intermedia'!)\\$12:\\$12|$1\\$A:\\$B,$1\\$12:\\$12",
+			"otro nombre definido|workbook.xml|xl/workbook.xml|</definedNames>|<definedName name=\"X\">1</definedName></definedNames>",
+			"orden sin centrar|estilo de la celda A24|xl/styles.xml|(?s)(.*)vertical=\"center\"|$1vertical=\"top\"",
+			"corte de más|sheet2.xml|xl/worksheets/sheet2.xml|</headerFooter>|</headerFooter><rowBreaks count=\"1\" manualBreakCount=\"1\"><brk id=\"15\" max=\"16383\" man=\"1\"/></rowBreaks>",
 			"orientación|sheet2.xml|xl/worksheets/sheet2.xml|orientation=\"portrait\"|orientation=\"landscape\"",
 			"pie de página|sheet2.xml|xl/worksheets/sheet2.xml|Página|Hoja",
 			"texto fijo borrado|contenido de la celda D25|xl/worksheets/sheet2.xml|(<c r=\"D25\"[^>]*) t=\"s\"><v>[0-9]+</v></c>|$1/>",
@@ -106,13 +114,26 @@ class VerificadorListaTest {
 				.isInstanceOf(PlantillaNoCompatibleException.class).hasMessageContaining(motivo).hasMessageNotContainingAny("Apellido", "4000000");
 	}
 
+	/** Cada corte, en su lugar y una sola vez. */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "<rowBreaks.*</rowBreaks>|", "<brk id=\"71\"|<brk id=\"70\"", "(<brk [^>]*/>)|$1$1", "man=\"1\"|man=\"0\"", "max=\"16383\"|max=\"5\"",
+			"<brk |<brk pt=\"1\" ", "manualBreakCount=\"1\"|manualBreakCount=\"0\"" })
+	void detieneUnCorteDePaginaDistinto(String antes, String despues) throws Exception {
+		var cambios = cambios(90);
+		byte[] libro = ListaNacional.aplicar(NACIONAL.abrir(), cambios);
+		assertThatCode(() -> VerificadorLista.comprobar(NACIONAL.abrir(), libro, cambios)).doesNotThrowAnyException();
+		byte[] alterado = alterar(libro, INTERMEDIA, antes, despues);
+		assertThatThrownBy(() -> VerificadorLista.comprobar(NACIONAL.abrir(), alterado, cambios)).isInstanceOf(PlantillaNoCompatibleException.class)
+				.hasMessageContaining("las páginas no se cortan donde corresponde");
+	}
+
 	/** Sin declararlo, ni una fila más alta ni otra forma de imprimir. */
 	@Test
 	void elAltoYLaImpresionSoloCambianSiSeDeclaran() throws Exception {
 		var c = ListaNacional.cambios(NACIONAL, ListasDePrueba.conNombre(3, ListasDePrueba.APELLIDO_LARGO, ListasDePrueba.NOMBRE_LARGO), ListasDePrueba.EMISION);
 		byte[] libro = ListaNacional.aplicar(NACIONAL.abrir(), c);
-		var sinAltos = new VerificadorLista.Cambios(c.hoja(), c.insercion(), c.agregadas(), c.valores(), c.formulas(), c.reducidas(), Map.of(), true);
-		var sinAjuste = new VerificadorLista.Cambios(c.hoja(), c.insercion(), c.agregadas(), c.valores(), c.formulas(), c.reducidas(), c.partidas(), false);
+		var sinAltos = new VerificadorLista.Cambios(c.hoja(), c.insercion(), c.agregadas(), c.valores(), c.formulas(), c.reducidas(), Map.of(), c.centradas(), c.impresion());
+		var sinAjuste = new VerificadorLista.Cambios(c.hoja(), c.insercion(), c.agregadas(), c.valores(), c.formulas(), c.reducidas(), c.partidas(), c.centradas(), null);
 		assertThatCode(() -> VerificadorLista.comprobar(NACIONAL.abrir(), libro, c)).doesNotThrowAnyException();
 		for (var otros : new VerificadorLista.Cambios[] { sinAltos, sinAjuste }) {
 			assertThatThrownBy(() -> VerificadorLista.comprobar(NACIONAL.abrir(), libro, otros)).isInstanceOf(PlantillaNoCompatibleException.class);
@@ -159,7 +180,7 @@ class VerificadorListaTest {
 	}
 
 	private static VerificadorLista.Cambios cambiosSinteticos(int agregadas) {
-		return new VerificadorLista.Cambios(LibroSintetico.HOJA, 8, agregadas, Map.of(), Map.of(), Map.of(), Map.of(), false);
+		return new VerificadorLista.Cambios(LibroSintetico.HOJA, 8, agregadas, Map.of(), Map.of(), Map.of(), Map.of(), Set.of(), null);
 	}
 
 	private static byte[] sintetico(int agregadas) {

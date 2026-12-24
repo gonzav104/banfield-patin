@@ -8,9 +8,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import javax.xml.XMLConstants;
 
@@ -36,6 +39,7 @@ final class HojaXlsx {
 	private static final Set<String> AMPLIABLES = Set.of("sheetPr", "dimension", "sheetViews", "sheetFormatPr", "cols", "sheetData",
 			"sheetProtection", "mergeCells", "phoneticPr", "printOptions", "pageMargins", "pageSetup", "headerFooter", "rowBreaks", "colBreaks",
 			"drawing");
+	private static final String TITULOS = "_xlnm.Print_Titles";
 	private static final Set<String> FORMULAS = Set.of("f", "formula", "formula1", "formula2");
 
 	private static final Pattern REFERENCIA = Pattern.compile("([A-Z]{1,3})([1-9][0-9]{0,6})");
@@ -161,15 +165,20 @@ final class HojaXlsx {
 	 * al final: los de la plantilla no cambian.
 	 */
 	void reducir(String celda, String formato) {
-		alinear(celda, "shrinkToFit", formato);
+		alinear(celda, "shrinkToFit", "1", formato);
 	}
 
 	/** Parte el texto en líneas, con la letra de la plantilla, y le da a su fila ese alto, en puntos. */
 	void partir(String celda, double alto) {
-		alinear(celda, "wrapText", null);
+		alinear(celda, "wrapText", "1", null);
 		Element fila = filas.get(Celda.de(celda).fila());
 		fila.setAttribute("ht", Double.toString(alto));
 		fila.setAttribute("customHeight", "1");
+	}
+
+	/** Centra el dato en el alto de su fila, sin cambiar nada más de su estilo. */
+	void centrar(String celda) {
+		alinear(celda, "vertical", "center", null);
 	}
 
 	/** Imprime la hoja en una página de ancho y las que hagan falta de alto. Papel, márgenes y orientación no cambian. */
@@ -190,17 +199,69 @@ final class HojaXlsx {
 		pagina.setAttribute("fitToHeight", "0");
 	}
 
-	/** Excel admite achicar o partir, no las dos cosas a la vez. */
-	private void alinear(String celda, String modo, String formato) {
+	/** En pulgadas. Los de arriba y abajo no cambian. */
+	void margenesLaterales(double ancho) {
+		Element margenes = hijo(hoja.getDocumentElement(), "pageMargins");
+		if (margenes == null) {
+			throw new PlantillaNoCompatibleException("La hoja no tiene márgenes de página.");
+		}
+		margenes.setAttribute("left", Double.toString(ancho));
+		margenes.setAttribute("right", Double.toString(ancho));
+	}
+
+	/** Repite una fila arriba de cada página, después de la primera. */
+	void repetirAlImprimir(int fila) {
+		Element raiz = libro.getDocumentElement();
+		String indice = Integer.toString(IntStream.range(0, hojas().size()).filter(i -> hojas().get(i).getAttribute("sheetId").equals(id)).findFirst().orElseThrow());
+		Element nombres = hijo(raiz, "definedNames");
+		if (nombres == null) {
+			// El esquema fija el orden: después de las hojas y, si están, de los grupos de funciones y las referencias externas.
+			Element anterior = Stream.of("externalReferences", "functionGroups", "sheets").map(n -> hijo(raiz, n)).filter(Objects::nonNull).findFirst().orElseThrow();
+			nombres = (Element) raiz.insertBefore(nuevo(raiz, "definedNames"), anterior.getNextSibling());
+		}
+		if (hijos(nombres, PRINCIPAL, "definedName").stream().anyMatch(n -> n.getAttribute("name").equals(TITULOS) && n.getAttribute("localSheetId").equals(indice))) {
+			throw new PlantillaNoCompatibleException("La hoja ya repite títulos al imprimir.");
+		}
+		Element titulos = agregar(nombres, "definedName");
+		titulos.setAttribute("name", TITULOS);
+		titulos.setAttribute("localSheetId", indice);
+		titulos.setTextContent("'" + nombre.replace("'", "''") + "'!$" + fila + ":$" + fila);
+		cambios.put(parteLibro, libro);
+	}
+
+	/** Termina una página después de cada una de esas filas, que van en orden. */
+	void cortarDespuesDe(List<Integer> filas) {
+		if (filas.isEmpty()) {
+			return;
+		}
+		Element raiz = hoja.getDocumentElement();
+		Element anterior = Stream.of("headerFooter", "pageSetup").map(n -> hijo(raiz, n)).filter(Objects::nonNull).findFirst()
+				.orElseThrow(() -> new PlantillaNoCompatibleException("La hoja no tiene configuración de página."));
+		if (hijo(raiz, "rowBreaks") != null) {
+			throw new PlantillaNoCompatibleException("La hoja ya tiene saltos de página.");
+		}
+		Element saltos = (Element) raiz.insertBefore(nuevo(raiz, "rowBreaks"), anterior.getNextSibling());
+		saltos.setAttribute("count", Integer.toString(filas.size()));
+		saltos.setAttribute("manualBreakCount", Integer.toString(filas.size()));
+		for (int fila : filas) {
+			Element salto = agregar(saltos, "brk");
+			salto.setAttribute("id", Integer.toString(fila));
+			salto.setAttribute("max", Integer.toString(FormulaXlsx.ULTIMA_COLUMNA - 1));
+			salto.setAttribute("man", "1");
+		}
+	}
+
+	private void alinear(String celda, String atributo, String valor, String formato) {
 		Element c = existente(Celda.de(celda));
 		if (c == null) {
 			throw new IllegalArgumentException("La celda " + celda + " no existe en la hoja.");
 		}
 		String original = c.hasAttribute("s") ? c.getAttribute("s") : "0";
-		c.setAttribute("s", agregados.computeIfAbsent(original + "|" + modo + "|" + formato, k -> estiloAgregado(entero(original), modo, formato)));
+		c.setAttribute("s", agregados.computeIfAbsent(original + "|" + atributo + "|" + formato,
+				k -> estiloAgregado(entero(original), atributo, valor, formato)));
 	}
 
-	private String estiloAgregado(int original, String modo, String formato) {
+	private String estiloAgregado(int original, String atributo, String valor, String formato) {
 		String parteEstilos = destino(paquete.relaciones(parteLibro), r -> r.tipo().equals("styles"));
 		Document estilos = cambios.computeIfAbsent(parteEstilos, paquete::xml);
 		Element lista = hijo(estilos.getDocumentElement(), "cellXfs");
@@ -213,9 +274,14 @@ final class HojaXlsx {
 		if (alineacion == null) {
 			alineacion = (Element) nuevo.insertBefore(nuevo(nuevo, "alignment"), nuevo.getFirstChild());
 		}
-		alineacion.removeAttribute("wrapText");
-		alineacion.removeAttribute("shrinkToFit");
-		alineacion.setAttribute(modo, "1");
+		// Excel admite achicar o partir, no las dos cosas a la vez.
+		if (atributo.equals("wrapText")) {
+			alineacion.removeAttribute("shrinkToFit");
+		}
+		else if (atributo.equals("shrinkToFit")) {
+			alineacion.removeAttribute("wrapText");
+		}
+		alineacion.setAttribute(atributo, valor);
 		nuevo.setAttribute("applyAlignment", "1");
 		if (formato != null) {
 			nuevo.setAttribute("numFmtId", formato(estilos.getDocumentElement(), formato));

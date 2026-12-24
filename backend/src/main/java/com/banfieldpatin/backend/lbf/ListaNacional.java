@@ -2,9 +2,13 @@ package com.banfieldpatin.backend.lbf;
 
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.IntStream;
 
 import com.banfieldpatin.backend.lbf.VerificadorLista.Cambios;
+import com.banfieldpatin.backend.lbf.VerificadorLista.Impresion;
 import com.banfieldpatin.backend.lbf.dto.ParticipanteLista;
 import com.banfieldpatin.backend.lbf.dto.ResponsableRespuesta;
 import com.banfieldpatin.backend.lbf.dto.VistaPreviaLista;
@@ -25,6 +29,19 @@ final class ListaNacional {
 	private static final double ALTO_LINEA = 15;
 	/** Lo que la fila de la plantilla deja libre alrededor de su única línea. */
 	private static final double AIRE = 1.5;
+
+	/** Márgenes laterales en pulgadas: con menos, muchas impresoras no llegan y la letra casi no crece. */
+	private static final double LATERAL = 0.25;
+	private static final int TITULOS = 12;
+	/** Altos de la plantilla, en puntos: hasta los títulos incluidos, los títulos, una fila y desde las firmas hasta la certificación. */
+	private static final double ENCABEZADO = 173.25;
+	private static final double ALTO_TITULOS = 17.25;
+	private static final double ALTO_FILA = ALTO_LINEA + AIRE;
+	private static final double PIE = 135.75;
+	/** Lo que entra en una hoja A4 con esos márgenes. Excel 16 admite cerca de 1200; el resto es margen para otras impresoras. */
+	private static final double UTIL = 1150;
+	/** Los dos responsables y tres deportistas acompañan a las firmas y la certificación. */
+	private static final int FILAS_CON_EL_PIE = 5;
 
 	private ListaNacional() {
 	}
@@ -72,7 +89,16 @@ final class ListaNacional {
 		for (int i = primera; i <= tecnico + 1; i++) {
 			licencias.put("B" + i, "+G" + i);
 		}
-		return new Cambios(plantilla.hoja, primera + plantilla.capacidadInicial - 1, filas - plantilla.capacidadInicial, valores, licencias, reducidas, partidas, true);
+		Set<String> centradas = new LinkedHashSet<>();
+		for (int i = primera; i < tecnico; i++) {
+			if (partidas.containsKey("E" + i)) {
+				centradas.add("A" + i);
+			}
+		}
+		var altos = IntStream.rangeClosed(primera, tecnico + 1).mapToObj(i -> partidas.getOrDefault("E" + i, ALTO_FILA)).toList();
+		var cortes = Paginas.cortes(UTIL, ENCABEZADO, ALTO_TITULOS, altos, PIE, FILAS_CON_EL_PIE).stream().map(i -> primera + i - 1).toList();
+		return new Cambios(plantilla.hoja, primera + plantilla.capacidadInicial - 1, filas - plantilla.capacidadInicial, valores, licencias, reducidas,
+				partidas, centradas, new Impresion(LATERAL, TITULOS, cortes));
 	}
 
 	static byte[] aplicar(byte[] original, Cambios cambios) {
@@ -97,9 +123,11 @@ final class ListaNacional {
 		});
 		cambios.reducidas().forEach(hoja::reducir);
 		cambios.partidas().forEach(hoja::partir);
-		if (cambios.ajustada()) {
-			hoja.ajustarAlAncho();
-		}
+		cambios.centradas().forEach(hoja::centrar);
+		hoja.ajustarAlAncho();
+		hoja.margenesLaterales(cambios.impresion().lateral());
+		hoja.repetirAlImprimir(cambios.impresion().titulos());
+		hoja.cortarDespuesDe(cambios.impresion().cortes());
 		hoja.activar();
 		return hoja.guardar().escribir();
 	}

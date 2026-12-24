@@ -84,7 +84,8 @@ public final class LibroVerificado {
 
 	private static void impresion(XSSFSheet antes, XSSFSheet ahora, boolean ajustada) {
 		for (PageMargin margen : PageMargin.values()) {
-			assertThat(ahora.getMargin(margen)).as("margen %s", margen).isEqualTo(antes.getMargin(margen));
+			boolean lateral = ajustada && (margen == PageMargin.LEFT || margen == PageMargin.RIGHT);
+			assertThat(ahora.getMargin(margen)).as("margen %s", margen).isEqualTo(lateral ? 0.25 : antes.getMargin(margen));
 		}
 		var a = antes.getPrintSetup();
 		var b = ahora.getPrintSetup();

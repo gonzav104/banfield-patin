@@ -31,6 +31,7 @@ import org.apache.poi.ss.usermodel.CellStyle;
 import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.ss.usermodel.DateUtil;
 import org.apache.poi.ss.usermodel.FormulaEvaluator;
+import org.apache.poi.ss.usermodel.VerticalAlignment;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.ss.util.CellReference;
 import org.apache.poi.xssf.usermodel.XSSFCell;
@@ -52,10 +53,11 @@ final class VerificadorLista {
 	/**
 	 * Cambios autorizados, con las celdas como quedan en el resultado. {@code insercion} es la fila de la plantilla antes de la que entran
 	 * las {@code agregadas}. Las fórmulas se agregan solo donde la plantilla no las trae. En {@code reducidas}, el formato nuevo o nulo;
-	 * en {@code partidas}, el alto en puntos de la fila de cada texto partido en líneas. {@code ajustada}: a una página de ancho al imprimir.
+	 * en {@code partidas}, el alto en puntos de la fila de cada texto partido en líneas. Las {@code centradas} lo quedan en el alto de su fila.
+	 * Sin {@code impresion}, se imprime como la plantilla.
 	 */
 	record Cambios(String hoja, int insercion, int agregadas, Map<String, Object> valores, Map<String, String> formulas,
-			Map<String, String> reducidas, Map<String, Double> partidas, boolean ajustada) {
+			Map<String, String> reducidas, Map<String, Double> partidas, Set<String> centradas, Impresion impresion) {
 
 		/** Dónde queda una fila de la plantilla. */
 		int corrida(int fila) {
@@ -76,6 +78,16 @@ final class VerificadorLista {
 		public String toString() {
 			return "Cambios[" + hoja + ", " + valores.size() + " valores]";
 		}
+	}
+
+	/**
+	 * A una página de ancho y las necesarias de alto.
+	 *
+	 * @param lateral margen izquierdo y derecho, en pulgadas
+	 * @param titulos la fila que se repite arriba de cada página
+	 * @param cortes las filas del resultado después de las que termina una página
+	 */
+	record Impresion(double lateral, int titulos, List<Integer> cortes) {
 	}
 
 	private final Cambios cambios;
@@ -140,8 +152,10 @@ final class VerificadorLista {
 				List.of(a, b).forEach(VerificadorLista::sinCeldas);
 				desmarcar(a);
 				desmarcar(b);
-				if (cambios.ajustada()) {
+				if (cambios.impresion() != null) {
 					ajuste(a, b);
+					margenes(a, b);
+					cortes(a, b);
 				}
 				elementos(b, "brk").forEach(e -> e.setAttribute("id", Integer.toString(original(Integer.parseInt(e.getAttribute("id")), "un salto de página"))));
 			}
@@ -263,12 +277,40 @@ final class VerificadorLista {
 		}
 	}
 
+	private void margenes(Document a, Document b) {
+		String lateral = Double.toString(cambios.impresion().lateral());
+		var escritos = elementos(b, "pageMargins");
+		exigir(escritos.size() == 1 && List.of("left", "right").stream().allMatch(l -> escritos.getFirst().getAttribute(l).equals(lateral)),
+				"los márgenes laterales no son los previstos");
+		for (Document d : List.of(a, b)) {
+			elementos(d, "pageMargins").forEach(m -> List.of("left", "right").forEach(m::removeAttribute));
+		}
+	}
+
+	private void cortes(Document a, Document b) {
+		var previstos = cambios.impresion().cortes();
+		if (previstos.isEmpty()) {
+			return;
+		}
+		var saltos = elementos(b, "rowBreaks");
+		String cantidad = Integer.toString(previstos.size());
+		exigir(elementos(a, "rowBreaks").isEmpty() && saltos.size() == 1 && saltos.getFirst().getAttribute("count").equals(cantidad)
+				&& saltos.getFirst().getAttribute("manualBreakCount").equals(cantidad) && atributos(saltos.getFirst()).size() == 2
+				&& hijos(saltos.getFirst()).stream().map(s -> s.getLocalName() + s.getAttribute("id") + "|" + s.getAttribute("max") + "|" + s.getAttribute("man")
+						+ "|" + atributos(s).size()).toList().equals(previstos.stream().map(f -> "brk" + f + "|16383|1|3").toList()),
+				"las páginas no se cortan donde corresponde");
+		saltos.getFirst().getParentNode().removeChild(saltos.getFirst());
+	}
+
 	private static void desmarcar(Document hoja) {
 		elementos(hoja, "sheetView").forEach(v -> v.removeAttribute("tabSelected"));
 	}
 
 	/** Hoja activa y nombres definidos, que también se comprueban con POI. */
-	private static void libro(Document a, Document b) {
+	private void libro(Document a, Document b) {
+		if (cambios.impresion() != null) {
+			titulos(a, b);
+		}
 		if (elementos(a, "bookViews").isEmpty()) {
 			for (Element vistas : elementos(b, "bookViews")) {
 				var vista = hijos(vistas);
@@ -281,6 +323,24 @@ final class VerificadorLista {
 			elementos(d, "workbookView").forEach(v -> v.removeAttribute("activeTab"));
 			elementos(d, "definedName").forEach(n -> n.setTextContent(""));
 		}
+	}
+
+	private void titulos(Document a, Document b) {
+		String indice = Integer.toString(libro.getSheetIndex(ahora));
+		var titulos = elementos(b, "definedName").stream().filter(n -> esTitulo(n.getAttribute("name")) && n.getAttribute("localSheetId").equals(indice)).toList();
+		var filas = ahora.getRepeatingRows();
+		int fila = cambios.impresion().titulos() - 1;
+		exigir(titulos.size() == 1 && atributos(titulos.getFirst()).size() == 2 && filas != null && filas.getFirstRow() == fila && filas.getLastRow() == fila
+				&& ahora.getRepeatingColumns() == null, "los encabezados no se repiten en cada página");
+		var nombres = titulos.getFirst().getParentNode();
+		nombres.removeChild(titulos.getFirst());
+		if (elementos(a, "definedNames").isEmpty() && hijos((Element) nombres).isEmpty()) {
+			nombres.getParentNode().removeChild(nombres);
+		}
+	}
+
+	private static boolean esTitulo(String nombre) {
+		return nombre.equals("_xlnm.Print_Titles");
 	}
 
 	/** Solo se agregan estilos y formatos al final. Un formato agregado no puede usar un número de Excel (hasta 163) ni repetir otro. */
@@ -385,7 +445,7 @@ final class VerificadorLista {
 		boolean copiada = antes.getRow(cambios.insercion() - 2) != null;
 		exigir(ahora.getPhysicalNumberOfRows() == antes.getPhysicalNumberOfRows() + creadas + (copiada ? cambios.agregadas() : 0), "cambió la cantidad de filas");
 		for (var pendientes : List.of(cambios.valores().keySet(), cambios.formulas().keySet(), cambios.reducidas().keySet(),
-				cambios.partidas().keySet())) {
+				cambios.partidas().keySet(), cambios.centradas())) {
 			for (String celda : pendientes) {
 				var r = new CellReference(celda);
 				exigir(celda(ahora, r.getRow() + 1, r.getCol()) != null, "falta la celda " + celda);
@@ -460,20 +520,23 @@ final class VerificadorLista {
 		}
 		XSSFCellStyle previo = original.getCellStyle();
 		boolean partida = cambios.partidas().containsKey(referencia);
-		if (!partida && !cambios.reducidas().containsKey(referencia)) {
+		boolean reducida = cambios.reducidas().containsKey(referencia);
+		boolean centrada = cambios.centradas().contains(referencia);
+		if (!partida && !reducida && !centrada) {
 			exigir(estilo.getIndex() == previo.getIndex(), "cambió el estilo de la celda " + referencia);
 			return;
 		}
 		String formato = cambios.reducidas().get(referencia);
-		exigir(estilo.getShrinkToFit() != partida && estilo.getWrapText() == partida && rasgos(estilo).equals(rasgos(previo))
+		exigir(estilo.getShrinkToFit() == (reducida || !partida && previo.getShrinkToFit()) && estilo.getWrapText() == (partida || !reducida && previo.getWrapText())
+				&& estilo.getVerticalAlignment() == (centrada ? VerticalAlignment.CENTER : previo.getVerticalAlignment()) && rasgos(estilo).equals(rasgos(previo))
 				&& estilo.getCoreXf().getApplyNumberFormat() == (formato != null || previo.getCoreXf().getApplyNumberFormat())
 				&& estilo.getDataFormatString().equals(formato == null ? previo.getDataFormatString() : formato), "cambió el estilo de la celda " + referencia);
 	}
 
-	/** Fuente, relleno, bordes, alineación y protección. */
+	/** Fuente, relleno, bordes, alineación horizontal y protección. */
 	private static List<Object> rasgos(XSSFCellStyle e) {
 		var x = e.getCoreXf();
-		return List.of(x.getFontId(), x.getFillId(), x.getBorderId(), x.getXfId(), x.getApplyFont(), x.getApplyFill(), x.getApplyBorder(), x.getApplyProtection(), e.getAlignment(), e.getVerticalAlignment(), e.getRotation(), e.getIndention(),
+		return List.of(x.getFontId(), x.getFillId(), x.getBorderId(), x.getXfId(), x.getApplyFont(), x.getApplyFill(), x.getApplyBorder(), x.getApplyProtection(), e.getAlignment(), e.getRotation(), e.getIndention(),
 				e.getReadingOrder(), e.getLocked(), e.getHidden(), e.getQuotePrefixed());
 	}
 
@@ -495,10 +558,11 @@ final class VerificadorLista {
 				"la cantidad de combinaciones no coincide");
 	}
 
-	/** Incluye el área y los títulos de impresión. */
+	/** Incluye el área de impresión. Los títulos agregados ya se comprobaron. */
 	private void nombres() {
 		var previos = plantilla.getAllNames();
-		var actuales = libro.getAllNames();
+		int propia = libro.getSheetIndex(ahora);
+		var actuales = libro.getAllNames().stream().filter(n -> cambios.impresion() == null || !esTitulo(n.getNameName()) || n.getSheetIndex() != propia).toList();
 		exigir(previos.size() == actuales.size(), "cambiaron los nombres definidos");
 		for (int i = 0; i < previos.size(); i++) {
 			String previo = previos.get(i).getRefersToFormula();

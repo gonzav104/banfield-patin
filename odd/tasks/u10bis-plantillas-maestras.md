@@ -22,7 +22,7 @@ Rama del diseño: `docs/9bis-u10bis-plantillas-maestras` · entrega: un PR por u
 
 **Etapa A · Generador** (sin base de datos, API ni pantallas)
 - [x] A1 · S1, S3 · inline · Motor de edición selectiva: lectura segura del ZIP, escritura de celdas, inserción y desplazamiento de filas, fórmulas, combinaciones y anclajes. Probado con libros sintéticos, sin conectarlo todavía. Evidencia en L6.
-- [ ] A2 · S1, S2 · inline · Verificador independiente con POI y Nacional generado con el motor, sobre la copia sanitizada actual. Excel 16 y archivo de muestra para el responsable. Verificación independiente. Autorizada en L7, evidencia en L8. Plantilla nueva validada en L9. Impresión ajustada y nombres largos en L10. **Falta la aprobación visual definitiva.**
+- [ ] A2 · S1, S2 · inline · Verificador independiente con POI y Nacional generado con el motor, sobre la copia sanitizada actual. Excel 16 y archivo de muestra para el responsable. Verificación independiente. Autorizada en L7, evidencia en L8. Plantilla nueva validada en L9. Impresión ajustada y nombres largos en L10. Márgenes, encabezados repetidos y cortes de página en L11. **Falta la aprobación visual definitiva.**
 
 **Etapa B · Gestión de plantillas**
 - [ ] B1 · S4, S7 · Validación estructural, de seguridad y de privacidad; detección del mapa por rótulos. Verificación independiente (seguridad).
@@ -107,3 +107,16 @@ Textual: «Apruebo la alternativa C para U10-BIS.» con las siete decisiones, lo
 - RED: 32 pruebas de listas fallaron antes de implementar.
 - Verificación independiente sin bloqueantes. Corregido: los espacios y saltos de línea de un nombre se unifican antes de medir y escribir, y una sílaba coreana cuenta como una letra. El peor nombre posible queda lejos del máximo de Excel.
 - Observaciones que no cambian la plantilla: la letra impresa ronda los 7 puntos por el ajuste al ancho, y la segunda página no repite los encabezados de columna.
+
+### L11 — 2026-12-24 — Últimos ajustes de impresión
+- Textual: «Evaluar márgenes laterales más angostos para alcanzar aproximadamente 8,5 puntos de letra impresa.» «Repetir los encabezados de las columnas cuando la lista de participantes continúe en otra página.» «Evitar que la certificación médica quede aislada en una página, cuando sea posible sin perjudicar la legibilidad.» «Centrar verticalmente los números de orden en las filas altas.» «Mantener una página de ancho y altura automática.» «Preservar el contenido, las imágenes, las fórmulas y la estructura de la plantilla oficial.» «Prepará comparativas visuales entre la versión actual y la propuesta, especialmente con 30 y 90 deportistas.»
+- «No integres #181 hasta mi aprobación visual definitiva.» «No avances con B1, no actives banderas ni despliegues.»
+- «Autorizo integrar el PR #182 mediante merge commit, siempre que sea independiente del #181 y mantenga todos los controles en verde.» Integrado en `6283139`.
+- Medido con Excel 16 en A4. Margen lateral, escala y letra nominal: 0,79" 59 % 7,1; 0,5" 64 % 7,7; 0,25" 69 % 8,3; 0,2" 70 % 8,4; 0,15" 71 % 8,5; 0,1" 72 % 8,6. El PDF redondea la letra a 7 puntos hasta 0,5" y a 8 desde 0,25".
+- Decisión: 0,25" (6,4 mm). Menos margen no agranda la letra del PDF y muchas impresoras no llegan a 4 mm del borde.
+- Excel respeta los cortes manuales junto con el ajuste a una página de ancho.
+- RED: 24 pruebas de la lista fallaron antes de implementar. GREEN: 296 del paquete de listas.
+- Excel 16 abre sin reparar 13 muestras: un corte manual por página, ninguno automático, y los encabezados en cada página del PDF.
+- Al verificar: si un programa abre el libro con una llamada en español, Excel ignora títulos y área de impresión de cualquier `.xlsx`, también de los propios. Con doble clic o con la llamada en inglés los lee. El archivo es correcto.
+- Costo: con letra más grande entran menos filas. Una lista de 90 con muchos nombres larguísimos pasa de dos a tres páginas; con nombres comunes sigue en dos.
+- Risk: none. Solo cambia la impresión de Nacional; APM no usa este código.
