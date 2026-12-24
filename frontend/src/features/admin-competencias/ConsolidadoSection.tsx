@@ -2,26 +2,34 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/features/admin-temporadas/ConfirmDialog';
-import { answer, uncall } from './api';
+import { cn } from '@/lib/utils';
+import { answer, uncall, type ConsolidatedParams } from './api';
 import { formatInstant } from './datetime';
 import { useCallHistory, useConsolidated, useWrite } from './hooks';
 import { EVENT_LABELS, REPEATED_OBSERVATION, RESPONSE_LABELS, ROLE_LABELS, WARNINGS_NOTICE, writeErrorMessage } from './messages';
 import { RESPONSES, type AnswerableResponse, type CompetitionState, type Response, type Row, type Totals } from './schemas';
-import { PagedList, selectClass, textareaClass, useDialog, Warnings } from './ui';
+import { PagedList, ResponseBadge, selectClass, textareaClass, useDialog, Warnings } from './ui';
 
-export function TotalsList({ totals }: { totals: Totals }) {
-  const items: [string, number][] = [
-    ['Convocados', totals.convocados],
-    ['Participan', totals.participa],
-    ['No participan', totals.noParticipa],
-    ['Sin responder', totals.sinResponder],
-  ];
+const TOTALS: { label: string; key: keyof Totals; response: Response | '' }[] = [
+  { label: 'Convocados', key: 'convocados', response: '' },
+  { label: 'Participan', key: 'participa', response: 'PARTICIPA' },
+  { label: 'No participan', key: 'noParticipa', response: 'NO_PARTICIPA' },
+  { label: 'Sin responder', key: 'sinResponder', response: 'SIN_RESPONDER' },
+];
+
+/** With `onPick`, each number opens its own athletes. */
+export function TotalsList({ totals, onPick }: { totals: Totals; onPick?: (response: Response | '') => void }) {
   return (
     <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-      {items.map(([label, value]) => (
-        <div key={label} className="rounded-xl border border-line bg-surface p-3">
+      {TOTALS.map(({ label, key, response }) => (
+        <div key={key} className={cn('relative rounded-xl border border-line bg-surface p-3', onPick && 'hover:bg-accent-soft')}>
           <dt className="text-sm text-muted">{label}</dt>
-          <dd className="text-2xl font-bold">{value}</dd>
+          <dd className="text-2xl font-extrabold tabular-nums">
+            {onPick ? (
+              <button type="button" aria-label={`${label}: ${totals[key]}. Ver el listado`} onClick={() => onPick(response)}
+                className="min-h-11 min-w-11 text-left after:absolute after:inset-0 after:rounded-xl">{totals[key]}</button>
+            ) : totals[key]}
+          </dd>
         </div>
       ))}
     </dl>
@@ -116,10 +124,13 @@ function ActionDialog({ competitionId, action, trigger, onClose, onFailure }: {
   );
 }
 
-export function ConsolidadoSection({ competitionId, state }: { competitionId: string; state: CompetitionState }) {
-  const [response, setResponse] = useState<Response | ''>('');
-  const [uncalled, setUncalled] = useState(false);
-  const [page, setPage] = useState(0);
+export function ConsolidadoSection({ competitionId, state, view, onView }: {
+  competitionId: string;
+  state: CompetitionState;
+  view: ConsolidatedParams;
+  onView: (view: ConsolidatedParams) => void;
+}) {
+  const { response, uncalled, page } = view;
   const [history, setHistory] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const dialog = useDialog<Action>();
@@ -141,29 +152,24 @@ export function ConsolidadoSection({ competitionId, state }: { competitionId: st
   return (
     <section aria-labelledby="summary-title" className="space-y-3">
       <h2 id="summary-title" ref={title} tabIndex={-1} className="text-xl font-bold">Convocados</h2>
-      {data ? (
-        <>
-          <TotalsList totals={data.totales} />
-          <p className="text-sm text-muted">Desconvocados: {data.totales.desconvocados} (no integran los totales).</p>
-        </>
-      ) : null}
-      <Alert tone="warning">{WARNINGS_NOTICE}</Alert>
-      <div className="flex flex-wrap items-end gap-4">
-        <div>
+      <p className="text-sm text-muted">{WARNINGS_NOTICE}</p>
+      <div className="flex flex-wrap items-end gap-4 rounded-2xl border border-line bg-surface p-4">
+        <div className="min-w-0 basis-60">
           <label htmlFor="response-filter" className="mb-1 block text-sm font-semibold">Filtrar por respuesta</label>
-          <select id="response-filter" className={selectClass} value={response} onChange={(e) => { setResponse(e.target.value as Response | ''); setPage(0); }}>
+          <select id="response-filter" className={selectClass} value={response} onChange={(e) => onView({ ...view, response: e.target.value as Response | '', page: 0 })}>
             <option value="">Todas</option>
             {RESPONSES.map((r) => <option key={r} value={r}>{RESPONSE_LABELS[r]}</option>)}
           </select>
         </div>
         <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
-          <input type="checkbox" className="size-5" checked={uncalled} onChange={(e) => { setUncalled(e.target.checked); setPage(0); }} />
+          <input type="checkbox" className="size-5" checked={uncalled} onChange={(e) => onView({ ...view, uncalled: e.target.checked, page: 0 })} />
           Ver desconvocados
         </label>
+        {data ? <p className="flex min-h-11 items-center text-sm text-muted">Desconvocados: {data.totales.desconvocados} (no integran los totales).</p> : null}
       </div>
       {failure ? <Alert tone="error">{failure}</Alert> : null}
       {remove.isError ? <Alert tone="error">{writeErrorMessage(remove.error)}</Alert> : null}
-      <PagedList query={{ ...consolidated, data: data?.filas }} page={page} onPage={setPage} label="Cargando convocados…"
+      <PagedList query={{ ...consolidated, data: data?.filas }} page={page} onPage={(next) => onView({ ...view, page: next })} label="Cargando convocados…"
         empty={uncalled ? 'No hay desconvocados con ese filtro.' : response ? 'No hay convocados con esa respuesta.' : 'Todavía no hay convocados.'}>
         {(rows) => (
           <ul aria-label="Listado de convocados" className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
@@ -171,9 +177,9 @@ export function ConsolidadoSection({ competitionId, state }: { competitionId: st
               const name = `${row.apellido}, ${row.nombre}`;
               return (
                 <li key={row.id} aria-label={name} className="space-y-2 px-4 py-4 text-sm">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <p className="break-words font-semibold">{name}</p>
-                    <p className="font-semibold">{RESPONSE_LABELS[row.respuesta]}</p>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="min-w-0 break-words text-base font-semibold">{name}</p>
+                    <ResponseBadge response={row.respuesta} />
                   </div>
                   {row.fechaRespuesta ? (
                     <p className="text-muted">Respondió {row.respondidoPor ? (ROLE_LABELS[row.respondidoPor] ?? row.respondidoPor).toLowerCase() : ''} el {formatInstant(row.fechaRespuesta)}</p>
@@ -183,17 +189,17 @@ export function ConsolidadoSection({ competitionId, state }: { competitionId: st
                     <p className="break-words">Desconvocado el {formatInstant(row.desconvocadoEn)}{row.motivoDesconvocatoria ? `: ${row.motivoDesconvocatoria}` : ''}</p>
                   ) : null}
                   <Warnings codes={row.advertencias} />
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-2 max-sm:gap-1">
                     {state === 'ABIERTA' && row.convocado ? (
                       <>
-                        <Button variant="outline" aria-label={`Registrar respuesta de ${name}`} onClick={(e) => { setFailure(null); dialog.show({ kind: 'answer', row }, e.currentTarget); }}>Registrar respuesta</Button>
-                        <Button variant="outline" aria-label={`Desconvocar a ${name}`} onClick={(e) => { setFailure(null); dialog.show({ kind: 'uncall', row }, e.currentTarget); }}>Desconvocar</Button>
+                        <Button variant="outline" className="max-sm:px-2.5" aria-label={`Registrar respuesta de ${name}`} onClick={(e) => { setFailure(null); dialog.show({ kind: 'answer', row }, e.currentTarget); }}>Registrar<span className="max-sm:hidden"> respuesta</span></Button>
+                        <Button variant="outline" className="max-sm:px-2.5" aria-label={`Desconvocar a ${name}`} onClick={(e) => { setFailure(null); dialog.show({ kind: 'uncall', row }, e.currentTarget); }}>Desconvocar</Button>
                       </>
                     ) : null}
                     {state === 'BORRADOR' && row.convocado ? (
                       <Button variant="outline" aria-label={`Quitar a ${name}`} disabled={remove.isPending} onClick={() => remove.mutate(row)}>Quitar</Button>
                     ) : null}
-                    <Button variant="ghost" aria-label={`Historial de ${name}`} aria-expanded={history === row.id} onClick={() => setHistory(history === row.id ? null : row.id)}>Historial</Button>
+                    <Button variant="ghost" className="max-sm:px-2.5" aria-label={`Historial de ${name}`} aria-expanded={history === row.id} onClick={() => setHistory(history === row.id ? null : row.id)}>Historial</Button>
                   </div>
                   {history === row.id ? <CallHistory competitionId={competitionId} callId={row.id} /> : null}
                 </li>

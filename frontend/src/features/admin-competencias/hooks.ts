@@ -3,6 +3,7 @@ import type { ApiError } from '@/lib/api-error';
 import {
   getCallHistory, getCandidates, getChanges, getCompetition, getConsolidated, listCompetitions, type ConsolidatedParams, type ListParams,
 } from './api';
+import { getVersions } from './lista-api';
 
 /** Every query of the module starts here: one invalidation re-reads everything after a write. */
 export const competitionsKey = ['admin', 'competitions'] as const;
@@ -35,6 +36,11 @@ export function useCurrentTotals(id: string) {
 
 export function useCallHistory(id: string, callId: string, page: number) {
   return useQuery({ queryKey: [...competitionsKey, id, 'call', callId, page], queryFn: () => getCallHistory(id, callId, page), placeholderData: keepPreviousData, gcTime: 0 });
+}
+
+/** Confirmed good-faith lists: the server gives them in any state, not only while the competition is closed. */
+export function useListVersions(id: string) {
+  return useQuery({ queryKey: [...competitionsKey, id, 'list-versions'], queryFn: () => getVersions(id) });
 }
 
 /** No write is retried. After any answer, good or bad, the next thing shown is what the server has. */

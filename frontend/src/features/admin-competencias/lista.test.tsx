@@ -36,10 +36,10 @@ const participant = {
   advertencias: [],
 };
 
-function stub(missing: unknown[] = []) {
+function stub(missing: unknown[] = [], over: { estado?: string; participantes?: unknown[]; versiones?: unknown[] } = {}) {
   get(BASE, {
     id: 'c-1', temporadaId: 's-1', temporadaAnio: 2027, nombre: 'Copa Río', tipo: 'APM', lugar: 'San Pedro', fecha: '2027-05-10',
-    fechaLimiteConfirmacion: '2027-05-10T02:59:30Z', descripcion: null, estado: 'CERRADA', version: '4',
+    fechaLimiteConfirmacion: '2027-05-10T02:59:30Z', descripcion: null, estado: over.estado ?? 'CERRADA', version: '4',
   });
   get(`${BASE}/consolidado?page=0&size=20`, {
     competenciaId: 'c-1', estado: 'CERRADA', version: '4',
@@ -47,17 +47,17 @@ function stub(missing: unknown[] = []) {
   });
   get(`${BASE}/historial?page=0&size=20`, empty);
   get(`${LIST}/vista-previa`, {
-    competenciaId: 'c-1', formato: 'APM', organizador: 'Liga', categoriaEncabezado: null, responsables: [], participantes: [participant],
+    competenciaId: 'c-1', formato: 'APM', organizador: 'Liga', categoriaEncabezado: null, responsables: [], participantes: over.participantes ?? [participant],
     faltantes: missing, exportable: missing.length === 0, revision,
   });
   get(`${LIST}/datos`, { organizador: 'Liga', categoriaEncabezado: null, version: '1' });
-  get(`${LIST}/versiones`, []);
+  get(`${LIST}/versiones`, over.versiones ?? []);
 }
 
 const writes = () => backend.requests.filter((r) => r.method !== 'get');
 function open() {
   backend.signIn('marcos@example.com');
-  renderApp('/admin/competencias/c-1');
+  renderApp('/admin/competencias/c-1?pestana=lista');
 }
 
 describe('good-faith list', () => {
@@ -86,7 +86,50 @@ describe('good-faith list', () => {
     backend.override('put', `${LIST}/categorias/i-1`, { status: 200, body: {} });
     open();
     await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Categoría de Alfa, Ana' }), 'CUARTA');
+    expect(writes()).toHaveLength(0); // choosing is not saving
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar la categoría de Alfa, Ana' }));
+    expect(screen.getByRole('combobox', { name: 'Categoría de Alfa, Ana' })).toHaveFocus();
     await waitFor(() => expect(writes().map((r) => r.body)).toEqual([{ categoria: 'CUARTA', versionEsperada: '0' }]));
+  });
+
+  it('groups by category in the order of the server, numbering everyone once', async () => {
+    const person = (id: string, apellido: string, categoria: string) => ({ ...participant, convocatoriaId: id, apellido, categoria, categoriaCalculada: categoria });
+    stub([], { participantes: [person('i-1', 'Alfa', 'MAYOR'), person('i-2', 'Beta', 'MAYOR'), person('i-3', 'Alba', 'PROMOCIONAL')] });
+    open();
+    const major = await screen.findByRole('list', { name: 'Confirmados: Mayor' });
+    expect(within(major).getAllByRole('listitem').map((li) => li.querySelector('p')!.textContent)).toEqual(['1. Alfa, Ana', '2. Beta, Ana']);
+    expect(screen.getByRole('list', { name: 'Confirmados: Promocional' })).toHaveTextContent('3. Alba, Ana');
+    expect(screen.getAllByRole('list', { name: /^Confirmados:/ })).toHaveLength(2);
+  });
+
+  it('confirms before changing a default of the club, which other competitions use', async () => {
+    stub();
+    backend.override('put', '/admin/lista-buena-fe/responsables/ENTRENADOR', { status: 200, body: {} });
+    open();
+    const group = await screen.findByRole('group', { name: 'Entrenador' });
+    await userEvent.type(within(group).getByLabelText('Apellido'), 'Gómez');
+    await userEvent.type(within(group).getByLabelText('Nombre'), 'Eva');
+    await userEvent.click(within(group).getByRole('button', { name: 'Guardar como predeterminado' }));
+    expect(screen.getByRole('dialog', { name: 'Cambiar el entrenador del club' })).toHaveTextContent('todas las competencias que no tengan uno propio');
+    expect(writes()).toHaveLength(0);
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmar cambio' }));
+    await waitFor(() => expect(writes()[0]!.body).toMatchObject({ apellido: 'Gómez', nombre: 'Eva', versionEsperada: '0' }));
+  });
+
+  it.each(['FINALIZADA', 'CANCELADA'])('keeps the confirmed versions within reach when the competition is %s', async (estado) => {
+    stub([], { estado, versiones: [{ numero: 2, revision, participantes: 3, confirmadaEn: '2027-05-01T12:00:00Z' }, { numero: 1, revision, participantes: 2, confirmadaEn: '2027-04-01T12:00:00Z' }] });
+    open();
+    const versions = await screen.findByRole('list', { name: 'Versiones' });
+    expect(within(versions).getByRole('button', { name: 'Descargar versión 1' })).toBeEnabled();
+    expect(within(versions).getAllByRole('listitem')[0]).toHaveTextContent('Versión 2Última');
+    expect(screen.queryByRole('button', { name: 'Confirmar versión definitiva' })).not.toBeInTheDocument();
+    expect(backend.requests.some((r) => r.url.endsWith('/vista-previa'))).toBe(false);
+  });
+
+  it('explains why there is no list before closing', async () => {
+    stub([], { estado: 'ABIERTA' });
+    open();
+    expect(await screen.findByText(/La lista se genera cuando la competencia está cerrada/)).toBeInTheDocument();
   });
 
   it('asks for the file itself when downloading a draft', async () => {

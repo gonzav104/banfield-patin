@@ -161,6 +161,26 @@ su contrato.
   federativa.
 - `deportista.email_federativo` (V1) se conserva sin cambios por compatibilidad; el formulario no lo usa.
 
+### 6.1 Verificación previa a producción (obligatoria)
+
+El correo es configuración del servidor por decisión aprobada (2026-12-23): no hay pantalla para cargarlo. Sin él, ningún
+trámite completa el checklist, así que se comprueba **antes** de encender `EMPADRONAMIENTO_HABILITADO`:
+
+1. El responsable del club confirma por escrito la casilla institucional, quién la administra y que la federación acepta
+   repetirla en todos los deportistas (ver «correo compartido»).
+2. Enviar un mensaje de prueba a la casilla y comprobar que llega y se puede responder. Un formato válido no prueba que exista.
+3. Definir `FEDERACION_CORREO_INSTITUCIONAL` en las variables del entorno del backend. Nunca en el repositorio, en una captura ni
+   en un registro.
+4. Desplegar. Un formato inválido impide el arranque: el backend termina con
+   `banfield.federacion.correo-institucional no es un correo válido`, sin mostrar el valor.
+5. Como ADMIN, abrir el checklist de un deportista y comprobar que `CORREO_FEDERATIVO` ya no figura con
+   `CORREO_INSTITUCIONAL_NO_CONFIGURADO` y muestra el aviso `CORREO_INSTITUCIONAL_COMPARTIDO`. El checklist nunca muestra el
+   correo: que sea el correcto se comprueba en el paso siguiente.
+6. En la preparación asistida del formulario (U22-8), sobre una copia de prueba, comprobar que el correo cargado es el confirmado
+   en el paso 1.
+
+Si la casilla cambia, se repiten todos los pasos. La configuración es una sola para todas las temporadas.
+
 ## 7. Portal familiar (U22-6)
 
 La familia consulta, para sus deportistas con vínculo `ACTIVO`: el estado del trámite, los requisitos pendientes y su **situación de
@@ -252,6 +272,7 @@ Documentos, pagos e historial se conservan con acceso restringido. La política 
 | Publicar, perfilar y probar sobre copias los formularios oficiales de 2027 (`docs/U22-8-VIABILIDAD.md`, §16) | Producción de la automatización |
 | Comprobaciones en Google real aún no acreditadas (misma sección) | Producción de la automatización |
 | Decidir si las lecturas de datos de empadronamiento, licencias y transferencias deben auditarse | Decisión del responsable; hoy, como los demás listados, no se auditan |
+| Verificar el correo federativo configurado en el servidor (§6.1) | Producción: sin él ningún checklist se completa |
 | Pase con lector de pantalla (axe no lo reemplaza) | Recomendado antes de producción |
 
 Resueltos por las reglas definitivas: la fecha de referencia del WADA (la temporada), su vigencia (la real del certificado), el tipo
@@ -303,7 +324,7 @@ Consolidado en U22-9. **Nada de esto se ejecutó contra un entorno real**: no ha
 | `EMPADRONAMIENTO_HABILITADO` | `false` | Escrituras de U22 (apagada: `503`) y vista familiar (apagada: `habilitado: false`) |
 | `DOCUMENTOS_CARGA_HABILITADA` | `false` | Carga de documentos y comprobantes |
 | `DOCUMENTOS_STORAGE_HABILITADO` | `false` | Almacenamiento privado (cargas y descargas) |
-| `FEDERACION_CORREO_INSTITUCIONAL` | vacío | Vacío, el checklist no se completa |
+| `FEDERACION_CORREO_INSTITUCIONAL` | vacío | Vacío, el checklist no se completa. Verificación obligatoria: §6.1 |
 | `FEDERACION_FORMULARIO_EMPADRONAMIENTO_ID`, `FEDERACION_FORMULARIO_APTO_ID` | vacío | Formularios asistidos. Hoy solo admiten las copias de prueba 2026 |
 | `BANFIELD_EMPADRONAMIENTO_LOCKTIMEOUT` | `PT3S` | Espera máxima de un bloqueo; vencida, `409 CONFLICTO_CONCURRENCIA` |
 | `SUPABASE_URL`, `SUPABASE_BUCKET_DOCUMENTOS`, `SUPABASE_SERVICE_ROLE_KEY` | vacío | Almacenamiento privado; la clave es un secreto del backend |

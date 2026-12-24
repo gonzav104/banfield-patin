@@ -1,30 +1,71 @@
+import { useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import { FilterPanel, FilterSelect } from '@/components/ui/filter-panel';
+import { Status, Tag } from '@/components/ui/status';
 import { useAllSeasons } from '@/features/admin-datos-deportivos/hooks';
-import { formatDay, formatInstant } from './datetime';
+import { cn } from '@/lib/utils';
+import { formatDayParts, formatInstant } from './datetime';
 import { useCompetitions } from './hooks';
+import { listQuery, readListFilters, type ListFilters } from './list-params';
 import { STATE_LABELS, TYPE_LABELS } from './messages';
-import { COMPETITION_STATES, competitionStateSchema } from './schemas';
-import { PagedList, selectClass, StateBadge } from './ui';
+import { COMPETITION_STATES, type Competition } from './schemas';
+import { deadlinePassed, PagedList, StateBadge } from './ui';
+
+function CompetitionRow({ competition, listSearch }: { competition: Competition; listSearch: string }) {
+  const { day, month, year } = formatDayParts(competition.fecha);
+  return (
+    <li className="relative flex gap-4 px-4 py-4 hover:bg-surface-2">
+      <p className="flex w-16 shrink-0 flex-col items-center justify-center self-start rounded-xl border border-accent-line bg-accent-soft py-2 text-accent-strong">
+        <span className="text-2xl font-extrabold leading-none tabular-nums">{day}</span>{' '}
+        <span className="text-xs font-bold uppercase">{month}</span>{' '}
+        <span className="text-xs tabular-nums">{year}</span>
+      </p>
+      <div className="grid min-w-0 flex-1 gap-2 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
+        <div className="min-w-0 space-y-1 break-words">
+          {/* The whole row opens the competition: the link stretches over it, keeping one link and one accessible name. */}
+          <Link
+            to={`/admin/competencias/${encodeURIComponent(competition.id)}`}
+            state={{ listSearch }}
+            className="font-semibold underline-offset-4 after:absolute after:inset-0 hover:underline focus-visible:underline"
+          >
+            {competition.nombre}
+          </Link>
+          <p className="text-sm">{competition.lugar}</p>
+          <p className="text-sm text-muted">Confirmar hasta: {formatInstant(competition.fechaLimiteConfirmacion)} (hora de Argentina)</p>
+        </div>
+        <div className="flex flex-wrap gap-2 md:justify-end">
+          <Tag>{TYPE_LABELS[competition.tipo]}</Tag>
+          <Tag>Temporada {competition.temporadaAnio}</Tag>
+          {deadlinePassed(competition) ? <Status tone="warning">Límite vencido</Status> : null}
+          <StateBadge state={competition.estado} />
+        </div>
+      </div>
+    </li>
+  );
+}
 
 export function CompetenciasPage() {
   const [params, setParams] = useSearchParams();
+  const filters = readListFilters(params);
   const seasons = useAllSeasons(true);
-  const temporadaId = seasons.data?.find((s) => s.id === params.get('temporada'))?.id ?? '';
-  const estado = competitionStateSchema.safeParse(params.get('estado')).data ?? '';
-  const requested = params.get('pagina') ?? '';
-  const page = /^[1-9][0-9]{0,5}$/.test(requested) ? Number(requested) - 1 : 0;
-  const competitions = useCompetitions({ temporadaId, estado, page });
+  // A season of the address that no longer exists is ignored; until the seasons arrive it is taken as good.
+  const known = seasons.isPending || seasons.isError || (seasons.data?.some((s) => s.id === filters.temporada) ?? false);
+  const temporada = known ? filters.temporada : '';
+  const { estado, page } = filters;
+  const competitions = useCompetitions({ temporadaId: temporada, estado, page });
+  const active = [temporada, estado].filter(Boolean).length;
+  const results = useRef<HTMLElement>(null);
+  const shownPage = useRef(page);
 
-  function go(next: { temporada?: string; estado?: string; page?: number }) {
-    const query = new URLSearchParams();
-    const season = next.temporada ?? temporadaId;
-    const state = next.estado ?? estado;
-    if (season) query.set('temporada', season);
-    if (state) query.set('estado', state);
-    if (next.page) query.set('pagina', String(next.page + 1));
-    setParams(query);
-  }
+  useEffect(() => {
+    if (shownPage.current === page) return;
+    shownPage.current = page;
+    results.current?.focus(); // after changing page, keyboard and screen-reader users land at the top of the list
+  }, [page]);
+
+  /** Any change of a filter goes back to the first page. */
+  const go = (next: Partial<ListFilters>) => setParams(listQuery({ temporada, estado, page: 0, ...next }));
 
   return (
     <div className="max-w-5xl space-y-6">
@@ -39,38 +80,24 @@ export function CompetenciasPage() {
         </Button>
       </header>
 
-      <section aria-label="Filtros" className="grid gap-4 sm:grid-cols-2 sm:max-w-xl">
-        <div>
-          <label htmlFor="competition-season" className="mb-1 block text-sm font-semibold">Temporada</label>
-          <select id="competition-season" className={selectClass} value={temporadaId} onChange={(e) => go({ temporada: e.target.value, page: 0 })}>
-            <option value="">Todas</option>
-            {[...(seasons.data ?? [])].sort((a, b) => b.anio - a.anio).map((s) => <option key={s.id} value={s.id}>{s.anio}{s.activa ? ' (activa)' : ''}</option>)}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="competition-state" className="mb-1 block text-sm font-semibold">Estado</label>
-          <select id="competition-state" className={selectClass} value={estado} onChange={(e) => go({ estado: e.target.value, page: 0 })}>
-            <option value="">Todos</option>
-            {COMPETITION_STATES.map((s) => <option key={s} value={s}>{STATE_LABELS[s]}</option>)}
-          </select>
-        </div>
-      </section>
+      <FilterPanel active={active} columns="md:grid-cols-3">
+        <FilterSelect id="competition-season" label="Temporada" value={temporada} onChange={(value) => go({ temporada: value })}>
+          <option value="">Todas</option>
+          {[...(seasons.data ?? [])].sort((a, b) => b.anio - a.anio).map((s) => <option key={s.id} value={s.id}>{s.anio}{s.activa ? ' (activa)' : ''}</option>)}
+        </FilterSelect>
+        <FilterSelect id="competition-state" label="Estado" value={estado} onChange={(value) => go({ estado: value as ListFilters['estado'] })}>
+          <option value="">Todos</option>
+          {COMPETITION_STATES.map((s) => <option key={s} value={s}>{STATE_LABELS[s]}</option>)}
+        </FilterSelect>
+        {active > 0 ? <Button variant="outline" onClick={() => go({ temporada: '', estado: '' })}>Limpiar filtros</Button> : null}
+      </FilterPanel>
 
-      <section aria-label="Resultados">
+      <section ref={results} tabIndex={-1} aria-label="Resultados" aria-busy={competitions.isPlaceholderData || undefined} className={cn('outline-none', competitions.isPlaceholderData && 'opacity-60')}>
         <PagedList query={competitions} page={page} onPage={(next) => go({ page: next })} label="Cargando competencias…"
-          empty={temporadaId || estado ? 'No hay competencias con esos filtros.' : 'Todavía no hay competencias.'}>
+          empty={active > 0 ? 'No hay competencias con esos filtros.' : 'Todavía no hay competencias.'}>
           {(items) => (
             <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
-              {items.map((c) => (
-                <li key={c.id} className="grid gap-2 px-4 py-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
-                  <div className="min-w-0 break-words">
-                    <Link to={`/admin/competencias/${encodeURIComponent(c.id)}`} className="font-semibold underline-offset-4 hover:underline focus-visible:underline">{c.nombre}</Link>
-                    <p className="text-sm text-muted">{formatDay(c.fecha)} · {c.lugar} · {TYPE_LABELS[c.tipo]} · Temporada {c.temporadaAnio}</p>
-                    <p className="text-sm text-muted">Confirmar hasta: {formatInstant(c.fechaLimiteConfirmacion)} (hora de Argentina)</p>
-                  </div>
-                  <div className="md:justify-self-end"><StateBadge state={c.estado} /></div>
-                </li>
-              ))}
+              {items.map((c) => <CompetitionRow key={c.id} competition={c} listSearch={params.toString()} />)}
             </ul>
           )}
         </PagedList>

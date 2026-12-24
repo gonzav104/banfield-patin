@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
+import { FormSection } from '@/components/ui/form-section';
 import type { Season } from '@/features/admin-datos-deportivos/schemas';
 import type { CompetitionInput } from './api';
 import { fromSchoolInput, toSchoolInput } from './datetime';
@@ -91,41 +92,47 @@ export function CompetenciaForm({ seasons, competition, busy, submitLabel, reaso
   }
 
   return (
-    <form noValidate onSubmit={(event) => void handleSubmit(submit)(event)} className="space-y-4 rounded-2xl border border-line bg-surface p-4">
+    <form noValidate onSubmit={(event) => void handleSubmit(submit)(event)} className="space-y-8 rounded-2xl border border-line bg-surface p-5">
       {published ? <p className="text-sm text-muted">La competencia está publicada: las familias verán lo que cambies. El tipo y la temporada no se modifican y las respuestas se conservan.</p> : null}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Labelled label="Temporada" error={errors.temporadaId?.message}>
-          {(ids) => (
-            <select {...ids} {...register('temporadaId')} disabled={published} className={selectClass}>
-              <option value="">Elegí una temporada</option>
-              {[...seasons].sort((a, b) => b.anio - a.anio).map((s) => <option key={s.id} value={s.id}>{s.anio}{s.activa ? ' (activa)' : ''}</option>)}
-            </select>
-          )}
+      <FormSection title="Datos de la competencia" plain>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Labelled label="Nombre" error={errors.nombre?.message}>
+            {(ids) => <Input {...ids} {...register('nombre')} maxLength={180} autoComplete="off" />}
+          </Labelled>
+          <Labelled label="Tipo" error={errors.tipo?.message}>
+            {(ids) => (
+              <select {...ids} {...register('tipo')} disabled={published} className={selectClass}>
+                <option value="">Elegí un tipo</option>
+                {COMPETITION_TYPES.map((t) => <option key={t} value={t}>{TYPE_LABELS[t]}</option>)}
+              </select>
+            )}
+          </Labelled>
+          <Labelled label="Temporada" error={errors.temporadaId?.message}>
+            {(ids) => (
+              <select {...ids} {...register('temporadaId')} disabled={published} className={selectClass}>
+                <option value="">Elegí una temporada</option>
+                {[...seasons].sort((a, b) => b.anio - a.anio).map((s) => <option key={s.id} value={s.id}>{s.anio}{s.activa ? ' (activa)' : ''}</option>)}
+              </select>
+            )}
+          </Labelled>
+        </div>
+        <Labelled label="Descripción (opcional)" error={errors.descripcion?.message}>
+          {(ids) => <textarea {...ids} {...register('descripcion')} rows={3} maxLength={2000} className={textareaClass} />}
         </Labelled>
-        <Labelled label="Tipo" error={errors.tipo?.message}>
-          {(ids) => (
-            <select {...ids} {...register('tipo')} disabled={published} className={selectClass}>
-              <option value="">Elegí un tipo</option>
-              {COMPETITION_TYPES.map((t) => <option key={t} value={t}>{TYPE_LABELS[t]}</option>)}
-            </select>
-          )}
-        </Labelled>
-        <Labelled label="Nombre" error={errors.nombre?.message}>
-          {(ids) => <Input {...ids} {...register('nombre')} maxLength={180} autoComplete="off" />}
-        </Labelled>
-        <Labelled label="Lugar" error={errors.lugar?.message}>
-          {(ids) => <Input {...ids} {...register('lugar')} maxLength={180} autoComplete="off" />}
-        </Labelled>
-        <Labelled label="Fecha de la competencia" error={errors.fecha?.message}>
-          {(ids) => <Input {...ids} {...register('fecha')} type="date" />}
-        </Labelled>
-        <Labelled label="Límite de confirmación" hint="Fecha y hora de Argentina." error={errors.limite?.message}>
-          {(ids) => <Input {...ids} {...register('limite')} type="datetime-local" />}
-        </Labelled>
-      </div>
-      <Labelled label="Descripción (opcional)" error={errors.descripcion?.message}>
-        {(ids) => <textarea {...ids} {...register('descripcion')} rows={3} maxLength={2000} className={textareaClass} />}
-      </Labelled>
+      </FormSection>
+      <FormSection title="Fecha y lugar" plain>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Labelled label="Lugar" error={errors.lugar?.message}>
+            {(ids) => <Input {...ids} {...register('lugar')} maxLength={180} autoComplete="off" />}
+          </Labelled>
+          <Labelled label="Fecha de la competencia" error={errors.fecha?.message}>
+            {(ids) => <Input {...ids} {...register('fecha')} type="date" />}
+          </Labelled>
+          <Labelled label="Límite de confirmación" hint="Fecha y hora de Argentina." error={errors.limite?.message}>
+            {(ids) => <Input {...ids} {...register('limite')} type="datetime-local" />}
+          </Labelled>
+        </div>
+      </FormSection>
       {published ? (
         <Labelled label="Motivo del cambio (opcional)" hint="Queda en el historial; las familias no lo ven." error={reasonError ?? errors.motivoCambio?.message}>
           {(ids) => <textarea {...ids} {...register('motivoCambio')} rows={2} maxLength={500} className={textareaClass} />}

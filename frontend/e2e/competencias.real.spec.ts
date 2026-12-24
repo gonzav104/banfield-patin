@@ -73,7 +73,9 @@ async function expectAccessible(page: Page, screen: string): Promise<void> {
   await expectNoAxeViolations(page, screen);
 }
 
-const summary = () => admin.getByRole('region', { name: 'Convocados', exact: true });
+const summary = () => admin.getByRole('region', { name: 'Resumen de la convocatoria', exact: true });
+const called = () => admin.getByRole('region', { name: 'Convocados', exact: true });
+const openTab = (name: string) => admin.getByRole('tab', { name, exact: true }).click();
 const callRow = (name: string) => admin.getByRole('list', { name: 'Listado de convocados' }).getByRole('listitem', { name });
 
 async function expectTotals(scope: Locator, totals: [number, number, number, number]): Promise<void> {
@@ -157,7 +159,11 @@ test('ADMIN creates a competition, calls up three athletes seeing their warnings
   await expect(admin.getByRole('button', { name: 'Cerrar', exact: true })).toBeVisible();
   await expect(admin.getByRole('heading', { level: 1 })).toBeFocused(); // the opener is gone
 
-  await admin.goto('/admin/competencias');
+  await admin.goto(`/admin/competencias?temporada=${seasonId}&estado=ABIERTA`);
+  await admin.getByRole('link', { name: competition }).click();
+  await expect(admin.getByRole('tab', { name: 'Inscripciones', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await admin.getByRole('link', { name: 'Volver a competencias' }).click();
+  await expect(admin).toHaveURL(new RegExp(`temporada=${seasonId}&estado=ABIERTA$`));
   await expect(admin.getByRole('link', { name: competition })).toBeVisible();
   await expectAccessible(admin, 'competition list');
   await shot(admin, 'admin-listado');
@@ -219,8 +225,8 @@ test('ADMIN sees the totals, corrects an answer with an observation, uncalls wit
   await uncall.getByRole('button', { name: 'Desconvocar', exact: true }).click();
   await expect(uncall).toBeHidden();
   await expectTotals(summary(), [2, 0, 1, 1]);
-  await expect(summary().getByRole('heading', { name: 'Convocados' })).toBeFocused(); // the row and its button are gone
-  await expect(summary()).toContainText('Desconvocados: 1');
+  await expect(called().getByRole('heading', { name: 'Convocados' })).toBeFocused(); // the row and its button are gone
+  await expect(called()).toContainText('Desconvocados: 1');
   await expectAccessible(admin, 'consolidated view');
   await shot(admin, 'admin-consolidado');
 
@@ -229,10 +235,11 @@ test('ADMIN sees the totals, corrects an answer with an observation, uncalls wit
   await expectNoAxeViolations(admin, 'close confirmation');
   await admin.screenshot({ path: join(CAPTURES, 'f6-admin-cierre.png') }); // the modal is in the viewport
   await close.getByRole('button', { name: 'Cerrar definitivamente' }).click();
-  await expect(admin.getByText('Esta competencia es de solo lectura')).toBeVisible();
+  await expect(admin.getByText('Los datos y las inscripciones ya no se modifican.')).toBeVisible();
   await expect(admin.getByRole('button', { name: /^Registrar respuesta/ })).toHaveCount(0);
   await expectTotals(summary(), [2, 0, 1, 1]);
   // F7: the closed competition offers its good-faith list, and says what is missing before generating it.
+  await openTab('Lista de buena fe');
   await expect(admin.getByRole('list', { name: 'Datos faltantes' })).toBeVisible();
   await expect(admin.getByRole('button', { name: 'Descargar borrador' })).toBeDisabled();
   await expectAccessible(admin, 'closed competition');
@@ -267,7 +274,7 @@ test('ADMIN downloads the draft and a confirmed version of the good-faith list',
   dbQuery("UPDATE gestion_patin.inscripcion_competencia SET estado = 'PARTICIPA', fecha_respuesta = coalesce(fecha_respuesta, now()), respondido_por = coalesce(respondido_por, (SELECT id FROM gestion_patin.usuario u WHERE u.escuela_id = inscripcion_competencia.escuela_id AND u.rol = 'ADMIN' LIMIT 1)) WHERE competencia_id = :'id' AND desconvocado_en IS NULL", v);
   dbQuery('ALTER TABLE gestion_patin.inscripcion_competencia ENABLE TRIGGER USER', v);
   await admin.setViewportSize(DESKTOP);
-  await admin.goto(competitionUrl);
+  await admin.goto(`${competitionUrl}?pestana=lista`);
 
   await admin.getByLabel('Organizador').fill('Liga Sintetica');
   await admin.getByRole('button', { name: 'Guardar encabezado' }).click();
@@ -279,6 +286,7 @@ test('ADMIN downloads the draft and a confirmed version of the good-faith list',
     await group.getByLabel('DNI').fill('20111222');
     await group.getByLabel('Nacimiento').fill('1990-01-01');
     await group.getByRole('button', { name: 'Guardar como predeterminado' }).click();
+    await admin.getByRole('dialog', { name: `Cambiar el ${role.toLowerCase()} del club` }).getByRole('button', { name: 'Confirmar cambio' }).click();
     await expect(admin.getByRole('group', { name: role })).toContainText('Predeterminado del club');
   }
   await expect(admin.getByRole('list', { name: 'Datos faltantes' })).toHaveCount(0);
@@ -293,4 +301,13 @@ test('ADMIN downloads the draft and a confirmed version of the good-faith list',
   await expect(admin.getByText('Versión 1 confirmada.')).toBeVisible();
   expect((await download('Descargar versión 1')).subarray(0, 2).toString()).toBe('PK');
   await expectAccessible(admin, 'good-faith list');
+
+  // Finished: nothing new can be generated, and what was confirmed is still there.
+  await admin.getByRole('button', { name: 'Finalizar', exact: true }).click();
+  const finish = admin.getByRole('dialog', { name: 'Finalizar la competencia' });
+  await expect(finish).toContainText('Lista de buena fe confirmada: versión 1.');
+  await finish.getByRole('button', { name: 'Confirmar finalización' }).click();
+  await expect(admin.getByRole('button', { name: 'Confirmar versión definitiva' })).toHaveCount(0);
+  expect((await download('Descargar versión 1')).subarray(0, 2).toString()).toBe('PK');
+  await expectAccessible(admin, 'good-faith list of a finished competition');
 });

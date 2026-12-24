@@ -1,27 +1,40 @@
 import { useState, type ReactNode } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Status, type StatusTone } from '@/components/ui/status';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
 import { Pagination } from '@/features/familia/Pagination';
 import { ApiError } from '@/lib/api-error';
 import { PAGE_SIZE } from './api';
-import { readErrorMessage, STATE_LABELS, WARNING_LABELS } from './messages';
-import type { CompetitionState } from './schemas';
+import { readErrorMessage, RESPONSE_LABELS, STATE_LABELS, WARNING_LABELS } from './messages';
+import type { Competition, CompetitionState, Response } from './schemas';
 
 export const selectClass = 'min-h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-base text-ink disabled:bg-surface-2 aria-[invalid=true]:border-red-700';
 export const textareaClass = 'w-full rounded-lg border border-line-strong bg-surface p-2 text-base text-ink aria-[invalid=true]:border-red-700';
 
+const STATE_TONES: Record<CompetitionState, StatusTone> = { BORRADOR: 'warning', ABIERTA: 'ok', CERRADA: 'info', FINALIZADA: 'neutral', CANCELADA: 'error' };
+
+/** Still open, but the families can no longer answer: only the administration can record a response or close it. */
+export const deadlinePassed = (c: Pick<Competition, 'estado' | 'fechaLimiteConfirmacion'>) => c.estado === 'ABIERTA' && Date.parse(c.fechaLimiteConfirmacion) < Date.now();
+
 export function StateBadge({ state }: { state: CompetitionState }) {
-  return <span className="inline-flex w-fit items-center rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs font-semibold">{STATE_LABELS[state]}</span>;
+  return <Status tone={STATE_TONES[state]}>{STATE_LABELS[state]}</Status>;
 }
 
+const RESPONSE_TONES: Record<Response, StatusTone> = { PARTICIPA: 'ok', NO_PARTICIPA: 'neutral', SIN_RESPONDER: 'info' };
+
+export function ResponseBadge({ response }: { response: Response }) {
+  return <Status tone={RESPONSE_TONES[response]}>{RESPONSE_LABELS[response]}</Status>;
+}
+
+/** Only for the administration, and never a reason to stop anything. */
 export function Warnings({ codes }: { codes: string[] }) {
   if (codes.length === 0) return null;
   return (
     <ul className="mt-1 flex flex-wrap gap-1">
       {codes.map((code) => (
-        <li key={code} className="rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-950">
-          Advertencia: {WARNING_LABELS[code] ?? code}
+        <li key={code}>
+          <Status tone="warning">Advertencia: {WARNING_LABELS[code] ?? code}</Status>
         </li>
       ))}
     </ul>

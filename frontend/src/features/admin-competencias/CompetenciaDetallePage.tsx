@@ -1,23 +1,28 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Tag } from '@/components/ui/status';
+import { Tabs } from '@/components/ui/tabs';
 import { useAllSeasons } from '@/features/admin-datos-deportivos/hooks';
 import type { Season } from '@/features/admin-datos-deportivos/schemas';
 import { ConfirmDialog } from '@/features/admin-temporadas/ConfirmDialog';
 import { useSession } from '@/features/auth/session';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
 import { ApiError } from '@/lib/api-error';
+import { cn } from '@/lib/utils';
 import { changeState, updateCompetition, type Transition } from './api';
 import { CompetenciaForm, type CompetitionSubmit } from './CompetenciaForm';
 import { ConsolidadoSection, TotalsList } from './ConsolidadoSection';
 import { ConvocatoriaSection } from './ConvocatoriaSection';
 import { ListaSection } from './ListaSection';
 import { formatDay, formatInstant } from './datetime';
-import { useChanges, useCompetition, useCurrentTotals, useWrite } from './hooks';
+import { useDetailParams, type DetailTab } from './detail-params';
+import { useChanges, useCompetition, useConsolidated, useCurrentTotals, useListVersions, useWrite } from './hooks';
+import { backToListPath } from './list-params';
 import { FIELD_LABELS, REPEATED_REASON, STATE_LABELS, TYPE_LABELS, writeErrorMessage } from './messages';
 import type { Change, Competition, CompetitionState } from './schemas';
-import { PagedList, ReadFailure, StateBadge, textareaClass, useDialog } from './ui';
+import { deadlinePassed, PagedList, ReadFailure, StateBadge, textareaClass, useDialog } from './ui';
 
 function changeValue(change: Change, value: string | null, seasons: Season[]): string {
   if (value === null || value === '') return 'Sin dato';
@@ -31,13 +36,12 @@ function changeValue(change: Change, value: string | null, seasons: Season[]): s
   }
 }
 
-function ChangeHistory({ competitionId, seasons }: { competitionId: string; seasons: Season[] }) {
-  const [page, setPage] = useState(0);
+function ChangeHistory({ competitionId, seasons, page, onPage }: { competitionId: string; seasons: Season[]; page: number; onPage: (page: number) => void }) {
   const changes = useChanges(competitionId, page);
   return (
     <section aria-labelledby="changes-title" className="space-y-3">
       <h2 id="changes-title" className="text-xl font-bold">Historial de cambios</h2>
-      <PagedList query={changes} page={page} onPage={setPage} label="Cargando historial…" empty="Todavía no hay cambios.">
+      <PagedList query={changes} page={page} onPage={onPage} label="Cargando historial…" empty="Todavía no hay cambios.">
         {(items) => (
           <ol aria-label="Cambios" className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
             {items.map((change) => (
@@ -61,7 +65,7 @@ function ChangeHistory({ competitionId, seasons }: { competitionId: string; seas
 const TRANSITIONS: Record<Transition, { button: string; title: string; confirm: string; text: string }> = {
   publicar: { button: 'Publicar', title: 'Publicar la competencia', confirm: 'Confirmar publicación', text: 'Las familias con convocados podrán verla y responder hasta el límite de confirmación.' },
   cerrar: { button: 'Cerrar', title: 'Cerrar la competencia', confirm: 'Cerrar definitivamente', text: 'El cierre es definitivo: después no se pueden cambiar datos, convocados ni respuestas, ni reabrirla.' },
-  finalizar: { button: 'Finalizar', title: 'Finalizar la competencia', confirm: 'Confirmar finalización', text: 'La competencia pasa a finalizada y no vuelve a cambiar.' },
+  finalizar: { button: 'Finalizar', title: 'Finalizar la competencia', confirm: 'Confirmar finalización', text: 'La competencia pasa a finalizada y no vuelve a cambiar. Las versiones confirmadas de la lista de buena fe se siguen pudiendo descargar, pero no se generan nuevas.' },
   cancelar: { button: 'Cancelar competencia', title: 'Cancelar la competencia', confirm: 'Confirmar cancelación', text: 'La competencia queda cancelada de forma definitiva. Se conservan convocados y respuestas.' },
 };
 
@@ -85,6 +89,15 @@ function ClosingTotals({ competitionId, onReady }: { competitionId: string; onRe
       {onReady(totals.data.version)}
     </>
   );
+}
+
+/** Finishing is the last chance to confirm a good-faith list: it says whether there is one. It never prevents finishing. */
+function ConfirmedVersions({ competitionId }: { competitionId: string }) {
+  const versions = useListVersions(competitionId);
+  if (versions.isPending) return <LoadingBlock label="Consultando las versiones de la lista…" />;
+  if (versions.isError) return <Alert tone="warning">No pudimos comprobar si hay una lista de buena fe confirmada.</Alert>;
+  if (versions.data.length === 0) return <Alert tone="warning">Todavía no confirmaste ninguna versión de la lista de buena fe.</Alert>;
+  return <p className="text-sm">Lista de buena fe confirmada: versión {Math.max(...versions.data.map((v) => v.numero))}.</p>;
 }
 
 /** A state change. The version sent is the one on screen (for closing, the one of the totals shown). */
@@ -118,6 +131,8 @@ function TransitionDialog({ competition, transition, trigger, onClose, onFailure
   return (
     <ConfirmDialog title={texts.title} busy={run.isPending} returnFocus={trigger} onCancel={onClose} description={<p className="text-sm">{texts.text}</p>}>
       {transition === 'cerrar' ? <ClosingTotals competitionId={competition.id} onReady={confirm} /> : null}
+      {transition === 'finalizar' ? <ConfirmedVersions competitionId={competition.id} /> : null}
+      {transition === 'cancelar' && competition.estado === 'CERRADA' ? <p className="text-sm">Tampoco se podrán generar nuevas versiones de la lista de buena fe.</p> : null}
       {transition === 'cancelar' ? (
         <div>
           <label htmlFor="cancel-reason" className="mb-1 block text-sm font-semibold">Motivo (obligatorio)</label>
@@ -152,9 +167,45 @@ function EditSection({ competition, seasons, fetching, onDone }: { competition: 
   );
 }
 
+const STEPS: CompetitionState[] = ['BORRADOR', 'ABIERTA', 'CERRADA', 'FINALIZADA'];
+
+/** Where the competition stands. A cancelled one left the path, so it has none. */
+function Progress({ state }: { state: CompetitionState }) {
+  if (state === 'CANCELADA') return null;
+  const current = STEPS.indexOf(state);
+  return (
+    <ol aria-label="Etapas de la competencia" className="grid grid-cols-4 gap-1.5">
+      {STEPS.map((step, index) => (
+        <li key={step} aria-current={index === current ? 'step' : undefined}
+          className={cn('min-w-0 border-t-4 pt-1.5 text-xs sm:text-sm', index <= current ? 'border-accent' : 'border-line', index === current ? 'font-bold' : 'text-muted')}>
+          {STATE_LABELS[step]}
+          {index < current ? <span className="sr-only"> (completada)</span> : null}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function nextStep(competition: Competition, called: number | undefined): string | null {
+  switch (competition.estado) {
+    case 'BORRADOR': return called === 0 ? 'Convocá al menos a un deportista para poder publicarla. Las familias todavía no la ven.' : 'Revisá la convocatoria y publicala para que las familias respondan. Todavía no la ven.';
+    case 'ABIERTA':
+      if (deadlinePassed(competition)) return 'El límite de confirmación ya pasó: las familias no pueden responder. Podés registrar las respuestas que falten, extender el límite o cerrarla.';
+      return 'Las familias responden hasta el límite de confirmación. Cerrala cuando la lista esté completa.';
+    case 'CERRADA': return 'Prepará la lista de buena fe y finalizá la competencia cuando termine.';
+    default: return null;
+  }
+}
+
+const SECTION_LABELS: Record<DetailTab, string> = { convocar: 'Convocar', inscripciones: 'Inscripciones', lista: 'Lista de buena fe', historial: 'Historial' };
+
 function Detail({ id }: { id: string }) {
   const query = useCompetition(id);
   const seasons = useAllSeasons(true);
+  const location = useLocation();
+  const { view, show } = useDetailParams();
+  const totals = useConsolidated(id, { response: '', uncalled: false, page: 0 }).data?.totales;
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set()); // kept here: looking at another section does not lose it
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -165,7 +216,7 @@ function Detail({ id }: { id: string }) {
   useEffect(() => {
     if (state && document.activeElement === document.body) title.current?.focus();
   }, [state]);
-  const back = <p className="text-sm"><Link to="/admin/competencias" className="font-semibold text-accent-fg underline-offset-4 hover:underline">Volver a competencias</Link></p>;
+  const back = <Link to={backToListPath(location.state)} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-fg underline-offset-4 hover:underline">Volver a competencias</Link>;
 
   if (query.isPending) return <LoadingBlock label="Cargando la competencia…" />;
   if (!query.data) {
@@ -178,55 +229,81 @@ function Detail({ id }: { id: string }) {
   }
   const competition = query.data;
   const editable = competition.estado === 'BORRADOR' || competition.estado === 'ABIERTA';
+  const hint = nextStep(competition, totals?.convocados);
   const facts: [string, string][] = [
-    ['Tipo', TYPE_LABELS[competition.tipo] ?? competition.tipo],
-    ['Temporada', String(competition.temporadaAnio)],
-    ['Lugar', competition.lugar],
     ['Fecha', formatDay(competition.fecha)],
+    ['Lugar', competition.lugar],
     ['Límite de confirmación', `${formatInstant(competition.fechaLimiteConfirmacion)} (hora de Argentina)`],
   ];
 
+  const sections: DetailTab[] = editable ? ['convocar', 'inscripciones', 'lista', 'historial'] : ['inscripciones', 'lista', 'historial'];
+  // A draft starts by calling up; from then on, what matters is who answered.
+  const initial: DetailTab = competition.estado === 'BORRADOR' ? 'convocar' : 'inscripciones';
+  const tab = view.tab && sections.includes(view.tab) ? view.tab : initial;
+  const page = view.tab === null || view.tab === tab ? view.page : 0;
+  const goToPage = (next: number) => show({ ...view, tab, page: next });
+  const content: Record<DetailTab, () => ReactNode> = {
+    convocar: () => <ConvocatoriaSection competitionId={id} published={competition.estado === 'ABIERTA'} page={page} onPage={goToPage} selected={selected} onSelect={setSelected} />,
+    inscripciones: () => <ConsolidadoSection competitionId={id} state={competition.estado} view={{ response: view.response, uncalled: view.uncalled, page }} onView={(next) => show({ ...next, tab })} />,
+    lista: () => <ListaSection competitionId={id} state={competition.estado} />,
+    historial: () => <ChangeHistory competitionId={id} seasons={seasons.data ?? []} page={page} onPage={goToPage} />,
+  };
+
   return (
-    <div className="max-w-4xl space-y-8">
-      <header className="space-y-3">
-        {back}
-        <h1 ref={title} tabIndex={-1} className="break-words text-3xl font-extrabold tracking-tight">{competition.nombre}</h1>
-        <StateBadge state={competition.estado} />
-        <dl className="grid gap-x-6 gap-y-2 rounded-2xl border border-line bg-surface p-4 text-sm sm:grid-cols-2">
+    <div className="max-w-5xl space-y-6">
+      {back}
+      <header className="space-y-5 rounded-2xl border border-line bg-surface p-5">
+        <div className="space-y-2">
+          <p className="text-sm font-semibold text-accent-fg">Competencia</p>
+          <h1 ref={title} tabIndex={-1} className="break-words text-3xl font-extrabold tracking-tight">{competition.nombre}</h1>
+          <div className="flex flex-wrap gap-2">
+            <StateBadge state={competition.estado} />
+            <Tag>{TYPE_LABELS[competition.tipo] ?? competition.tipo}</Tag>
+            <Tag>Temporada {competition.temporadaAnio}</Tag>
+          </div>
+        </div>
+        <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-3">
           {facts.map(([label, value]) => (
-            <div key={label}>
+            <div key={label} className="min-w-0">
               <dt className="text-muted">{label}</dt>
               <dd className="break-words font-semibold">{value}</dd>
             </div>
           ))}
           {competition.descripcion ? (
-            <div className="sm:col-span-2">
+            <div className="min-w-0 sm:col-span-3">
               <dt className="text-muted">Descripción</dt>
               <dd className="whitespace-pre-line break-words">{competition.descripcion}</dd>
             </div>
           ) : null}
         </dl>
-        {editable ? null : <Alert>Esta competencia es de solo lectura: conserva su listado y sus datos.</Alert>}
+        <Progress state={competition.estado} />
+        {hint ? <p className="text-sm"><span className="font-semibold">Próximo paso: </span>{hint}</p> : null}
+        {editable ? null : <Alert>{competition.estado === 'CERRADA' ? 'Los datos y las inscripciones ya no se modifican.' : 'Esta competencia es de solo lectura: conserva su listado y sus datos.'}</Alert>}
         {failure ? <Alert tone="error">{failure}</Alert> : null}
         {saved ? <Alert tone="success">Cambios guardados.</Alert> : null}
-        <div className="flex flex-wrap gap-2">
-          {editable && !editing ? <Button variant="outline" onClick={() => { setSaved(false); setEditing(true); }}>Editar datos</Button> : null}
-          {AVAILABLE[competition.estado].map((transition) => (
-            <Button key={transition} variant={transition === 'cancelar' ? 'outline' : 'primary'}
-              onClick={(event) => { setFailure(null); setSaved(false); dialog.show(transition, event.currentTarget); }}>
-              {TRANSITIONS[transition].button}
-            </Button>
-          ))}
-        </div>
+        {editable || AVAILABLE[competition.estado].length > 0 ? (
+          <div className="flex flex-wrap gap-2">
+            {AVAILABLE[competition.estado].filter((transition) => transition !== 'cancelar').map((transition) => (
+              <Button key={transition} onClick={(event) => { setFailure(null); setSaved(false); dialog.show(transition, event.currentTarget); }}>{TRANSITIONS[transition].button}</Button>
+            ))}
+            {editable && !editing ? <Button variant="outline" onClick={() => { setSaved(false); setEditing(true); }}>Editar datos</Button> : null}
+            {AVAILABLE[competition.estado].includes('cancelar') ? (
+              <Button variant="danger" onClick={(event) => { setFailure(null); setSaved(false); dialog.show('cancelar', event.currentTarget); }}>{TRANSITIONS.cancelar.button}</Button>
+            ) : null}
+          </div>
+        ) : null}
       </header>
 
       {editing && editable && seasons.data ? (
         <EditSection competition={competition} seasons={seasons.data} fetching={query.isFetching} onDone={(ok) => { setEditing(false); setSaved(ok); }} />
       ) : null}
-      {editable ? <ConvocatoriaSection competitionId={id} /> : null}
-      <ConsolidadoSection competitionId={id} state={competition.estado} />
-      {competition.estado === 'CERRADA' ? <ListaSection competitionId={id} /> : null}
-      <ChangeHistory competitionId={id} seasons={seasons.data ?? []} />
+      {totals ? (
+        <section aria-label="Resumen de la convocatoria">
+          <TotalsList totals={totals} onPick={(response) => show({ tab: 'inscripciones', response })} />
+        </section>
+      ) : null}
+      <Tabs label="Secciones de la competencia" value={tab} onValueChange={(next) => show({ tab: next as DetailTab })}
+        items={sections.map((section) => ({ id: section, label: SECTION_LABELS[section], content: section === tab ? content[section]() : null }))} />
 
       {dialog.open ? (
         <TransitionDialog competition={competition} transition={dialog.open.value} trigger={dialog.open.trigger} onClose={dialog.close} onFailure={setFailure} />
