@@ -17,12 +17,12 @@ Rama del diseño: `docs/9bis-u10bis-plantillas-maestras` · entrega: un PR por u
 - [x] T0 · Diseño funcional, técnico, riesgos y unidades (S8) · inline
 - [x] Aprobación del plan por el responsable (L3)
 - [x] P1 · S7 · Regla permanente de datos personales en `AGENTS.md`, `CLAUDE.md` y `docs/SEGURIDAD.md`, y bloqueo de planillas en `.gitignore`
-- [ ] P2 · S7 · Remediación local. Hecho: permisos, regla de bloqueo del asistente y scripts probados con datos sintéticos. Falta, a cargo del responsable: cifrar, limpiar la transcripción y borrar la copia del proveedor.
-- [ ] P3 · S8 · Cierre de U10 con aprobación visual del responsable. A1 no empieza antes.
+- [ ] P2 · S7 · Remediación local. Hecho: permisos, bloqueo del asistente, copia cifrada y transcripción local limpia. Falta, a cargo del responsable: borrar la copia del proveedor y guardar una segunda copia cifrada.
+- [x] P3 · S8 · Cierre de U10 con aprobación visual del responsable · PR #175, #176 y #177
 
 **Etapa A · Generador** (sin base de datos, API ni pantallas)
-- [ ] A1 · S1, S3 · Motor de edición selectiva: lectura segura del ZIP, escritura de celdas, inserción y desplazamiento de filas, fórmulas, combinaciones y anclajes. Probado con libros sintéticos, sin conectarlo todavía.
-- [ ] A2 · S1, S2 · Verificador independiente con POI y Nacional generado con el motor, sobre la copia sanitizada actual. Excel 16 y archivo de muestra para el responsable. Verificación independiente.
+- [x] A1 · S1, S3 · inline · Motor de edición selectiva: lectura segura del ZIP, escritura de celdas, inserción y desplazamiento de filas, fórmulas, combinaciones y anclajes. Probado con libros sintéticos, sin conectarlo todavía. Evidencia en L6.
+- [ ] A2 · S1, S2 · **Espera la confirmación de E13 (L5).** Verificador independiente con POI y Nacional generado con el motor, sobre la copia sanitizada actual. Excel 16 y archivo de muestra para el responsable. Verificación independiente.
 
 **Etapa B · Gestión de plantillas**
 - [ ] B1 · S4, S7 · Validación estructural, de seguridad y de privacidad; detección del mapa por rótulos. Verificación independiente (seguridad).
@@ -54,3 +54,16 @@ Textual: «Apruebo la alternativa C para U10-BIS.» con las siete decisiones, lo
 ### L4 — 2026-12-23 — Cifrado y bloqueo
 - Textual: «Apruebo el cifrado GPG con AES-256 y la regla de bloqueo de acceso.» «El cifrado y la contraseña los manejaré personalmente.» «No integres U10 ni avances con U10-BIS todavía.»
 - La regla de bloqueo está aplicada y comprobada. El cifrado lo ejecuta el responsable, con verificación de integridad y recuperación.
+
+### L5 — 2026-12-23 — U10 aprobada y orden de trabajo
+- Textual: «Apruebo visualmente U10.» «Autorizo integrar #175 → #176 → #177 mediante merge commit, verificando la CI completa de main después de cada integración.»
+- «Publicá los cuatro commits locales de privacidad y diseño de U10-BIS mediante un PR independiente.» (#178) «Unificá el formato horario de toda la aplicación a 24 horas, respetando la zona horaria argentina, en otro PR independiente.» (#179)
+- «Una vez integrados y verificados los cambios anteriores, avanzá con A1 de U10-BIS.» «No avances con A2 hasta mi confirmación sobre E13.» «No actives banderas, no despliegues ni inicies U11 o Fase 10.»
+
+### L6 — 2026-12-24 — A1: motor de edición selectiva
+- `PaqueteXlsx` (ZIP y XML), `FormulaXlsx` (referencias) y `HojaXlsx` (celdas y filas). Ninguna clase existente los usa.
+- RED: 92 pruebas fallaron contra clases vacías. GREEN: 94 pruebas, leídas con Apache POI, que no participa en la escritura.
+- Excel 16 abrió sin reparar el libro sintético y las dos copias sanitizadas, todos con 30 deportistas sintéticos. Un libro roto a propósito fue rechazado.
+- Decisión: ante un elemento que depende de las filas y el motor no sabe correr, la ampliación se niega. Lista en el diseño, «Límites del motor».
+- Queda para A2: estilos de las excepciones, hoja activa y resultados de las fórmulas de Nacional.
+- Risk: none. Código nuevo sin conectar; la verificación independiente del motor corresponde a A2, cuando genera Nacional.

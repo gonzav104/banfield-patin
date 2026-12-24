@@ -1,0 +1,208 @@
+package com.banfieldpatin.backend.lbf;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.zip.CRC32;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+import java.util.zip.ZipOutputStream;
+
+import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.parsers.ParserConfigurationException;
+import javax.xml.transform.OutputKeys;
+import javax.xml.transform.TransformerException;
+import javax.xml.transform.TransformerFactory;
+import javax.xml.transform.dom.DOMSource;
+import javax.xml.transform.stream.StreamResult;
+
+import org.apache.commons.compress.archivers.zip.ZipFile;
+import org.apache.commons.compress.utils.SeekableInMemoryByteChannel;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.w3c.dom.Node;
+import org.xml.sax.SAXException;
+
+/**
+ * Las partes de un XLSX tal como están en el ZIP. Solo se reescriben las que se reemplazan: las demás salen con su contenido
+ * original y en el mismo orden.
+ */
+final class PaqueteXlsx {
+
+	static final int MAXIMO_COMPRIMIDO = 5 * 1024 * 1024;
+	static final int MAXIMO_EXPANDIDO = 20 * 1024 * 1024;
+	static final int MAXIMO_PARTES = 200;
+
+	private static final String RELACIONES = "http://schemas.openxmlformats.org/package/2006/relationships";
+	private static final LocalDateTime SIN_FECHA = LocalDateTime.of(1980, 1, 1, 0, 0);
+
+	/** {@code tipo} es el último tramo del tipo de relación; {@code destino} es nulo si apunta fuera del libro. */
+	record Relacion(String id, String tipo, String destino) {
+	}
+
+	private final Map<String, byte[]> partes;
+
+	private PaqueteXlsx(Map<String, byte[]> partes) {
+		this.partes = partes;
+	}
+
+	static PaqueteXlsx leer(byte[] libro) {
+		if (libro.length > MAXIMO_COMPRIMIDO) {
+			throw new PlantillaNoCompatibleException("El archivo supera el tamaño máximo.");
+		}
+		try {
+			Map<String, byte[]> partes = descomprimir(libro);
+			comprobarDirectorio(libro, partes);
+			return new PaqueteXlsx(partes);
+		} catch (IOException | IllegalArgumentException e) {
+			throw new PlantillaNoCompatibleException("El archivo no es un XLSX íntegro.", e);
+		}
+	}
+
+	private static Map<String, byte[]> descomprimir(byte[] libro) throws IOException {
+		Map<String, byte[]> partes = new LinkedHashMap<>();
+		Set<String> vistas = new HashSet<>();
+		int disponible = MAXIMO_EXPANDIDO;
+		try (var zip = new ZipInputStream(new ByteArrayInputStream(libro))) {
+			for (var entrada = zip.getNextEntry(); entrada != null; entrada = zip.getNextEntry()) {
+				String nombre = entrada.getName();
+				// Los nombres de parte no distinguen mayúsculas.
+				if (!nombreValido(nombre) || !vistas.add(nombre.toLowerCase(Locale.ROOT))) {
+					throw new PlantillaNoCompatibleException("El archivo tiene partes con nombres inválidos o repetidos.");
+				}
+				byte[] contenido = zip.readNBytes(disponible + 1);
+				disponible -= contenido.length;
+				if (disponible < 0 || vistas.size() > MAXIMO_PARTES) {
+					throw new PlantillaNoCompatibleException("El contenido del archivo supera el máximo.");
+				}
+				partes.put(nombre, contenido);
+			}
+		}
+		return partes;
+	}
+
+	private static boolean nombreValido(String nombre) {
+		return nombre.chars().noneMatch(c -> c < ' ' || c == '\\' || c == ':')
+				&& Arrays.stream(nombre.split("/", -1)).noneMatch(t -> t.isEmpty() || t.equals(".") || t.equals(".."));
+	}
+
+	/** Excel abre el libro por el directorio final: tiene que describir exactamente las partes que se leyeron. */
+	private static void comprobarDirectorio(byte[] libro, Map<String, byte[]> partes) throws IOException {
+		try (var zip = ZipFile.builder().setSeekableByteChannel(new SeekableInMemoryByteChannel(libro)).get()) {
+			var entradas = Collections.list(zip.getEntries());
+			boolean coincide = entradas.size() == partes.size() && entradas.stream().allMatch(entrada -> {
+				byte[] contenido = partes.get(entrada.getName());
+				return contenido != null && entrada.getSize() == contenido.length && entrada.getCrc() == crc(contenido);
+			});
+			if (!coincide) {
+				throw new PlantillaNoCompatibleException("El directorio del archivo no coincide con su contenido.");
+			}
+		}
+	}
+
+	private static long crc(byte[] contenido) {
+		var crc = new CRC32();
+		crc.update(contenido);
+		return crc.getValue();
+	}
+
+	/** El mismo contenido produce siempre los mismos bytes. */
+	byte[] escribir() {
+		var salida = new ByteArrayOutputStream();
+		try (var zip = new ZipOutputStream(salida)) {
+			for (var parte : partes.entrySet()) {
+				var entrada = new ZipEntry(parte.getKey());
+				entrada.setTimeLocal(SIN_FECHA);
+				zip.putNextEntry(entrada);
+				zip.write(parte.getValue());
+				zip.closeEntry();
+			}
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+		return salida.toByteArray();
+	}
+
+	PaqueteXlsx con(Map<String, Document> cambios) {
+		var nuevas = new LinkedHashMap<>(partes);
+		cambios.forEach((nombre, documento) -> nuevas.put(nombre, serializar(documento)));
+		return new PaqueteXlsx(nuevas);
+	}
+
+	Document xml(String parte) {
+		byte[] contenido = partes.get(parte);
+		if (contenido == null) {
+			throw new PlantillaNoCompatibleException("Falta la parte " + parte + ".");
+		}
+		try {
+			var fabrica = DocumentBuilderFactory.newDefaultNSInstance();
+			fabrica.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+			fabrica.setXIncludeAware(false);
+			var lector = fabrica.newDocumentBuilder();
+			// Sin esto el JDK escribe el error en la salida estándar.
+			lector.setErrorHandler(null);
+			return lector.parse(new ByteArrayInputStream(contenido));
+		} catch (SAXException | IOException | ParserConfigurationException e) {
+			throw new PlantillaNoCompatibleException("La parte " + parte + " no es un XML admitido.", e);
+		}
+	}
+
+	private static byte[] serializar(Document documento) {
+		var salida = new ByteArrayOutputStream();
+		salida.writeBytes("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n".getBytes(StandardCharsets.UTF_8));
+		try {
+			var transformador = TransformerFactory.newDefaultInstance().newTransformer();
+			transformador.setOutputProperty(OutputKeys.OMIT_XML_DECLARATION, "yes");
+			transformador.setOutputProperty(OutputKeys.ENCODING, "UTF-8");
+			transformador.transform(new DOMSource(documento), new StreamResult(salida));
+		} catch (TransformerException e) {
+			throw new IllegalStateException(e);
+		}
+		return salida.toByteArray();
+	}
+
+	/** Relaciones de una parte; con {@code ""}, las del libro. Una parte puede no tener ninguna. */
+	List<Relacion> relaciones(String parte) {
+		int corte = parte.lastIndexOf('/') + 1;
+		String nombre = parte.substring(0, corte) + "_rels/" + parte.substring(corte) + ".rels";
+		if (!partes.containsKey(nombre)) {
+			return List.of();
+		}
+		return hijos(xml(nombre).getDocumentElement(), RELACIONES, "Relationship").stream().map(r -> {
+			String tipo = r.getAttribute("Type");
+			boolean externa = r.getAttribute("TargetMode").equals("External");
+			return new Relacion(r.getAttribute("Id"), tipo.substring(tipo.lastIndexOf('/') + 1),
+					externa ? null : destino(parte, r.getAttribute("Target")));
+		}).toList();
+	}
+
+	private static String destino(String parte, String destino) {
+		try {
+			return URI.create("/" + parte).resolve(destino).getPath().substring(1);
+		} catch (IllegalArgumentException | NullPointerException | StringIndexOutOfBoundsException e) {
+			throw new PlantillaNoCompatibleException("Una relación de " + parte + " no es válida.", e);
+		}
+	}
+
+	static List<Element> hijos(Element padre, String espacio, String nombre) {
+		List<Element> hijos = new java.util.ArrayList<>();
+		for (Node n = padre.getFirstChild(); n != null; n = n.getNextSibling()) {
+			if (n instanceof Element e && nombre.equals(e.getLocalName()) && espacio.equals(e.getNamespaceURI())) {
+				hijos.add(e);
+			}
+		}
+		return hijos;
+	}
+}

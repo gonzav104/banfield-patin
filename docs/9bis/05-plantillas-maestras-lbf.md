@@ -1,6 +1,6 @@
 # U10-BIS · Plantillas maestras de la lista de buena fe
 
-**Estado (23/12/2026):** alternativa C y plan aprobados. Sin código todavía: primero se cierran la remediación de privacidad y U10; después siguen A1 y A2. Unidades y bitácora en `odd/tasks/u10bis-plantillas-maestras.md`.
+**Estado (24/12/2026):** alternativa C y plan aprobados, U10 integrada. El motor (A1) está escrito y todavía no se usa; A2 espera la revisión de la celda E13. Unidades y bitácora en `odd/tasks/u10bis-plantillas-maestras.md`.
 
 ## Resultado buscado
 
@@ -56,6 +56,17 @@ vista previa → plantilla vigente → motor (escribe) → verificador (POI, sol
 - **Filas nuevas.** Se insertan antes de la última fila del bloque y copian una fila interior: alto, estilos y fórmulas relativas. Lo que sigue se desplaza: filas, combinaciones, fórmulas (también las compartidas), anclajes de imágenes y área de impresión.
 - **Fórmulas.** Conservan su texto. Se guarda además su resultado, porque Excel no calcula en Vista protegida.
 - **Verificador.** Abre el resultado con Apache POI y lo compara con la plantilla. Si una parte, celda o fórmula no autorizada cambió, o un dato no se lee igual, no se entrega el archivo.
+
+#### Límites del motor
+Clases `PaqueteXlsx`, `FormulaXlsx` y `HojaXlsx`. Escribir en celdas no pisa fórmulas ni celdas ocultas por una combinación. Agregar filas exige más: si el libro tiene algo que depende de las filas y el motor no sabe correr, se niega y lo nombra.
+
+| Se corre | Impide agregar filas |
+| --- | --- |
+| Filas, estilos, fórmulas simples y compartidas | Fórmulas de matriz, de otro libro o que abarcan varias hojas |
+| Combinaciones, imágenes, saltos de página | Formato condicional, validaciones, tablas, filtros, hipervínculos y comentarios |
+| Área y títulos de impresión, nombres definidos, orden de cálculo | Gráficos, tablas dinámicas u otra hoja con fórmulas que dependen de esta |
+
+Si una plantilla oficial necesita algo de la segunda columna, se agrega con sus pruebas.
 
 El generador actual (`ListaExcel`) queda como respaldo hasta cerrar APM; después se retira.
 
