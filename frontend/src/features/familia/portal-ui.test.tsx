@@ -91,7 +91,7 @@ describe('family dashboard (/familia)', () => {
     await screen.findByText('5 vinculados');
     await waitFor(() => expect(portalUrls()).toContain('/familia/pendientes'));
 
-    expect([...portalUrls()].sort()).toEqual(['/familia/competencias?page=0&size=50', '/familia/deportistas?page=0&size=3', '/familia/documentos/disponibilidad', '/familia/mi-familia', '/familia/pendientes']);
+    expect([...portalUrls()].sort()).toEqual(['/familia/competencias?situacion=PENDIENTES&page=0&size=3', '/familia/deportistas?page=0&size=3', '/familia/documentos/disponibilidad', '/familia/mi-familia', '/familia/pendientes']);
   });
 
   it('tells an account without a family apart, and requests nothing from /api/familia', async () => {

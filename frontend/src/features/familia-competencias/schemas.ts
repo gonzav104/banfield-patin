@@ -28,12 +28,28 @@ const competitionSchema = z.object({
 });
 export type FamilyCompetition = z.infer<typeof competitionSchema>;
 
+/** Where each competition stands for the whole family; the server classifies, filters and counts. */
+export const SITUATIONS = ['PENDIENTES', 'RESPONDIDAS', 'CERRADAS', 'HISTORIAL'] as const;
+export type Situation = (typeof SITUATIONS)[number];
+
+const summarySchema = z.object({
+  pendientes: z.number().int(),
+  respondidas: z.number().int(),
+  cerradas: z.number().int(),
+  historial: z.number().int(),
+  /** Athletes, not competitions: two siblings who have not answered the same one are two. */
+  respuestasPendientes: z.number().int(),
+});
+export type CompetitionsSummary = z.infer<typeof summarySchema>;
+
 export const competitionPageSchema = z.object({
   habilitado: z.boolean(),
   contenido: z.array(competitionSchema),
   pagina: z.number().int(),
   tamanio: z.number().int(),
   totalElementos: z.number().int(),
+  /** Absent while the module is off. */
+  resumen: summarySchema.nullish(),
 });
 export type CompetitionPage = z.infer<typeof competitionPageSchema>;
 

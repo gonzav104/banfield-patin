@@ -20,10 +20,10 @@ Dos ejes separados:
 | **4-BIS** | ✅ | U21-BIS — Autoservicio familiar | Cuentas, perfil, tutores, solicitudes de alta, responsabilidades y correcciones | 1, 3, 4 | C0–C5 hasta PR #85 (`docs/U21-BIS-AUTOSERVICIO-FAMILIAR.md`) |
 | **5** | ✅ | Empadronamiento y licencias (U22) | Checklist, estados con historial, licencias, aranceles y pagos, presentación del apto, envío asistido | 1, 3, 4 | PR #86–#122 (`docs/U22-EMPADRONAMIENTO.md`) |
 | **6** | ✅ | Competencias | Convocatoria explícita; respuesta FAMILIA solo para convocados; consolidado ADMIN | 1, 5 | Unidades F6-1 a F6-7 (`docs/F6-COMPETENCIAS.md`); bandera apagada, sin desplegar |
-| **7** | ✅ | LBF APM/Nacional | Plantillas oficiales, mapeo, Apache POI, validación previa | 6 + plantillas | F7-1 a F7-6, PR #136–#141 (`docs/F7-LISTAS-DE-BUENA-FE.md`); sin desplegar; apertura e impresión en Excel sin verificar |
+| **7** | ✅ | LBF APM/Nacional | Plantillas oficiales, mapeo, Apache POI, validación previa | 6 + plantillas | F7-1 a F7-6, PR #136–#141 (`docs/F7-LISTAS-DE-BUENA-FE.md`); sin desplegar; apertura e impresión verificadas en Excel 16 |
 | **8** | ➖ | Rifas — retirada del alcance (17/12/2026) | El club continúa con su método manual; RF-21 a RF-23 fuera de alcance | — | `odd/tasks/retiro-fase-8.md` |
 | **9** | ✅ | Ficha, dashboards y auditoría | RF-08, RF-24, consulta de auditoría y retención 12 meses | 1–7 | F9-1 a F9-6 (`odd/tasks/f9-ficha-dashboards.md`); sin desplegar; mediciones solo locales |
-| **10** | ⬜ | Hardening | Carga, backup/restore, monitoreo, seguridad, OpenAPI, dependencias | Todas | — |
+| **10** | ⬜ | Hardening y auditoría integral | Carga, backup/restore, monitoreo, seguridad, OpenAPI, dependencias y los once puntos de la auditoría integral | Todas | Planificada, sin iniciar (`docs/FASE-10-AUDITORIA.md`) |
 
 ### 1.1 Bloqueos vigentes
 
@@ -47,13 +47,14 @@ No bloquea la Fase 6. Se retoma solo si el responsable lo pide.
 | Módulo | Pendiente | Detalle |
 | --- | --- | --- |
 | Competencias (Fase 6) | Activación: aplicar `autorizar-runtime-f6.sql` antes de encender `COMPETENCIAS_HABILITADAS`; lector de pantalla | `docs/F6-COMPETENCIAS.md` §10 y §11 |
-| Listas de buena fe (Fase 7) | Activación: `autorizar-runtime-f7.sql` después de V45, nombre federativo del club (sin pantalla), XLSX admitido en el bucket, apertura e impresión en Excel sin verificar, retención de versiones sin definir | `docs/F7-LISTAS-DE-BUENA-FE.md` |
+| Listas de buena fe (Fase 7) | Activación: `autorizar-runtime-f7.sql` después de V45, nombre federativo del club (sin pantalla), XLSX admitido en el bucket, plantillas aprobadas solo para 2026, retención de versiones sin definir | `docs/F7-LISTAS-DE-BUENA-FE.md` |
 | Documentos | Retención y depuración (incluye aptos vencidos), purga de temporales y huérfanos, claves `sb_secret_…` (R4-001), límites de infraestructura, Storage y antivirus reales | `docs/DOCUMENTOS.md`, `odd/tasks/documentos-carga-habilitable.md` |
 | U21-BIS | Retención de solicitudes, confirmar topes, activación por cortes, medir bloqueos de migración | `docs/U21-BIS-AUTOSERVICIO-FAMILIAR.md` §13 y §14 |
 | U22 | **Verificar el correo federativo del servidor (§6.1)**, retención, formularios 2027, comprobaciones reales en Google, vigencia del apto posterior a 2027, auditoría de lecturas, lector de pantalla | `docs/U22-EMPADRONAMIENTO.md` §6.1, §11 y §13 |
 | Spike (Fase 2) | La prueba de robustez con 3 deportistas (`REQUERIMIENTOS.md` §7) no está acreditada | `docs/auditoria-federacion-spike.md` |
 | Ficha, inicio y auditoría (Fase 9) | Activación: `autorizar-runtime-f9.sql` después de `autorizar-runtime-f7.sql`; política definitiva de retención de auditoría y medición en producción (Fase 10); lector de pantalla | `docs/SEGURIDAD.md` §10.y |
 | Logs del hosting | **OBLIGATORIO antes de producción (Fase 10).** Configurar los logs de acceso del hosting, la CDN y el proxy para que no registren parámetros sensibles: omitir la query de `/api/admin/*` (las búsquedas contienen nombres, también de menores) y redactar la ruta `/registro/invitacion/*`. No se habilita producción sin comprobarlo con una búsqueda de prueba que no aparezca en esos logs | `docs/SEGURIDAD.md` §6 y §7 |
+| Auditoría integral | SEO e indexación, mensajes, validaciones, duplicados, archivos, rendimiento, autenticación, datos de menores e infraestructura | Fase 10, `docs/FASE-10-AUDITORIA.md` |
 | General | MFA de ADMIN activo, rendimiento (RNF-06/07), backup y restauración (RNF-09), monitoreo | Fase 10 |
 
 ## 2. Orden de unidades ODD

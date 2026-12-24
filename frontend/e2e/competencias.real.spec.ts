@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,6 +7,7 @@ import { expectNoAxeViolations } from './support/axe';
 import { expectAccessibleBasics, expectNoHorizontalScroll } from './support/basics';
 import { dbQuery } from './support/db';
 import { AdminSeed, loginAdminUi, schoolToday, type SeededFamily } from './support/seed';
+import { readWorkbook, serialToDay } from './support/xlsx';
 
 /**
  * REAL flow of the competitions (phase 6): browser -> Vite proxy -> Spring backend -> PostgreSQL. ADMIN creates, calls up and publishes;
@@ -40,6 +41,7 @@ let familyContext: BrowserContext;
 let portal: Page;
 let seasonId = '';
 let competitionUrl = '';
+const athletes = new Map<string, { id: string; dni: string }>(); // by full name
 
 const shot = async (page: Page, name: string) => {
   mkdirSync(CAPTURES, { recursive: true });
@@ -112,7 +114,9 @@ test.beforeAll(async ({ browser }) => {
   seasonId = (await seed.season(YEAR)).id;
   const ids: string[] = [];
   for (const data of [alma, bruno, ciro]) {
-    const { id } = await seed.createAthlete({ nombre: data.nombre, apellido: data.apellido });
+    const created = await seed.createAthlete({ nombre: data.nombre, apellido: data.apellido });
+    const { id } = created;
+    athletes.set(data.full, created);
     await seed.addSportsRow(id, seasonId, { categoria: 'Sub-11', rama: 'Femenina', estadoDeportivo: 'ACTIVO' });
     ids.push(id);
   }
@@ -180,7 +184,9 @@ test('FAMILIA sees the pending answers on a 360 px phone and answers for its two
   await expectPhoneUsable(portal);
   await expectAccessible(portal, 'family home');
 
-  await portal.getByRole('link', { name: 'Ver competencias' }).click();
+  // Straight from the home to that competition: the same path a family follows.
+  await portal.getByRole('region', { name: 'Competencias' }).getByRole('link', { name: `Responder por ${competition}` }).click();
+  await expect(portal.getByRole('heading', { name: competition })).toBeFocused();
   const card = portal.getByRole('article', { name: competition });
   await expect(card).toContainText('Falta tu respuesta');
   await expect(card).not.toContainText(ciro.full);
@@ -193,10 +199,16 @@ test('FAMILIA sees the pending answers on a 360 px phone and answers for its two
   await card.getByRole('group', { name: `Respuesta de ${alma.full}` }).getByRole('button', { name: 'Participa', exact: true }).focus();
   await portal.keyboard.press('Enter');
   await expect(portal.getByText(`Guardamos la respuesta de ${alma.full}.`)).toBeVisible();
-  const second = card.getByRole('group', { name: `Respuesta de ${bruno.full}` }).getByRole('button', { name: 'No participa', exact: true });
-  await second.click();
-  await expect(second).toHaveAttribute('aria-pressed', 'true');
-  await expect(card).not.toContainText('Falta tu respuesta');
+  await expect(card).toContainText('Falta tu respuesta'); // the sibling is still missing: it stays among the pending ones
+  await expect(portal.getByRole('tab', { name: 'Pendientes (1)' })).toHaveAttribute('aria-selected', 'true');
+  const second = () => card.getByRole('group', { name: `Respuesta de ${bruno.full}` }).getByRole('button', { name: 'No participa', exact: true });
+  await second().click();
+  await expect(portal.getByText('La competencia pasó a «Respondidas»')).toBeVisible();
+  await expect(portal.getByRole('tab', { name: 'Pendientes (0)' })).toBeVisible();
+  await portal.getByRole('tab', { name: 'Respondidas (1)' }).click();
+  await expect(portal).toHaveURL(/\?situacion=respondidas$/);
+  await expect(second()).toHaveAttribute('aria-pressed', 'true');
+  await expect(card).toContainText('Respondida');
   await expectPhoneUsable(portal);
 });
 
@@ -246,7 +258,7 @@ test('ADMIN sees the totals, corrects an answer with an observation, uncalls wit
 });
 
 test('FAMILIA sees the list closed and the uncalled athlete, without the motive or the observation', async () => {
-  await portal.goto('/familia/competencias');
+  await portal.goto('/familia/competencias?situacion=cerradas');
   const card = portal.getByRole('article', { name: competition });
   await expect(card).toContainText('Cerrada');
   const rows = card.getByRole('listitem');
@@ -262,7 +274,77 @@ test('FAMILIA sees the list closed and the uncalled athlete, without the motive 
   await familyShots(portal, 'familia-cerrada');
 });
 
-test('ADMIN downloads the draft and a confirmed version of the good-faith list', async () => {
+const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+/** The file the browser saved after the click: its name, its declared type and its bytes, never the ones of an error answer. */
+async function download(button: string, fileName: string): Promise<Buffer> {
+  const [file, response] = await Promise.all([
+    admin.waitForEvent('download'),
+    admin.waitForResponse((r) => /\/lista-buena-fe\/(borrador|versiones\/\d+\/archivo)$/.test(new URL(r.url()).pathname)),
+    admin.getByRole('button', { name: button, exact: true }).click(),
+  ]);
+  expect(response.status()).toBe(200);
+  expect(response.headers()['content-type']).toBe(XLSX);
+  expect(response.headers()['cache-control']).toBe('no-store');
+  expect(file.suggestedFilename()).toBe(fileName);
+  const bytes = readFileSync(await file.path());
+  expect(bytes.length).toBe(Number(response.headers()['content-length']));
+  return bytes;
+}
+
+const dniOf = (person: { full: string }) => athletes.get(person.full)!.dni;
+
+/** The APM book: opened whole, on the template's sheet, with the club, the event and each athlete in their cells. */
+function expectApmBook(bytes: Buffer, people: { full: string; nombre: string; apellido: string }[]): void {
+  const book = readWorkbook(bytes);
+  const at = (reference: string) => book.cell('LBF APM 2026', reference);
+  expect(book.sheets).toEqual(['LBF APM 2026', 'Hoja1']);
+  expect(Object.keys(book.images)).toEqual(['xl/media/image1.jpg']);
+  expect(at('D7')).toBe(`${competition} - 15/05/${YEAR}`);
+  expect(at('D8')).toBe('Liga Sintetica');
+  people.forEach((person, i) => {
+    const row = 10 + i;
+    expect([at(`A${row}`), at(`D${row}`), at(`E${row}`), at(`F${row}`), at(`H${row}`)]).toEqual([String(i + 1), `${person.apellido} ${person.nombre}`, 'Quinta Damas Intermedia', 'Club E2E', dniOf(person)]);
+    expect(serialToDay(at(`G${row}`))).toBe('2014-05-01');
+  });
+  expect(at(`D${10 + people.length}`)).toBe('');
+  expect([at('D15'), at('E15'), at('D17'), at('E17')]).toEqual(['Staff Delegado Persona', 'DELEG', 'Staff Entrenador Persona', 'TECN']);
+}
+
+/** The Nacional book: always the Intermedia sheet, and the license column still is the template's formula, with its result stored. */
+function expectNationalBook(bytes: Buffer, event: string, people: { full: string; nombre: string; apellido: string }[]): void {
+  const book = readWorkbook(bytes);
+  const at = (reference: string) => book.cell('LBF_Modelo_Intermedia', reference);
+  expect(book.sheets).toEqual(['LBF_Modelo_Federados_', 'LBF_Modelo_Intermedia', 'INSTRUCTIVO']);
+  expect(book.active).toBe('LBF_Modelo_Intermedia');
+  expect(Object.keys(book.images)).toHaveLength(2);
+  expect([at('E7'), at('E8'), at('E9')]).toEqual(['Club E2E', event, 'Liga Sintetica']);
+  people.forEach((person, i) => {
+    const row = 13 + i;
+    expect([at(`E${row}`), at(`G${row}`), at(`H${row}`)]).toEqual([`${person.apellido} ${person.nombre}`, dniOf(person), 'Quinta Damas Intermedia']);
+    expect(book.formula('LBF_Modelo_Intermedia', `B${row}`)).toBe(`+G${row}`);
+    expect(Number(at(`B${row}`))).toBe(Number(dniOf(person)));
+    expect(serialToDay(at(`F${row}`))).toBe('2014-05-01');
+  });
+  expect(at(`E${13 + people.length}`)).toBe('');
+  expect([at('D21'), at('E21'), at('D22'), at('E22')]).toEqual(['TECNICO/A', 'Staff Entrenador Persona', 'DELEGADO/A', 'Staff Delegado Persona']);
+  expect(book.cell('LBF_Modelo_Federados_', 'E13')).toBe('');
+}
+
+/** What reached the disk is, byte for byte, what the server confirmed and keeps. */
+function expectStoredBytes(bytes: Buffer, competitionId: string): void {
+  const stored = dbQuery("SELECT sha256 || ' ' || tamanio_bytes FROM gestion_patin.lista_version WHERE competencia_id = :'id' AND numero = 1", { id: competitionId });
+  expect(stored).toContain(`${createHash('sha256').update(bytes).digest('hex')} ${bytes.length}`);
+}
+
+test('ADMIN downloads the draft and a confirmed version of both good-faith lists, and each file is a sound workbook', async () => {
+  // A Nacional competition with the three athletes, closed through the real API while the season still has its year.
+  const nationalName = `Nacional Sintetico ${suffix}`;
+  const national = await new AdminSeed(adminContext.request).closedCompetition(
+    { temporadaId: seasonId, nombre: nationalName, tipo: 'NACIONAL', fecha: `${YEAR}-06-20`, fechaLimiteConfirmacion: `${YEAR}-06-10T20:00:00-03:00` },
+    [alma, bruno, ciro].map((person) => athletes.get(person.full)!.id),
+  );
+
   // Completes, straight in the database, what earlier scenarios leave out: a confirmed athlete and the data of the template.
   const v = { id: competitionUrl.split('/').pop()! };
   const here = "(SELECT deportista_id FROM gestion_patin.inscripcion_competencia WHERE competencia_id = :'id')";
@@ -291,15 +373,14 @@ test('ADMIN downloads the draft and a confirmed version of the good-faith list',
   }
   await expect(admin.getByRole('list', { name: 'Datos faltantes' })).toHaveCount(0);
 
-  const download = async (name: string) => {
-    const [file] = await Promise.all([admin.waitForEvent('download'), admin.getByRole('button', { name }).click()]);
-    return readFileSync(await file.path());
-  };
-  expect((await download('Descargar borrador')).subarray(0, 2).toString()).toBe('PK');
+  const confirmed = [alma, ciro]; // Bruno was called off
+  expectApmBook(await download('Descargar borrador', 'lista-buena-fe-borrador.xlsx'), confirmed);
   await admin.getByRole('button', { name: 'Confirmar versión definitiva' }).click();
   await admin.getByRole('dialog').getByRole('button', { name: 'Confirmar', exact: true }).click();
   await expect(admin.getByText('Versión 1 confirmada.')).toBeVisible();
-  expect((await download('Descargar versión 1')).subarray(0, 2).toString()).toBe('PK');
+  const first = await download('Descargar versión 1', 'lista-buena-fe-v1.xlsx');
+  expectApmBook(first, confirmed);
+  expectStoredBytes(first, v.id);
   await expectAccessible(admin, 'good-faith list');
 
   // Finished: nothing new can be generated, and what was confirmed is still there.
@@ -308,6 +389,20 @@ test('ADMIN downloads the draft and a confirmed version of the good-faith list',
   await expect(finish).toContainText('Lista de buena fe confirmada: versión 1.');
   await finish.getByRole('button', { name: 'Confirmar finalización' }).click();
   await expect(admin.getByRole('button', { name: 'Confirmar versión definitiva' })).toHaveCount(0);
-  expect((await download('Descargar versión 1')).subarray(0, 2).toString()).toBe('PK');
+  expect((await download('Descargar versión 1', 'lista-buena-fe-v1.xlsx')).equals(first)).toBe(true);
   await expectAccessible(admin, 'good-faith list of a finished competition');
+
+  // Nacional: the club's staff is already the default, only the heading is missing.
+  await admin.goto(`/admin/competencias/${national.id}?pestana=lista`);
+  await admin.getByLabel('Organizador').fill('Liga Sintetica');
+  await admin.getByRole('button', { name: 'Guardar encabezado' }).click();
+  await expect(admin.getByText('Encabezado guardado.')).toBeVisible();
+  const event = `${nationalName} - 20/06/${YEAR}`;
+  expectNationalBook(await download('Descargar borrador', 'lista-buena-fe-borrador.xlsx'), event, [alma, bruno, ciro]);
+  await admin.getByRole('button', { name: 'Confirmar versión definitiva' }).click();
+  await admin.getByRole('dialog').getByRole('button', { name: 'Confirmar', exact: true }).click();
+  await expect(admin.getByText('Versión 1 confirmada.')).toBeVisible();
+  const nationalFile = await download('Descargar versión 1', 'lista-buena-fe-v1.xlsx');
+  expectNationalBook(nationalFile, event, [alma, bruno, ciro]);
+  expectStoredBytes(nationalFile, national.id);
 });

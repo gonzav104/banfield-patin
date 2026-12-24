@@ -3,9 +3,6 @@ import { useMemo } from 'react';
 import { fetchAdminHome } from '@/features/admin-inicio/api';
 import { adminHomeKey } from '@/features/admin-inicio/key';
 import { useSession } from '@/features/auth/session';
-import { fetchFamilyPending } from '@/features/familia-pendientes/api';
-import { familyPendingKey } from '@/features/familia-pendientes/key';
-import type { FamilyIdentity } from '@/features/familia/identity';
 import { ADMIN_SHELL } from './admin-nav';
 import { withBadges, type ShellConfig } from './shell/nav';
 
@@ -37,21 +34,4 @@ export function useAdminShell(): ShellConfig {
     }),
     [requests, documents, aptos],
   );
-}
-
-/**
- * «Competencias» counter: competitions still waiting for an answer from this family. Reads `GET /familia/pendientes` — the
- * query the home page already makes, under the same key (identity-scoped, so another family never sees it) — and only when the
- * section is visible, so a module that is off costs nothing.
- */
-export function useFamilyCompetitionCount(identity: FamilyIdentity | null, sectionVisible: boolean): number {
-  const pending = useQuery({
-    queryKey: identity ? familyPendingKey(identity) : ['familia', 'sin-sesion', 'pending'],
-    queryFn: fetchFamilyPending,
-    enabled: !!identity?.familyId && sectionVisible,
-    gcTime: 0,
-    staleTime: COUNTER_STALE_MS,
-  });
-  if (!sectionVisible || !pending.data?.habilitado) return 0;
-  return pending.data.deportistas.reduce((total, athlete) => total + athlete.tareas.filter((task) => task.tipo === 'COMPETENCIA_SIN_RESPONDER').length, 0);
 }

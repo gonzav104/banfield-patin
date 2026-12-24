@@ -97,7 +97,7 @@ test.describe('family portal (real backend)', () => {
     await expect(page.getByRole('link', { name: 'Ver todos los deportistas (12)' })).toBeVisible();
     // It downloads only what it shows, with no request per athlete: the states come with the pending tasks.
     await expect.poll(() => portalRequests.has('/api/familia/pendientes')).toBe(true);
-    expect([...portalRequests].sort()).toEqual(['/api/familia/competencias?page=0&size=50', '/api/familia/deportistas?page=0&size=3', '/api/familia/documentos/disponibilidad', '/api/familia/mi-familia', '/api/familia/pendientes']);
+    expect([...portalRequests].sort()).toEqual(['/api/familia/competencias?situacion=PENDIENTES&page=0&size=3', '/api/familia/deportistas?page=0&size=3', '/api/familia/documentos/disponibilidad', '/api/familia/mi-familia', '/api/familia/pendientes']);
     await context.close();
   });
 

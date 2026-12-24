@@ -1,11 +1,28 @@
 import { ApiError } from '@/lib/api-error';
-import type { CalledAthlete, FamilyCompetition } from './schemas';
+import type { CalledAthlete, CompetitionsSummary, FamilyCompetition, Situation } from './schemas';
 
 export const SECTION_TITLE = 'Competencias';
 export const SECTION_INTRO = 'Las competencias a las que están convocados tus deportistas. No mandamos avisos: las respuestas pendientes se ven acá.';
 export const NOT_CLEARED_NOTE = 'Confirmar la participación no significa que el deportista esté habilitado para competir.';
 export const DISABLED_TEXT = 'Las competencias todavía no están disponibles.';
 export const EMPTY_TEXT = 'Todavía no hay competencias para tu familia.';
+export const SITUATION_LABELS: Record<Situation, string> = { PENDIENTES: 'Pendientes', RESPONDIDAS: 'Respondidas', CERRADAS: 'Cerradas', HISTORIAL: 'Historial' };
+export const SITUATION_HINTS: Record<Situation, string> = {
+  PENDIENTES: 'Falta al menos una respuesta. Primero, las que vencen antes.',
+  RESPONDIDAS: 'Ya respondiste por todos. Podés cambiar la respuesta hasta el límite.',
+  CERRADAS: 'Todavía no se corrieron, pero ya no se pueden responder.',
+  HISTORIAL: 'Competencias que ya pasaron o finalizaron.',
+};
+export const SITUATION_EMPTY: Record<Situation, string> = {
+  PENDIENTES: 'No tenés respuestas pendientes.',
+  RESPONDIDAS: 'No hay competencias respondidas que todavía se puedan cambiar.',
+  CERRADAS: 'No hay competencias cerradas por correrse.',
+  HISTORIAL: 'Todavía no hay competencias en el historial.',
+};
+export const MOVED_TEXT = 'La competencia pasó a «Respondidas»: podés cambiar la respuesta ahí hasta el límite.';
+export const NOT_PENDING_TEXT = 'La competencia que abriste ya no está entre las pendientes.';
+export const situationCount = (summary: CompetitionsSummary, situation: Situation) =>
+  ({ PENDIENTES: summary.pendientes, RESPONDIDAS: summary.respondidas, CERRADAS: summary.cerradas, HISTORIAL: summary.historial })[situation];
 export const LOADING_TEXT = 'Cargando competencias…';
 export const STALE_TEXT = 'No pudimos actualizar las competencias. Mostramos la última información disponible: actualizá antes de responder.';
 export const PENDING_BADGE = 'Falta tu respuesta';
@@ -14,7 +31,6 @@ export const CHANGES_TITLE = 'Cambios desde la publicación';
 export const ANSWER_LABELS = { SIN_RESPONDER: 'Sin responder', PARTICIPA: 'Participa', NO_PARTICIPA: 'No participa' } as const;
 
 export const isPending = (athlete: CalledAthlete) => athlete.puedeResponder && athlete.respuesta === 'SIN_RESPONDER';
-export const countPending = (items: FamilyCompetition[]) => items.reduce((total, c) => total + c.deportistas.filter(isPending).length, 0);
 export const pendingText = (count: number) => (count === 1 ? 'Tenés 1 respuesta pendiente.' : `Tenés ${count} respuestas pendientes.`);
 
 /** Why there are no actions for this athlete; null while the family can still answer. */

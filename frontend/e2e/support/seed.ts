@@ -228,6 +228,22 @@ export class AdminSeed {
     return page.contenido.find((t) => t.anio === anio) ?? (await this.post<{ id: string; anio: number; activa: boolean }>('/api/admin/temporadas', { anio }, `create season ${anio}`));
   }
 
+  /** A competition that already went through its whole life in the real API: called up, published, everybody confirmed, closed. */
+  async closedCompetition(data: { temporadaId: string; nombre: string; tipo: 'APM' | 'NACIONAL'; fecha: string; fechaLimiteConfirmacion: string }, athleteIds: string[]): Promise<{ id: string }> {
+    const url = '/api/admin/competencias';
+    const { id, version } = await this.post<{ id: string; version: string }>(url, { lugar: 'Pista Sintetica', descripcion: null, ...data }, 'create competition');
+    await this.post(`${url}/${id}/convocatorias`, { deportistaIds: athleteIds }, 'call up');
+    const published = await this.post<{ version: string }>(`${url}/${id}/publicar`, { versionEsperada: version }, 'publish');
+    const { filas } = await expectOk<{ filas: { contenido: { id: string; version: string }[] } }>(await this.admin.get(`${url}/${id}/consolidado?size=100`), 'consolidated answers');
+    expect(filas.contenido).toHaveLength(athleteIds.length);
+    for (const row of filas.contenido) {
+      const data = { respuesta: 'PARTICIPA', observacion: 'Confirmado', versionEsperada: row.version };
+      await expectOk(await this.admin.put(`${url}/${id}/convocatorias/${row.id}/respuesta`, { data, headers: await csrfHeaders(this.admin) }), 'answer');
+    }
+    await this.post(`${url}/${id}/cerrar`, { versionEsperada: published.version }, 'close');
+    return { id };
+  }
+
   /**
    * Since FE-05/U13 the activation must carry the admin's intent: the id of the season observed as active (null when none).
    * It is read just before and sent unchanged, so a stale decision would be rejected with 409 EDICION_DESACTUALIZADA.

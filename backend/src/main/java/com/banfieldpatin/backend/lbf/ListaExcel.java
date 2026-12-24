@@ -93,7 +93,9 @@ final class ListaExcel {
 		}
 		int filas = Math.max(plantilla.capacidadInicial, lista.participantes().size());
 		for (int i = 0; i < filas; i++) {
-			celda(hoja, primera + i, 'A').setCellValue(i + 1);
+			Cell orden = celda(hoja, primera + i, 'A');
+			orden.setCellValue(i + 1);
+			reducida(orden, orden.getCellStyle().getDataFormat());
 		}
 		int fila = primera;
 		for (ParticipanteLista p : lista.participantes()) {
@@ -112,15 +114,23 @@ final class ListaExcel {
 		libro.setSelectedTab(libro.getSheetIndex(hoja));
 	}
 
-	/** La plantilla trae mes/día/año; la lista se presenta día primero, en toda la columna. */
+	/** La plantilla trae mes/día/año con dos cifras; la lista se presenta día primero y con el año completo, en toda la columna. */
 	private static void nacimiento(Cell celda, LocalDate valor) {
 		celda.setCellValue(valor);
-		Workbook libro = celda.getSheet().getWorkbook();
-		short formato = libro.createDataFormat().getFormat("dd/mm/yyyy");
-		if (celda.getCellStyle().getDataFormat() != formato) {
-			CellStyle estilo = libro.createCellStyle();
-			estilo.cloneStyleFrom(celda.getCellStyle());
+		reducida(celda, celda.getSheet().getWorkbook().createDataFormat().getFormat("dd/mm/yyyy"));
+	}
+
+	/**
+	 * Si el número o la fecha no entra en el ancho de la plantilla, Excel muestra ######## en lugar del dato: el texto se reduce
+	 * hasta entrar, sin cambiar anchos ni la paginación.
+	 */
+	private static void reducida(Cell celda, short formato) {
+		CellStyle actual = celda.getCellStyle();
+		if (actual.getDataFormat() != formato || !actual.getShrinkToFit()) {
+			CellStyle estilo = celda.getSheet().getWorkbook().createCellStyle();
+			estilo.cloneStyleFrom(actual);
 			estilo.setDataFormat(formato);
+			estilo.setShrinkToFit(true);
 			celda.setCellStyle(estilo);
 		}
 	}

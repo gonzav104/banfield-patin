@@ -24,6 +24,19 @@ describe('Tabs (WAI-ARIA tabs pattern)', () => {
     expect(first).toHaveAttribute('aria-controls', panel.id);
   });
 
+  it('scrolls the row sideways so that a tab opened from outside is in view', () => {
+    // jsdom has no layout: a 100 px row whose tabs are 80 px wide each.
+    const rects = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const index = [...(this.parentElement?.children ?? [])].indexOf(this);
+      return this.getAttribute('role') === 'tab' ? new DOMRect(index * 80, 0, 80, 44) : new DOMRect(0, 0, 100, 44);
+    });
+    const { rerender } = render(<Tabs label="Ficha" items={items} value={items[0]!.id} />);
+    expect(screen.getByRole('tablist').scrollLeft).toBe(0);
+    rerender(<Tabs label="Ficha" items={items} value={items[2]!.id} />);
+    expect(screen.getByRole('tablist').scrollLeft).toBe(140);
+    rects.mockRestore();
+  });
+
   it('arrows, Home and End move selection and focus, wrapping around', async () => {
     const user = userEvent.setup();
     render(<Tabs label="Ficha" items={items} />);

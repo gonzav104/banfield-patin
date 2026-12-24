@@ -1,12 +1,9 @@
 import { useMemo } from 'react';
-import { useMatch } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
 import { useSession } from '@/features/auth/session';
 import { useFamilyAccount } from '@/features/familia/account';
-import { COMPETITIONS_PAGE_SIZE, COMPETITIONS_SUMMARY_SIZE } from '@/features/familia-competencias/api';
-import { useCompetitions } from '@/features/familia-competencias/hooks';
+import { useCompetitionsSummary } from '@/features/familia-competencias/hooks';
 import { COMPETITIONS_PATH, FAMILIA_SHELL, familiaShellWithout } from './familia-nav';
-import { useFamilyCompetitionCount } from './nav-counters';
 import { AppShell } from './shell/AppShell';
 import { withBadges } from './shell/nav';
 
@@ -14,13 +11,11 @@ import { withBadges } from './shell/nav';
 export function FamiliaLayout() {
   const session = useSession();
   const account = useFamilyAccount();
-  // Share the visible page's query. On direct entry elsewhere, request only the minimum page.
-  const home = useMatch('/familia');
-  const list = useMatch(COMPETITIONS_PATH);
-  const size = home ? COMPETITIONS_SUMMARY_SIZE : list ? COMPETITIONS_PAGE_SIZE : 1;
-  const competitions = useCompetitions(account?.identity ?? null, 0, size);
-  const showCompetitions = !!competitions.data?.habilitado && !competitions.isError;
-  const pendingCompetitions = useFamilyCompetitionCount(account?.identity ?? null, showCompetitions);
+  // The same read as the home card and the section counts, so the three always show the same number.
+  const competitions = useCompetitionsSummary(account?.identity ?? null);
+  // A failed update keeps the entry; only the number, which may be old, goes away.
+  const showCompetitions = !!competitions.data?.habilitado;
+  const pendingCompetitions = competitions.isError ? 0 : (competitions.data?.resumen?.respuestasPendientes ?? 0);
   const config = useMemo(
     () => withBadges(showCompetitions ? FAMILIA_SHELL : familiaShellWithout(COMPETITIONS_PATH), { [COMPETITIONS_PATH]: pendingCompetitions }),
     [showCompetitions, pendingCompetitions],

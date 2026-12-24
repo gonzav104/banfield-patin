@@ -1,18 +1,18 @@
 import { ApiError } from '@/lib/api-error';
 import { apiGet, apiWrite } from '@/lib/http';
-import { answeredAthleteSchema, competitionDetailSchema, competitionPageSchema, type CompetitionDetail, type CalledAthlete, type CompetitionPage, type FamilyAnswer } from './schemas';
+import { answeredAthleteSchema, competitionDetailSchema, competitionPageSchema, type CompetitionDetail, type CalledAthlete, type CompetitionPage, type FamilyAnswer, type Situation } from './schemas';
 
 export const COMPETITIONS_PAGE_SIZE = 10;
-/** The home page looks at the newest ones: the list is ordered by date, so open competitions come first. */
-export const COMPETITIONS_SUMMARY_SIZE = 50;
+/** The home page previews the first ones to answer; how many there are in all comes in the server's summary. */
+export const COMPETITIONS_PREVIEW_SIZE = 3;
 
 /** Ids are UUIDs; this lenient shape only keeps anything that could alter the path from ever being requested. */
 const SAFE_ID = /^[A-Za-z0-9-]{1,64}$/;
 
 const unexpected = () => new ApiError('server', 'El servidor respondió con un formato inesperado.');
 
-export async function fetchCompetitions(page: number, size: number): Promise<CompetitionPage> {
-  const result = competitionPageSchema.safeParse(await apiGet(`/familia/competencias?page=${page}&size=${size}`));
+export async function fetchCompetitions(situation: Situation, page: number, size: number): Promise<CompetitionPage> {
+  const result = competitionPageSchema.safeParse(await apiGet(`/familia/competencias?situacion=${situation}&page=${page}&size=${size}`));
   if (!result.success) throw unexpected();
   return result.data;
 }

@@ -1,7 +1,7 @@
 # Fase 7 · Lista de buena fe por competencia
 Diseño aprobado · Banfield San Pedro · 16/12/2026. Implementación autorizada por unidades, sin activación ni despliegue.
 
-**Estado (17/12/2026):** F7-1 a F7-6 integradas en `main` (PR #136–#141). Las secciones de diseño que siguen se conservan como se aprobaron; lo construido se describe al final. Sin verificar: apertura e impresión de los archivos en Excel.
+**Estado (17/12/2026):** F7-1 a F7-6 integradas en `main` (PR #136–#141). Las secciones de diseño que siguen se conservan como se aprobaron; lo construido se describe al final. Apertura e impresión verificadas en Excel 16 el 23/12/2026 (ver «Verificación del archivo»).
 
 ## Resultado y límites
 
@@ -151,5 +151,21 @@ Siempre `LBF_Modelo_Intermedia`, con Federados incluidos; las otras hojas quedan
 V45 agrega `lista_version`: el runtime solo inserta y lee. Los bytes van al almacenamiento privado existente; sin él, confirmar y descargar responden `503 ALMACEN_NO_DISPONIBLE` y el borrador sigue disponible. Confirmar dos veces la última revisión devuelve la misma versión. La descarga verifica tamaño y SHA-256 antes de entregar.
 
 Pantalla (9-BIS U10): sección «Lista de buena fe» del detalle, `/admin/competencias/{id}?pestana=lista`. Con la competencia `CERRADA` muestra los datos faltantes agrupados por deportista, encabezado, responsables, confirmados por categoría (de Mayor a Promocional, en el orden del servidor), generación y versiones. Elegir una categoría no la guarda hasta «Guardar», y cambiar un responsable predeterminado se confirma porque afecta a las demás competencias. Con la competencia `FINALIZADA` o `CANCELADA` quedan el historial y la descarga de las versiones confirmadas.
+
+### Verificación del archivo
+
+Excel muestra `########` cuando un número o una fecha no entra en su columna, aunque el valor sea correcto. En Nacional le pasaba al nacimiento (la plantilla prevé año de dos cifras y la lista usa cuatro) y al número de orden desde el 10. Esas celdas llevan «reducir hasta ajustar»: no cambian la plantilla, los anchos ni la paginación.
+
+| Qué se comprueba | Dónde |
+| --- | --- |
+| Paquete OOXML completo: cierre y CRC del ZIP, XML bien formado, tipos y relaciones | `LibroVerificado` (backend) y `e2e/support/xlsx.ts`, un lector propio que no usa POI |
+| Fidelidad a la plantilla: hojas, imágenes, combinaciones, anchos, márgenes, papel, encabezado y fórmulas | `LibroVerificadoTest`, con 1 deportista, la capacidad, uno más y 30. No compara altos de fila ni textos fijos |
+| Borrador y versión definitiva en los dos formatos, contra PostgreSQL | `ListaBuenaFeRuntimeDbTest` |
+| Descarga desde el navegador: nombre, tipo, tamaño y, en la versión, SHA-256 igual al registrado | `competencias.real.spec.ts` |
+| Apertura sin reparación, celdas legibles y salida impresa | A mano, en Excel 16. Repetir si cambian la plantilla o el generador |
+
+Impresión, igual que en las plantillas: Nacional ocupa dos páginas de ancho y el título «Comité» sale recortado. En APM el pie pasa a otra página cuando la lista crece.
+
+Pendiente menor: un número de corredor de 7 cifras o más (8 en APM) se vería en notación científica. Los reales son mucho más cortos; el límite del campo se revisa en Fase 10 (A5).
 
 Para habilitarlo en un entorno: volver a ejecutar `autorizar-runtime-f7.sql` después de V45, cargar `escuela.nombre_federativo` (no tiene pantalla: sin él la lista queda incompleta) y permitir el tipo XLSX en el bucket privado. Un fallo entre la subida y el registro deja un objeto sin referencia, que nunca es una versión.

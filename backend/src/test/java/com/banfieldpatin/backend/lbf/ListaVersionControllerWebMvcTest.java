@@ -3,6 +3,7 @@ package com.banfieldpatin.backend.lbf;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -47,6 +48,13 @@ class ListaVersionControllerWebMvcTest {
 	@MockitoBean
 	ListaVersionService servicio;
 
+	private static final byte[] TODOS_LOS_BYTES = new byte[256];
+	static {
+		for (int i = 0; i < TODOS_LOS_BYTES.length; i++) {
+			TODOS_LOS_BYTES[i] = (byte) i;
+		}
+	}
+
 	private final String base = "/api/admin/competencias/" + UUID.randomUUID() + "/lista-buena-fe";
 
 	private Cookie sesion(Rol rol) {
@@ -69,10 +77,18 @@ class ListaVersionControllerWebMvcTest {
 		verifyNoInteractions(servicio);
 		org.mockito.Mockito.when(servicio.borrador(org.mockito.ArgumentMatchers.any(),
 				org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
-				.thenReturn(new ListaVersionService.Archivo("lista.xlsx", new byte[] { 1 }));
-		mvc.perform(conCsrf(post(base + "/borrador").cookie(sesion(Rol.ADMIN)))).andExpect(status().isOk())
-				.andExpect(header().string("Cache-Control", "no-store"))
-				.andExpect(header().string("Content-Disposition", "attachment; filename=\"lista.xlsx\""));
+				.thenReturn(new ListaVersionService.Archivo("lista.xlsx", TODOS_LOS_BYTES));
+		org.mockito.Mockito.when(servicio.descargar(org.mockito.ArgumentMatchers.any(),
+				org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(1), org.mockito.ArgumentMatchers.any()))
+				.thenReturn(new ListaVersionService.Archivo("lista.xlsx", TODOS_LOS_BYTES));
+		// Los bytes salen intactos: ninguna conversión de texto en el camino, ni del borrador ni de la versión.
+		for (var pedido : List.of(post(base + "/borrador"), get(base + "/versiones/1/archivo"))) {
+			mvc.perform(conCsrf(pedido.cookie(sesion(Rol.ADMIN)))).andExpect(status().isOk())
+					.andExpect(header().string("Cache-Control", "no-store"))
+					.andExpect(header().string("Content-Type", ListaVersionService.TIPO_XLSX))
+					.andExpect(header().string("Content-Disposition", "attachment; filename=\"lista.xlsx\""))
+					.andExpect(content().bytes(TODOS_LOS_BYTES));
+		}
 	}
 
 	@Test

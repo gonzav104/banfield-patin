@@ -279,15 +279,21 @@ momento de la lectura.
 | Listado, alta y detalle ADMIN (convocatoria, estados, consolidado, historial) | `/admin/competencias`, `/admin/competencias/nueva`, `/admin/competencias/{id}` |
 | Portal de familia (tarjeta de inicio y menú «Competencias» inferior en móvil, lateral en escritorio; solo con familia vinculada y módulo habilitado para el menú) | `/familia/competencias` |
 
-Desde 9-BIS U10, las pantallas ADMIN conservan su contexto en la dirección y ordenan el trabajo por etapas:
+Desde 9-BIS U10, las pantallas conservan su contexto en la dirección y ordenan el trabajo por etapas:
 
-- **Listado:** `temporada`, `estado` y `pagina` viajan en la dirección; abrir una competencia y volver conserva los tres.
+- **Listado:** `temporada`, `estado`, `tipo` y `pagina` viajan en la dirección; abrir una competencia y volver los conserva.
+  Cada fila muestra convocados, participantes, no participantes y sin responder (`incluirConvocatoria=true`).
   Una competencia abierta con el límite cumplido se marca «Límite vencido».
 - **Detalle:** cabecera con etapa y próximo paso, resumen de respuestas y secciones Convocar (solo en borrador o abierta),
   Inscripciones, Lista de buena fe e Historial. `pestana`, `respuesta`, `desconvocados` y `pagina` viajan en la dirección.
   Cada número del resumen abre el listado filtrado.
 - **Confirmaciones:** convocar a todos siempre se confirma; convocar seleccionados se confirma si la competencia ya está
   publicada, porque las familias lo ven enseguida. Antes de finalizar se informa si hay una lista confirmada, sin impedirlo.
+- **Portal de familia:** cuatro secciones (Pendientes, Respondidas, Cerradas e Historial) con las cantidades de `resumen`.
+  `situacion` y `pagina` viajan en la dirección. Una competencia sigue pendiente hasta que se responde por cada hermano; al
+  completarla pasa a Respondidas y la pantalla lo dice.
+- **Una sola cuenta:** el menú, la tarjeta del inicio y las secciones leen la misma consulta
+  (`situacion=PENDIENTES&page=0&size=3`); si el listado trae números más nuevos, esa consulta se repite. La tarjeta muestra las tres que vencen antes y el total real, sin límite de 50.
 
 `frontend/e2e/competencias.real.spec.ts` recorre el circuito completo contra el backend real: alta, convocatoria con
 advertencias, publicación, respuesta familiar a 360 px, totales, corrección con observación, desconvocatoria con motivo,

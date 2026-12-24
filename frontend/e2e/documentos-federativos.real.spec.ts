@@ -79,6 +79,7 @@ async function openFamilySheet(athleteId = adultId, name = ADULT): Promise<void>
 
 /** From the pending requirement to its slot, and the PDF through the real pipeline. */
 async function uploadFromChecklist(label: string, action: string, article: 'el' | 'la'): Promise<void> {
+  await expect(slot(label)).toBeVisible(); // while the documents load, the button leads to the block instead
   await familyRow(label).getByRole('button', { name: action }).click();
   await expect(slot(label)).toBeFocused();
   await slot(label).getByLabel(`Elegir archivo para ${article} ${label}`).setInputFiles({ name: 'sintetico.pdf', mimeType: 'application/pdf', buffer: syntheticPdf(randomBytes(12), 'federativo') });

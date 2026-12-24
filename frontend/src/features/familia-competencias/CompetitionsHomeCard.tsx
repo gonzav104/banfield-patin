@@ -3,15 +3,17 @@ import { Button } from '@/components/ui/button';
 import type { FamilyIdentity } from '@/features/familia/identity';
 import { cn } from '@/lib/utils';
 import { useCompetitionsSummary } from './hooks';
-import { countPending, formatDeadline, formatEventDay, isPending, pendingText, SECTION_TITLE } from './messages';
+import { formatDeadline, formatEventDay, isPending, pendingText, SECTION_TITLE } from './messages';
 
-/** Home entry: highlights pending answers. Not shown while loading or with the module off. */
+/** Home entry: the next answers to give and how many there are in all. Not shown while loading or with the module off. */
 export function CompetitionsHomeCard({ identity }: { identity: FamilyIdentity }) {
   const competitions = useCompetitionsSummary(identity);
   const data = competitions.data;
   if (data ? !data.habilitado : !competitions.isError) return null;
-  const pending = data ? countPending(data.contenido) : 0;
+  const pending = data?.resumen?.respuestasPendientes ?? 0;
+  // A deadline may pass between the server's filter and its answer: what can no longer be answered is not offered.
   const open = (data?.contenido ?? []).filter((competition) => competition.deportistas.some(isPending));
+  const hidden = (data?.totalElementos ?? 0) - open.length;
 
   return (
     <section aria-labelledby="competitions-title" className={cn('rounded-2xl border bg-surface p-5', pending > 0 ? 'border-2 border-amber-600' : 'border-line')}>
@@ -46,7 +48,7 @@ export function CompetitionsHomeCard({ identity }: { identity: FamilyIdentity })
         </ul>
       ) : null}
       <Button asChild variant={pending > 0 ? 'primary' : 'outline'} className="mt-3">
-        <Link to="/familia/competencias">Ver competencias</Link>
+        <Link to="/familia/competencias">{hidden > 0 ? `Ver todas las pendientes (${data!.totalElementos})` : 'Ver competencias'}</Link>
       </Button>
     </section>
   );

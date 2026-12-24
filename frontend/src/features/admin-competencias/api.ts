@@ -3,7 +3,7 @@ import { ApiError } from '@/lib/api-error';
 import { apiGet, apiWrite } from '@/lib/http';
 import {
   calledSchema, callUpResultSchema, candidatePageSchema, changePageSchema, competitionPageSchema, competitionSchema, consolidatedSchema,
-  eventPageSchema, rowSchema, type AnswerableResponse, type Competition, type CompetitionState, type Response,
+  eventPageSchema, rowSchema, type AnswerableResponse, type Competition, type CompetitionState, type CompetitionType, type Response,
 } from './schemas';
 
 export const PAGE_SIZE = 20;
@@ -31,14 +31,17 @@ const paging = (page: number, size = PAGE_SIZE) => new URLSearchParams({ page: S
 export interface ListParams {
   temporadaId: string;
   estado: CompetitionState | '';
+  tipo: CompetitionType | '';
   /** Zero-based. */
   page: number;
 }
 
-export async function listCompetitions({ temporadaId, estado, page }: ListParams) {
+export async function listCompetitions({ temporadaId, estado, tipo, page }: ListParams) {
   const query = paging(page);
   if (temporadaId !== '') query.set('temporadaId', temporadaId);
   if (estado !== '') query.set('estado', estado);
+  if (tipo !== '') query.set('tipo', tipo);
+  query.set('incluirConvocatoria', 'true');
   return parse(competitionPageSchema, await apiGet(`/admin/competencias?${query.toString()}`));
 }
 
