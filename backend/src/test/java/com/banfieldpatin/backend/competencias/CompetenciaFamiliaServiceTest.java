@@ -31,10 +31,11 @@ class CompetenciaFamiliaServiceTest {
 
 	@Test
 	void apagadoLasLecturasNoTraenDatosNiTocanLaBase() {
-		var pagina = apagado.listar(familia, Pagina.pedir(0, 20));
+		var pagina = apagado.listar(familia, SituacionFamilia.PENDIENTES, Pagina.pedir(0, 20));
 		assertThat(pagina.habilitado()).isFalse();
 		assertThat(pagina.contenido()).isEmpty();
 		assertThat(pagina.totalElementos()).isZero();
+		assertThat(pagina.resumen()).isNull();
 		var detalle = apagado.obtener(familia, UUID.randomUUID());
 		assertThat(detalle.habilitado()).isFalse();
 		assertThat(detalle.competencia()).isNull();
@@ -54,7 +55,7 @@ class CompetenciaFamiliaServiceTest {
 	@Test
 	void unaCuentaQueNoEsDeFamiliaNoPasaNiConElModuloApagado() {
 		var admin = new UsuarioAutenticado(UUID.randomUUID(), UUID.randomUUID(), null, Rol.ADMIN);
-		assertThatThrownBy(() -> apagado.listar(admin, Pagina.pedir(0, 20)))
+		assertThatThrownBy(() -> apagado.listar(admin, null, Pagina.pedir(0, 20)))
 				.isInstanceOfSatisfying(ExcepcionNegocio.class, e -> assertThat(e.getCodigo()).isEqualTo("ACCESO_DENEGADO"));
 		verifyNoInteractions(jdbc, auditoria);
 	}

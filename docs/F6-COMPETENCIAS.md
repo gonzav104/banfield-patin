@@ -112,7 +112,7 @@ Solo ADMIN; CSRF en las escrituras. Bandera `COMPETENCIAS_HABILITADAS` (`false`)
 
 | Ruta | Detalle |
 | --- | --- |
-| `GET /api/admin/competencias` | Filtros `temporadaId`, `estado`; `page`, `size`. Orden: fecha descendente, nombre |
+| `GET /api/admin/competencias` | Filtros `temporadaId`, `estado`, `tipo`; `incluirConvocatoria`; `page`, `size`. Orden: fecha descendente, nombre |
 | `POST /api/admin/competencias` | `201` con `Location`; nace en `BORRADOR` |
 | `GET /api/admin/competencias/{id}` | Detalle |
 | `PUT /api/admin/competencias/{id}` | Reemplazo completo en `BORRADOR` o `ABIERTA` con `versionEsperada` |
@@ -120,6 +120,10 @@ Solo ADMIN; CSRF en las escrituras. Bandera `COMPETENCIAS_HABILITADAS` (`false`)
 Cuerpo: `temporadaId`, `nombre` (180), `tipo` (`APM`/`NACIONAL`), `lugar` (180), `fecha` (`AAAA-MM-DD`),
 `fechaLimiteConfirmacion` (ISO-8601 con desplazamiento; se guarda con microsegundos) y `descripcion` (opcional, 2000).
 Respuesta: esos campos más `id`, `temporadaAnio`, `estado` y `version` (cadena).
+
+Con `incluirConvocatoria=true` cada fila del listado suma `convocatoria`: `{convocados, participa, noParticipa, sinResponder,
+desconvocados}`, los mismos totales del consolidado (§9) calculados por la misma sentencia, una sola vez para toda la página.
+Sin el parámetro el campo no viaja y no se hace ninguna consulta más (9-BIS U10).
 
 Errores propios: `400 VALIDACION` (límite posterior a la fecha en hora de Argentina, o fechas fuera de 2020–2100),
 `404 COMPETENCIA_NO_ENCONTRADA`, `404 TEMPORADA_NO_ENCONTRADA`, `409 EDICION_DESACTUALIZADA`,
@@ -181,7 +185,7 @@ Solo FAMILIA; CSRF en la escritura; `Cache-Control: no-store`. Con la bandera ap
 
 | Ruta | Detalle |
 | --- | --- |
-| `GET /api/familia/competencias` | `{habilitado, contenido, pagina, tamanio, totalElementos}`; `page`, `size`. Orden: fecha descendente, nombre |
+| `GET /api/familia/competencias` | `{habilitado, contenido, pagina, tamanio, totalElementos, resumen}`; `situacion` (opcional), `page`, `size`. Sin `situacion`: todas, por fecha descendente y nombre |
 | `GET /api/familia/competencias/{id}` | `{habilitado, competencia}` |
 | `PUT /api/familia/competencias/{id}/deportistas/{deportistaId}/respuesta` | `{respuesta: PARTICIPA\|NO_PARTICIPA, versionEsperada}`; devuelve el deportista actualizado |
 
@@ -189,6 +193,28 @@ Competencia: `id`, `temporadaAnio`, `nombre`, `tipo`, `lugar`, `fecha`, `fechaLi
 `deportistas` (solo propios: `deportistaId`, `nombre`, `apellido`, `respuesta`, `convocado`, `puedeResponder`, `version`) y
 `cambios` (posteriores a la publicación, lo más reciente primero: `campo`, `valorAnterior`, `valorNuevo`, `ocurridoEn`).
 Sin observaciones, motivos, autores, DNI, licencia ni apto.
+
+### Situación y resumen (9-BIS U10)
+
+Cada competencia visible cae en una sola situación, mirando a todos los deportistas propios convocados. El filtro se aplica
+antes de paginar y `totalElementos` corresponde al filtro.
+
+| `situacion` | Qué incluye | Orden |
+| --- | --- | --- |
+| `PENDIENTES` | Falta al menos una respuesta que la familia todavía puede dar, aunque un hermano ya haya respondido | Vence antes, primero |
+| `RESPONDIDAS` | No falta ninguna y todavía se pueden cambiar | Fecha más próxima |
+| `CERRADAS` | Ya no admite respuestas y la fecha no pasó: plazo vencido, cerrada, cancelada o sin convocados vigentes | Fecha más próxima |
+| `HISTORIAL` | Finalizada o con la fecha pasada (hora de Argentina) | Más reciente primero |
+
+`resumen` cuenta todas las competencias visibles, con o sin filtro: `{pendientes, respondidas, cerradas, historial,
+respuestasPendientes}`. `respuestasPendientes` cuenta deportistas: dos hermanos sin responder la misma competencia son dos,
+igual que las tareas de `GET /api/familia/pendientes` ([INICIOS.md](INICIOS.md)). Con la bandera apagada no viaja. Los
+campos y el parámetro son aditivos: un cliente anterior los ignora.
+
+**Deportista inactivo:** una convocatoria existente se puede responder aunque el deportista esté dado de baja, mientras
+sigan activos el vínculo y la familia, la convocatoria esté vigente, la competencia `ABIERTA` y el plazo sin vencer. No
+recibe convocatorias nuevas (`DEPORTISTA_INACTIVO`). El alcance y la condición para responder se definen una sola vez, en
+`ConvocatoriasFamilia`, y los usan el listado, el detalle, la respuesta y el inicio.
 
 Errores de la respuesta: `404 COMPETENCIA_NO_ENCONTRADA` (único para todo lo que está fuera del alcance),
 `409 COMPETENCIA_NO_EDITABLE` (ya no está `ABIERTA`), `409 CONVOCATORIA_NO_VIGENTE`, `409 FECHA_LIMITE_VENCIDA`,

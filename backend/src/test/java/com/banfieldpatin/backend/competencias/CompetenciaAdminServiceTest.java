@@ -67,7 +67,7 @@ class CompetenciaAdminServiceTest {
 	@Test
 	void unaFamiliaNoOperaAunqueLlegueAlServicio() {
 		var servicio = servicio(true);
-		codigo(() -> servicio.listar(familia, null, null, Pagina.pedir(0, 20)), "ACCESO_DENEGADO");
+		codigo(() -> servicio.listar(familia, null, null, null, true, Pagina.pedir(0, 20)), "ACCESO_DENEGADO");
 		codigo(() -> servicio.obtener(familia, UUID.randomUUID()), "ACCESO_DENEGADO");
 		codigo(() -> servicio.crear(familia, solicitud("2027-05-10", "2027-05-01T12:00:00Z"), DatosSolicitud.NINGUNA),
 				"ACCESO_DENEGADO");

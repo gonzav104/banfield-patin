@@ -23,6 +23,7 @@ import com.banfieldpatin.backend.compartido.web.DatosSolicitud;
 import com.banfieldpatin.backend.compartido.web.Pagina;
 import com.banfieldpatin.backend.seguridad.UsuarioAutenticado;
 
+import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
@@ -42,9 +43,10 @@ public class CompetenciaFamiliaController {
 
 	@GetMapping
 	public ResponseEntity<CompetenciasDeFamilia> listar(@AuthenticationPrincipal Jwt jwt,
+			@Parameter(description = "Filtra antes de paginar y ordena según la situación; sin él, todas por fecha descendente") @RequestParam(required = false) SituacionFamilia situacion,
 			@RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "" + Pagina.TAMANIO_POR_DEFECTO) int size) {
-		return sinCache(servicio.listar(UsuarioAutenticado.desde(jwt), Pagina.pedir(page, size)));
+		return sinCache(servicio.listar(UsuarioAutenticado.desde(jwt), situacion, Pagina.pedir(page, size)));
 	}
 
 	@GetMapping("/{id}")

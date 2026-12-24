@@ -255,7 +255,7 @@ class V41CompetenciaDbTest {
 					DatosSolicitud.NINGUNA));
 
 			assertThat(editada.version()).isEqualTo("1");
-			assertThat(transaccion.execute(t -> servicio.listar(admin, e.temporada(), null, Pagina.pedir(0, 20))).contenido())
+			assertThat(transaccion.execute(t -> servicio.listar(admin, e.temporada(), null, null, false, Pagina.pedir(0, 20))).contenido())
 					.containsExactly(editada);
 			assertThat(owner.sql("SELECT count(*) FROM gestion_patin.auditoria WHERE recurso_id = :id")
 					.param("id", creada.id()).query(Long.class).single()).isEqualTo(2);

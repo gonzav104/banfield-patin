@@ -13,8 +13,8 @@ import com.banfieldpatin.backend.familias.portal.empadronamiento.EstadoTramiteDe
 
 /**
  * What the family can act on, grouped by athlete (RF-24). {@code habilitado=false} means every source of tasks is off, so
- * the screen must not claim that everything is up to date. {@code estados} has one entry per linked athlete, with or without
- * tasks.
+ * the screen must not claim that everything is up to date. {@code estados} has one entry per active linked athlete, with or without
+ * tasks; an inactive one only appears for a call-up it can still answer.
  */
 public record PendientesFamilia(boolean habilitado, List<DeportistaPendiente> deportistas, List<EstadoDeportista> estados) {
 

@@ -36,6 +36,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import com.banfieldpatin.backend.competencias.dto.CompetenciaActualizacion;
 import com.banfieldpatin.backend.competencias.dto.CompetenciaRespuesta;
+import com.banfieldpatin.backend.competencias.dto.TotalesConvocatoria;
 import com.banfieldpatin.backend.competencias.dto.CompetenciaSolicitud;
 import com.banfieldpatin.backend.compartido.RelojConfig;
 import com.banfieldpatin.backend.compartido.error.ExcepcionNegocio;
@@ -102,7 +103,7 @@ class CompetenciaAdminControllerWebMvcTest {
 
 	private CompetenciaRespuesta respuesta() {
 		return new CompetenciaRespuesta(id, temporadaId, 2027, "Copa Ciudad", TipoCompetencia.APM, "San Pedro",
-				LocalDate.parse("2027-05-10"), Instant.parse("2027-05-11T02:59:00Z"), null, EstadoCompetencia.BORRADOR, "0");
+				LocalDate.parse("2027-05-10"), Instant.parse("2027-05-11T02:59:00Z"), null, EstadoCompetencia.BORRADOR, "0", null);
 	}
 
 	@Test
@@ -129,21 +130,36 @@ class CompetenciaAdminControllerWebMvcTest {
 		verify(servicio).actualizar(any(), eq(id), pedido.capture(), any());
 		assertThat(pedido.getValue().versionEsperada()).isEqualTo(3L);
 
-		when(servicio.listar(any(), eq(temporadaId), eq(EstadoCompetencia.BORRADOR), any()))
+		when(servicio.listar(any(), eq(temporadaId), eq(EstadoCompetencia.BORRADOR), isNull(), eq(false), any()))
 				.thenReturn(new Pagina<>(List.of(respuesta()), 1, 100, 101));
 		mvc.perform(get(BASE).param("temporadaId", temporadaId.toString()).param("estado", "BORRADOR").param("page", "1")
 				.param("size", "500").cookie(admin())).andExpect(status().isOk())
-				.andExpect(jsonPath("$.contenido[0].nombre").value("Copa Ciudad"));
+				.andExpect(jsonPath("$.contenido[0].nombre").value("Copa Ciudad"))
+				.andExpect(jsonPath("$.contenido[0].convocatoria").doesNotExist());
 		ArgumentCaptor<Pageable> pagina = ArgumentCaptor.forClass(Pageable.class);
-		verify(servicio).listar(any(), eq(temporadaId), eq(EstadoCompetencia.BORRADOR), pagina.capture());
+		verify(servicio).listar(any(), eq(temporadaId), eq(EstadoCompetencia.BORRADOR), isNull(), eq(false), pagina.capture());
 		assertThat(pagina.getValue().getPageSize()).isEqualTo(Pagina.TAMANIO_MAXIMO);
-		when(servicio.listar(any(), isNull(), isNull(), any())).thenReturn(new Pagina<>(List.of(), 0, 20, 0));
+		when(servicio.listar(any(), isNull(), isNull(), isNull(), eq(false), any())).thenReturn(new Pagina<>(List.of(), 0, 20, 0));
 		mvc.perform(get(BASE).cookie(admin())).andExpect(status().isOk());
 
 		when(servicio.obtener(any(), eq(id))).thenReturn(respuesta());
 		mvc.perform(get(BASE + "/" + id).cookie(admin())).andExpect(status().isOk());
 		mvc.perform(get(BASE).param("estado", "OTRO").cookie(admin())).andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.codigo").value("SOLICITUD_INVALIDA"));
+	}
+
+	@Test
+	void elListadoFiltraPorTipoYSumaLaConvocatoriaSoloSiSePide() throws Exception {
+		when(servicio.listar(any(), isNull(), isNull(), eq(TipoCompetencia.NACIONAL), eq(true), any()))
+				.thenReturn(new Pagina<>(List.of(respuesta().con(new TotalesConvocatoria(6, 3, 1, 2, 1))), 0, 20, 1));
+		mvc.perform(get(BASE + "?tipo=NACIONAL&incluirConvocatoria=true").cookie(admin())).andExpect(status().isOk())
+				.andExpect(jsonPath("$.contenido[0].convocatoria.convocados").value(6))
+				.andExpect(jsonPath("$.contenido[0].convocatoria.participa").value(3))
+				.andExpect(jsonPath("$.contenido[0].convocatoria.noParticipa").value(1))
+				.andExpect(jsonPath("$.contenido[0].convocatoria.sinResponder").value(2));
+		mvc.perform(get(BASE + "?tipo=REGIONAL").cookie(admin())).andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.codigo").value("SOLICITUD_INVALIDA"));
+		mvc.perform(get(BASE + "?incluirConvocatoria=true").cookie(familia())).andExpect(status().isForbidden());
 	}
 
 	@Test

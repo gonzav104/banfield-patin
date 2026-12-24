@@ -25,6 +25,7 @@ import com.banfieldpatin.backend.competencias.dto.CambioCompetencia;
 import com.banfieldpatin.backend.competencias.dto.CompetenciaActualizacion;
 import com.banfieldpatin.backend.competencias.dto.CompetenciaRespuesta;
 import com.banfieldpatin.backend.competencias.dto.CompetenciaSolicitud;
+import com.banfieldpatin.backend.competencias.dto.TotalesConvocatoria;
 import com.banfieldpatin.backend.compartido.auditoria.AccionAuditoria;
 import com.banfieldpatin.backend.compartido.auditoria.AuditoriaService;
 import com.banfieldpatin.backend.compartido.auditoria.EventoAuditoria;
@@ -75,6 +76,7 @@ public class CompetenciaAdminService {
 	private static final String FILTROS = """
 			  AND (CAST(:temporada AS uuid) IS NULL OR c.temporada_id = CAST(:temporada AS uuid))
 			  AND (CAST(:estado AS text) IS NULL OR c.estado = CAST(:estado AS text))
+			  AND (CAST(:tipo AS text) IS NULL OR c.tipo = CAST(:tipo AS text))
 			""";
 
 	private final JdbcClient jdbc;
@@ -120,20 +122,26 @@ public class CompetenciaAdminService {
 
 	@Transactional(readOnly = true)
 	public Pagina<CompetenciaRespuesta> listar(UsuarioAutenticado admin, UUID temporadaId, EstadoCompetencia estado,
-			Pageable pageable) {
+			TipoCompetencia tipo, boolean incluirConvocatoria, Pageable pageable) {
 		exigirAdmin(admin);
 		UUID escuela = admin.escuelaId();
 		if (temporadaId != null) {
 			exigirTemporada(escuela, temporadaId);
 		}
 		String filtroEstado = estado == null ? null : estado.name();
+		String filtroTipo = tipo == null ? null : tipo.name();
 		long total = jdbc.sql("SELECT count(*) " + DESDE + FILTROS).param("escuela", escuela).param("temporada", temporadaId)
-				.param("estado", filtroEstado).query(Long.class).single();
+				.param("estado", filtroEstado).param("tipo", filtroTipo).query(Long.class).single();
 		List<CompetenciaRespuesta> filas = jdbc
 				.sql(COLUMNAS + DESDE + FILTROS + " ORDER BY c.fecha DESC, lower(c.nombre), c.id LIMIT :limite OFFSET :desde")
 				.param("escuela", escuela).param("temporada", temporadaId).param("estado", filtroEstado)
-				.param("limite", pageable.getPageSize()).param("desde", pageable.getOffset())
+				.param("tipo", filtroTipo).param("limite", pageable.getPageSize()).param("desde", pageable.getOffset())
 				.query((rs, n) -> fila(rs)).list();
+		if (incluirConvocatoria && !filas.isEmpty()) {
+			Map<UUID, TotalesConvocatoria> totales = ConsolidadoAdminService.totales(jdbc, escuela,
+					filas.stream().map(CompetenciaRespuesta::id).toList());
+			filas = filas.stream().map(f -> f.con(totales.getOrDefault(f.id(), ConsolidadoAdminService.SIN_CONVOCADOS))).toList();
+		}
 		return new Pagina<>(filas, pageable.getPageNumber(), pageable.getPageSize(), total);
 	}
 
@@ -373,7 +381,7 @@ public class CompetenciaAdminService {
 				rs.getInt("anio"), rs.getString("nombre"), TipoCompetencia.valueOf(rs.getString("tipo")), rs.getString("lugar"),
 				rs.getObject("fecha", LocalDate.class),
 				rs.getObject("fecha_limite_confirmacion", OffsetDateTime.class).toInstant(), rs.getString("descripcion"),
-				EstadoCompetencia.valueOf(rs.getString("estado")), Long.toString(rs.getLong("version")));
+				EstadoCompetencia.valueOf(rs.getString("estado")), Long.toString(rs.getLong("version")), null);
 	}
 
 	/** PostgreSQL guarda microsegundos: se trunca para no redondear el límite hacia el día siguiente. */

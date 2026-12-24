@@ -123,6 +123,24 @@ class PendientesFamiliaDbTest extends BaseVinculosDb {
 				new PendientesFamilia.Tarea(PendientesFamilia.Tipo.DOCUMENTO_OBSERVADO, "DNI_DEPORTISTA_DORSO")));
 	}
 
+	@Test
+	void anInactiveAthleteOwesNoDocumentsAndHasNoState() {
+		UUID temporada = datos.temporada(escuelaA, 2026, true);
+		UUID familia = datos.familia(escuelaA, "Familia con baja", true);
+		UUID baja = vinculado(familia, "Baja", "ACTIVO");
+		inscribir(temporada, baja);
+		jdbc.sql("UPDATE gestion_patin.deportista SET activo = false WHERE id = :d").param("d", baja).update();
+		var usuario = new UsuarioAutenticado(UUID.randomUUID(), escuelaA, familia, Rol.FAMILIA);
+
+		assertThat(pendientes.consultar(usuario).estados()).isEmpty();
+		assertThat(pendientes.consultar(usuario).deportistas()).isEmpty();
+		UUID activo = vinculado(familia, "Activa", "ACTIVO");
+		assertThat(pendientes.consultar(usuario).estados()).extracting(PendientesFamilia.EstadoDeportista::deportistaId)
+				.containsExactly(activo);
+		assertThat(pendientes.consultar(usuario).deportistas()).extracting(PendientesFamilia.DeportistaPendiente::deportistaId)
+				.containsExactly(activo);
+	}
+
 	private void documento(UUID deportista, String tipo, String estado, UUID temporada) {
 		boolean apto = temporada != null;
 		jdbc.sql("""
