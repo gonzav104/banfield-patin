@@ -30,7 +30,7 @@ final class HojaXlsx {
 
 	private static final int MAXIMO_TEXTO = 32_767;
 	/** Del 1/3/1900 en adelante: antes, Excel cuenta un 29 de febrero que no existió. */
-	private static final LocalDate PRIMERA_FECHA = LocalDate.of(1900, 3, 1);
+	static final LocalDate PRIMERA_FECHA = LocalDate.of(1900, 3, 1);
 
 	/** Lo que no depende de las filas o el motor sabe correr. Cualquier otro elemento impide ampliar. */
 	private static final Set<String> AMPLIABLES = Set.of("sheetPr", "dimension", "sheetViews", "sheetFormatPr", "cols", "sheetData",

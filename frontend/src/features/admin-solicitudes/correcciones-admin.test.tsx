@@ -17,6 +17,8 @@ const ruta = bandeja + '/' + id;
 const resolucion = ruta + '/resolucion';
 const vacia = { contenido: [], pagina: 0, tamanio: 20, totalElementos: 0, pendientes: 0 };
 
+const NACIMIENTO_INVALIDO = 'La fecha de nacimiento propuesta no es válida: tiene que ser desde 1900 y anterior a hoy. No se puede aprobar. Pedí correcciones para que la familia la revise.';
+
 type Tipo = 'CORRECCION_IDENTIDAD' | 'CORRECCION_CONTACTO';
 const solicitud = (tipo: Tipo, cambio = {}) => ({
   id, familiaId, familiaNombre: 'Familia C5', tipo, estado: 'PENDIENTE', version: '1',
@@ -140,6 +142,40 @@ describe('detalle comparativo', () => {
     expect(screen.getByRole('button', { name: 'Rechazar solicitud' })).toBeEnabled();
   });
 
+  it.each(['0213-05-01', '1899-12-31', '2999-01-01'])('con el nacimiento propuesto %s explica cómo resolverlo y no ofrece aprobar', async (fechaNacimiento) => {
+    preparar(identidad({ identidad: { ...identidad().identidad, propuesta: { fechaNacimiento } } }));
+    renderApp(ruta);
+    expect(await screen.findByText(NACIMIENTO_INVALIDO)).toHaveAttribute('role', 'alert');
+    sinAprobar();
+    expect(screen.getByRole('button', { name: 'Pedir correcciones' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Rechazar solicitud' })).toBeEnabled();
+  });
+
+  it('un nacimiento propuesto desde 1900 se puede aprobar, aunque el de la ficha no sea válido', async () => {
+    preparar(identidad({ identidad: { propuesta: { fechaNacimiento: '1900-01-01' }, actual: { ...identidad().identidad.actual, fechaNacimiento: '0213-05-01' } } }));
+    renderApp(ruta);
+    expect(await screen.findByRole('button', { name: 'Aprobar corrección' })).toBeEnabled();
+    expect(screen.queryByText(NACIMIENTO_INVALIDO)).not.toBeInTheDocument();
+  });
+
+  it('una solicitud ya resuelta con ese nacimiento no muestra el aviso', async () => {
+    preparar(identidad({
+      solicitud: { ...solicitud('CORRECCION_IDENTIDAD'), estado: 'RECHAZADA' },
+      identidad: { ...identidad().identidad, propuesta: { fechaNacimiento: '0213-05-01' } },
+    }));
+    renderApp(ruta);
+    expect(await screen.findByRole('group', { name: 'Fecha de nacimiento' })).toBeVisible();
+    expect(screen.queryByText(NACIMIENTO_INVALIDO)).not.toBeInTheDocument();
+  });
+
+  it('sin vínculo activo no pide corregir el nacimiento: la familia ya no puede reenviar', async () => {
+    preparar(identidad({ vinculoActivo: false, identidad: { ...identidad().identidad, propuesta: { fechaNacimiento: '0213-05-01' } } }));
+    renderApp(ruta);
+    expect(await screen.findByText(/ya no tiene un vínculo activo/)).toBeVisible();
+    expect(screen.queryByText(NACIMIENTO_INVALIDO)).not.toBeInTheDocument();
+    sinAprobar();
+  });
+
   it('sin vínculo activo no ofrece aprobar', async () => {
     preparar(contacto({ vinculoActivo: false, deportistaActivo: false }));
     renderApp(ruta);
@@ -201,6 +237,16 @@ describe('resolución', () => {
     await click('Volver sin resolver');
     expect(screen.getByRole('button', { name: 'Aprobar corrección' })).toHaveFocus();
     expect(h.writes()).toHaveLength(0);
+  });
+
+  it('si el servidor rechaza el nacimiento propuesto, explica cómo seguir', async () => {
+    const h = preparar();
+    h.on('post', resolucion, fail(409, 'FECHA_NACIMIENTO_INVALIDA'));
+    renderApp(ruta);
+    await aprobar();
+    expect(await screen.findByText(NACIMIENTO_INVALIDO)).toBeVisible();
+    expect(screen.queryByText(/Se aprobó/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Pedir correcciones' })).toBeEnabled();
   });
 
   it('informa una aprobación sin cambio efectivo', async () => {

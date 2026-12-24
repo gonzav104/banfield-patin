@@ -30,10 +30,13 @@ import com.banfieldpatin.backend.familias.solicitudes.dto.ResolucionResponsabili
 import com.banfieldpatin.backend.familias.solicitudes.dto.ResolucionResponsabilidadDtos.Entrada;
 import com.banfieldpatin.backend.familias.solicitudes.dto.SolicitudAdminDtos.Bandeja;
 import com.banfieldpatin.backend.familias.solicitudes.dto.SolicitudAdminDtos.Tipo;
+import com.banfieldpatin.backend.familias.solicitudes.dto.SolicitudCorreccionDtos.IdentidadSolicitada;
 import com.banfieldpatin.backend.familias.solicitudes.dto.SolicitudFamiliaDtos.Estado;
 import com.banfieldpatin.backend.familias.vinculos.LockTimeoutVinculos;
 import com.banfieldpatin.backend.seguridad.UsuarioAutenticado;
 import com.banfieldpatin.backend.usuarios.Rol;
+
+import jakarta.validation.Validator;
 
 /**
  * ADMIN review of family corrections (U21-BIS C5-3 athletes, C5-4 verified adults). A database function applies the change,
@@ -48,11 +51,13 @@ public class ResolucionCorreccionService {
 	private final LockTimeoutVinculos lockTimeout;
 	private final TransactionTemplate escritura;
 	private final ReglasAutoservicioTutores reglas;
+	private final Validator validator;
 
 	ResolucionCorreccionService(SolicitudesAdminRepository repositorio, SolicitudesCorreccionesPropiedades propiedades,
 			ConexionesResolucionAdmin conexiones, LockTimeoutVinculos lockTimeout, PlatformTransactionManager gestor,
-			ReglasAutoservicioTutores reglas) {
+			ReglasAutoservicioTutores reglas, Validator validator) {
 		this.reglas = reglas;
+		this.validator = validator;
 		this.repositorio = repositorio;
 		this.propiedades = propiedades;
 		this.conexiones = conexiones;
@@ -85,6 +90,7 @@ public class ResolucionCorreccionService {
 	public Resultado resolver(UsuarioAutenticado admin, UUID id, Entrada orden) {
 		exigirDisponible(admin);
 		exigirCuerpo(orden, "versionDeportistaEsperada", orden.versionDeportistaEsperada());
+		boolean nacimientoInvalido = orden.accion() == Accion.APROBAR && proponeNacimientoInvalido(admin, id);
 		return ResolucionResponsabilidadService.enConexionDedicada(conexiones, escritura,
 				repositorio::conexionDeCorreccionesAutorizada, () -> {
 					lockTimeout.aplicar();
@@ -92,10 +98,29 @@ public class ResolucionCorreccionService {
 					if (!"OK".equals(r.codigo())) {
 						throw error(r.codigo());
 					}
+					// After the database's own refusals, which matter more; the exception rolls everything back.
+					if (nacimientoInvalido) {
+						throw nacimientoInvalido();
+					}
 					return new Resultado(id, r.estado(), Long.toString(r.version()), r.deportistaId(),
 							r.versionDeportista() == null ? null : Long.toString(r.versionDeportista()), r.campos(),
 							r.documentos());
 				});
+	}
+
+	/**
+	 * A request sent before the rule existed can still hold an impossible date. The proposal only changes along with the request
+	 * version, which the database function checks: if it approves, it approves what was read here.
+	 */
+	private boolean proponeNacimientoInvalido(UsuarioAutenticado admin, UUID id) {
+		return SolicitudesFamiliaService.proteger(() -> repositorio.consultarCorreccion(admin.escuelaId(), id))
+				.map(Detalle::identidad).map(identidad -> identidad.propuesta().fechaNacimiento())
+				.filter(fecha -> !validator.validateValue(IdentidadSolicitada.class, "fechaNacimiento", fecha).isEmpty()).isPresent();
+	}
+
+	static ExcepcionNegocio nacimientoInvalido() {
+		return new ExcepcionNegocio(HttpStatus.CONFLICT, "FECHA_NACIMIENTO_INVALIDA",
+				"La fecha de nacimiento propuesta no es válida: tiene que ser desde 1900 y anterior a hoy.");
 	}
 
 	@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)

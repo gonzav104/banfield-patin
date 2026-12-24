@@ -1,8 +1,10 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Status, Tag } from '@/components/ui/status';
+import { FIRST_BIRTH_DATE, isBirthDate, schoolToday } from '@/features/admin-deportistas/athlete-form';
+import { INVALID_BIRTH_DATE } from '@/features/admin-deportistas/messages';
 import { ConfirmDialog } from '@/features/admin-temporadas/ConfirmDialog';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
 import { ApiError } from '@/lib/api-error';
@@ -28,14 +30,14 @@ const FIELD_NAMES: Record<string, string> = {
   entrenador: 'falta el entrenador',
   delegado: 'falta el delegado',
   'entrenador.dni': 'falta el DNI del entrenador',
-  'entrenador.fechaNacimiento': 'falta el nacimiento del entrenador',
+  'entrenador.fechaNacimiento': 'falta un nacimiento válido del entrenador',
   'delegado.dni': 'falta el DNI del delegado',
-  'delegado.fechaNacimiento': 'falta el nacimiento del delegado',
+  'delegado.fechaNacimiento': 'falta un nacimiento válido del delegado',
   participantes: 'no hay deportistas confirmados',
   apellido: 'falta el apellido',
   nombre: 'falta el nombre',
   dni: 'falta el DNI',
-  fechaNacimiento: 'falta la fecha de nacimiento',
+  fechaNacimiento: 'falta una fecha de nacimiento válida',
   categoria: 'no tiene categoría por edad',
   rama: 'falta la rama',
   divisional: 'falta la divisional',
@@ -127,6 +129,9 @@ function StaffForm({ competitionId, role, current, onError, onSaved }: {
   const [first, setFirst] = useState(current?.nombre ?? '');
   const [dni, setDni] = useState(current?.dni ?? '');
   const [birth, setBirth] = useState(current?.fechaNacimiento ?? '');
+  const [birthError, setBirthError] = useState(false);
+  const birthRef = useRef<HTMLInputElement>(null);
+  const birthErrorId = useId();
   const own = current?.origen === 'COMPETENCIA';
   const write = useWrite((competition: boolean) => saveStaff(competitionId, role, competition, {
     apellido: last.trim(), nombre: first.trim(), dni: dni.trim() || null, fechaNacimiento: birth || null,
@@ -139,6 +144,12 @@ function StaffForm({ competitionId, role, current, onError, onSaved }: {
     write.mutate(competition, { onSuccess: () => onSaved(`${ROLE_NAMES[role]} guardado.`), onError: (e) => onError(errorText(e)), onSettled: dialog.close });
   };
   const dialog = useDialog<true>();
+  const withValidBirth = (action: () => void) => {
+    if (birth === '' || isBirthDate(birth)) return action();
+    onError(null);
+    setBirthError(true);
+    birthRef.current?.focus();
+  };
   const busy = write.isPending || restore.isPending;
   const incomplete = last.trim() === '' || first.trim() === '';
 
@@ -150,14 +161,18 @@ function StaffForm({ competitionId, role, current, onError, onSaved }: {
         <label className="text-sm font-semibold">Apellido<input className={inputClass} value={last} onChange={(e) => setLast(e.target.value)} /></label>
         <label className="text-sm font-semibold">Nombre<input className={inputClass} value={first} onChange={(e) => setFirst(e.target.value)} /></label>
         <label className="text-sm font-semibold">DNI<input className={inputClass} inputMode="numeric" autoComplete="off" value={dni} onChange={(e) => setDni(e.target.value)} /></label>
-        <label className="text-sm font-semibold">Nacimiento<input className={inputClass} type="date" value={birth} onChange={(e) => setBirth(e.target.value)} /></label>
+        <div>
+          <label className="text-sm font-semibold">Nacimiento<input ref={birthRef} className={inputClass} type="date" min={FIRST_BIRTH_DATE} max={schoolToday()} value={birth}
+            aria-invalid={birthError || undefined} aria-describedby={birthError ? birthErrorId : undefined} onChange={(e) => { setBirth(e.target.value); setBirthError(false); }} /></label>
+          {birthError ? <p id={birthErrorId} className="text-sm font-medium text-red-800">{INVALID_BIRTH_DATE}</p> : null}
+        </div>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button variant="outline" disabled={busy || incomplete} onClick={() => run(true)}>Usar en esta competencia</Button>
+        <Button variant="outline" disabled={busy || incomplete} onClick={() => withValidBirth(() => run(true))}>Usar en esta competencia</Button>
         {own ? (
           <Button variant="outline" disabled={busy} onClick={() => { onError(null); restore.mutate(undefined, { onSuccess: () => onSaved(`${ROLE_NAMES[role]} del club restaurado.`), onError: (e) => onError(errorText(e)) }); }}>Volver al del club</Button>
         ) : (
-          <Button variant="outline" disabled={busy || incomplete} onClick={(e) => dialog.show(true, e.currentTarget)}>Guardar como predeterminado</Button>
+          <Button variant="outline" disabled={busy || incomplete} onClick={({ currentTarget }) => withValidBirth(() => { onError(null); dialog.show(true, currentTarget); })}>Guardar como predeterminado</Button>
         )}
       </div>
       {dialog.open ? (

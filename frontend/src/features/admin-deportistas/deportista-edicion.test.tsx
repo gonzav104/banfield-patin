@@ -206,7 +206,8 @@ describe('edit athlete: saving a complete replacement (mock backend)', () => {
     ['an empty name', 'nombre', '', 'Ingresá el nombre.'],
     ['an empty last name', 'apellido', '', 'Ingresá el apellido.'],
     ['a CUIL with a wrong check digit', 'cuil', '20301113228', 'El CUIL debe tener 11 dígitos y un dígito verificador válido.'],
-    ['a future birth date', 'nacimiento', '2999-01-01', 'Ingresá una fecha de nacimiento válida y anterior a hoy.'],
+    ['a future birth date', 'nacimiento', '2999-01-01', 'Ingresá una fecha de nacimiento válida, desde 1900 y anterior a hoy.'],
+    ['a birth date before 1900', 'nacimiento', '0213-05-04', 'Ingresá una fecha de nacimiento válida, desde 1900 y anterior a hoy.'],
     ['an invalid e-mail', 'correo', 'sin-arroba', 'Ingresá un correo electrónico válido.'],
   ] as const)('validates %s before sending anything, next to its field', async (_name, key, value, message) => {
     const { user } = await openEdit(seedFull());

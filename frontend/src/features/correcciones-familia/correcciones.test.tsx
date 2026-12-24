@@ -1,5 +1,5 @@
 import { focusManager } from '@tanstack/react-query';
-import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FakeBackend } from '@/test/fakeBackend';
@@ -108,11 +108,14 @@ describe('new request', () => {
     expect(await screen.findByText('Completá al menos un dato a corregir.')).toBeVisible();
     await userEvent.type(field('DNI (opcional)'), '12');
     await userEvent.type(field('CUIL (opcional)'), '20-1');
+    fireEvent.change(field('Fecha de nacimiento (opcional)'), { target: { value: '0213-05-04' } });
     await send();
     await waitFor(() => expect(field('DNI (opcional)')).toHaveAccessibleDescription(/El DNI debe tener entre 7 y 9 dígitos/));
     expect(field('CUIL (opcional)')).toHaveAccessibleDescription(/dígito verificador/);
+    expect(field('Fecha de nacimiento (opcional)')).toHaveAccessibleDescription(/desde 1900/);
     expect(sent('post')).toHaveLength(0);
 
+    fireEvent.change(field('Fecha de nacimiento (opcional)'), { target: { value: '' } });
     await userEvent.clear(field('DNI (opcional)'));
     await userEvent.type(field('DNI (opcional)'), '45.123.451');
     await userEvent.clear(field('CUIL (opcional)'));

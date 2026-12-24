@@ -163,8 +163,17 @@ describe('new athlete: validation (mock backend)', () => {
     const user = userEvent.setup();
     await fill(user, { ...required, nacimiento: '2999-01-01', correo: 'no-es-un-correo' });
     await submit(user);
-    expect(await screen.findByText('Ingresá una fecha de nacimiento válida y anterior a hoy.')).toBeInTheDocument();
+    expect(await screen.findByText('Ingresá una fecha de nacimiento válida, desde 1900 y anterior a hoy.')).toBeInTheDocument();
     expect(screen.getByText('Ingresá un correo electrónico válido.')).toBeInTheDocument();
+    expect(posts()).toHaveLength(0);
+  });
+
+  it.each(['0213-05-04', '1899-12-31'])('rejects a birth date before 1900 (%s)', async (nacimiento) => {
+    await openForm();
+    const user = userEvent.setup();
+    await fill(user, { ...required, nacimiento });
+    await submit(user);
+    expect(await screen.findByText('Ingresá una fecha de nacimiento válida, desde 1900 y anterior a hoy.')).toBeInTheDocument();
     expect(posts()).toHaveLength(0);
   });
 
