@@ -164,7 +164,7 @@ Excel muestra `########` cuando un número o una fecha no entra en su columna, a
 | Descarga desde el navegador: nombre, tipo, tamaño y, en la versión, SHA-256 igual al registrado | `competencias.real.spec.ts` |
 | Apertura sin reparación, celdas legibles y salida impresa | A mano, en Excel 16. Repetir si cambian la plantilla o el generador |
 
-Impresión, igual que en las plantillas: Nacional ocupa dos páginas de ancho y el título «Comité» sale recortado. En APM el pie pasa a otra página cuando la lista crece.
+Impresión: Nacional ocupa una página de ancho y las necesarias de alto, y los nombres largos se parten en líneas. El título «Comité» sale recortado, igual que en la plantilla. En APM el pie pasa a otra página cuando la lista crece.
 
 Pendiente menor: un número de corredor de 7 cifras o más (8 en APM) se vería en notación científica. Los reales son mucho más cortos; el límite del campo se revisa en Fase 10 (A5).
 

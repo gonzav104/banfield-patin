@@ -67,6 +67,14 @@ class VerificadorListaTest {
 			"alto de una fila|aspecto de la fila 12|xl/worksheets/sheet2.xml|(<row [^>]*)ht=\"17.25\"|$1ht=\"40\"",
 			"ancho de una columna|sheet2.xml|xl/worksheets/sheet2.xml|width=\"37.38\"|width=\"50\"",
 			"combinación menos|celdas combinadas|xl/worksheets/sheet2.xml|<mergeCell ref=\"E11:H11\"/>|",
+			"alto de un nombre largo|aspecto de la fila 13|xl/worksheets/sheet2.xml|ht=\"46.5\"|ht=\"16.5\"",
+			"nombre largo en una sola línea|estilo de la celda E13|xl/styles.xml|(?s)(.*)wrapText=\"1\"|$1wrapText=\"0\"",
+			"nombre largo con la letra achicada|estilo de la celda E13|xl/styles.xml|(?s)(.*)wrapText=\"1\"|$1wrapText=\"1\" shrinkToFit=\"1\"",
+			"varias páginas de ancho|página de ancho|xl/worksheets/sheet2.xml|fitToWidth=\"1\"|fitToWidth=\"2\"",
+			"todo en una sola página|página de ancho|xl/worksheets/sheet2.xml|fitToHeight=\"0\"|fitToHeight=\"1\"",
+			"sin ajustar al ancho|página de ancho|xl/worksheets/sheet2.xml|fitToPage=\"1\"|fitToPage=\"0\"",
+			"escala fija|página de ancho|xl/worksheets/sheet2.xml|<pageSetup |<pageSetup scale=\"40\" ",
+			"márgenes|sheet2.xml|xl/worksheets/sheet2.xml|left=\"0.7875\"|left=\"0.1\"",
 			"orientación|sheet2.xml|xl/worksheets/sheet2.xml|orientation=\"portrait\"|orientation=\"landscape\"",
 			"pie de página|sheet2.xml|xl/worksheets/sheet2.xml|Página|Hoja",
 			"texto fijo borrado|contenido de la celda D25|xl/worksheets/sheet2.xml|(<c r=\"D25\"[^>]*) t=\"s\"><v>[0-9]+</v></c>|$1/>",
@@ -91,10 +99,24 @@ class VerificadorListaTest {
 			"texto con otro formato|texto de la celda E14|xl/worksheets/sheet2.xml|<is><t[^>]*>Apellido2 Nombre</t></is>|<is><r><rPr><sz val=\"40\"/></rPr><t>Apellido2 Nombre</t></r></is>",
 			"agregado dentro de una celda|contenido de la celda A40|xl/worksheets/sheet2.xml|<c r=\"A40\"([^>]*)/>|<c r=\"A40\"$1><is><t>x</t></is></c>" })
 	void detieneLoQueNadieAutorizo(String caso, String motivo, String parte, String antes, String despues) throws Exception {
-		var cambios = cambios(12);
+		var cambios = ListaNacional.cambios(NACIONAL, ListasDePrueba.conNombre(12, "Apellido1 " + ListasDePrueba.APELLIDO_LARGO, ListasDePrueba.NOMBRE_LARGO),
+				ListasDePrueba.EMISION);
 		byte[] libro = alterar(ListaNacional.aplicar(NACIONAL.abrir(), cambios), parte, antes, despues);
 		assertThatThrownBy(() -> VerificadorLista.comprobar(NACIONAL.abrir(), libro, cambios))
 				.isInstanceOf(PlantillaNoCompatibleException.class).hasMessageContaining(motivo).hasMessageNotContainingAny("Apellido", "4000000");
+	}
+
+	/** Sin declararlo, ni una fila más alta ni otra forma de imprimir. */
+	@Test
+	void elAltoYLaImpresionSoloCambianSiSeDeclaran() throws Exception {
+		var c = ListaNacional.cambios(NACIONAL, ListasDePrueba.conNombre(3, ListasDePrueba.APELLIDO_LARGO, ListasDePrueba.NOMBRE_LARGO), ListasDePrueba.EMISION);
+		byte[] libro = ListaNacional.aplicar(NACIONAL.abrir(), c);
+		var sinAltos = new VerificadorLista.Cambios(c.hoja(), c.insercion(), c.agregadas(), c.valores(), c.formulas(), c.reducidas(), Map.of(), true);
+		var sinAjuste = new VerificadorLista.Cambios(c.hoja(), c.insercion(), c.agregadas(), c.valores(), c.formulas(), c.reducidas(), c.partidas(), false);
+		assertThatCode(() -> VerificadorLista.comprobar(NACIONAL.abrir(), libro, c)).doesNotThrowAnyException();
+		for (var otros : new VerificadorLista.Cambios[] { sinAltos, sinAjuste }) {
+			assertThatThrownBy(() -> VerificadorLista.comprobar(NACIONAL.abrir(), libro, otros)).isInstanceOf(PlantillaNoCompatibleException.class);
+		}
 	}
 
 	/** Los cambios llevan nombres, documentos y fechas: impresos por error, no los muestran. */
@@ -137,7 +159,7 @@ class VerificadorListaTest {
 	}
 
 	private static VerificadorLista.Cambios cambiosSinteticos(int agregadas) {
-		return new VerificadorLista.Cambios(LibroSintetico.HOJA, 8, agregadas, Map.of(), Map.of(), Map.of());
+		return new VerificadorLista.Cambios(LibroSintetico.HOJA, 8, agregadas, Map.of(), Map.of(), Map.of(), Map.of(), false);
 	}
 
 	private static byte[] sintetico(int agregadas) {

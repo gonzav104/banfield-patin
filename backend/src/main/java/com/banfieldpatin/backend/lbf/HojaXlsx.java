@@ -70,7 +70,7 @@ final class HojaXlsx {
 	private final Element datos;
 	private final TreeMap<Integer, Element> filas = new TreeMap<>();
 	private final Map<String, Document> cambios = new LinkedHashMap<>();
-	private final Map<String, String> reducidos = new HashMap<>();
+	private final Map<String, String> agregados = new HashMap<>();
 
 	private HojaXlsx(PaqueteXlsx paquete, String nombre) {
 		this.paquete = paquete;
@@ -161,15 +161,46 @@ final class HojaXlsx {
 	 * al final: los de la plantilla no cambian.
 	 */
 	void reducir(String celda, String formato) {
+		alinear(celda, "shrinkToFit", formato);
+	}
+
+	/** Parte el texto en líneas, con la letra de la plantilla, y le da a su fila ese alto, en puntos. */
+	void partir(String celda, double alto) {
+		alinear(celda, "wrapText", null);
+		Element fila = filas.get(Celda.de(celda).fila());
+		fila.setAttribute("ht", Double.toString(alto));
+		fila.setAttribute("customHeight", "1");
+	}
+
+	/** Imprime la hoja en una página de ancho y las que hagan falta de alto. Papel, márgenes y orientación no cambian. */
+	void ajustarAlAncho() {
+		Element raiz = hoja.getDocumentElement();
+		Element pagina = hijo(raiz, "pageSetup");
+		if (pagina == null) {
+			throw new PlantillaNoCompatibleException("La hoja no tiene configuración de página.");
+		}
+		Element propiedades = hijo(raiz, "sheetPr");
+		if (propiedades == null) {
+			propiedades = (Element) raiz.insertBefore(nuevo(raiz, "sheetPr"), raiz.getFirstChild());
+		}
+		Element ajuste = hijo(propiedades, "pageSetUpPr");
+		(ajuste == null ? agregar(propiedades, "pageSetUpPr") : ajuste).setAttribute("fitToPage", "1");
+		pagina.removeAttribute("scale");
+		pagina.setAttribute("fitToWidth", "1");
+		pagina.setAttribute("fitToHeight", "0");
+	}
+
+	/** Excel admite achicar o partir, no las dos cosas a la vez. */
+	private void alinear(String celda, String modo, String formato) {
 		Element c = existente(Celda.de(celda));
 		if (c == null) {
 			throw new IllegalArgumentException("La celda " + celda + " no existe en la hoja.");
 		}
 		String original = c.hasAttribute("s") ? c.getAttribute("s") : "0";
-		c.setAttribute("s", reducidos.computeIfAbsent(original + "|" + formato, k -> estiloReducido(entero(original), formato)));
+		c.setAttribute("s", agregados.computeIfAbsent(original + "|" + modo + "|" + formato, k -> estiloAgregado(entero(original), modo, formato)));
 	}
 
-	private String estiloReducido(int original, String formato) {
+	private String estiloAgregado(int original, String modo, String formato) {
 		String parteEstilos = destino(paquete.relaciones(parteLibro), r -> r.tipo().equals("styles"));
 		Document estilos = cambios.computeIfAbsent(parteEstilos, paquete::xml);
 		Element lista = hijo(estilos.getDocumentElement(), "cellXfs");
@@ -182,9 +213,9 @@ final class HojaXlsx {
 		if (alineacion == null) {
 			alineacion = (Element) nuevo.insertBefore(nuevo(nuevo, "alignment"), nuevo.getFirstChild());
 		}
-		// Excel ignora la reducción si además parte el texto en líneas.
 		alineacion.removeAttribute("wrapText");
-		alineacion.setAttribute("shrinkToFit", "1");
+		alineacion.removeAttribute("shrinkToFit");
+		alineacion.setAttribute(modo, "1");
 		nuevo.setAttribute("applyAlignment", "1");
 		if (formato != null) {
 			nuevo.setAttribute("numFmtId", formato(estilos.getDocumentElement(), formato));

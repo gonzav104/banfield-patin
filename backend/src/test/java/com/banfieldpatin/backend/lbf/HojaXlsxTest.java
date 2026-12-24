@@ -139,6 +139,37 @@ class HojaXlsxTest {
 		});
 	}
 
+	@Test
+	void parteElTextoEnLineasYAgrandaSoloSuFila() throws Exception {
+		byte[] libro = editar(new LibroSintetico(), hoja -> hoja.partir("A8", 46.5));
+		leer(libro, hoja -> {
+			assertThat(celda(hoja, "A8").getCellStyle().getWrapText()).isTrue();
+			assertThat(celda(hoja, "A8").getCellStyle().getShrinkToFit()).isFalse();
+			assertThat(celda(hoja, "A8").getCellStyle().getAlignment()).isEqualTo(HorizontalAlignment.RIGHT);
+			assertThat(hoja.getRow(7).getHeightInPoints()).isEqualTo(46.5f);
+			assertThat(hoja.getRow(7).getCTRow().getCustomHeight()).isTrue();
+			assertThat(hoja.getRow(6).getHeightInPoints()).isEqualTo(27f);
+		});
+	}
+
+	@Test
+	void ajustaLaImpresionAUnaPaginaDeAnchoConservandoLoDemas() throws Exception {
+		var libro = new LibroSintetico().cambiar(LibroSintetico.PARTE_HOJA, "<pageSetup orientation", "<pageSetup scale=\"70\" orientation");
+		leer(editar(libro, HojaXlsx::ajustarAlAncho), hoja -> {
+			assertThat(hoja.getFitToPage()).isTrue();
+			assertThat(hoja.getPrintSetup().getFitWidth()).isEqualTo((short) 1);
+			assertThat(hoja.getPrintSetup().getFitHeight()).isZero();
+			assertThat(hoja.getPrintSetup().getLandscape()).isTrue();
+			assertThat(hoja.getCTWorksheet().getPageSetup().isSetScale()).isFalse();
+		});
+	}
+
+	@Test
+	void sinConfiguracionDePaginaNoSeAjusta() {
+		var libro = new LibroSintetico().cambiar(LibroSintetico.PARTE_HOJA, "<pageSetup orientation=\"landscape\"/>", "");
+		assertThatThrownBy(() -> editar(libro, HojaXlsx::ajustarAlAncho)).isInstanceOf(PlantillaNoCompatibleException.class);
+	}
+
 	/** Dos hojas marcadas a la vez quedan agrupadas: lo que se escribe en una se escribe también en la otra. */
 	@Test
 	void abreEnLaHojaDestinoYSoloEnElla() throws Exception {

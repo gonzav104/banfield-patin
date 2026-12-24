@@ -51,10 +51,11 @@ final class VerificadorLista {
 
 	/**
 	 * Cambios autorizados, con las celdas como quedan en el resultado. {@code insercion} es la fila de la plantilla antes de la que entran
-	 * las {@code agregadas}. Las fórmulas se agregan solo donde la plantilla no las trae. En {@code reducidas}, el formato nuevo o nulo.
+	 * las {@code agregadas}. Las fórmulas se agregan solo donde la plantilla no las trae. En {@code reducidas}, el formato nuevo o nulo;
+	 * en {@code partidas}, el alto en puntos de la fila de cada texto partido en líneas. {@code ajustada}: a una página de ancho al imprimir.
 	 */
 	record Cambios(String hoja, int insercion, int agregadas, Map<String, Object> valores, Map<String, String> formulas,
-			Map<String, String> reducidas) {
+			Map<String, String> reducidas, Map<String, Double> partidas, boolean ajustada) {
 
 		/** Dónde queda una fila de la plantilla. */
 		int corrida(int fila) {
@@ -139,6 +140,9 @@ final class VerificadorLista {
 				List.of(a, b).forEach(VerificadorLista::sinCeldas);
 				desmarcar(a);
 				desmarcar(b);
+				if (cambios.ajustada()) {
+					ajuste(a, b);
+				}
 				elementos(b, "brk").forEach(e -> e.setAttribute("id", Integer.toString(original(Integer.parseInt(e.getAttribute("id")), "un salto de página"))));
 			}
 			else if (parte.equals(parteLibro)) {
@@ -236,6 +240,26 @@ final class VerificadorLista {
 	private static void sinCeldas(Document hoja) {
 		for (String nombre : List.of("sheetData", "mergeCells", "dimension")) {
 			elementos(hoja, nombre).forEach(e -> e.getParentNode().removeChild(e));
+		}
+	}
+
+	/** Una página de ancho y las necesarias de alto; en lo demás, la configuración de la plantilla. */
+	private static void ajuste(Document a, Document b) {
+		var propiedades = elementos(b, "pageSetUpPr");
+		var pagina = elementos(b, "pageSetup");
+		exigir(propiedades.size() == 1 && propiedades.getFirst().getAttribute("fitToPage").equals("1") && pagina.size() == 1
+				&& pagina.getFirst().getAttribute("fitToWidth").equals("1") && pagina.getFirst().getAttribute("fitToHeight").equals("0")
+				&& !pagina.getFirst().hasAttribute("scale"), "la hoja de carga no se imprime en una página de ancho");
+		for (Document d : List.of(a, b)) {
+			elementos(d, "pageSetup").forEach(p -> List.of("scale", "fitToWidth", "fitToHeight").forEach(p::removeAttribute));
+			for (String nombre : List.of("pageSetUpPr", "sheetPr")) {
+				for (Element e : elementos(d, nombre)) {
+					e.removeAttribute("fitToPage");
+					if (atributos(e).isEmpty() && hijos(e).isEmpty()) {
+						e.getParentNode().removeChild(e);
+					}
+				}
+			}
 		}
 	}
 
@@ -340,13 +364,15 @@ final class VerificadorLista {
 
 	private void filas() {
 		int creadas = 0;
+		Map<Integer, Double> altos = new HashMap<>();
+		cambios.partidas().forEach((celda, alto) -> altos.put(new CellReference(celda).getRow() + 1, alto));
 		for (var r : ahora) {
 			XSSFRow fila = (XSSFRow) r;
 			int numero = fila.getRowNum() + 1;
 			boolean nueva = cambios.nueva(numero);
 			XSSFRow original = antes.getRow(cambios.origen(numero) - 1);
 			creadas += original == null ? 1 : 0;
-			exigir(original == null || aspecto(fila).equals(aspecto(original)), "cambió el aspecto de la fila " + numero);
+			exigir(original == null || aspecto(fila, null).equals(aspecto(original, altos.get(numero))), "cambió el aspecto de la fila " + numero);
 			for (var c : fila) {
 				celda((XSSFCell) c, original == null ? null : original.getCell(c.getColumnIndex()), nueva);
 			}
@@ -358,7 +384,8 @@ final class VerificadorLista {
 		}
 		boolean copiada = antes.getRow(cambios.insercion() - 2) != null;
 		exigir(ahora.getPhysicalNumberOfRows() == antes.getPhysicalNumberOfRows() + creadas + (copiada ? cambios.agregadas() : 0), "cambió la cantidad de filas");
-		for (var pendientes : List.of(cambios.valores().keySet(), cambios.formulas().keySet(), cambios.reducidas().keySet())) {
+		for (var pendientes : List.of(cambios.valores().keySet(), cambios.formulas().keySet(), cambios.reducidas().keySet(),
+				cambios.partidas().keySet())) {
 			for (String celda : pendientes) {
 				var r = new CellReference(celda);
 				exigir(celda(ahora, r.getRow() + 1, r.getCol()) != null, "falta la celda " + celda);
@@ -366,9 +393,10 @@ final class VerificadorLista {
 		}
 	}
 
-	private static List<Object> aspecto(XSSFRow fila) {
+	/** Con {@code alto}, el que se declaró en lugar del propio. */
+	private static List<Object> aspecto(XSSFRow fila, Double alto) {
 		var f = fila.getCTRow();
-		return List.of(f.isSetHt() ? f.getHt() : -1, f.getCustomHeight(), f.getHidden(), f.getCustomFormat(), f.getS(), f.getOutlineLevel(), f.getCollapsed(),
+		return List.of(alto != null ? alto : f.isSetHt() ? f.getHt() : -1.0, alto != null || f.getCustomHeight(), f.getHidden(), f.getCustomFormat(), f.getS(), f.getOutlineLevel(), f.getCollapsed(),
 				f.getThickTop(), f.getThickBot());
 	}
 
@@ -431,12 +459,13 @@ final class VerificadorLista {
 			return;
 		}
 		XSSFCellStyle previo = original.getCellStyle();
-		if (!cambios.reducidas().containsKey(referencia)) {
+		boolean partida = cambios.partidas().containsKey(referencia);
+		if (!partida && !cambios.reducidas().containsKey(referencia)) {
 			exigir(estilo.getIndex() == previo.getIndex(), "cambió el estilo de la celda " + referencia);
 			return;
 		}
 		String formato = cambios.reducidas().get(referencia);
-		exigir(estilo.getShrinkToFit() && !estilo.getWrapText() && rasgos(estilo).equals(rasgos(previo))
+		exigir(estilo.getShrinkToFit() != partida && estilo.getWrapText() == partida && rasgos(estilo).equals(rasgos(previo))
 				&& estilo.getCoreXf().getApplyNumberFormat() == (formato != null || previo.getCoreXf().getApplyNumberFormat())
 				&& estilo.getDataFormatString().equals(formato == null ? previo.getDataFormatString() : formato), "cambió el estilo de la celda " + referencia);
 	}

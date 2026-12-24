@@ -97,6 +97,64 @@ class ListaExcelNacionalTest {
 		}
 	}
 
+	/** El nombre largo se parte en líneas y su fila crece; la letra no se achica y las demás filas quedan como en la plantilla. */
+	@ParameterizedTest
+	@ValueSource(ints = { 3, 8, 12, 30 })
+	void unNombreLargoSeVeCompletoSinAchicarLaLetra(int cantidad) throws Exception {
+		var lista = ListasDePrueba.conNombre(cantidad, ListasDePrueba.APELLIDO_LARGO, ListasDePrueba.NOMBRE_LARGO);
+		try (var libro = new XSSFWorkbook(new ByteArrayInputStream(ListaExcel.escribir(lista, ListasDePrueba.EMISION)))) {
+			int delegado = 22 + Math.max(0, cantidad - 8);
+			for (int fila = 13; fila <= delegado; fila++) {
+				boolean largo = fila == 13 || fila == 12 + cantidad || fila == delegado;
+				var estilo = celda(libro, "E" + fila).getCellStyle();
+				assertThat(libro.getSheet(HOJA).getRow(fila - 1).getHeightInPoints()).as("fila %s", fila).isEqualTo(largo ? 46.5f : 16.5f);
+				assertThat(estilo.getWrapText()).as("fila %s", fila).isEqualTo(largo);
+				assertThat(estilo.getShrinkToFit()).isFalse();
+				assertThat(estilo.getFont().getFontHeightInPoints()).isEqualTo((short) 12);
+				if (largo) {
+					assertThat(texto(libro, "E" + fila)).isEqualTo(ListasDePrueba.APELLIDO_LARGO + " " + ListasDePrueba.NOMBRE_LARGO);
+				}
+			}
+		}
+	}
+
+	@Test
+	void elNombreMasLargoQueAdmiteUnaFichaTambienEntra() throws Exception {
+		assertThat(ListasDePrueba.CIEN).hasSize(100);
+		var lista = ListasDePrueba.conNombre(1, ListasDePrueba.CIEN, ListasDePrueba.CIEN);
+		try (var libro = new XSSFWorkbook(new ByteArrayInputStream(ListaExcel.escribir(lista, ListasDePrueba.EMISION)))) {
+			assertThat(libro.getSheet(HOJA).getRow(12).getHeightInPoints()).as("ocho líneas en Excel").isEqualTo(121.5f);
+		}
+	}
+
+	/** El cálculo de líneas supone este ancho y esta letra: otra plantilla obliga a revisarlo. */
+	@Test
+	void laColumnaDeNombresEsLaQueSeMidio() throws Exception {
+		try (var plantilla = new XSSFWorkbook(new ByteArrayInputStream(PlantillaAnual.NACIONAL_2026.abrir()))) {
+			var hoja = plantilla.getSheet(HOJA);
+			assertThat(hoja.getColumnWidth(4)).isEqualTo((int) Math.round(37.38 * 256));
+			for (int fila = 13; fila <= 22; fila++) {
+				var letra = celda(plantilla, "E" + fila).getCellStyle().getFont();
+				assertThat(letra.getFontName()).isEqualTo("Arial");
+				assertThat(letra.getFontHeightInPoints()).isEqualTo((short) 12);
+				assertThat(hoja.getRow(fila - 1).getHeightInPoints()).isEqualTo(16.5f);
+			}
+		}
+	}
+
+	/** Una página de ancho y las que hagan falta de alto, solo en la hoja de carga. */
+	@ParameterizedTest
+	@ValueSource(ints = { 3, 30 })
+	void seImprimeEnUnaPaginaDeAncho(int cantidad) throws Exception {
+		try (var libro = abrir(cantidad)) {
+			var hoja = libro.getSheet(HOJA);
+			assertThat(hoja.getFitToPage()).isTrue();
+			assertThat(hoja.getPrintSetup().getFitWidth()).isEqualTo((short) 1);
+			assertThat(hoja.getPrintSetup().getFitHeight()).isZero();
+			assertThat(libro.getSheet("LBF_Modelo_Federados_").getFitToPage()).isFalse();
+		}
+	}
+
 	@Test
 	void laCategoriaDeCabeceraSoloSeEscribeSiSeCargo() throws Exception {
 		var base = ListasDePrueba.lista(TipoCompetencia.NACIONAL, 1);

@@ -35,6 +35,8 @@ Nacional usa siempre la hoja Intermedia, con todos juntos. El orden va de Mayor 
 | Nacimiento (F), también la del delegado | La plantilla muestra mes/día/año, y la del delegado no tiene formato de fecha | `dd/mm/aaaa`, reducido hasta entrar |
 | Orden (A) | Desde el 10 se ve `#` | Reducido hasta entrar |
 | Licencia (B13 y B20) | El modelo no trae la fórmula en esas dos filas | Se agrega la misma de las filas vecinas; las demás no se tocan |
+| Nombres largos (E) | Un nombre que no entra en la columna se corta | Se parte en líneas y su fila crece, 15 puntos por línea. Letra 12, sin reducir. Las demás filas no cambian |
+| Impresión de Intermedia | El modelo ocupa dos páginas de ancho | Una página de ancho y las necesarias de alto. Papel, márgenes y orientación no cambian |
 | Hoja activa | El modelo abre en Federados | El libro abre en Intermedia; las demás hojas quedan intactas |
 
 Cualquier otra excepción futura requiere aprobación.
@@ -53,6 +55,7 @@ vista previa → plantilla vigente → motor (escribe) → verificador (POI, sol
 - **Textos.** Se escriben dentro de la celda (`inlineStr`), sin tocar la tabla compartida y nunca como fórmula.
 - **Estilos.** Solo las excepciones agregan estilos, al final de `styles.xml`. Los existentes no cambian.
 - **Hoja activa.** En Nacional cambian la hoja activa en `workbook.xml` y la marca de selección de Intermedia. No se modifica el XML de Federados ni del instructivo.
+- **Alto de los nombres largos.** Excel no recalcula el alto al abrir, así que se escribe. `LineasDeTexto` cuenta las líneas con los anchos de Arial 12 y prefiere que sobre una: en 2400 nombres medidos con Excel 16 no faltó ninguna y sobró una en el 3 %. Vale para el ancho y la letra de esta plantilla; una prueba lo fija, y una plantilla con otra columna obliga a medir de nuevo.
 - **Filas nuevas.** Se insertan antes de la última fila del bloque y copian una fila interior: alto, estilos y fórmulas relativas. Lo que sigue se desplaza: filas, combinaciones, fórmulas (también las compartidas), anclajes de imágenes y área de impresión.
 - **Fórmulas.** Conservan su texto. Se guarda además su resultado, porque Excel no calcula en Vista protegida.
 - **Verificador.** `VerificadorLista` abre el resultado con Apache POI y lo compara con la plantilla, sin usar el código que lo escribió. Corre en cada generación de Nacional. Si hay una diferencia no declarada, o un dato no se lee igual, no se entrega ni se guarda el archivo. El motivo nombra la parte o la celda, nunca su contenido.
@@ -64,8 +67,8 @@ vista previa → plantilla vigente → motor (escribe) → verificador (POI, sol
 | Datos | Cada uno se lee con POI igual al declarado, con su tipo: texto, número o fecha |
 | Resto de las celdas | Mismo contenido y estilo que en la plantilla. Una fila o celda de más, repetida, de menos o fuera de orden se rechaza |
 | Fórmulas | Las de la plantilla, corridas si hubo filas nuevas. El resultado guardado es el que da recalcular |
-| Estilos | Los estilos y formatos originales no cambian ni se redefinen. Una celda reducida conserva fuente, bordes, relleno y alineación |
-| Estructura | Altos, anchos, combinaciones, imágenes, saltos, márgenes, encabezado, pie y nombres definidos |
+| Estilos | Los estilos y formatos originales no cambian ni se redefinen. Una celda reducida o partida en líneas conserva fuente, bordes, relleno y alineación |
+| Estructura | Altos (salvo los declarados para nombres largos), anchos, combinaciones, imágenes, saltos, márgenes, encabezado, pie y nombres definidos |
 | Al abrir | La hoja de carga es la activa y la única marcada |
 
 No compara datos auxiliares que Excel recalcula solo: la dimensión de la hoja, los contadores de estilos y el atributo `spans` de las filas.
@@ -148,4 +151,3 @@ Solo en el almacenamiento privado. **El repositorio es público:** no se version
 1. Plantilla APM en blanco.
 2. Instructivo oficial de categorías de APM.
 3. Modelo Nacional: el responsable confirmó una plantilla nueva sin participantes y con E13 vacía. Validada y sin metadatos en la carpeta privada, es equivalente a la copia sanitizada del repositorio, que se sigue usando.
-4. Impresión de Nacional: el responsable elige entre la original, en dos páginas, y una ajustada a una página de ancho.

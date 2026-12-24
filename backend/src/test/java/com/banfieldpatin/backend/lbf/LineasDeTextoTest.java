@@ -1,0 +1,39 @@
+package com.banfieldpatin.backend.lbf;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+/** Las líneas esperadas son las que mostró Excel 16 al ajustar el alto de la fila, con los mismos textos, ancho y letra. */
+class LineasDeTextoTest {
+
+	@ParameterizedTest(name = "{1} línea(s): {0}")
+	@CsvSource({ "Prueba Ana,1", "Prueba De la Muestra Elena Guadalupe,1", "De la Muestra Simulacro Bruno Exequiel,1",
+			"Ficticio Modelo Ñandú Elena Guadalupe,1",
+			"Modelo Ñandú Inventado Elena Guadalupe,2", "Íñiguez-Prueba Gómez-Ensayo Maximiliana Guadalupe,2",
+			"FERNÁNDEZ DE LA MUESTRA INVENTADA MARÍA GUADALUPE,2",
+			"Fernández de la Muestra y Gómez-Ensayo del Simulacro María Guadalupe de los Ángeles Inventada,3" })
+	void cuentaComoExcel(String nombre, int lineas) {
+		assertThat(LineasDeTexto.contar(nombre, 293)).isEqualTo(lineas);
+	}
+
+	@Test
+	void parteUnaPalabraMasAnchaQueLaColumna() {
+		assertThat(LineasDeTexto.contar("W".repeat(60), 293)).isBetween(4, 5);
+		assertThat(LineasDeTexto.contar("Ana " + "W".repeat(60), 293)).isBetween(5, 6);
+	}
+
+	@Test
+	void losAcentosMidenComoSuLetraYLoDesconocidoComoLaMasAncha() {
+		assertThat(LineasDeTexto.contar("ñ".repeat(32), 293)).isEqualTo(LineasDeTexto.contar("n".repeat(32), 293)).isEqualTo(1);
+		assertThat(LineasDeTexto.contar("漢".repeat(19), 293)).isEqualTo(2);
+	}
+
+	@Test
+	void unTextoVacioOcupaUnaLineaYUnSaltoAgregaOtra() {
+		assertThat(LineasDeTexto.contar("", 293)).isEqualTo(1);
+		assertThat(LineasDeTexto.contar("Ana\nPrueba", 293)).isEqualTo(2);
+	}
+}

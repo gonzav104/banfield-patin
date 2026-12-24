@@ -22,7 +22,7 @@ Rama del diseño: `docs/9bis-u10bis-plantillas-maestras` · entrega: un PR por u
 
 **Etapa A · Generador** (sin base de datos, API ni pantallas)
 - [x] A1 · S1, S3 · inline · Motor de edición selectiva: lectura segura del ZIP, escritura de celdas, inserción y desplazamiento de filas, fórmulas, combinaciones y anclajes. Probado con libros sintéticos, sin conectarlo todavía. Evidencia en L6.
-- [ ] A2 · S1, S2 · inline · Verificador independiente con POI y Nacional generado con el motor, sobre la copia sanitizada actual. Excel 16 y archivo de muestra para el responsable. Verificación independiente. Autorizada en L7, evidencia en L8. Plantilla nueva validada en L9. **Falta la aprobación visual y elegir la impresión.**
+- [ ] A2 · S1, S2 · inline · Verificador independiente con POI y Nacional generado con el motor, sobre la copia sanitizada actual. Excel 16 y archivo de muestra para el responsable. Verificación independiente. Autorizada en L7, evidencia en L8. Plantilla nueva validada en L9. Impresión ajustada y nombres largos en L10. **Falta la aprobación visual definitiva.**
 
 **Etapa B · Gestión de plantillas**
 - [ ] B1 · S4, S7 · Validación estructural, de seguridad y de privacidad; detección del mapa por rótulos. Verificación independiente (seguridad).
@@ -96,3 +96,12 @@ Textual: «Apruebo la alternativa C para U10-BIS.» con las siete decisiones, lo
 - Las 211 pruebas de listas pasan con la plantilla nueva en una copia descartable del código. Se adaptaron ocho expectativas atadas al archivo anterior: índices de estilo, nombre de una imagen y las fórmulas de B13 y B20.
 - Excel 16 abrió sin reparar las ocho muestras y rechazó el archivo roto. Impresión original: dos páginas. Ajustada: una, con 3, 8, 12 y 30.
 - La alternativa ajustada cambia solo la configuración de página de Intermedia y todavía no está en el código: si se elige, se suma a las excepciones aprobadas y al verificador.
+
+### L10 — 2026-12-24 — Impresión ajustada y nombres largos
+- Textual: «Elijo la impresión ajustada a una página de ancho y altura automática.» «Evitar que los nombres largos aparezcan cortados.» «Priorizar el ajuste de texto y la altura de fila, preservando la legibilidad y el diseño oficial.» «Evitar reducciones excesivas del tamaño de letra.» «Permitir varias páginas verticales cuando sea necesario.» «Verificar nuevamente las muestras de 3, 8, 12 y 30 deportistas.» «Incorporar pruebas con nombres y apellidos compuestos excepcionalmente largos.» «Preparar las comparativas definitivas en Excel y PDF.»
+- «No integres ninguno de los dos PR hasta mi revisión visual definitiva.» «No avances con B1, no actives banderas ni despliegues.»
+- Decisión: solo las filas que lo necesitan se parten y crecen. La letra queda en 12 y las filas de una línea conservan la plantilla.
+- El alto se calcula al generar, porque Excel no lo ajusta al abrir. Medido con Excel 16: 15 puntos por línea y 293 píxeles útiles. En 2400 nombres sintéticos nunca faltó una línea.
+- El verificador exige esas dos excepciones tal como se declaran: rechaza otro alto, letra reducida, otra cantidad de páginas de ancho, escala fija o márgenes distintos.
+- Para B1: al cargar una plantilla hay que comprobar el ancho y la letra de la columna de nombres, y los bytes que siguen al final de cada imagen.
+- RED: 32 pruebas de listas fallaron antes de implementar.

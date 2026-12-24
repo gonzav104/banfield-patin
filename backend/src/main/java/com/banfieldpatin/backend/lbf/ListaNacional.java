@@ -20,6 +20,12 @@ final class ListaNacional {
 	/** Con dos cifras el orden ya no entra en su columna. */
 	private static final int PRIMER_ORDEN_ANGOSTO = 10;
 
+	/** Píxeles útiles de la columna de nombres, medidos con Excel 16. */
+	private static final int ANCHO_NOMBRE = 293;
+	private static final double ALTO_LINEA = 15;
+	/** Lo que la fila de la plantilla deja libre alrededor de su única línea. */
+	private static final double AIRE = 1.5;
+
 	private ListaNacional() {
 	}
 
@@ -35,6 +41,7 @@ final class ListaNacional {
 		Map<String, Object> valores = new LinkedHashMap<>();
 		Map<String, String> licencias = new LinkedHashMap<>();
 		Map<String, String> reducidas = new LinkedHashMap<>();
+		Map<String, Double> partidas = new LinkedHashMap<>();
 		valores.put("E6", emision);
 		valores.put("E7", lista.institucion());
 		valores.put("E8", ListaExcel.evento(lista));
@@ -53,19 +60,19 @@ final class ListaNacional {
 		int fila = primera;
 		for (ParticipanteLista p : lista.participantes()) {
 			numero(valores, "C" + fila, p.numeroCorredor());
-			persona(valores, reducidas, fila, p.apellido(), p.nombre(), p.fechaNacimiento(), p.dni());
+			persona(valores, reducidas, partidas, fila, p.apellido(), p.nombre(), p.fechaNacimiento(), p.dni());
 			valores.put("H" + fila, ListaExcel.categoria(p));
 			fila++;
 		}
 		// Entrenador y delegado ocupan las dos filas que siguen al bloque.
 		int tecnico = primera + filas;
-		responsable(valores, reducidas, tecnico, ListaExcel.responsable(lista, FuncionResponsable.ENTRENADOR));
-		responsable(valores, reducidas, tecnico + 1, ListaExcel.responsable(lista, FuncionResponsable.DELEGADO));
+		responsable(valores, reducidas, partidas, tecnico, ListaExcel.responsable(lista, FuncionResponsable.ENTRENADOR));
+		responsable(valores, reducidas, partidas, tecnico + 1, ListaExcel.responsable(lista, FuncionResponsable.DELEGADO));
 		// La licencia es una fórmula que copia el documento; el modelo no la trae en todas las filas.
 		for (int i = primera; i <= tecnico + 1; i++) {
 			licencias.put("B" + i, "+G" + i);
 		}
-		return new Cambios(plantilla.hoja, primera + plantilla.capacidadInicial - 1, filas - plantilla.capacidadInicial, valores, licencias, reducidas);
+		return new Cambios(plantilla.hoja, primera + plantilla.capacidadInicial - 1, filas - plantilla.capacidadInicial, valores, licencias, reducidas, partidas, true);
 	}
 
 	static byte[] aplicar(byte[] original, Cambios cambios) {
@@ -89,17 +96,27 @@ final class ListaNacional {
 			}
 		});
 		cambios.reducidas().forEach(hoja::reducir);
+		cambios.partidas().forEach(hoja::partir);
+		if (cambios.ajustada()) {
+			hoja.ajustarAlAncho();
+		}
 		hoja.activar();
 		return hoja.guardar().escribir();
 	}
 
-	private static void responsable(Map<String, Object> valores, Map<String, String> reducidas, int fila, ResponsableRespuesta r) {
-		persona(valores, reducidas, fila, r.apellido(), r.nombre(), r.fechaNacimiento(), r.dni());
+	private static void responsable(Map<String, Object> valores, Map<String, String> reducidas, Map<String, Double> partidas, int fila,
+			ResponsableRespuesta r) {
+		persona(valores, reducidas, partidas, fila, r.apellido(), r.nombre(), r.fechaNacimiento(), r.dni());
 	}
 
-	private static void persona(Map<String, Object> valores, Map<String, String> reducidas, int fila, String apellido, String nombre,
-			LocalDate nacimiento, String dni) {
-		valores.put("E" + fila, apellido + " " + nombre);
+	private static void persona(Map<String, Object> valores, Map<String, String> reducidas, Map<String, Double> partidas, int fila,
+			String apellido, String nombre, LocalDate nacimiento, String dni) {
+		String completo = apellido + " " + nombre;
+		valores.put("E" + fila, completo);
+		int lineas = LineasDeTexto.contar(completo, ANCHO_NOMBRE);
+		if (lineas > 1) {
+			partidas.put("E" + fila, lineas * ALTO_LINEA + AIRE);
+		}
 		valores.put("F" + fila, nacimiento);
 		reducidas.put("F" + fila, NACIMIENTO);
 		numero(valores, "G" + fila, dni);

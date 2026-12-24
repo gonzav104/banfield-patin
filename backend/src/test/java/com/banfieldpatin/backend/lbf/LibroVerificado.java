@@ -62,7 +62,7 @@ public final class LibroVerificado {
 				boolean escrita = antes.getSheetName().equals(plantilla.hoja);
 				assertThat(ahora.getSheetName()).isEqualTo(antes.getSheetName());
 				assertThat(libro.getSheetVisibility(i)).isEqualTo(original.getSheetVisibility(i));
-				impresion(antes, ahora);
+				impresion(antes, ahora, escrita && tipo == TipoCompetencia.NACIONAL);
 				assertThat(imagenes(ahora)).isEqualTo(imagenes(antes));
 				int primeraDelPie = plantilla.primeraFila + plantilla.capacidadInicial - 1;
 				assertThat(ahora.getMergedRegions()).extracting(CellRangeAddress::formatAsString)
@@ -82,15 +82,15 @@ public final class LibroVerificado {
 				.formatAsString();
 	}
 
-	private static void impresion(XSSFSheet antes, XSSFSheet ahora) {
+	private static void impresion(XSSFSheet antes, XSSFSheet ahora, boolean ajustada) {
 		for (PageMargin margen : PageMargin.values()) {
 			assertThat(ahora.getMargin(margen)).as("margen %s", margen).isEqualTo(antes.getMargin(margen));
 		}
 		var a = antes.getPrintSetup();
 		var b = ahora.getPrintSetup();
 		assertThat(List.of(b.getPaperSize(), b.getOrientation(), b.getScale(), b.getFitWidth(), b.getFitHeight()))
-				.isEqualTo(List.of(a.getPaperSize(), a.getOrientation(), a.getScale(), a.getFitWidth(), a.getFitHeight()));
-		assertThat(ahora.getFitToPage()).isEqualTo(antes.getFitToPage());
+				.isEqualTo(List.of(a.getPaperSize(), a.getOrientation(), a.getScale(), a.getFitWidth(), ajustada ? 0 : a.getFitHeight()));
+		assertThat(ahora.getFitToPage()).isEqualTo(ajustada || antes.getFitToPage());
 		assertThat(ahora.getHorizontallyCenter()).isEqualTo(antes.getHorizontallyCenter());
 		assertThat(ahora.getHeader().getCenter()).isEqualTo(antes.getHeader().getCenter());
 		assertThat(ahora.getFooter().getCenter()).isEqualTo(antes.getFooter().getCenter());
