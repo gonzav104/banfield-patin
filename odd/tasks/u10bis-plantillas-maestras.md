@@ -17,7 +17,7 @@ Rama del diseño: `docs/9bis-u10bis-plantillas-maestras` · entrega: un PR por u
 - [x] T0 · Diseño funcional, técnico, riesgos y unidades (S8) · inline
 - [x] Aprobación del plan por el responsable (L3)
 - [x] P1 · S7 · Regla permanente de datos personales en `AGENTS.md`, `CLAUDE.md` y `docs/SEGURIDAD.md`, y bloqueo de planillas en `.gitignore`
-- [ ] P2 · S7 · Remediación local: cifrado, bloqueo y limpieza de la transcripción. Requiere acciones del responsable.
+- [ ] P2 · S7 · Remediación local. Hecho: permisos, regla de bloqueo del asistente y scripts probados con datos sintéticos. Falta, a cargo del responsable: cifrar, limpiar la transcripción y borrar la copia del proveedor.
 - [ ] P3 · S8 · Cierre de U10 con aprobación visual del responsable. A1 no empieza antes.
 
 **Etapa A · Generador** (sin base de datos, API ni pantallas)
@@ -50,3 +50,7 @@ Textual: «Apruebo la alternativa C para U10-BIS.» con las siete decisiones, lo
 - «Priorizá la remediación antes de continuar.» «Proponé el mecanismo de cifrado y bloqueo de acceso del asistente antes de aplicarlo.» «No elimines ni modifiques mis archivos originales.»
 - «No autoricé todavía integrar U10, comenzar U11, iniciar Fase 10, activar banderas ni desplegar.»
 - «Queda pendiente que yo revise la celda E13.»
+
+### L4 — 2026-12-23 — Cifrado y bloqueo
+- Textual: «Apruebo el cifrado GPG con AES-256 y la regla de bloqueo de acceso.» «El cifrado y la contraseña los manejaré personalmente.» «No integres U10 ni avances con U10-BIS todavía.»
+- La regla de bloqueo está aplicada y comprobada. El cifrado lo ejecuta el responsable, con verificación de integridad y recuperación.
