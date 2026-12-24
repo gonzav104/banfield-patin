@@ -95,6 +95,7 @@ La familia pide corregir un deportista (C5-2) o un adulto verificado (C5-4); la 
 - Un cambio efectivo de identidad devuelve a `CARGADO` el frente y dorso vigentes del DNI del deportista que estaban `APROBADO`, sin revisor ni fecha, para volver a revisarlos. El archivo, los reemplazos y los demás documentos no cambian.
 - Conflictos sin ninguna escritura: `409 DNI_DUPLICADO`, `DNI_RESERVADO_POR_INACTIVO`, `CUIL_DUPLICADO`, `VINCULO_NO_ACTIVO`, `FAMILIA_INACTIVA` (en ambos, observar y rechazar siguen disponibles), `EDICION_DESACTUALIZADA` (solicitud o ficha), `ESTADO_INCOMPATIBLE` y `CONFLICTO_CONCURRENCIA`.
 - Aprobar exige el vínculo `ACTIVO` y la familia activa.
+- Una fecha de nacimiento propuesta anterior a 1900 o no anterior a hoy, guardada antes de que el envío la rechazara, no se aprueba: `409 FECHA_NACIMIENTO_INVALIDA`, sin escrituras. Se resuelve observando la solicitud para que la familia la corrija. `CREAR_Y_VINCULAR` responde igual en un alta.
 
 ### Persistencia y operación de V27
 

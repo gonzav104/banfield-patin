@@ -16,7 +16,7 @@ import { useRetained, useRetention } from '@/features/auth/retention';
 import { sessionKey } from '@/features/auth/session';
 import { ApiError } from '@/lib/api-error';
 import { claveAdminSolicitudes, esCorreccion, esCorreccionAdulto, esResponsabilidad, type DetalleAdminSolicitud } from './api';
-import { adultoAprobable, cambiaAlAdulto, cambiaAlgo, REVISION_DNI } from './comparacion';
+import { adultoAprobable, cambiaAlAdulto, cambiaAlgo, NACIMIENTO_INVALIDO, nacimientoInvalido, REVISION_DNI } from './comparacion';
 import { camposCorreccion, motivosResolucion, nombresMotivo, resolverCorreccionAdmin, resolverCorreccionAdulto, resolverSolicitudAdmin,
   type AccionResolucion, type OrdenAdulto, type OrdenCorreccion, type OrdenResolucion } from './resolucion-api';
 import { observacionC4 } from './texto';
@@ -136,6 +136,8 @@ const avisosPorCodigo = new Map([
     'Ya existe una responsabilidad vigente. Revisá la solicitud antes de decidir si observarla o rechazarla.'],
   ['RESPONSABILIDAD_NO_ELEGIBLE',
     'La solicitud ya no cumple las condiciones para confirmarse. Revisá los datos antes de decidir.'],
+  ['FECHA_NACIMIENTO_INVALIDA', 'La fecha de nacimiento declarada no es válida: tiene que ser desde 1900 y anterior a hoy. '
+    + 'No se creó el deportista. Pedí correcciones para que la familia la revise.'],
   ['ALTA_RESPONSABLES_DESHABILITADA', 'El alta de responsables no está habilitada. Podés observar o rechazar la solicitud.'],
   ['AUTOSERVICIO_RESPONSABILIDADES_DESHABILITADO', 'Las solicitudes de responsabilidad no están disponibles por ahora.'],
 ]);
@@ -144,6 +146,7 @@ const avisosCorreccion = new Map([
   ['DNI_DUPLICADO', 'El DNI propuesto pertenece a otro deportista. No se aplicó ningún cambio.'],
   ['DNI_RESERVADO_POR_INACTIVO', 'El DNI propuesto pertenece a un deportista inactivo. No se aplicó ningún cambio.'],
   ['CUIL_DUPLICADO', 'El CUIL propuesto pertenece a otro deportista. No se aplicó ningún cambio.'],
+  ['FECHA_NACIMIENTO_INVALIDA', NACIMIENTO_INVALIDO],
   ['VINCULO_NO_ACTIVO', 'La familia ya no tiene un vínculo activo con ese deportista. Podés observar o rechazar la solicitud.'],
   ['FAMILIA_INACTIVA', 'La familia está inactiva. Podés observar o rechazar la solicitud.'],
   ['CONFLICTO_CONCURRENCIA', 'Hubo un cambio al mismo tiempo. Revisá los datos actualizados antes de volver a decidir.'],
@@ -206,7 +209,7 @@ export function ResolverAdminSolicitud({ detalle, cuenta, lecturaBloqueada, acce
   const disponible = solicitud.estado === 'PENDIENTE' && (cuidadosa || Boolean(detalle.datosDeclarados))
     && (!lecturaBloqueada || Boolean(deCorreccion && intencion)) && !sesionCambiada && !tipoApagado;
   const confirmable = esResponsabilidad(detalle) && detalle.elegible && puedeConfirmarResponsabilidad && !altaApagada;
-  const aprobable = (adulto ? adultoAprobable(adulto) : Boolean(correccion?.vinculoActivo && !correccion.coincidencias.length))
+  const aprobable = (adulto ? adultoAprobable(adulto) : Boolean(correccion?.vinculoActivo && !correccion.coincidencias.length && !nacimientoInvalido(correccion)))
     && !altaApagada;
   // A prepared approval or confirmation only holds while what it was prepared on does.
   const vigente = (preparada: Intencion) => preparada.accion === 'CONFIRMAR' ? confirmable

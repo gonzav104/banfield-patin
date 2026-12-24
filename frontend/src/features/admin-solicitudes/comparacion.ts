@@ -1,5 +1,5 @@
 import type { ComparedRow } from '@/components/ui/comparison';
-import { FIELD_LABELS, FIELDS } from '@/features/admin-deportistas/athlete-form';
+import { FIELD_LABELS, FIELDS, isBirthDate } from '@/features/admin-deportistas/athlete-form';
 import { CONTACT_FIELDS } from '@/features/familia/contact-form';
 import type { DatosDeclarados, DetalleAdminAdulto, DetalleAdminCorreccion } from './api';
 
@@ -47,6 +47,13 @@ export function filasComparadas({ identidad, contacto }: DetalleAdminCorreccion)
     return { campo: name, etiqueta: term, actual: actual ?? 'Sin dato', propuesto: propuesto ?? 'Sin dato', cambia: actual !== propuesto };
   });
 }
+
+export const NACIMIENTO_INVALIDO = 'La fecha de nacimiento propuesta no es válida: tiene que ser desde 1900 y anterior a hoy. '
+  + 'No se puede aprobar. Pedí correcciones para que la familia la revise.';
+
+/** A request sent before the rule existed can still propose an impossible date. */
+export const nacimientoInvalido = ({ identidad }: DetalleAdminCorreccion) =>
+  Boolean(identidad?.propuesta.fechaNacimiento) && !isBirthDate(identidad?.propuesta.fechaNacimiento ?? '');
 
 export const cambiaAlgo = (detalle: DetalleAdminCorreccion) => filasComparadas(detalle).some((fila) => fila.cambia);
 

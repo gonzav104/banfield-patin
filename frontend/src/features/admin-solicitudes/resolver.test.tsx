@@ -40,6 +40,15 @@ it('crea y vincula con datos ya declarados, sólo tras confirmación', async () 
   expect(escrituras()[0]?.body).toEqual({ accion: 'CREAR_Y_VINCULAR', versionEsperada: version });
 });
 
+it('si el nacimiento declarado no es válido, explica cómo seguir y no crea nada', async () => {
+  backend.override('post', ruta + '/resolucion', { status: 409, body: { codigo: 'FECHA_NACIMIENTO_INVALIDA', mensaje: 'Error interno no visible' } });
+  await abrir();
+  await userEvent.click(screen.getByRole('button', { name: 'Crear y vincular' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Confirmar creación y vínculo' }));
+  expect(await screen.findByText('La fecha de nacimiento declarada no es válida: tiene que ser desde 1900 y anterior a hoy. No se creó el deportista. Pedí correcciones para que la familia la revise.')).toBeVisible();
+  expect(screen.queryByText(/Se creó el deportista/)).not.toBeInTheDocument();
+});
+
 it('vincula únicamente la coincidencia y no envía datos para modificar la ficha existente', async () => {
   const deportista = backend.addAdminAthlete({ ...datos, nombre: 'Alejandro' });
   deportista.id = atletaId;

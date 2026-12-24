@@ -247,6 +247,46 @@ class ResolucionCorreccionHttpDbTest extends BaseDbTest {
 	}
 
 	@Test
+	void unaFechaDeNacimientoInvalidaGuardadaAntesNoSeAprueba(CapturedOutput salida) throws Exception {
+		var id = identidad(deportista, "\"fechaNacimiento\":\"2013-05-01\",\"nombre\":\"Otra\"");
+		for (String fecha : List.of("0213-05-01", "1899-12-31", "2999-01-01")) {
+			proponerFecha(id, fecha);
+			var antes = foto();
+
+			resolver(id, aprobar(0, 0)).andExpect(status().isConflict())
+					.andExpect(jsonPath("$.codigo").value("FECHA_NACIMIENTO_INVALIDA"))
+					.andExpect(jsonPath("$.mensaje").value("La fecha de nacimiento propuesta no es válida: tiene que ser desde 1900 y anterior a hoy."));
+
+			assertThat(foto()).isEqualTo(antes);
+			assertThat(salida.getAll()).doesNotContain(fecha);
+		}
+		// Una revisión vieja sigue informándose como tal.
+		conflicto(id, aprobar(1, 0), "EDICION_DESACTUALIZADA");
+
+		resolver(id, "{\"accion\":\"OBSERVAR\",\"versionEsperada\":\"0\",\"motivoCodigo\":\"DATOS_INCOMPLETOS\",\"motivoDetalle\":\"Revisar la fecha.\"}")
+				.andExpect(status().isOk());
+		mvc.perform(conCsrf(put(RUTA_FAMILIA + "/{id}", id), sesionFamilia()).contentType("application/json")
+				.content("{\"identidad\":{\"fechaNacimiento\":\"1900-01-01\"},\"versionEsperada\":\"1\"}")).andExpect(status().isOk());
+		resolver(id, aprobar(2, 0)).andExpect(status().isOk()).andExpect(jsonPath("$.camposAplicados[0]").value("fechaNacimiento"));
+		assertThat(ficha(deportista).get("fecha_nacimiento")).hasToString("1900-01-01");
+
+		var rechazada = identidad(deportista, "\"fechaNacimiento\":\"2013-05-01\"");
+		proponerFecha(rechazada, "0213-05-01");
+		resolver(rechazada, rechazar(0)).andExpect(status().isOk());
+	}
+
+	@Test
+	void unaFichaConFechaInvalidaAdmiteCorregirOtrosDatosOLaPropiaFecha() throws Exception {
+		jdbc.sql("UPDATE gestion_patin.deportista SET fecha_nacimiento='0213-05-01' WHERE id=:d").param("d", deportista).update();
+
+		resolver(contacto(deportista, "\"partido\":\"Lomas\""), aprobar(0, 0)).andExpect(status().isOk());
+		resolver(identidad(deportista, "\"nombre\":\"Otra\""), aprobar(0, 1)).andExpect(status().isOk());
+		resolver(identidad(deportista, "\"fechaNacimiento\":\"2013-05-01\""), aprobar(0, 2)).andExpect(status().isOk());
+
+		assertThat(ficha(deportista).get("fecha_nacimiento")).hasToString("2013-05-01");
+	}
+
+	@Test
 	void unCaracterNuloEnElMotivoSeRechazaSinEscribir() throws Exception {
 		var id = identidad(deportista, "\"nombre\":\"Otra\"");
 		var antes = foto();
@@ -396,6 +436,12 @@ class ResolucionCorreccionHttpDbTest extends BaseDbTest {
 	private List<String> acciones() {
 		return jdbc.sql("SELECT accion FROM gestion_patin.auditoria WHERE escuela_id=:e").param("e", escuela)
 				.query(String.class).list();
+	}
+
+	/** Como quedó guardada antes de que el envío exigiera una fecha posible. */
+	private void proponerFecha(String id, String fecha) {
+		assertThat(jdbc.sql("UPDATE gestion_patin.solicitud_correccion SET fecha_nacimiento=CAST(:f AS date) WHERE solicitud_id=CAST(:id AS uuid)")
+				.param("f", fecha).param("id", id).update()).isOne();
 	}
 
 	private String auditoria() {
