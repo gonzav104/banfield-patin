@@ -6,10 +6,9 @@ import { Button } from '@/components/ui/button';
 import { FilterPanel, FilterSelect } from '@/components/ui/filter-panel';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
 import { Pagination } from '@/features/familia/Pagination';
+import { schoolTimeWithSeconds } from '@/lib/school-time';
 import { AUDIT_PAGE_SIZE, EMPTY_CRITERIA, fetchAuditEvents, fetchAuditFilters, type AuditCriteria } from './api';
 import { groupByDay, lastDays, readable, readAddress, resourcePath, writeAddress } from './presentation';
-
-const time = new Intl.DateTimeFormat('es-AR', { timeStyle: 'medium', timeZone: 'America/Argentina/Buenos_Aires' });
 
 const FIELD = 'min-h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm';
 const COLUMNS = 'md:grid-cols-[7rem_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1.3fr)]';
@@ -165,7 +164,7 @@ export function AuditoriaPage() {
                   const path = resourcePath(row.recursoTipo, row.recursoId);
                   return (
                     <li key={row.id} className={`grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-3 gap-y-1 px-4 py-3 text-sm md:gap-4 ${COLUMNS}`}>
-                      <time dateTime={row.fecha} className="row-span-3 text-muted md:row-span-1">{time.format(new Date(row.fecha))}</time>
+                      <time dateTime={row.fecha} className="row-span-3 text-muted md:row-span-1">{schoolTimeWithSeconds(new Date(row.fecha))}</time>
                       <span className="min-w-0 break-words font-semibold">{readable(row.accion)}</span>
                       <span className="min-w-0 break-words">{row.usuario ?? 'Sin usuario'}</span>
                       <span className="min-w-0">

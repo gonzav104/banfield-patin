@@ -1,4 +1,5 @@
 import { ApiError } from '@/lib/api-error';
+import { SCHOOL_ZONE, schoolTime } from '@/lib/school-time';
 import type { CalledAthlete, CompetitionsSummary, FamilyCompetition, Situation } from './schemas';
 
 export const SECTION_TITLE = 'Competencias';
@@ -43,15 +44,13 @@ export function closedReason(competition: FamilyCompetition, athlete: CalledAthl
   return null;
 }
 
-const ZONE = 'America/Argentina/Buenos_Aires';
-const deadlineDay = new Intl.DateTimeFormat('es-AR', { dateStyle: 'long', timeZone: ZONE });
-const deadlineTime = new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: ZONE });
+const deadlineDay = new Intl.DateTimeFormat('es-AR', { dateStyle: 'long', timeZone: SCHOOL_ZONE });
 const calendarDay = new Intl.DateTimeFormat('es-AR', { dateStyle: 'long', timeZone: 'UTC' });
 
 /** The deadline is always the school's time (R11), never the browser's. */
 export function formatDeadline(instant: string): string {
   const date = new Date(instant);
-  return Number.isNaN(date.getTime()) ? instant : `${deadlineDay.format(date)} a las ${deadlineTime.format(date)} (hora de Argentina)`;
+  return Number.isNaN(date.getTime()) ? instant : `${deadlineDay.format(date)} a las ${schoolTime(date)} (hora de Argentina)`;
 }
 
 /** `AAAA-MM-DD` is a calendar day: it never shifts with a time zone. */

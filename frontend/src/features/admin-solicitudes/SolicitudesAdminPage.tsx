@@ -21,7 +21,8 @@ import { claveAdminSolicitudes, consultarBandeja, consultarDetalleAdmin, esCorre
   esTipoCorreccion, filtrosTipo, rutaAdminSolicitudes, uuidSolicitud, type DatosDeclarados, type DetalleAdminResponsabilidad,
   type DetalleAdminSolicitud, type FiltroTipo, type FiltrosBandeja } from './api';
 import { fechaLocal, filasCoincidencia } from './comparacion';
-import { Encabezado, etiquetasTipoBandeja, fecha } from './Encabezado';
+import { schoolDateTime } from '@/lib/school-time';
+import { Encabezado, etiquetasTipoBandeja } from './Encabezado';
 import { InfoCorreccion, InfoCorreccionAdulto } from './InfoCorreccion';
 import { FiltroFamilia } from './FiltroFamilia';
 import { claveResolucion, ResolverAdminSolicitud } from './ResolverAdminSolicitud';
@@ -134,13 +135,13 @@ function Bandeja({ cuenta }: { cuenta: string }) {
                     <p className="min-w-0 break-words font-semibold">{fila.familiaNombre}</p>
                     <div className="min-w-0 break-words text-sm">
                       <p id={'tipo-' + fila.id} className="font-semibold text-ink-soft">{etiquetasTipoBandeja[fila.tipo]}</p>
-                      <p className="text-muted">Enviada el <time dateTime={fila.creadaEn}>{fecha.format(new Date(fila.creadaEn))}</time></p>
+                      <p className="text-muted">Enviada el <time dateTime={fila.creadaEn}>{schoolDateTime(new Date(fila.creadaEn))}</time></p>
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <EstadoSolicitud estado={fila.estado} admin />
                       {/* The link stretches over the row, keeping one link and one accessible name. */}
                       <Link className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-fg underline-offset-4 after:absolute after:inset-0 hover:underline"
-                        aria-describedby={'tipo-' + fila.id} aria-label={'Revisar solicitud de ' + fila.familiaNombre + ', ' + fecha.format(new Date(fila.creadaEn))}
+                        aria-describedby={'tipo-' + fila.id} aria-label={'Revisar solicitud de ' + fila.familiaNombre + ', ' + schoolDateTime(new Date(fila.creadaEn))}
                         to={{ pathname: rutaAdminSolicitudes + '/' + fila.id, search: params.toString() }}>Revisar solicitud</Link>
                     </div>
                   </li>
