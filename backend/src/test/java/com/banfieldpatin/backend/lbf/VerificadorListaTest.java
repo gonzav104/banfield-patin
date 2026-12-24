@@ -80,6 +80,9 @@ class VerificadorListaTest {
 			"encabezado sin repetir|encabezados no se repiten|xl/workbook.xml|<definedNames>.*</definedNames>|",
 			"otra fila repetida|encabezados no se repiten|xl/workbook.xml|\\$12:\\$12|\\$11:\\$12",
 			"columnas repetidas|encabezados no se repiten|xl/workbook.xml|('LBF_Modelo_Intermedia'!)\\$12:\\$12|$1\\$A:\\$B,$1\\$12:\\$12",
+			"encabezado de otra hoja|encabezados no se repiten|xl/workbook.xml|'LBF_Modelo_Intermedia'!|'LBF_Modelo_Federados_'!",
+			"encabezado sin hoja|encabezados no se repiten|xl/workbook.xml|'LBF_Modelo_Intermedia'!|",
+			"encabezado y algo más|encabezados no se repiten|xl/workbook.xml|\\$12:\\$12|\\$12:\\$12,'LBF_Modelo_Federados_'!\\$1:\\$99",
 			"otro nombre definido|workbook.xml|xl/workbook.xml|</definedNames>|<definedName name=\"X\">1</definedName></definedNames>",
 			"orden sin centrar|estilo de la celda A24|xl/styles.xml|(?s)(.*)vertical=\"center\"|$1vertical=\"top\"",
 			"corte de más|sheet2.xml|xl/worksheets/sheet2.xml|</headerFooter>|</headerFooter><rowBreaks count=\"1\" manualBreakCount=\"1\"><brk id=\"15\" max=\"16383\" man=\"1\"/></rowBreaks>",
@@ -117,7 +120,7 @@ class VerificadorListaTest {
 	/** Cada corte, en su lugar y una sola vez. */
 	@ParameterizedTest
 	@CsvSource(delimiter = '|', value = { "<rowBreaks.*</rowBreaks>|", "<brk id=\"71\"|<brk id=\"70\"", "(<brk [^>]*/>)|$1$1", "man=\"1\"|man=\"0\"", "max=\"16383\"|max=\"5\"",
-			"<brk |<brk pt=\"1\" ", "manualBreakCount=\"1\"|manualBreakCount=\"0\"" })
+			"<brk |<brk pt=\"1\" ", "manualBreakCount=\"1\"|manualBreakCount=\"0\"", "(<headerFooter>.*</headerFooter>)(<rowBreaks.*</rowBreaks>)|$2$1" })
 	void detieneUnCorteDePaginaDistinto(String antes, String despues) throws Exception {
 		var cambios = cambios(90);
 		byte[] libro = ListaNacional.aplicar(NACIONAL.abrir(), cambios);
@@ -125,6 +128,19 @@ class VerificadorListaTest {
 		byte[] alterado = alterar(libro, INTERMEDIA, antes, despues);
 		assertThatThrownBy(() -> VerificadorLista.comprobar(NACIONAL.abrir(), alterado, cambios)).isInstanceOf(PlantillaNoCompatibleException.class)
 				.hasMessageContaining("las páginas no se cortan donde corresponde");
+	}
+
+	/** También cuando el resto del libro no cambia: una plantilla futura puede abrir ya en la hoja de carga. */
+	@Test
+	void exigeLosEncabezadosAunqueElLibroNoCambie() throws Exception {
+		var partes = LibroSintetico.abrir(NACIONAL.abrir());
+		byte[] activa = alterar(ListaNacional.aplicar(NACIONAL.abrir(), cambios(3)), "xl/workbook.xml", "<definedNames>.*</definedNames>", "");
+		partes.put("xl/workbook.xml", LibroSintetico.abrir(activa).get("xl/workbook.xml"));
+		byte[] plantilla = LibroSintetico.zip(partes);
+		var cambios = cambios(3);
+		byte[] libro = alterar(ListaNacional.aplicar(plantilla, cambios), "xl/workbook.xml", "<definedNames>.*</definedNames>", "");
+		assertThatThrownBy(() -> VerificadorLista.comprobar(plantilla, libro, cambios)).isInstanceOf(PlantillaNoCompatibleException.class)
+				.hasMessageContaining("los encabezados no se repiten");
 	}
 
 	/** Sin declararlo, ni una fila más alta ni otra forma de imprimir. */

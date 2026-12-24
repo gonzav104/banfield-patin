@@ -41,12 +41,16 @@ final class ListasDePrueba {
 
 	/** Todos, también los responsables, con un nombre de tres líneas. */
 	static VistaPreviaLista todosLargos(int cantidad) {
+		return todos(cantidad, APELLIDO_LARGO, NOMBRE_LARGO);
+	}
+
+	static VistaPreviaLista todos(int cantidad, String apellido, String nombre) {
 		var base = lista(TipoCompetencia.NACIONAL, cantidad);
 		return new VistaPreviaLista(base.competenciaId(), base.formato(), base.temporada(), base.institucion(), base.evento(), base.fechaEvento(),
 				base.organizador(), null,
-				base.responsables().stream().map(r -> new ResponsableRespuesta(r.funcion(), r.origen(), APELLIDO_LARGO, NOMBRE_LARGO, r.dni(),
+				base.responsables().stream().map(r -> new ResponsableRespuesta(r.funcion(), r.origen(), apellido, nombre, r.dni(),
 						r.fechaNacimiento(), r.version())).toList(),
-				base.participantes().stream().map(p -> new ParticipanteLista(p.convocatoriaId(), APELLIDO_LARGO, NOMBRE_LARGO, p.dni(), p.fechaNacimiento(),
+				base.participantes().stream().map(p -> new ParticipanteLista(p.convocatoriaId(), apellido, nombre, p.dni(), p.fechaNacimiento(),
 						p.rama(), p.divisional(), p.numeroCorredor(), p.categoriaCalculada(), p.categoriaAjustada(), p.categoria(), p.version(),
 						p.advertencias())).toList(),
 				List.of(), true, "r");

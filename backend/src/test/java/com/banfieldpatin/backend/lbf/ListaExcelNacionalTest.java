@@ -227,6 +227,18 @@ class ListaExcelNacionalTest {
 		}
 	}
 
+	/** Con menos de ocho quedan renglones vacíos antes de los responsables: no cuentan como deportistas. */
+	@ParameterizedTest
+	@ValueSource(ints = { 5, 6, 7 })
+	void losRenglonesVaciosNoCuentanComoDeportistas(int cantidad) throws Exception {
+		var lista = ListasDePrueba.todos(cantidad, ListasDePrueba.CIEN, ListasDePrueba.CIEN);
+		try (var libro = new XSSFWorkbook(new ByteArrayInputStream(ListaExcel.escribir(lista, ListasDePrueba.EMISION)))) {
+			assertThat(libro.getSheet(HOJA).getRowBreaks()).hasSize(1);
+			int primera = libro.getSheet(HOJA).getRowBreaks()[0] + 2;
+			assertThat(12 + cantidad - primera + 1).as("deportistas en la última página").isGreaterThanOrEqualTo(3);
+		}
+	}
+
 	/** Una página de ancho y las que hagan falta de alto, solo en la hoja de carga. */
 	@ParameterizedTest
 	@ValueSource(ints = { 3, 30 })

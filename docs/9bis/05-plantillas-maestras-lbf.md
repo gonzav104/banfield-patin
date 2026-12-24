@@ -72,8 +72,8 @@ vista previa → plantilla vigente → motor (escribe) → verificador (POI, sol
 | Datos | Cada uno se lee con POI igual al declarado, con su tipo: texto, número o fecha |
 | Resto de las celdas | Mismo contenido y estilo que en la plantilla. Una fila o celda de más, repetida, de menos o fuera de orden se rechaza |
 | Fórmulas | Las de la plantilla, corridas si hubo filas nuevas. El resultado guardado es el que da recalcular |
-| Estilos | Los estilos y formatos originales no cambian ni se redefinen. Una celda reducida o partida en líneas conserva fuente, bordes, relleno y alineación |
-| Estructura | Altos (salvo los declarados para nombres largos), anchos, combinaciones, imágenes, saltos, márgenes, encabezado, pie y nombres definidos |
+| Estilos | Los estilos y formatos originales no cambian ni se redefinen. Una celda reducida, partida en líneas o centrada en el alto conserva fuente, bordes, relleno y alineación |
+| Estructura | Altos, anchos, combinaciones, imágenes, saltos, márgenes, encabezado, pie y nombres definidos. Cambian solo los altos, márgenes laterales, cortes y títulos de impresión declarados, y con el valor exacto |
 | Al abrir | La hoja de carga es la activa y la única marcada |
 
 No compara datos auxiliares que Excel recalcula solo: la dimensión de la hoja, los contadores de estilos y el atributo `spans` de las filas.

@@ -40,7 +40,7 @@ final class ListaNacional {
 	private static final double PIE = 135.75;
 	/** Lo que entra en una hoja A4 con esos márgenes. Excel 16 admite cerca de 1200; el resto es margen para otras impresoras. */
 	private static final double UTIL = 1150;
-	/** Los dos responsables y tres deportistas acompañan a las firmas y la certificación. */
+	/** Los dos responsables y tres deportistas acompañan a las firmas y la certificación. Los renglones vacíos no cuentan. */
 	private static final int FILAS_CON_EL_PIE = 5;
 
 	private ListaNacional() {
@@ -96,7 +96,7 @@ final class ListaNacional {
 			}
 		}
 		var altos = IntStream.rangeClosed(primera, tecnico + 1).mapToObj(i -> partidas.getOrDefault("E" + i, ALTO_FILA)).toList();
-		var cortes = Paginas.cortes(UTIL, ENCABEZADO, ALTO_TITULOS, altos, PIE, FILAS_CON_EL_PIE).stream().map(i -> primera + i - 1).toList();
+		var cortes = Paginas.cortes(UTIL, ENCABEZADO, ALTO_TITULOS, altos, PIE, FILAS_CON_EL_PIE + filas - lista.participantes().size()).stream().map(i -> primera + i - 1).toList();
 		return new Cambios(plantilla.hoja, primera + plantilla.capacidadInicial - 1, filas - plantilla.capacidadInicial, valores, licencias, reducidas,
 				partidas, centradas, new Impresion(LATERAL, TITULOS, cortes));
 	}

@@ -115,8 +115,10 @@ Textual: «Apruebo la alternativa C para U10-BIS.» con las siete decisiones, lo
 - Medido con Excel 16 en A4. Margen lateral, escala y letra nominal: 0,79" 59 % 7,1; 0,5" 64 % 7,7; 0,25" 69 % 8,3; 0,2" 70 % 8,4; 0,15" 71 % 8,5; 0,1" 72 % 8,6. El PDF redondea la letra a 7 puntos hasta 0,5" y a 8 desde 0,25".
 - Decisión: 0,25" (6,4 mm). Menos margen no agranda la letra del PDF y muchas impresoras no llegan a 4 mm del borde.
 - Excel respeta los cortes manuales junto con el ajuste a una página de ancho.
-- RED: 24 pruebas de la lista fallaron antes de implementar. GREEN: 296 del paquete de listas.
+- RED: 24 pruebas de la lista fallaron antes de implementar. GREEN: 296 del paquete de listas; suite completa, 1984 sin fallas.
 - Excel 16 abre sin reparar 13 muestras: un corte manual por página, ninguno automático, y los encabezados en cada página del PDF.
 - Al verificar: si un programa abre el libro con una llamada en español, Excel ignora títulos y área de impresión de cualquier `.xlsx`, también de los propios. Con doble clic o con la llamada en inglés los lee. El archivo es correcto.
 - Costo: con letra más grande entran menos filas. Una lista de 90 con muchos nombres larguísimos pasa de dos a tres páginas; con nombres comunes sigue en dos.
 - Risk: none. Solo cambia la impresión de Nacional; APM no usa este código.
+- Verificación independiente sin bloqueantes: 500.000 casos al azar del cálculo de cortes y listas de 0 a 250. Corregido con pruebas: el verificador aceptaba títulos de otra hoja y cortes fuera de lugar, y los renglones vacíos contaban como deportistas al acompañar la certificación.
+- Para B1: una plantilla con títulos o cortes propios se rechaza; decidir si se respetan o se reemplazan.

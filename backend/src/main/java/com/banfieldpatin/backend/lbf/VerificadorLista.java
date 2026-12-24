@@ -90,6 +90,8 @@ final class VerificadorLista {
 	record Impresion(double lateral, int titulos, List<Integer> cortes) {
 	}
 
+	private static final String SIN_ENCABEZADOS = "los encabezados no se repiten en cada página";
+
 	private final Cambios cambios;
 	private final XSSFWorkbook plantilla;
 	private final XSSFWorkbook libro;
@@ -294,7 +296,10 @@ final class VerificadorLista {
 		}
 		var saltos = elementos(b, "rowBreaks");
 		String cantidad = Integer.toString(previstos.size());
-		exigir(elementos(a, "rowBreaks").isEmpty() && saltos.size() == 1 && saltos.getFirst().getAttribute("count").equals(cantidad)
+		// El esquema fija su lugar: Excel pide reparar una hoja con partes fuera de orden.
+		String previa = elementos(b, "headerFooter").isEmpty() ? "pageSetup" : "headerFooter";
+		exigir(elementos(a, "rowBreaks").isEmpty() && saltos.size() == 1 && saltos.getFirst().getPreviousSibling() instanceof Element e
+				&& e.getLocalName().equals(previa) && saltos.getFirst().getAttribute("count").equals(cantidad)
 				&& saltos.getFirst().getAttribute("manualBreakCount").equals(cantidad) && atributos(saltos.getFirst()).size() == 2
 				&& hijos(saltos.getFirst()).stream().map(s -> s.getLocalName() + s.getAttribute("id") + "|" + s.getAttribute("max") + "|" + s.getAttribute("man")
 						+ "|" + atributos(s).size()).toList().equals(previstos.stream().map(f -> "brk" + f + "|16383|1|3").toList()),
@@ -328,10 +333,7 @@ final class VerificadorLista {
 	private void titulos(Document a, Document b) {
 		String indice = Integer.toString(libro.getSheetIndex(ahora));
 		var titulos = elementos(b, "definedName").stream().filter(n -> esTitulo(n.getAttribute("name")) && n.getAttribute("localSheetId").equals(indice)).toList();
-		var filas = ahora.getRepeatingRows();
-		int fila = cambios.impresion().titulos() - 1;
-		exigir(titulos.size() == 1 && atributos(titulos.getFirst()).size() == 2 && filas != null && filas.getFirstRow() == fila && filas.getLastRow() == fila
-				&& ahora.getRepeatingColumns() == null, "los encabezados no se repiten en cada página");
+		exigir(titulos.size() == 1 && atributos(titulos.getFirst()).size() == 2, SIN_ENCABEZADOS);
 		var nombres = titulos.getFirst().getParentNode();
 		nombres.removeChild(titulos.getFirst());
 		if (elementos(a, "definedNames").isEmpty() && hijos((Element) nombres).isEmpty()) {
@@ -558,11 +560,19 @@ final class VerificadorLista {
 				"la cantidad de combinaciones no coincide");
 	}
 
-	/** Incluye el área de impresión. Los títulos agregados ya se comprobaron. */
+	/** Incluye el área y los títulos de impresión. */
 	private void nombres() {
 		var previos = plantilla.getAllNames();
 		int propia = libro.getSheetIndex(ahora);
-		var actuales = libro.getAllNames().stream().filter(n -> cambios.impresion() == null || !esTitulo(n.getNameName()) || n.getSheetIndex() != propia).toList();
+		var actuales = new ArrayList<>(libro.getAllNames());
+		if (cambios.impresion() != null) {
+			var titulos = actuales.stream().filter(n -> esTitulo(n.getNameName()) && n.getSheetIndex() == propia).toList();
+			int fila = cambios.impresion().titulos();
+			// El texto completo: POI lee las filas repetidas sin mirar de qué hoja son.
+			exigir(titulos.size() == 1 && titulos.getFirst().getRefersToFormula().equals("'" + cambios.hoja().replace("'", "''") + "'!$" + fila + ":$" + fila),
+					SIN_ENCABEZADOS);
+			actuales.removeAll(titulos);
+		}
 		exigir(previos.size() == actuales.size(), "cambiaron los nombres definidos");
 		for (int i = 0; i < previos.size(); i++) {
 			String previo = previos.get(i).getRefersToFormula();
