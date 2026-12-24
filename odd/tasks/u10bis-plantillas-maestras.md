@@ -22,7 +22,7 @@ Rama del diseño: `docs/9bis-u10bis-plantillas-maestras` · entrega: un PR por u
 
 **Etapa A · Generador** (sin base de datos, API ni pantallas)
 - [x] A1 · S1, S3 · inline · Motor de edición selectiva: lectura segura del ZIP, escritura de celdas, inserción y desplazamiento de filas, fórmulas, combinaciones y anclajes. Probado con libros sintéticos, sin conectarlo todavía. Evidencia en L6.
-- [ ] A2 · S1, S2 · inline · Verificador independiente con POI y Nacional generado con el motor, sobre la copia sanitizada actual. Excel 16 y archivo de muestra para el responsable. Verificación independiente. Autorizada en L7, evidencia en L8. **Falta validar y sanitizar la plantilla nueva, que todavía no está en la carpeta privada, y la aprobación visual.**
+- [ ] A2 · S1, S2 · inline · Verificador independiente con POI y Nacional generado con el motor, sobre la copia sanitizada actual. Excel 16 y archivo de muestra para el responsable. Verificación independiente. Autorizada en L7, evidencia en L8. Plantilla nueva validada en L9. **Falta la aprobación visual y elegir la impresión.**
 
 **Etapa B · Gestión de plantillas**
 - [ ] B1 · S4, S7 · Validación estructural, de seguridad y de privacidad; detección del mapa por rótulos. Verificación independiente (seguridad).
@@ -86,3 +86,13 @@ Textual: «Apruebo la alternativa C para U10-BIS.» con las siete decisiones, lo
 - RDD: `medium`, `review_due: false` (`under_budget`).
 - Queda a decisión del responsable: un deportista puede registrarse con un nacimiento anterior a 1900, por ejemplo por un error de tipeo. Excel no admite esa fecha y la exportación se detiene con un error general. Antes salía una fecha rota. Los responsables ya tienen ese control.
 - Risk: item 6. Una diferencia con la plantilla oficial es difícil de notar a simple vista; la cubren el verificador en cada generación y la verificación independiente.
+
+### L9 — 2026-12-24 — Validación con la plantilla del responsable
+- Textual: «Verificá la plantilla y eliminá los metadatos personales en una copia.» «Conservá intacto el original.» «Repetí las pruebas con 3, 8, 12 y 30 deportistas sintéticos.» «Verificá la fidelidad del formato, fórmulas e imágenes.» «Prepará dos alternativas de impresión: original y ajustada a una página de ancho con altura automática.» «Generá los Excel y PDF comparativos para mi revisión.»
+- «Autorizo también corregir la validación de fechas de nacimiento en un PR independiente, tanto en frontend como backend.» «No integres A2 ni avances con B1 hasta mi aprobación visual.» «No actives banderas ni despliegues.»
+- Plantilla: sin participantes, E13 vacía, sin textos huérfanos, comentarios, vínculos ni filas, columnas u hojas ocultas. La inspección informó solo cantidades, tipos y ubicaciones.
+- Metadatos quitados en la copia: propiedades del documento (autor con un correo y fecha), `xl/metadata` con su referencia, y 3952 bytes después del final del JPG, con restos de otra imagen. El original conserva su huella. Ninguno de los dos se versiona.
+- Equivalencia con la copia sanitizada del repositorio, comparada con POI: mismas celdas, estilos, altos, anchos, combinaciones, impresión e imágenes por píxel. Solo faltan las fórmulas de licencia en B13 y B20, excepción ya aprobada. No hace falta reemplazar la copia versionada, así que las vistas previas conservan su revisión.
+- Las 211 pruebas de listas pasan con la plantilla nueva en una copia descartable del código. Se adaptaron ocho expectativas atadas al archivo anterior: índices de estilo, nombre de una imagen y las fórmulas de B13 y B20.
+- Excel 16 abrió sin reparar las ocho muestras y rechazó el archivo roto. Impresión original: dos páginas. Ajustada: una, con 3, 8, 12 y 30.
+- La alternativa ajustada cambia solo la configuración de página de Intermedia y todavía no está en el código: si se elige, se suma a las excepciones aprobadas y al verificador.

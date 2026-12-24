@@ -147,4 +147,5 @@ Solo en el almacenamiento privado. **El repositorio es público:** no se version
 ## Pendientes externos
 1. Plantilla APM en blanco.
 2. Instructivo oficial de categorías de APM.
-3. Modelo Nacional: el responsable confirmó una plantilla nueva sin participantes y con E13 vacía. Falta que la coloque en la carpeta privada para validarla y sanitizar sus metadatos. Hasta entonces se usa la copia sanitizada del repositorio.
+3. Modelo Nacional: el responsable confirmó una plantilla nueva sin participantes y con E13 vacía. Validada y sin metadatos en la carpeta privada, es equivalente a la copia sanitizada del repositorio, que se sigue usando.
+4. Impresión de Nacional: el responsable elige entre la original, en dos páginas, y una ajustada a una página de ancho.
