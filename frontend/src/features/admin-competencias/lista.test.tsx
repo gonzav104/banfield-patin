@@ -113,12 +113,16 @@ describe('good-faith list', () => {
       fireEvent.change(within(group).getByLabelText('Nacimiento'), { target: { value } });
       for (const name of ['Usar en esta competencia', 'Guardar como predeterminado']) {
         await userEvent.click(within(group).getByRole('button', { name }));
-        expect(await screen.findByText(/Revisá el nacimiento del entrenador\./)).toHaveTextContent('desde 1900 y anterior a hoy');
+        const field = within(group).getByLabelText('Nacimiento');
+        expect(field).toHaveAccessibleDescription('Ingresá una fecha de nacimiento válida, desde 1900 y anterior a hoy.');
+        expect(field).toBeInvalid();
+        expect(field).toHaveFocus();
       }
     }
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(writes()).toHaveLength(0);
     fireEvent.change(within(group).getByLabelText('Nacimiento'), { target: { value: '1980-02-03' } });
+    expect(within(group).getByLabelText('Nacimiento')).toBeValid();
     await userEvent.click(within(group).getByRole('button', { name: 'Usar en esta competencia' }));
     await waitFor(() => expect(writes()).toHaveLength(1));
     expect(writes()[0]!.body).toMatchObject({ fechaNacimiento: '1980-02-03' });

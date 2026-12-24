@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -129,6 +129,9 @@ function StaffForm({ competitionId, role, current, onError, onSaved }: {
   const [first, setFirst] = useState(current?.nombre ?? '');
   const [dni, setDni] = useState(current?.dni ?? '');
   const [birth, setBirth] = useState(current?.fechaNacimiento ?? '');
+  const [birthError, setBirthError] = useState(false);
+  const birthRef = useRef<HTMLInputElement>(null);
+  const birthErrorId = useId();
   const own = current?.origen === 'COMPETENCIA';
   const write = useWrite((competition: boolean) => saveStaff(competitionId, role, competition, {
     apellido: last.trim(), nombre: first.trim(), dni: dni.trim() || null, fechaNacimiento: birth || null,
@@ -143,7 +146,9 @@ function StaffForm({ competitionId, role, current, onError, onSaved }: {
   const dialog = useDialog<true>();
   const withValidBirth = (action: () => void) => {
     if (birth === '' || isBirthDate(birth)) return action();
-    onError(`Revisá el nacimiento del ${ROLE_NAMES[role].toLowerCase()}. ${INVALID_BIRTH_DATE}`);
+    onError(null);
+    setBirthError(true);
+    birthRef.current?.focus();
   };
   const busy = write.isPending || restore.isPending;
   const incomplete = last.trim() === '' || first.trim() === '';
@@ -156,7 +161,11 @@ function StaffForm({ competitionId, role, current, onError, onSaved }: {
         <label className="text-sm font-semibold">Apellido<input className={inputClass} value={last} onChange={(e) => setLast(e.target.value)} /></label>
         <label className="text-sm font-semibold">Nombre<input className={inputClass} value={first} onChange={(e) => setFirst(e.target.value)} /></label>
         <label className="text-sm font-semibold">DNI<input className={inputClass} inputMode="numeric" autoComplete="off" value={dni} onChange={(e) => setDni(e.target.value)} /></label>
-        <label className="text-sm font-semibold">Nacimiento<input className={inputClass} type="date" min={FIRST_BIRTH_DATE} max={schoolToday()} value={birth} onChange={(e) => setBirth(e.target.value)} /></label>
+        <div>
+          <label className="text-sm font-semibold">Nacimiento<input ref={birthRef} className={inputClass} type="date" min={FIRST_BIRTH_DATE} max={schoolToday()} value={birth}
+            aria-invalid={birthError || undefined} aria-describedby={birthError ? birthErrorId : undefined} onChange={(e) => { setBirth(e.target.value); setBirthError(false); }} /></label>
+          {birthError ? <p id={birthErrorId} className="text-sm font-medium text-red-800">{INVALID_BIRTH_DATE}</p> : null}
+        </div>
       </div>
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" disabled={busy || incomplete} onClick={() => withValidBirth(() => run(true))}>Usar en esta competencia</Button>
