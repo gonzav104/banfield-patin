@@ -596,6 +596,8 @@ contiene únicamente valores ficticios.
 
 ## 12. Pruebas y convención de pruebas con base de datos
 
+Solo datos sintéticos, también en evidencias y demostraciones: ver «Datos personales reales» en `AGENTS.md`.
+
 - `./mvnw clean verify` (desde `backend/`) no necesita base de datos ni Docker: no abre `DataSource`, no ejecuta Flyway y no usa
   `@SpringBootTest`. Incluye pruebas unitarias y *slices* `@WebMvcTest` con servicios simulados, entre ellas las matrices 401/403,
   CSRF, atributos de cookie y rol forzado.

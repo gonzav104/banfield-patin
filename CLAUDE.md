@@ -82,7 +82,8 @@ Nunca:
 - incorporar credenciales reales en código;
 - enviar claves de Supabase al cliente;
 - desactivar seguridad para “hacer funcionar” un test;
-- crear accesos públicos a documentos sensibles.
+- crear accesos públicos a documentos sensibles;
+- mostrar, copiar o usar datos personales reales: rige «Datos personales reales» de `AGENTS.md`.
 
 Si necesitás una variable, agregala a `.env.example` con valor ficticio.
 
