@@ -3,6 +3,7 @@ package com.banfieldpatin.backend.lbf;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -10,6 +11,8 @@ import java.util.Map;
 import java.util.Set;
 
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import com.banfieldpatin.backend.competencias.TipoCompetencia;
 import com.banfieldpatin.backend.lbf.RevisionPlantilla.Hallazgo;
@@ -23,6 +26,7 @@ import com.banfieldpatin.backend.lbf.VerificadorLista.Impresion;
  */
 final class ValidadorPlantilla {
 
+	private static final Logger log = LoggerFactory.getLogger(ValidadorPlantilla.class);
 	private static final byte[] ZIP = { 'P', 'K', 3, 4 };
 	private static final byte[] FIN_ZIP = { 'P', 'K', 5, 6 };
 	/** Lo que ocupa el final del ZIP cuando no lleva comentario. */
@@ -51,12 +55,24 @@ final class ValidadorPlantilla {
 				}
 			}
 		} catch (NoSirve e) {
-			rechazos.add(e.hallazgo);
+			// Si ya se sabe qué tiene de más, eso explica que no se pueda abrir.
+			if (rechazos.isEmpty() || !e.hallazgo.mensaje().equals(InspectorPaquete.DANIADO)) {
+				rechazos.add(e.hallazgo);
+			}
 		} catch (RuntimeException | StackOverflowError e) {
-			// Lo trae alguien de afuera: pase lo que pase, la respuesta es un rechazo. Sin la causa, que puede repetir contenido.
+			// Lo trae alguien de afuera: pase lo que pase, la respuesta es un rechazo.
+			registrar(e);
 			rechazos.add(new Hallazgo(Motivo.ARCHIVO, InspectorPaquete.DANIADO));
 		}
 		return new RevisionPlantilla(mapa, List.copyOf(rechazos), List.copyOf(avisos));
+	}
+
+	/** Para distinguir un archivo roto de un error propio: qué falló y dónde. Nunca el mensaje, que puede repetir contenido. */
+	static void registrar(Throwable e) {
+		String propio = ValidadorPlantilla.class.getPackageName();
+		String lugar = Arrays.stream(e.getStackTrace()).filter(t -> t.getClassName().startsWith(propio)).findFirst()
+				.map(t -> t.getFileName() + ":" + t.getLineNumber()).orElse("un lugar desconocido");
+		log.warn("Plantilla rechazada por {} en {}", e.getClass().getSimpleName(), lugar);
 	}
 
 	private static final class NoSirve extends Exception {
@@ -91,7 +107,7 @@ final class ValidadorPlantilla {
 	}
 
 	private static boolean empieza(byte[] archivo, int desde, byte[] firma) {
-		return desde >= 0 && archivo.length >= desde + firma.length && java.util.Arrays.equals(archivo, desde, desde + firma.length, firma, 0, firma.length);
+		return desde >= 0 && archivo.length >= desde + firma.length && Arrays.equals(archivo, desde, desde + firma.length, firma, 0, firma.length);
 	}
 
 	private static InspectorCeldas.Resultado celdas(byte[] archivo, TipoCompetencia tipo) throws NoSirve {
@@ -102,6 +118,7 @@ final class ValidadorPlantilla {
 			return InspectorCeldas.revisar(libro, tipo);
 		} catch (IOException | RuntimeException e) {
 			// Sin la causa: POI repite en sus mensajes el contenido de las celdas.
+			registrar(e);
 			throw new NoSirve(Motivo.ARCHIVO, InspectorPaquete.DANIADO);
 		}
 	}
@@ -117,6 +134,7 @@ final class ValidadorPlantilla {
 			throw new NoSirve(Motivo.ESTRUCTURA, "La prueba con datos sintéticos no salió bien. "
 					+ (motivo == null || motivo.contains(" parte ") ? "El archivo cambia algo que no debería." : motivo));
 		} catch (RuntimeException e) {
+			registrar(e);
 			throw new NoSirve(Motivo.ESTRUCTURA, "La prueba con datos sintéticos no salió bien.");
 		}
 	}

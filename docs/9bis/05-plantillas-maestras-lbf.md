@@ -140,7 +140,7 @@ Los contratos existentes no cambian. Todo queda detrás de una bandera nueva, ap
 
 Se rechaza antes de guardar:
 
-- **Tamaño y ZIP:** más de 5 MB, demasiadas partes, expansión excesiva, nombres repetidos o rutas inválidas.
+- **Tamaño y ZIP:** más de 5 MB, demasiadas partes, expansión excesiva, nombres repetidos o rutas inválidas. También comentarios o datos agregados al comprimir.
 - **Contenido activo:** macros, controles, objetos incrustados, conexiones, vínculos externos, fórmulas externas o cifrado.
 - **XML:** DTD o entidades externas.
 - **Antivirus (B2):** se reutiliza ClamAV. Si no responde, no se acepta la carga.
@@ -151,7 +151,7 @@ Vaciar una lista usada no alcanza: en la prueba de viabilidad los textos borrado
 #### Qué se comprueba
 | Grupo | Se rechaza |
 | --- | --- |
-| Archivo | Más de 5 MB, 4 MB sin contar imágenes, 20 hojas o, por hoja, 500 combinaciones y 200 anchos de columna; dañado, con contraseña, `.xls`, con algo agregado después del final |
+| Archivo | Más de 5 MB, 4 MB sin contar imágenes, 150.000 etiquetas, 100.000 caracteres en celdas, textos de 4.000, fórmulas de 200, 20 hojas o, por hoja, 500 combinaciones y 200 anchos de columna; dañado, con contraseña, `.xls`, con algo agregado después del final |
 | Contenido | Lista cerrada de partes, elementos, atributos, valores y funciones (`gramatica-xlsx.txt`). Macros, vínculos, objetos, controles, conexiones, gráficos, comentarios, cuadros de texto, validaciones, formato condicional y nombres definidos propios quedan fuera |
 | Datos personales | Celdas que se completan con contenido, en todas las hojas con la tabla; documento guardado como resultado de una licencia; textos y números con forma de documento, teléfono, correo o carpeta; autor y propiedades; carpeta del usuario; metadatos de imágenes |
 | Contenido oculto | Textos sin celda, partes sueltas, atributos y elementos que Excel ignora, filas, columnas y combinaciones que tapan contenido, hojas que Excel no permite mostrar, comentarios de XML y bytes después del final de una imagen |

@@ -21,6 +21,7 @@ final class ImagenIncrustada {
 	private static final Set<String> TRAMOS_PNG = Set.of("IHDR", "PLTE", "IDAT", "IEND", "tRNS", "gAMA", "cHRM", "sRGB", "iCCP", "sBIT", "bKGD",
 			"pHYs", "hIST", "sPLT", "tIME");
 	private static final int LARGO_JFIF_SIN_MINIATURA = 16;
+	private static final int LARGO_ADOBE = 14;
 
 	private ImagenIncrustada() {
 	}
@@ -31,7 +32,7 @@ final class ImagenIncrustada {
 				return png(ByteBuffer.wrap(imagen).position(PNG.length));
 			}
 			return imagen.length > 3 && u(imagen[0]) == 0xff && u(imagen[1]) == 0xd8 ? jpg(imagen) : Estado.INVALIDA;
-		} catch (IndexOutOfBoundsException | IllegalArgumentException | java.nio.BufferUnderflowException e) {
+		} catch (ArithmeticException | IndexOutOfBoundsException | IllegalArgumentException | java.nio.BufferUnderflowException e) {
 			return Estado.INVALIDA;
 		}
 	}
@@ -90,8 +91,9 @@ final class ImagenIncrustada {
 			case 0xe0 -> largo != LARGO_JFIF_SIN_MINIATURA;
 			// Solo el perfil de color.
 			case 0xe2 -> !new String(b, desde, Math.min(11, largo - 2), StandardCharsets.ISO_8859_1).equals("ICC_PROFILE");
-			case 0xee -> false;
-			default -> marca > 0xe0 && marca <= 0xef || marca == 0xfe;
+			// El tramo de Adobe dice cómo leer los colores: tiene un largo fijo.
+			case 0xee -> largo != LARGO_ADOBE || !new String(b, desde, 5, StandardCharsets.ISO_8859_1).equals("Adobe");
+			default -> marca > 0xe0;
 		};
 	}
 

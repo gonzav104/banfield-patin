@@ -60,6 +60,7 @@ final class DetectorMapa {
 	private final Map<String, Integer> columnas = new HashMap<>();
 	private final Map<String, Integer> responsables = new LinkedHashMap<>();
 	private int titulos;
+	private int finDeTabla;
 	private MapaPlantilla mapa;
 
 	private DetectorMapa(XSSFSheet hoja) {
@@ -77,6 +78,7 @@ final class DetectorMapa {
 	static DetectorMapa leer(XSSFSheet hoja) {
 		var detector = new DetectorMapa(hoja);
 		detector.detectar();
+		detector.finDeTabla = detector.buscarFinDeTabla();
 		return detector;
 	}
 
@@ -243,11 +245,27 @@ final class DetectorMapa {
 	/** Si la celda es del encabezado o de una fila de la tabla. */
 	boolean esDeDatos(XSSFCell celda) {
 		int fila = celda.getRowIndex() + 1;
-		return encabezado.containsValue(celda.getReference()) || fila > titulos && fila <= finDeTabla();
+		return encabezado.containsValue(celda.getReference()) || fila > titulos && fila <= finDeTabla;
 	}
 
-	private int finDeTabla() {
-		return responsables.values().stream().mapToInt(f -> f).max().orElse(titulos);
+	private int buscarFinDeTabla() {
+		int ultimo = responsables.values().stream().mapToInt(f -> f).max().orElse(titulos);
+		return responsables.size() == 2 ? ultimo : Math.max(ultimo, finDeLoNumerado());
+	}
+
+	/** Sin los dos rótulos, la tabla llega hasta donde sigue la numeración, más las dos filas de los responsables. */
+	private int finDeLoNumerado() {
+		int fila = titulos + 1;
+		while (estaNumerada(fila)) {
+			fila++;
+		}
+		return fila == titulos + 1 ? titulos : fila + 1;
+	}
+
+	private boolean estaNumerada(int fila) {
+		var contenido = hoja.getRow(fila - 1);
+		return contenido != null && IntStream.rangeClosed(1, Math.max(contenido.getLastCellNum(), 0))
+				.anyMatch(c -> !columnas.containsValue(c) && esNumero(fila, c, fila - titulos));
 	}
 
 	/** Orden, función de los responsables y licencia: lo único que la tabla trae escrito. */
@@ -280,7 +298,7 @@ final class DetectorMapa {
 	Set<Integer> filasDeDatos() {
 		Set<Integer> todas = new TreeSet<>();
 		encabezado.values().forEach(c -> todas.add(new CellAddress(c).getRow() + 1));
-		IntStream.rangeClosed(titulos, finDeTabla()).filter(f -> f > 0).forEach(todas::add);
+		IntStream.rangeClosed(titulos, finDeTabla).filter(f -> f > 0).forEach(todas::add);
 		return todas;
 	}
 

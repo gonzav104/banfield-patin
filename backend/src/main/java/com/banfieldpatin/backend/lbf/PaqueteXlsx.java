@@ -5,6 +5,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.URI;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.Arrays;
@@ -14,9 +16,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.NavigableMap;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.stream.IntStream;
 import java.util.zip.CRC32;
+import java.util.zip.DataFormatException;
+import java.util.zip.Inflater;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
@@ -29,7 +35,6 @@ import javax.xml.transform.TransformerFactory;
 import javax.xml.transform.dom.DOMSource;
 import javax.xml.transform.stream.StreamResult;
 
-import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
 import org.apache.commons.compress.archivers.zip.ZipFile;
 import org.apache.commons.compress.utils.SeekableInMemoryByteChannel;
 import org.w3c.dom.Document;
@@ -57,6 +62,12 @@ final class PaqueteXlsx {
 	/** Cuánto ocupan las fechas, los tamaños de 64 bits y la marca de Java. */
 	private static final Map<Integer, Integer> CAMPOS = Map.of(0x5455, 13, 0x0001, 28, 0xcafe, 0);
 	private static final int RELLENO_DE_EXCEL = 0xa220;
+	private static final int FIRMA_PARTE = 0x04034b50;
+	private static final int FIRMA_DESCRIPTOR = 0x08074b50;
+	private static final int FIRMA_DIRECTORIO = 0x02014b50;
+	private static final int FIRMA_FIN = 0x06054b50;
+	private static final int LARGO_FIN = 22;
+	private static final int CON_DESCRIPTOR = 8;
 
 	private final Map<String, byte[]> partes;
 
@@ -72,7 +83,7 @@ final class PaqueteXlsx {
 			Map<String, byte[]> partes = descomprimir(libro);
 			comprobarDirectorio(libro, partes);
 			return new PaqueteXlsx(partes);
-		} catch (IOException | IllegalArgumentException e) {
+		} catch (IOException | IllegalArgumentException | IndexOutOfBoundsException e) {
 			throw new PlantillaNoCompatibleException("El archivo no es un XLSX íntegro.", e);
 		}
 	}
@@ -110,22 +121,102 @@ final class PaqueteXlsx {
 			var entradas = Collections.list(zip.getEntries());
 			boolean coincide = entradas.size() == partes.size() && entradas.stream().allMatch(entrada -> {
 				byte[] contenido = partes.get(entrada.getName());
-				return contenido != null && entrada.getSize() == contenido.length && entrada.getCrc() == crc(contenido) && sinAgregados(entrada);
+				return contenido != null && entrada.getSize() == contenido.length && entrada.getCrc() == crc(contenido);
 			});
 			if (!coincide) {
 				throw new PlantillaNoCompatibleException("El directorio del archivo no coincide con su contenido.");
 			}
+			if (!sinAgregados(ByteBuffer.wrap(libro).order(ByteOrder.LITTLE_ENDIAN))) {
+				throw new PlantillaNoCompatibleException("El archivo lleva datos agregados por el programa que lo comprimió.");
+			}
 		}
 	}
 
-	/** Un comentario o un campo adicional viajan con el archivo sin que ningún programa los muestre. Excel solo agrega un relleno vacío. */
-	private static boolean sinAgregados(ZipArchiveEntry entrada) {
-		String comentario = entrada.getComment();
-		return (comentario == null || comentario.isEmpty()) && Arrays.stream(entrada.getExtraFields(true)).allMatch(campo -> {
-			byte[] datos = campo.getLocalFileDataData();
-			return datos.length <= CAMPOS.getOrDefault(campo.getHeaderId().getValue(), -1) || campo.getHeaderId().getValue() == RELLENO_DE_EXCEL && datos.length >= 4
-					&& IntStream.range(4, datos.length).allMatch(i -> datos[i] == 0);
+	/**
+	 * Un comentario, un campo adicional o unos bytes entre dos partes viajan con el archivo sin que ningún programa los muestre. Se
+	 * recorre el ZIP byte por byte porque las bibliotecas rearman los campos que conocen y pierden lo que sobra.
+	 */
+	private static boolean sinAgregados(ByteBuffer zip) {
+		int fin = zip.limit() - LARGO_FIN;
+		if (zip.getInt(fin) != FIRMA_FIN) {
+			return false;
+		}
+		int directorio = zip.getInt(fin + 16);
+		// Dónde empieza cada parte y dónde termina lo que ocupa, sin contar su descriptor.
+		NavigableMap<Integer, Integer> tramos = new TreeMap<>();
+		Set<Integer> conDescriptor = new HashSet<>();
+		int i = directorio;
+		while (i < fin) {
+			int nombre = zip.getShort(i + 28);
+			int campos = zip.getShort(i + 30);
+			int parte = zip.getInt(i + 42);
+			int nombreLocal = zip.getShort(parte + 26);
+			int camposLocales = zip.getShort(parte + 28);
+			if (zip.getInt(i) != FIRMA_DIRECTORIO || zip.getInt(parte) != FIRMA_PARTE || nombre != nombreLocal || zip.getShort(i + 32) != 0
+					|| !sinCola(zip, parte + 30 + nombre + camposLocales, zip.getInt(i + 20), zip.getInt(i + 24), zip.getShort(i + 10))
+					|| !camposAdmitidos(zip, i + 46 + nombre, campos) || !camposAdmitidos(zip, parte + 30 + nombre, camposLocales)) {
+				return false;
+			}
+			tramos.put(parte, parte + 30 + nombre + camposLocales + zip.getInt(i + 20));
+			if ((zip.getShort(i + 8) & CON_DESCRIPTOR) != 0) {
+				conDescriptor.add(parte);
+			}
+			i += 46 + nombre + campos;
+		}
+		if (i != fin || tramos.isEmpty() || tramos.firstKey() != 0) {
+			return false;
+		}
+		return tramos.entrySet().stream().allMatch(t -> {
+			Integer siguiente = tramos.higherKey(t.getKey());
+			int sobra = (siguiente == null ? directorio : siguiente) - t.getValue();
+			return sobra == 0 || conDescriptor.contains(t.getKey()) && (sobra == 12 || sobra == 16 && zip.getInt(t.getValue()) == FIRMA_DESCRIPTOR);
 		});
+	}
+
+	/** El tamaño comprimido que declara el directorio tiene que ser justo el que hace falta para obtener la parte. */
+	private static boolean sinCola(ByteBuffer zip, int desde, int comprimido, int entero, short metodo) {
+		if (metodo == ZipEntry.STORED) {
+			return comprimido == entero;
+		}
+		var descompresor = new Inflater(true);
+		try {
+			descompresor.setInput(zip.array(), desde, comprimido);
+			byte[] tramo = new byte[8192];
+			while (!descompresor.finished()) {
+				if (descompresor.inflate(tramo) == 0 && !descompresor.finished() || descompresor.getBytesWritten() > entero) {
+					return false;
+				}
+			}
+			return descompresor.getBytesRead() == comprimido;
+		} catch (DataFormatException e) {
+			return false;
+		} finally {
+			descompresor.end();
+		}
+	}
+
+	private static boolean camposAdmitidos(ByteBuffer zip, int desde, int largo) {
+		int i = desde;
+		while (i + 4 <= desde + largo) {
+			byte[] datos = new byte[Short.toUnsignedInt(zip.getShort(i + 2))];
+			if (i + 4 + datos.length > desde + largo) {
+				return false;
+			}
+			zip.get(i + 4, datos);
+			if (!admitido(Short.toUnsignedInt(zip.getShort(i)), datos)) {
+				return false;
+			}
+			i += 4 + datos.length;
+		}
+		return i == desde + largo;
+	}
+
+	private static boolean admitido(int campo, byte[] datos) {
+		if (campo != RELLENO_DE_EXCEL) {
+			return datos.length <= CAMPOS.getOrDefault(campo, -1);
+		}
+		// Una firma, el largo pedido y ceros.
+		return datos.length >= 4 && datos[0] == 0x28 && datos[1] == (byte) 0xa0 && IntStream.range(4, datos.length).allMatch(i -> datos[i] == 0);
 	}
 
 	private static long crc(byte[] contenido) {

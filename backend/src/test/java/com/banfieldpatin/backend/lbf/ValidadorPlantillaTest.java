@@ -29,8 +29,11 @@ import java.util.stream.IntStream;
 import org.apache.poi.poifs.filesystem.POIFSFileSystem;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
 import com.banfieldpatin.backend.competencias.TipoCompetencia;
 import com.banfieldpatin.backend.lbf.MapaPlantilla.Columnas;
@@ -222,7 +225,7 @@ class ValidadorPlantillaTest {
 			hoja.setRepeatingRows(CellRangeAddress.valueOf("14:14"));
 		})), Motivo.ESTRUCTURA, "ya repite títulos");
 		rechaza(nacional(CORRIDA.bytes((hoja, libro) -> hoja.setRowBreak(18))), Motivo.ESTRUCTURA, "saltos de página");
-		rechaza(nacional(CORRIDA.bytes((hoja, libro) -> hoja.addMergedRegion(CellRangeAddress.valueOf("F16:F17")))), Motivo.ESTRUCTURA, "F17");
+		rechaza(nacional(CORRIDA.bytes((hoja, libro) -> hoja.addMergedRegion(CellRangeAddress.valueOf("F16:F17")))), Motivo.ESTRUCTURA, "La prueba con datos sintéticos no salió bien. ");
 	}
 
 	/** Falta el modelo oficial en blanco: no se deducen sus rótulos. */
@@ -250,6 +253,33 @@ class ValidadorPlantillaTest {
 				Motivo.DATOS_PERSONALES, "«LBF_Modelo_Federados_»: vaciá F16");
 	}
 
+	/** Una letra y dos puntos son una unidad de disco solo si la letra está sola. */
+	@Test
+	void unRotuloConBarraNoEsUnaCarpeta() {
+		for (String texto : new String[] { "Categoría:/", "Institución:\\ " }) {
+			assertThat(nacional(CORRIDA.bytes((hoja, libro) -> celda(libro.getSheetAt(2), "C3").setCellValue(texto))).rechazos()).isEmpty();
+		}
+	}
+
+	/** Sin los rótulos de los responsables no se sabe dónde termina la tabla, pero sus filas siguen siendo datos. */
+	@Test
+	void revisaLasFilasAunqueFaltenLosResponsables() {
+		var revision = nacional(CORRIDA.bytes((hoja, libro) -> {
+			var federados = libro.getSheetAt(0);
+			sinResponsables(federados);
+			celda(federados, "F16").setCellValue("Persona " + PERSONA);
+		}));
+		rechaza(revision, Motivo.DATOS_PERSONALES, "«LBF_Modelo_Federados_»: vaciá F16");
+	}
+
+	private static void sinResponsables(org.apache.poi.xssf.usermodel.XSSFSheet hoja) {
+		hoja.forEach(fila -> fila.forEach(c -> {
+			if (c.getCellType() == org.apache.poi.ss.usermodel.CellType.STRING && c.getStringCellValue().matches("(?i).*(t[eé]cnico|delegado).*")) {
+				c.setBlank();
+			}
+		}));
+	}
+
 	/** Aunque el documento se borre, Excel guarda el resultado de la fórmula hasta recalcular. */
 	@Test
 	void rechazaElResultadoGuardadoDeUnaLicencia() throws Exception {
@@ -259,7 +289,7 @@ class ValidadorPlantillaTest {
 	}
 
 	@ParameterizedTest(name = "{0}")
-	@CsvSource(delimiter = '|', value = { "correo|escribir a persona.inventada@example.com", "documento|DNI 99.000.001", "documento sin puntos|99000001",
+	@CsvSource(delimiter = '|', value = { "correo|escribir a persona.inventada@example.com", "documento|DNI 99.000.001", "documento pegado a un punto|DNI.99.000.001", "documento sin puntos|99000001",
 			"teléfono|11 5555-0000" })
 	void rechazaTextosConFormaDeDatoPersonalEnCualquierHoja(String caso, String texto) {
 		rechaza(nacional(CORRIDA.bytes((hoja, libro) -> celda(libro.getSheetAt(2), "C40").setCellValue(texto))), Motivo.DATOS_PERSONALES, "C40");
@@ -364,7 +394,92 @@ class ValidadorPlantillaTest {
 				zip.write(parte.getValue());
 			}
 		}
-		rechaza(nacional(salida.toByteArray()), Motivo.ARCHIVO, "dañado");
+		rechaza(nacional(salida.toByteArray()), Motivo.ARCHIVO, "agregados");
+	}
+
+	/** El directorio final del ZIP lleva su propia copia de los campos adicionales. */
+	@Test
+	void rechazaCamposAdicionalesSoloEnElDirectorioDelZip() throws Exception {
+		byte[] relleno = { 0x28, (byte) 0xa0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+		byte[] datos = ("(\u00a0\0\0" + PERSONA + "\0\0\0").getBytes(StandardCharsets.ISO_8859_1);
+		assertThat(nacional(conCampo(relleno, relleno)).rechazos()).isEmpty();
+		rechaza(nacional(conCampo(relleno, datos)), Motivo.ARCHIVO, "agregados");
+		rechaza(nacional(conCampo(datos, relleno)), Motivo.ARCHIVO, "agregados");
+		byte[] otraFirma = relleno.clone();
+		otraFirma[0] = 'J';
+		rechaza(nacional(conCampo(otraFirma, otraFirma)), Motivo.ARCHIVO, "agregados");
+	}
+
+	/** Una parte suelta ya explica por qué el archivo no se puede abrir: no se suma que está dañado. */
+	@Test
+	void unaParteSueltaNoSeInformaTambienComoArchivoDaniado() throws Exception {
+		var partes = oficial();
+		partes.put("xl/extra.bin", PERSONA.getBytes(StandardCharsets.UTF_8));
+		assertThat(revisar(partes).rechazos()).extracting(Hallazgo::motivo).containsExactly(Motivo.CONTENIDO_OCULTO);
+	}
+
+	/** Las bibliotecas rearman los campos que conocen y pierden lo que sobra: se mira cada byte del ZIP. */
+	@Test
+	void rechazaBytesEscondidosEntreLasPartesDelZip() throws Exception {
+		byte[] oculto = ("Persona " + PERSONA).getBytes(StandardCharsets.UTF_8);
+		for (int campo : new int[] { 0x5455, 0x0001, 0xcafe, 0x000a }) {
+			byte[] datos = unir(new byte[] { (byte) campo, (byte) (campo >> 8), (byte) (oculto.length + 28), 0 }, new byte[28], oculto);
+			byte[] archivo = LibroSintetico.zip(oficial());
+			rechaza(nacional(conBytes(archivo, datos)), Motivo.ARCHIVO, "agregados");
+		}
+		rechaza(nacional(antesDelDirectorio(LibroSintetico.zip(oficial()), oculto)), Motivo.ARCHIVO, "agregados");
+		// Lo mismo, pero contado como parte de la última: descomprimirla no lo muestra. La firma hace que un lector secuencial se detenga ahí.
+		byte[] conFirma = unir(new byte[] { 'P', 'K', 1, 2 }, oculto);
+		byte[] archivo = antesDelDirectorio(LibroSintetico.zip(oficial()), conFirma);
+		var b = java.nio.ByteBuffer.wrap(archivo).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+		int ultima = 0;
+		for (int i = b.getInt(archivo.length - 6); b.getInt(i) == 0x02014b50; i += 46 + b.getShort(i + 28) + b.getShort(i + 30) + b.getShort(i + 32)) {
+			ultima = i;
+		}
+		int descriptor = (b.getShort(ultima + 8) & 8) == 0 ? 0 : 16;
+		b.putInt(ultima + 20, b.getInt(ultima + 20) + descriptor + conFirma.length);
+		rechaza(nacional(archivo), Motivo.ARCHIVO, "agregados");
+	}
+
+	/** Agrega un campo a la primera parte, junto a su contenido, y corre todo lo que sigue. */
+	private static byte[] conBytes(byte[] zip, byte[] campo) {
+		int corte = 30 + zip[26];
+		byte[] nuevo = unir(Arrays.copyOf(zip, corte), campo, Arrays.copyOfRange(zip, corte, zip.length));
+		nuevo[28] = (byte) campo.length;
+		return correr(nuevo, campo.length, true);
+	}
+
+	private static byte[] antesDelDirectorio(byte[] zip, byte[] oculto) {
+		int directorio = java.nio.ByteBuffer.wrap(zip).order(java.nio.ByteOrder.LITTLE_ENDIAN).getInt(zip.length - 6);
+		return correr(unir(Arrays.copyOf(zip, directorio), oculto, Arrays.copyOfRange(zip, directorio, zip.length)), oculto.length, false);
+	}
+
+	private static byte[] correr(byte[] zip, int cuanto, boolean tambienLasPartes) {
+		var b = java.nio.ByteBuffer.wrap(zip).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+		int directorio = b.getInt(zip.length - 6) + cuanto;
+		b.putInt(zip.length - 6, directorio);
+		for (int i = directorio; tambienLasPartes && b.getInt(i) == 0x02014b50; i += 46 + b.getShort(i + 28) + b.getShort(i + 30) + b.getShort(i + 32)) {
+			b.putInt(i + 42, b.getInt(i + 42) == 0 ? 0 : b.getInt(i + 42) + cuanto);
+		}
+		return zip;
+	}
+
+	private static byte[] conCampo(byte[] local, byte[] central) throws Exception {
+		var salida = new ByteArrayOutputStream();
+		try (var zip = new org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream(salida)) {
+			for (var parte : oficial().entrySet()) {
+				var entrada = new org.apache.commons.compress.archivers.zip.ZipArchiveEntry(parte.getKey());
+				var campo = new org.apache.commons.compress.archivers.zip.UnrecognizedExtraField();
+				campo.setHeaderId(new org.apache.commons.compress.archivers.zip.ZipShort(0xa220));
+				campo.setLocalFileDataData(local);
+				campo.setCentralDirectoryData(central);
+				entrada.addExtraField(campo);
+				zip.putArchiveEntry(entrada);
+				zip.write(parte.getValue());
+				zip.closeArchiveEntry();
+			}
+		}
+		return salida.toByteArray();
 	}
 
 	// Archivos dañados o de otro tipo
@@ -391,11 +506,25 @@ class ValidadorPlantillaTest {
 		rechaza(nacional(unir(PERSONA.getBytes(StandardCharsets.UTF_8), entero)), Motivo.ARCHIVO, "no es un libro de Excel");
 	}
 
+	/** Para distinguir un archivo roto de un error propio queda dónde falló, nunca el mensaje: puede repetir contenido. */
+	@Test
+	@ExtendWith(OutputCaptureExtension.class)
+	void registraDondeFalloSinElContenido(CapturedOutput salida) throws Exception {
+		var partes = oficial();
+		cambiar(partes, INSTRUCTIVO, "<c r=\"A1\"", "<c r=\"A1\"><v>1</v></c><c r=\"A1\"");
+		cambiar(partes, INSTRUCTIVO, "</sheetData>", "<row r=\"2000\"><c r=\"A2000\" t=\"inlineStr\"><is><t>" + PERSONA + "</t></is></c></row></sheetData>");
+		rechaza(revisar(partes), Motivo.ARCHIVO, "dañado");
+		assertThat(salida.getAll()).contains("Plantilla rechazada por PlantillaNoCompatibleException en ").doesNotContain(PERSONA);
+	}
+
 	@ParameterizedTest(name = "{0}")
 	@CsvSource(delimiter = '|', quoteCharacter = '~', value = { "XML cortado|xl/worksheets/sheet3.xml|</worksheet>||dañado",
 			"entidad externa|xl/worksheets/sheet3.xml|<worksheet|<!DOCTYPE x [<!ENTITY e SYSTEM \"file:///etc/passwd\">]><worksheet|dañado",
 			"texto que no existe|xl/worksheets/sheet3.xml|t=\"s\"><v>|t=\"s\"><v>9|dañado",
 			"estilo que no existe|xl/worksheets/sheet2.xml|<c r=\"A13\" s=\"15\"|<c r=\"A13\" s=\"4000\"|dañado",
+			"valor lógico inválido|xl/worksheets/sheet3.xml|</sheetData>|<row r=\"2000\"><c r=\"A2000\" t=\"b\"><v>7</v></c></row></sheetData>|dañado",
+			"error inválido|xl/worksheets/sheet3.xml|</sheetData>|<row r=\"2000\"><c r=\"A2000\" t=\"e\"><v>Inventada</v></c></row></sheetData>|dañado",
+			"número inválido|xl/worksheets/sheet3.xml|</sheetData>|<row r=\"2000\"><c r=\"A2000\"><v>Inventada</v></c></row></sheetData>|dañado",
 			"celda repetida|xl/worksheets/sheet3.xml|<c r=\"A1\"|<c r=\"A1\"><v>1</v></c><c r=\"A1\"|dañado",
 			"hoja sin su parte|xl/_rels/workbook.xml.rels|worksheets/sheet3.xml|worksheets/sheet9.xml|dañado" })
 	void rechazaLibrosDaniados(String caso, String parte, String antes, String despues, String mensaje) throws Exception {
@@ -423,23 +552,61 @@ class ValidadorPlantillaTest {
 
 	@Test
 	void respondeEnseguidaAnteTextosLargosRepetidos() throws Exception {
-		for (String texto : new String[] { "a@".repeat(16_000), "x" + "\u0316\u0301".repeat(16_000) }) {
-			for (int celdas : new int[] { 1, 25, 20_000 }) {
+		for (String signos : new String[] { "a@", "\u0316\u0301", "\u0316\u0316\u0316\u0316\uFF9E" }) {
+			// Cuántas celdas y de qué largo: uno solo, muchos medianos, uno enorme.
+			for (int[] caso : new int[][] { { 1, 4_000 }, { 24, 4_000 }, { 10_000, 4_000 }, { 1, 30_000 } }) {
+				String texto = ("x" + signos.repeat(caso[1])).substring(0, caso[1]);
 				var partes = oficial();
-				String textos = texto(partes, TEXTOS);
-				int nuevo = textos.split("<si>", -1).length - 1;
-				partes.put(TEXTOS, textos.replace("</sst>", "<si><t>" + texto + "</t></si></sst>").getBytes(StandardCharsets.UTF_8));
-				cambiar(partes, INSTRUCTIVO, "</sheetData>", IntStream.range(0, celdas).mapToObj(i -> "<row r=\"" + (2_000 + i) + "\"><c r=\"A" + (2_000 + i) + "\" t=\"s\"><v>" + nuevo + "</v></c></row>")
-						.collect(Collectors.joining()) + "</sheetData>");
+				int nuevo = texto(partes, TEXTOS).split("<si>", -1).length - 1;
+				partes.put(TEXTOS, texto(partes, TEXTOS).replace("</sst>", "<si><t>" + texto + "</t></si></sst>").getBytes(StandardCharsets.UTF_8));
+				filas(partes, caso[0], i -> " t=\"s\"><v>" + nuevo + "</v>");
 				var revision = assertTimeoutPreemptively(Duration.ofSeconds(8), () -> revisar(partes));
-				if (celdas > 1_000) {
-					rechaza(revision, Motivo.ARCHIVO, "supera el máximo");
+				if (caso[0] * caso[1] < 100_000 && caso[1] <= 4_000) {
+					assertThat(revision.avisos()).extracting(Hallazgo::mensaje).singleElement().asString().contains("A2000");
 				}
 				else {
-					assertThat(revision.avisos()).extracting(Hallazgo::mensaje).singleElement().asString().contains("A2000");
+					rechaza(revision, Motivo.ARCHIVO, "supera el máximo");
 				}
 			}
 		}
+	}
+
+	/** Una fórmula compartida se escribe una vez y se interpreta en cada celda. */
+	@Test
+	void respondeEnseguidaAnteFormulasLargas() throws Exception {
+		for (int largo : new int[] { 60, 2_000 }) {
+			for (String copia : new String[] { "/>", "> </f>" }) {
+				var partes = oficial();
+				filas(partes, 4_000, i -> "><f t=\"shared\" si=\"0\"" + (i == 0 ? " ref=\"A2000:A5999\">" + "A1+".repeat(largo) + "1</f>" : copia));
+				rechaza(assertTimeoutPreemptively(Duration.ofSeconds(8), () -> revisar(partes)), Motivo.ARCHIVO, "supera el máximo");
+			}
+		}
+	}
+
+	@Test
+	void rechazaUnEncabezadoDePaginaDesmedido() throws Exception {
+		var partes = oficial();
+		partes.put(INSTRUCTIVO, texto(partes, INSTRUCTIVO).replaceFirst("<headerFooter.*?(</headerFooter>|/>)", "").getBytes(StandardCharsets.UTF_8));
+		cambiar(partes, INSTRUCTIVO, "<drawing ", "<headerFooter><oddHeader>" + "a".repeat(5_000) + "</oddHeader></headerFooter><drawing ");
+		rechaza(revisar(partes), Motivo.ARCHIVO, "supera el máximo");
+	}
+
+	@Test
+	void respondeEnseguidaAnteUnaNumeracionLarguisima() {
+		byte[] larga = CORRIDA.bytes((hoja, libro) -> {
+			var federados = libro.getSheetAt(0);
+			sinResponsables(federados);
+			int titulos = IntStream.rangeClosed(1, 40).filter(i -> "APELLIDO Y NOMBRE".equals(celda(federados, "F" + i).toString())).findFirst().orElseThrow();
+			for (int i = 1; i <= 12_000; i++) {
+				celda(federados, "A" + (titulos + i)).setCellValue(i);
+			}
+		});
+		assertThat(assertTimeoutPreemptively(Duration.ofSeconds(8), () -> nacional(larga))).isNotNull();
+	}
+
+	private static void filas(Map<String, byte[]> partes, int cuantas, java.util.function.IntFunction<String> celda) {
+		cambiar(partes, INSTRUCTIVO, "</sheetData>", IntStream.range(0, cuantas).mapToObj(i -> "<row r=\"" + (2_000 + i) + "\"><c r=\"A" + (2_000 + i) + "\"" + celda.apply(i) + "</c></row>")
+				.collect(Collectors.joining()) + "</sheetData>");
 	}
 
 	/** Archivos chicos que obligarían a recorrer millones de celdas. */

@@ -32,9 +32,12 @@ final class InspectorPaquete {
 	private static final String PARTE_TIPOS = "[Content_Types].xml";
 	/** Alcanzan para varias veces la plantilla oficial; cada elemento de XML ocupa en memoria mucho más que en el archivo. */
 	private static final int MAXIMO_XML = 4 * 1024 * 1024;
-	private static final int MAXIMO_ETIQUETAS = 400_000;
+	/** Las plantillas oficiales tienen unas 23.000 etiquetas, 2.200 caracteres en total, textos de 105 y fórmulas de 5. */
+	private static final int MAXIMO_ETIQUETAS = 150_000;
 	/** Caracteres de todas las celdas juntas. */
-	private static final int MAXIMO_LEIDO = 1_000_000;
+	private static final int MAXIMO_LEIDO = 100_000;
+	private static final int MAXIMO_TEXTO = 4_000;
+	private static final int MAXIMO_FORMULA = 200;
 	private static final int MAXIMO_NOMBRE = 100;
 	private static final int MAXIMO_HOJAS = 20;
 	private static final int MAXIMO_COLUMNAS = 200;
@@ -69,7 +72,7 @@ final class InspectorPaquete {
 	private static final Map<String, String> ELEMENTOS = ordenado("hyperlink", "hipervínculos", "hlink", "hipervínculos", "conditionalFormatting",
 			"formato condicional", "dataValidation", "listas o validaciones de datos", "autoFilter", "filtros", "tablePart", "tablas de Excel", "ole", "objetos incrustados",
 			"control", "controles", "customWorkbookView", "vistas personalizadas", "protectedRanges", "rangos con permisos propios", "legacyDrawingHF", "imágenes en el encabezado o pie de página", "legacyDrawing", "comentarios", "ignoredErrors", "avisos de error omitidos", "scenario", "escenarios", "customSheetView", "vistas personalizadas", "externalReference",
-			"vínculos a otros archivos", "pivotCache", "tablas dinámicas", "sp", "formas o cuadros de texto", "grpSp", "formas o cuadros de texto", "cxnSp",
+			"vínculos a otros archivos", "pivotCache", "tablas dinámicas", "sparkline", "minigráficos", "sp", "formas o cuadros de texto", "grpSp", "formas o cuadros de texto", "cxnSp",
 			"formas o cuadros de texto", "txBody", "formas o cuadros de texto", "graphicFrame", "gráficos");
 	/** Cómo se quita, cuando no alcanza con borrarlo. */
 	private static final Map<String, String> REMEDIOS = ordenado("comentarios o imágenes en el encabezado o pie de página",
@@ -118,6 +121,10 @@ final class InspectorPaquete {
 	/** Cuántas celdas usan cada texto compartido. */
 	private final Map<Integer, Integer> usos = new HashMap<>();
 	private long caracteres;
+	/** Celdas que toman la fórmula de otra, y la más larga que pueden tomar. */
+	private long compartidas;
+	private int formulaMasLarga;
+	private int textoMasLargo;
 	private final Set<String> hojas = new HashSet<>();
 	private int estilos;
 	private boolean abrible = true;
@@ -136,6 +143,7 @@ final class InspectorPaquete {
 			inspector.revisar();
 		} catch (PlantillaNoCompatibleException e) {
 			// Sin su mensaje: nombra partes, y el nombre de una parte también es contenido del archivo.
+			ValidadorPlantilla.registrar(e);
 			inspector.daniado();
 		}
 		return new Resultado(inspector.abrible, inspector.rechazos, inspector.avisos);
@@ -163,6 +171,10 @@ final class InspectorPaquete {
 		}
 		for (String parte : paquete.nombres()) {
 			String tipo = partes.get(parte);
+			if (tipo == null && !esXml(parte)) {
+				// Ya se informó como suelta.
+				continue;
+			}
 			if (tipo == null || !Set.of("image", "printerSettings").contains(tipo)) {
 				var documento = esXml(parte) ? paquete.xml(parte) : null;
 				if (documento == null || GramaticaXlsx.desmedido(documento)) {
@@ -385,6 +397,7 @@ final class InspectorPaquete {
 					rechazar(Motivo.CONTENIDO_OCULTO, lugares.get(parte) + ": oculta todas las filas sin alto propio. Seleccioná toda la hoja y mostralas.");
 				}
 			}
+			case "oddHeader", "oddFooter", "evenHeader", "evenFooter", "firstHeader", "firstFooter" -> leer(e.getTextContent());
 			case "row" -> estilo(e, "s");
 			case "col" -> estilo(e, "style");
 			case "c" -> {
@@ -392,6 +405,10 @@ final class InspectorPaquete {
 				celda(e);
 			}
 			case "f" -> {
+				int largo = e.getTextContent().length();
+				formulaMasLarga = Math.max(formulaMasLarga, largo);
+				compartidas += largo == 0 || e.getAttribute("t").equals("shared") && !e.hasAttribute("ref") ? 1 : 0;
+				caracteres += largo;
 				if (!FormulaXlsx.admitida(e.getTextContent())) {
 					String celda = ((Element) e.getParentNode()).getAttribute("r");
 					rechazar(Motivo.CONTENIDO_NO_ADMITIDO, lugares.get(parte) + ": la fórmula de " + (CELDA.matcher(celda).matches() ? celda : "una celda")
@@ -417,12 +434,12 @@ final class InspectorPaquete {
 		if (conTexto && !enLaCelda || enLaCelda && (!valores.isEmpty() || !hijos(c, "f").isEmpty())) {
 			noSeVe();
 		}
-		caracteres += conTexto ? c.getTextContent().length() : 0;
+		leer(conTexto ? c.getTextContent() : "");
 		if (valores.isEmpty()) {
 			return;
 		}
 		String valor = valores.getFirst().getTextContent();
-		caracteres += valor.length();
+		leer(valor);
 		boolean valido = switch (c.getAttribute("t")) {
 			case "s" -> {
 				usos.merge(entero(valor), 1, Integer::sum);
@@ -436,6 +453,11 @@ final class InspectorPaquete {
 		if (!valido) {
 			daniado();
 		}
+	}
+
+	private void leer(String texto) {
+		caracteres += texto.length();
+		textoMasLargo = Math.max(textoMasLargo, texto.length());
 	}
 
 	private void estilo(Element e, String atributo) {
@@ -507,7 +529,7 @@ final class InspectorPaquete {
 			return lista != null && (lista.getLocalName().equals("HeadingPairs") ? TITULOS.contains(texto) : nombraHoja(texto));
 		}
 		var forma = PROPIEDAD.get(e.getLocalName());
-		return texto.isBlank() || e.getLocalName().equals("i4") || forma != null && PROPIEDADES.get(forma).matcher(texto).matches();
+		return texto.isBlank() || e.getLocalName().equals("i4") && texto.matches("[0-9]{1,4}") || forma != null && PROPIEDADES.get(forma).matcher(texto).matches();
 	}
 
 	private static boolean tieneElementos(Element e) {
@@ -533,10 +555,13 @@ final class InspectorPaquete {
 			daniado();
 		}
 		for (int i = 0; i < textos.size(); i++) {
-			caracteres += (long) usos.getOrDefault(i, 0) * textos.get(i).getTextContent().length();
+			int largo = textos.get(i).getTextContent().length();
+			caracteres += (long) usos.getOrDefault(i, 0) * largo;
+			textoMasLargo = Math.max(textoMasLargo, largo);
 		}
 		// Un texto se guarda una vez y se lee en cada celda: un archivo chico puede obligar a leer gigabytes.
-		if (caracteres > MAXIMO_LEIDO) {
+		caracteres += compartidas * formulaMasLarga;
+		if (caracteres > MAXIMO_LEIDO || textoMasLargo > MAXIMO_TEXTO || formulaMasLarga > MAXIMO_FORMULA) {
 			rechazar(Motivo.ARCHIVO, DEMASIADO);
 			return;
 		}

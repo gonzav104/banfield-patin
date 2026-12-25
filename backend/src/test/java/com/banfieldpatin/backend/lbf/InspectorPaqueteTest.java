@@ -154,6 +154,7 @@ class InspectorPaqueteTest {
 	@CsvSource(delimiter = '|', quoteCharacter = '~', value = { "programa||<Application>Inventada</Application>", "autor con otro elemento|<dc:creator><x/>Inventada</dc:creator>|",
 			"atributo del autor|<dc:creator persona=\"Inventada\"/>|", "título de una parte||<TitlesOfParts><vt:vector size=\"1\" baseType=\"lpstr\"><vt:lpstr>INSTRUCTIVO!Inventada</vt:lpstr></vt:vector></TitlesOfParts>",
 			"fecha que no lo es|<dcterms:created>Inventada</dcterms:created>|",
+			"cantidad que no lo es||<HeadingPairs><vt:vector size=\"1\" baseType=\"variant\"><vt:variant><vt:i4>3.99000001</vt:i4></vt:variant></vt:vector></HeadingPairs>",
 			"comentario||<Company><!--Inventada--></Company>", "tipo de lista||<HeadingPairs><vt:vector size=\"1\" baseType=\"Inventada\"/></HeadingPairs>" })
 	void rechazaPropiedadesConOtroContenido(String caso, String nucleo, String extendidas) throws Exception {
 		var partes = oficial();
@@ -235,6 +236,45 @@ class InspectorPaqueteTest {
 		partes.put("xl/media/image2.png", unir(Arrays.copyOf(png, 33), new byte[] { 0, 0, 0, (byte) texto.length }, "tEXt".getBytes(StandardCharsets.ISO_8859_1),
 				texto, new byte[4], Arrays.copyOfRange(png, 33, png.length)));
 		rechaza(revisar(partes), Motivo.DATOS_PERSONALES, "imagen");
+	}
+
+	/** Solo se admite el tramo de Adobe, que tiene un largo fijo y ningún texto. */
+	@Test
+	void rechazaTramosDeUnJpgQueNoSonDeLaImagen() throws Exception {
+		byte[] texto = ("Persona " + PERSONA).getBytes(StandardCharsets.ISO_8859_1);
+		for (int marca : new int[] { 0xee, 0xf0, 0xfd }) {
+			var partes = conTramo(marca, texto);
+			rechaza(revisar(partes), Motivo.DATOS_PERSONALES, "imagen");
+		}
+		assertThat(revisar(conTramo(0xee, "Adobe\0d\0\0\0\0\1".getBytes(StandardCharsets.ISO_8859_1))).rechazos()).isEmpty();
+	}
+
+	private static Map<String, byte[]> conTramo(int marca, byte[] contenido) throws Exception {
+		var partes = oficial();
+		byte[] jpg = partes.get("xl/media/image1.jpg");
+		partes.put("xl/media/image1.jpg", unir(Arrays.copyOf(jpg, 2), new byte[] { (byte) 0xff, (byte) marca, 0, (byte) (contenido.length + 2) }, contenido,
+				Arrays.copyOfRange(jpg, 2, jpg.length)));
+		return partes;
+	}
+
+	@Test
+	void rechazaUnPngConUnLargoImposible() throws Exception {
+		var partes = oficial();
+		byte[] png = partes.get("xl/media/image2.png");
+		partes.put("xl/media/image2.png", unir(Arrays.copyOf(png, 8), new byte[] { 0x7f, (byte) 0xff, (byte) 0xff, (byte) 0xff }, Arrays.copyOfRange(png, 12, png.length)));
+		rechaza(revisar(partes), Motivo.CONTENIDO_NO_ADMITIDO, "imagen");
+	}
+
+	/** Una imagen que quedó suelta no es un XML dañado: se nombra solo el problema real y se sigue mirando el resto. */
+	@Test
+	void unaImagenSueltaNoSeInformaComoArchivoDaniado() throws Exception {
+		var partes = oficial();
+		partes.put("xl/media/image9.png", partes.get("xl/media/image2.png"));
+		cambiar(partes, INSTRUCTIVO, "</sheetData>", "</sheetData><autoFilter ref=\"A1:B2\"/>");
+		var revision = revisar(partes);
+		rechaza(revision, Motivo.CONTENIDO_OCULTO, "sueltas");
+		rechaza(revision, Motivo.CONTENIDO_NO_ADMITIDO, "filtros");
+		assertThat(revision.rechazos()).extracting(Hallazgo::motivo).doesNotContain(Motivo.ARCHIVO);
 	}
 
 	@Test
@@ -332,7 +372,7 @@ class InspectorPaqueteTest {
 	@Test
 	void rechazaXmlQueAgotariaLaMemoria() throws Exception {
 		var partes = oficial();
-		cambiar(partes, INSTRUCTIVO, "<sheetData>", "<sheetData>" + "<row>".repeat(100_000) + "</row>".repeat(100_000));
+		cambiar(partes, INSTRUCTIVO, "<sheetData>", "<sheetData>" + "<row>".repeat(50_000) + "</row>".repeat(50_000));
 		rechaza(revisar(partes), Motivo.ARCHIVO, "dañado");
 		partes = oficial();
 		cambiar(partes, INSTRUCTIVO, "<sheetData>", "<sheetData>" + " ".repeat(9 * 1024 * 1024));

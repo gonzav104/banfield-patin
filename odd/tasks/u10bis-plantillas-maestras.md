@@ -149,4 +149,20 @@ Textual: «Apruebo la alternativa C para U10-BIS.» con las siete decisiones, lo
 - Último repaso: propiedades y pila cerradas. Quedaba el tiempo ante textos larguísimos repetidos en muchas celdas: se acotó el total que se lee y se quitaron dos costos cuadráticos con signos combinados. Este último ajuste se comprobó con las sondas del verificador, sin otra pasada suya.
 - Restos aceptados: un archivo armado a mano puede esconder unos pocos caracteres donde va una clave de protección, una fecha del ZIP, un prefijo o la posición de un dibujo. Ningún programa los escribe ahí por error.
 - Cada bloqueo quedó como prueba. Las sondas del verificador, repetidas sobre la corrección, dan rechazo o aviso; los archivos de Excel 16 mantienen su resultado esperado. Suite completa del backend: 2159 sin fallas.
-- RDD: `high`, `review_due: true`. El cambio entero supera el contexto de una revisión, así que los commits se reagruparon, antes de publicar, en tres cortes que compilan por separado: `9a7537f` (qué puede contener el archivo), `beb6719` (sus partes) y `fdb472d` (mapa y celdas). Consentimiento pendiente del responsable para cada uno.
+- RDD: `high`, `review_due: true`. El cambio entero supera el contexto de una revisión, así que los commits se reagruparon, antes de publicar, en tres cortes que compilan por separado: `9a7537f` (qué puede contener el archivo), `beb6719` (sus partes) y `fdb472d` (mapa y celdas). Resultado en L15.
+
+### L15 — 2026-12-25 — B1: revisión RDD
+- El responsable dio su consentimiento («granted») y se revisaron los tres cortes con las lentes de riesgo, resiliencia y confiabilidad. Los tres quedaron aprobados, sin nada bloqueante, y su autoridad se cerró con el acuse exacto.
+- Las observaciones no bloqueantes que dejaban un hueco se corrigieron en un commit aparte, con pruebas que fallaban antes:
+  - datos escondidos en la copia de los campos que lleva el directorio del ZIP, en tramos de un JPG o en una cantidad de las propiedades;
+  - un documento escrito justo después de un punto;
+  - nombres en las filas de Federados cuando faltan los rótulos de los responsables: ahora se rechazan, antes solo se avisaban;
+  - un PNG con un largo imposible, que terminaba en error;
+  - dos mensajes que nombraban mal el problema: datos agregados al comprimir e imágenes sueltas.
+- El verificador independiente revisó esa corrección y también el último ajuste de tiempos. Encontró una regresión propia (una numeración de miles de filas) y tres variantes: fórmulas compartidas largas, otros signos combinados y texto escondido en campos conocidos del ZIP.
+- En lugar de cerrar variantes de a una, los límites pasaron a la escala de las plantillas reales (23.000 etiquetas, 2.200 caracteres leídos, textos de 105 y fórmulas de 5): 150.000 etiquetas, 100.000 caracteres, textos de 4.000 y fórmulas de 200. El ZIP se recorre byte por byte, sin huecos entre partes.
+- Su último repaso dio por cerrados los cuatro puntos y mostró uno nuevo, texto escondido en la cola comprimida de una parte, más dos restos de tiempo. Se corrigieron con pruebas y con el archivo que él armó, sin otra pasada suya.
+- Restos aceptados: hasta 13 y 28 bytes en los campos de fecha y tamaño del ZIP. Suite completa del backend: 2176 sin fallas.
+- Un rechazo por error inesperado registra la clase del error y la línea del código, nunca su mensaje.
+- La firma del relleno que agrega Excel al ZIP se comprobó con archivos guardados por Excel 16.
+- Los límites que la revisión señaló sin prueba ya la tenían en otro corte, salvo los valores inválidos de una celda, que se agregaron.
