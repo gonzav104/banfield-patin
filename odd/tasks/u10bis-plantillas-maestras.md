@@ -22,7 +22,7 @@ Rama del diseño: `docs/9bis-u10bis-plantillas-maestras` · entrega: un PR por u
 
 **Etapa A · Generador** (sin base de datos, API ni pantallas)
 - [x] A1 · S1, S3 · inline · Motor de edición selectiva: lectura segura del ZIP, escritura de celdas, inserción y desplazamiento de filas, fórmulas, combinaciones y anclajes. Probado con libros sintéticos, sin conectarlo todavía. Evidencia en L6.
-- [ ] A2 · S1, S2 · **Espera la confirmación de E13 (L5).** Verificador independiente con POI y Nacional generado con el motor, sobre la copia sanitizada actual. Excel 16 y archivo de muestra para el responsable. Verificación independiente.
+- [ ] A2 · S1, S2 · inline · Verificador independiente con POI y Nacional generado con el motor, sobre la copia sanitizada actual. Excel 16 y archivo de muestra para el responsable. Verificación independiente. Autorizada en L7, evidencia en L8. Plantilla nueva validada en L9. Impresión ajustada y nombres largos en L10. Márgenes, encabezados repetidos y cortes de página en L11. **Falta la aprobación visual definitiva.**
 
 **Etapa B · Gestión de plantillas**
 - [ ] B1 · S4, S7 · Validación estructural, de seguridad y de privacidad; detección del mapa por rótulos. Verificación independiente (seguridad).
@@ -67,3 +67,58 @@ Textual: «Apruebo la alternativa C para U10-BIS.» con las siete decisiones, lo
 - Decisión: ante un elemento que depende de las filas y el motor no sabe correr, la ampliación se niega. Lista en el diseño, «Límites del motor».
 - Queda para A2: estilos de las excepciones, hoja activa y resultados de las fórmulas de Nacional.
 - Risk: none. Código nuevo sin conectar; la verificación independiente del motor corresponde a A2, cuando genera Nacional.
+
+### L7 — 2026-12-24 — A2 autorizada
+- Textual: «Confirmo que tengo una nueva plantilla Nacional limpia, Modelo LBF - carrera(2).xlsx. E13 está vacía y no contiene participantes cargados.» «Autorizo avanzar con A2 después de integrar A1 y verificar la CI de main.»
+- «Indicame dónde colocar ambas plantillas fuera del repositorio y de la carpeta protegida.» «Validá y sanitizá los metadatos.» «Mantener Intermedia como hoja inicial y única hoja de carga.» «Preservar Federados y el instructivo.» «Verificar con 3, 8, 12 y 30 deportistas sintéticos.» «Comparar estructura, fórmulas, imágenes, estilos e impresión.»
+- «Publicá el PR de A2 y prepará los Excel para mi revisión visual.» «No integres A2 ni avances con B1 sin mi aprobación.»
+- A1 integrada (#180, `cff3a11`) con la CI completa de `main` en verde.
+
+### L8 — 2026-12-24 — A2: Nacional con motor y verificador
+- `ListaNacional` declara los cambios, `HojaXlsx` los escribe y `VerificadorLista` compara el resultado con la plantilla en cada generación. APM no cambia.
+- RED: 50 pruebas fallaron contra métodos vacíos. GREEN: suite completa del backend, 1885 pruebas sin fallas.
+- Con 3 y con 30 deportistas cambian solo tres partes: la hoja Intermedia, la hoja activa en `workbook.xml` y los estilos agregados. Federados, instructivo, textos e imágenes conservan sus bytes.
+- 33 alteraciones deliberadas se rechazan, cada una por su motivo. Además: una parte de más, una imagen distinta y elementos que no acompañan a las filas.
+- Excel 16 abrió sin reparar las muestras de 3, 8, 12 y 30; rechazó un archivo roto a propósito. Imprimen en dos páginas, igual que la plantilla vacía.
+- La licencia se completa en la primera y la última fila aunque el modelo no la traiga: probado quitándola de la copia sanitizada.
+- Pendiente: la plantilla nueva no está todavía en la carpeta privada. Su validación y sanitización se hacen cuando llegue.
+- Verificación independiente: sin bloqueantes. Con 1 a 600 deportistas y textos especiales la salida es correcta, y APM conserva sus bytes respecto del código anterior (62 archivos). Encontró alteraciones que el verificador aceptaba (celdas o filas repetidas, formatos redefinidos, fórmula de matriz, texto con otro formato, hoja sin marcar): se corrigieron con 12 pruebas que antes fallaban y se repitieron sus sondas.
+- RDD: `medium`, `review_due: false` (`under_budget`).
+- Queda a decisión del responsable: un deportista puede registrarse con un nacimiento anterior a 1900, por ejemplo por un error de tipeo. Excel no admite esa fecha y la exportación se detiene con un error general. Antes salía una fecha rota. Los responsables ya tienen ese control.
+- Risk: item 6. Una diferencia con la plantilla oficial es difícil de notar a simple vista; la cubren el verificador en cada generación y la verificación independiente.
+
+### L9 — 2026-12-24 — Validación con la plantilla del responsable
+- Textual: «Verificá la plantilla y eliminá los metadatos personales en una copia.» «Conservá intacto el original.» «Repetí las pruebas con 3, 8, 12 y 30 deportistas sintéticos.» «Verificá la fidelidad del formato, fórmulas e imágenes.» «Prepará dos alternativas de impresión: original y ajustada a una página de ancho con altura automática.» «Generá los Excel y PDF comparativos para mi revisión.»
+- «Autorizo también corregir la validación de fechas de nacimiento en un PR independiente, tanto en frontend como backend.» «No integres A2 ni avances con B1 hasta mi aprobación visual.» «No actives banderas ni despliegues.»
+- Plantilla: sin participantes, E13 vacía, sin textos huérfanos, comentarios, vínculos ni filas, columnas u hojas ocultas. La inspección informó solo cantidades, tipos y ubicaciones.
+- Metadatos quitados en la copia: propiedades del documento (autor con un correo y fecha), `xl/metadata` con su referencia, y 3952 bytes después del final del JPG, con restos de otra imagen. El original conserva su huella. Ninguno de los dos se versiona.
+- Equivalencia con la copia sanitizada del repositorio, comparada con POI: mismas celdas, estilos, altos, anchos, combinaciones, impresión e imágenes por píxel. Solo faltan las fórmulas de licencia en B13 y B20, excepción ya aprobada. No hace falta reemplazar la copia versionada, así que las vistas previas conservan su revisión.
+- Las 211 pruebas de listas pasan con la plantilla nueva en una copia descartable del código. Se adaptaron ocho expectativas atadas al archivo anterior: índices de estilo, nombre de una imagen y las fórmulas de B13 y B20.
+- Excel 16 abrió sin reparar las ocho muestras y rechazó el archivo roto. Impresión original: dos páginas. Ajustada: una, con 3, 8, 12 y 30.
+- La alternativa ajustada cambia solo la configuración de página de Intermedia y todavía no está en el código: si se elige, se suma a las excepciones aprobadas y al verificador.
+
+### L10 — 2026-12-24 — Impresión ajustada y nombres largos
+- Textual: «Elijo la impresión ajustada a una página de ancho y altura automática.» «Evitar que los nombres largos aparezcan cortados.» «Priorizar el ajuste de texto y la altura de fila, preservando la legibilidad y el diseño oficial.» «Evitar reducciones excesivas del tamaño de letra.» «Permitir varias páginas verticales cuando sea necesario.» «Verificar nuevamente las muestras de 3, 8, 12 y 30 deportistas.» «Incorporar pruebas con nombres y apellidos compuestos excepcionalmente largos.» «Preparar las comparativas definitivas en Excel y PDF.»
+- «No integres ninguno de los dos PR hasta mi revisión visual definitiva.» «No avances con B1, no actives banderas ni despliegues.»
+- Decisión: solo las filas que lo necesitan se parten y crecen. La letra queda en 12 y las filas de una línea conservan la plantilla.
+- El alto se calcula al generar, porque Excel no lo ajusta al abrir. Medido con Excel 16: 15 puntos por línea y 293 píxeles útiles. En 2400 nombres sintéticos nunca faltó una línea.
+- El verificador exige esas dos excepciones tal como se declaran: rechaza otro alto, letra reducida, otra cantidad de páginas de ancho, escala fija o márgenes distintos.
+- Para B1: al cargar una plantilla hay que comprobar el ancho y la letra de la columna de nombres, y los bytes que siguen al final de cada imagen.
+- RED: 32 pruebas de listas fallaron antes de implementar.
+- Verificación independiente sin bloqueantes. Corregido: los espacios y saltos de línea de un nombre se unifican antes de medir y escribir, y una sílaba coreana cuenta como una letra. El peor nombre posible queda lejos del máximo de Excel.
+- Observaciones que no cambian la plantilla: la letra impresa ronda los 7 puntos por el ajuste al ancho, y la segunda página no repite los encabezados de columna.
+
+### L11 — 2026-12-24 — Últimos ajustes de impresión
+- Textual: «Evaluar márgenes laterales más angostos para alcanzar aproximadamente 8,5 puntos de letra impresa.» «Repetir los encabezados de las columnas cuando la lista de participantes continúe en otra página.» «Evitar que la certificación médica quede aislada en una página, cuando sea posible sin perjudicar la legibilidad.» «Centrar verticalmente los números de orden en las filas altas.» «Mantener una página de ancho y altura automática.» «Preservar el contenido, las imágenes, las fórmulas y la estructura de la plantilla oficial.» «Prepará comparativas visuales entre la versión actual y la propuesta, especialmente con 30 y 90 deportistas.»
+- «No integres #181 hasta mi aprobación visual definitiva.» «No avances con B1, no actives banderas ni despliegues.»
+- «Autorizo integrar el PR #182 mediante merge commit, siempre que sea independiente del #181 y mantenga todos los controles en verde.» Integrado en `6283139`.
+- Medido con Excel 16 en A4. Margen lateral, escala y letra nominal: 0,79" 59 % 7,1; 0,5" 64 % 7,7; 0,25" 69 % 8,3; 0,2" 70 % 8,4; 0,15" 71 % 8,5; 0,1" 72 % 8,6. El PDF redondea la letra a 7 puntos hasta 0,5" y a 8 desde 0,25".
+- Decisión: 0,25" (6,4 mm). Menos margen no agranda la letra del PDF y muchas impresoras no llegan a 4 mm del borde.
+- Excel respeta los cortes manuales junto con el ajuste a una página de ancho.
+- RED: 24 pruebas de la lista fallaron antes de implementar. GREEN: 296 del paquete de listas; suite completa, 1984 sin fallas.
+- Excel 16 abre sin reparar 13 muestras: un corte manual por página, ninguno automático, y los encabezados en cada página del PDF.
+- Al verificar: si un programa abre el libro con una llamada en español, Excel ignora títulos y área de impresión de cualquier `.xlsx`, también de los propios. Con doble clic o con la llamada en inglés los lee. El archivo es correcto.
+- Costo: con letra más grande entran menos filas. Una lista de 90 con muchos nombres larguísimos pasa de dos a tres páginas; con nombres comunes sigue en dos.
+- Risk: none. Solo cambia la impresión de Nacional; APM no usa este código.
+- Verificación independiente sin bloqueantes: 500.000 casos al azar del cálculo de cortes y listas de 0 a 250. Corregido con pruebas: el verificador aceptaba títulos de otra hoja y cortes fuera de lugar, y los renglones vacíos contaban como deportistas al acompañar la certificación.
+- Para B1: una plantilla con títulos o cortes propios se rechaza; decidir si se respetan o se reemplazan.

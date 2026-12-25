@@ -18,6 +18,44 @@ final class ListasDePrueba {
 	private ListasDePrueba() {
 	}
 
+	/** Tres líneas en la columna de nombres. */
+	static final String APELLIDO_LARGO = "Fernández de la Muestra y Gómez-Ensayo del Simulacro";
+	static final String NOMBRE_LARGO = "María Guadalupe de los Ángeles Inventada";
+	/** El máximo que admiten las fichas: 100 y 100. */
+	static final String CIEN = "Demostración Maximiliana ".repeat(4).strip() + "a";
+
+	/** Con apellido y nombre propios en el primer deportista, el último y el delegado. */
+	static VistaPreviaLista conNombre(int cantidad, String apellido, String nombre) {
+		var base = lista(TipoCompetencia.NACIONAL, cantidad);
+		var participantes = base.participantes().stream().map(p -> p.numeroCorredor().equals("101")
+				|| p.numeroCorredor().equals(Integer.toString(100 + cantidad))
+						? new ParticipanteLista(p.convocatoriaId(), apellido, nombre, p.dni(), p.fechaNacimiento(), p.rama(), p.divisional(), p.numeroCorredor(),
+								p.categoriaCalculada(), p.categoriaAjustada(), p.categoria(), p.version(), p.advertencias())
+						: p).toList();
+		var delegado = base.responsables().get(1);
+		var responsables = List.of(base.responsables().get(0), new ResponsableRespuesta(delegado.funcion(), delegado.origen(), apellido, nombre,
+				delegado.dni(), delegado.fechaNacimiento(), delegado.version()));
+		return new VistaPreviaLista(base.competenciaId(), base.formato(), base.temporada(), base.institucion(), base.evento(), base.fechaEvento(),
+				base.organizador(), null, responsables, participantes, List.of(), true, "r");
+	}
+
+	/** Todos, también los responsables, con un nombre de tres líneas. */
+	static VistaPreviaLista todosLargos(int cantidad) {
+		return todos(cantidad, APELLIDO_LARGO, NOMBRE_LARGO);
+	}
+
+	static VistaPreviaLista todos(int cantidad, String apellido, String nombre) {
+		var base = lista(TipoCompetencia.NACIONAL, cantidad);
+		return new VistaPreviaLista(base.competenciaId(), base.formato(), base.temporada(), base.institucion(), base.evento(), base.fechaEvento(),
+				base.organizador(), null,
+				base.responsables().stream().map(r -> new ResponsableRespuesta(r.funcion(), r.origen(), apellido, nombre, r.dni(),
+						r.fechaNacimiento(), r.version())).toList(),
+				base.participantes().stream().map(p -> new ParticipanteLista(p.convocatoriaId(), apellido, nombre, p.dni(), p.fechaNacimiento(),
+						p.rama(), p.divisional(), p.numeroCorredor(), p.categoriaCalculada(), p.categoriaAjustada(), p.categoria(), p.version(),
+						p.advertencias())).toList(),
+				List.of(), true, "r");
+	}
+
 	static VistaPreviaLista lista(TipoCompetencia formato, int cantidad) {
 		var responsables = List.of(
 				new ResponsableRespuesta(FuncionResponsable.ENTRENADOR, ResponsableRespuesta.Origen.CLUB, "Entrena",

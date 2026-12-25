@@ -8,9 +8,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import javax.xml.XMLConstants;
 
@@ -36,6 +39,7 @@ final class HojaXlsx {
 	private static final Set<String> AMPLIABLES = Set.of("sheetPr", "dimension", "sheetViews", "sheetFormatPr", "cols", "sheetData",
 			"sheetProtection", "mergeCells", "phoneticPr", "printOptions", "pageMargins", "pageSetup", "headerFooter", "rowBreaks", "colBreaks",
 			"drawing");
+	private static final String TITULOS = "_xlnm.Print_Titles";
 	private static final Set<String> FORMULAS = Set.of("f", "formula", "formula1", "formula2");
 
 	private static final Pattern REFERENCIA = Pattern.compile("([A-Z]{1,3})([1-9][0-9]{0,6})");
@@ -70,6 +74,7 @@ final class HojaXlsx {
 	private final Element datos;
 	private final TreeMap<Integer, Element> filas = new TreeMap<>();
 	private final Map<String, Document> cambios = new LinkedHashMap<>();
+	private final Map<String, String> agregados = new HashMap<>();
 
 	private HojaXlsx(PaqueteXlsx paquete, String nombre) {
 		this.paquete = paquete;
@@ -127,25 +132,230 @@ final class HojaXlsx {
 		destino(celda);
 	}
 
-	/** Agrega una fórmula, sin «=», y su resultado: Excel no calcula en la Vista protegida. */
-	void formula(String celda, String formula, long resultado) {
-		Element c = destino(celda);
-		agregar(c, "f").setTextContent(formula);
-		valor(c, resultado);
+	boolean tieneFormula(String celda) {
+		Element c = existente(Celda.de(celda));
+		return c != null && hijo(c, "f") != null;
+	}
+
+	/** Agrega una fórmula, sin «=», y su resultado, un número o un texto: Excel no calcula en la Vista protegida. */
+	void formula(String celda, String formula, Object resultado) {
+		agregar(destino(celda), "f").setTextContent(formula);
+		resultado(celda, resultado);
 	}
 
 	/** Guarda el resultado de una fórmula de la plantilla, sin cambiarla. */
-	void resultado(String celda, long valor) {
-		Element c = existente(Celda.de(celda));
-		if (c == null || hijo(c, "f") == null) {
+	void resultado(String celda, Object valor) {
+		if (!tieneFormula(celda)) {
 			throw new IllegalArgumentException("La celda " + celda + " no tiene fórmula.");
 		}
+		Element c = existente(Celda.de(celda));
 		hijos(c, PRINCIPAL, "v").forEach(c::removeChild);
 		c.removeAttribute("t");
-		valor(c, valor);
+		if (valor instanceof String texto) {
+			c.setAttribute("t", "str");
+			agregar(c, "v").setTextContent(codificado(texto));
+		}
+		else {
+			valor(c, ((Number) valor).longValue());
+		}
 	}
 
-	private void valor(Element c, long valor) {
+	/**
+	 * Achica el dato hasta que entre en el ancho de la celda y, si {@code formato} no es nulo, cambia cómo se muestra. El estilo se agrega
+	 * al final: los de la plantilla no cambian.
+	 */
+	void reducir(String celda, String formato) {
+		alinear(celda, "shrinkToFit", "1", formato);
+	}
+
+	/** Parte el texto en líneas, con la letra de la plantilla, y le da a su fila ese alto, en puntos. */
+	void partir(String celda, double alto) {
+		alinear(celda, "wrapText", "1", null);
+		Element fila = filas.get(Celda.de(celda).fila());
+		fila.setAttribute("ht", Double.toString(alto));
+		fila.setAttribute("customHeight", "1");
+	}
+
+	/** Centra el dato en el alto de su fila, sin cambiar nada más de su estilo. */
+	void centrar(String celda) {
+		alinear(celda, "vertical", "center", null);
+	}
+
+	/** Imprime la hoja en una página de ancho y las que hagan falta de alto. Papel, márgenes y orientación no cambian. */
+	void ajustarAlAncho() {
+		Element raiz = hoja.getDocumentElement();
+		Element pagina = hijo(raiz, "pageSetup");
+		if (pagina == null) {
+			throw new PlantillaNoCompatibleException("La hoja no tiene configuración de página.");
+		}
+		Element propiedades = hijo(raiz, "sheetPr");
+		if (propiedades == null) {
+			propiedades = (Element) raiz.insertBefore(nuevo(raiz, "sheetPr"), raiz.getFirstChild());
+		}
+		Element ajuste = hijo(propiedades, "pageSetUpPr");
+		(ajuste == null ? agregar(propiedades, "pageSetUpPr") : ajuste).setAttribute("fitToPage", "1");
+		pagina.removeAttribute("scale");
+		pagina.setAttribute("fitToWidth", "1");
+		pagina.setAttribute("fitToHeight", "0");
+	}
+
+	/** En pulgadas. Los de arriba y abajo no cambian. */
+	void margenesLaterales(double ancho) {
+		Element margenes = hijo(hoja.getDocumentElement(), "pageMargins");
+		if (margenes == null) {
+			throw new PlantillaNoCompatibleException("La hoja no tiene márgenes de página.");
+		}
+		margenes.setAttribute("left", Double.toString(ancho));
+		margenes.setAttribute("right", Double.toString(ancho));
+	}
+
+	/** Repite una fila arriba de cada página, después de la primera. */
+	void repetirAlImprimir(int fila) {
+		Element raiz = libro.getDocumentElement();
+		String indice = Integer.toString(IntStream.range(0, hojas().size()).filter(i -> hojas().get(i).getAttribute("sheetId").equals(id)).findFirst().orElseThrow());
+		Element nombres = hijo(raiz, "definedNames");
+		if (nombres == null) {
+			// El esquema fija el orden: después de las hojas y, si están, de los grupos de funciones y las referencias externas.
+			Element anterior = Stream.of("externalReferences", "functionGroups", "sheets").map(n -> hijo(raiz, n)).filter(Objects::nonNull).findFirst().orElseThrow();
+			nombres = (Element) raiz.insertBefore(nuevo(raiz, "definedNames"), anterior.getNextSibling());
+		}
+		if (hijos(nombres, PRINCIPAL, "definedName").stream().anyMatch(n -> n.getAttribute("name").equals(TITULOS) && n.getAttribute("localSheetId").equals(indice))) {
+			throw new PlantillaNoCompatibleException("La hoja ya repite títulos al imprimir.");
+		}
+		Element titulos = agregar(nombres, "definedName");
+		titulos.setAttribute("name", TITULOS);
+		titulos.setAttribute("localSheetId", indice);
+		titulos.setTextContent("'" + nombre.replace("'", "''") + "'!$" + fila + ":$" + fila);
+		cambios.put(parteLibro, libro);
+	}
+
+	/** Termina una página después de cada una de esas filas, que van en orden. */
+	void cortarDespuesDe(List<Integer> filas) {
+		if (filas.isEmpty()) {
+			return;
+		}
+		Element raiz = hoja.getDocumentElement();
+		Element anterior = Stream.of("headerFooter", "pageSetup").map(n -> hijo(raiz, n)).filter(Objects::nonNull).findFirst()
+				.orElseThrow(() -> new PlantillaNoCompatibleException("La hoja no tiene configuración de página."));
+		if (hijo(raiz, "rowBreaks") != null) {
+			throw new PlantillaNoCompatibleException("La hoja ya tiene saltos de página.");
+		}
+		Element saltos = (Element) raiz.insertBefore(nuevo(raiz, "rowBreaks"), anterior.getNextSibling());
+		saltos.setAttribute("count", Integer.toString(filas.size()));
+		saltos.setAttribute("manualBreakCount", Integer.toString(filas.size()));
+		for (int fila : filas) {
+			Element salto = agregar(saltos, "brk");
+			salto.setAttribute("id", Integer.toString(fila));
+			salto.setAttribute("max", Integer.toString(FormulaXlsx.ULTIMA_COLUMNA - 1));
+			salto.setAttribute("man", "1");
+		}
+	}
+
+	private void alinear(String celda, String atributo, String valor, String formato) {
+		Element c = existente(Celda.de(celda));
+		if (c == null) {
+			throw new IllegalArgumentException("La celda " + celda + " no existe en la hoja.");
+		}
+		String original = c.hasAttribute("s") ? c.getAttribute("s") : "0";
+		c.setAttribute("s", agregados.computeIfAbsent(original + "|" + atributo + "|" + formato,
+				k -> estiloAgregado(entero(original), atributo, valor, formato)));
+	}
+
+	private String estiloAgregado(int original, String atributo, String valor, String formato) {
+		String parteEstilos = destino(paquete.relaciones(parteLibro), r -> r.tipo().equals("styles"));
+		Document estilos = cambios.computeIfAbsent(parteEstilos, paquete::xml);
+		Element lista = hijo(estilos.getDocumentElement(), "cellXfs");
+		List<Element> existentes = lista == null ? List.of() : hijos(lista, PRINCIPAL, "xf");
+		if (original >= existentes.size()) {
+			throw new PlantillaNoCompatibleException("La hoja usa un estilo que no existe.");
+		}
+		Element nuevo = (Element) existentes.get(original).cloneNode(true);
+		Element alineacion = hijo(nuevo, "alignment");
+		if (alineacion == null) {
+			alineacion = (Element) nuevo.insertBefore(nuevo(nuevo, "alignment"), nuevo.getFirstChild());
+		}
+		// Excel admite achicar o partir, no las dos cosas a la vez.
+		if (atributo.equals("wrapText")) {
+			alineacion.removeAttribute("shrinkToFit");
+		}
+		else if (atributo.equals("shrinkToFit")) {
+			alineacion.removeAttribute("wrapText");
+		}
+		alineacion.setAttribute(atributo, valor);
+		nuevo.setAttribute("applyAlignment", "1");
+		if (formato != null) {
+			nuevo.setAttribute("numFmtId", formato(estilos.getDocumentElement(), formato));
+			nuevo.setAttribute("applyNumberFormat", "1");
+		}
+		lista.appendChild(nuevo);
+		lista.setAttribute("count", Integer.toString(existentes.size() + 1));
+		return Integer.toString(existentes.size());
+	}
+
+	private String formato(Element estilos, String codigo) {
+		Element lista = hijo(estilos, "numFmts");
+		if (lista == null) {
+			lista = (Element) estilos.insertBefore(nuevo(estilos, "numFmts"), estilos.getFirstChild());
+		}
+		// Hasta el 163 son de Excel.
+		int id = 164;
+		List<Element> existentes = hijos(lista, PRINCIPAL, "numFmt");
+		for (Element f : existentes) {
+			if (f.getAttribute("formatCode").equals(codigo)) {
+				return f.getAttribute("numFmtId");
+			}
+			id = Math.max(id, entero(f.getAttribute("numFmtId")) + 1);
+		}
+		Element agregado = agregar(lista, "numFmt");
+		agregado.setAttribute("numFmtId", Integer.toString(id));
+		agregado.setAttribute("formatCode", codigo);
+		lista.setAttribute("count", Integer.toString(existentes.size() + 1));
+		return Integer.toString(id);
+	}
+
+	/** El libro abre en esta hoja. Se desmarca cualquier otra: dos hojas marcadas quedan agrupadas y se escriben a la vez. */
+	void activar() {
+		Element raiz = libro.getDocumentElement();
+		Element vistas = hijo(raiz, "bookViews");
+		if (vistas == null) {
+			vistas = (Element) raiz.insertBefore(nuevo(raiz, "bookViews"), hijo(raiz, "sheets"));
+			agregar(vistas, "workbookView");
+		}
+		List<Element> hojas = hojas();
+		for (int i = 0; i < hojas.size(); i++) {
+			boolean propia = hojas.get(i).getAttribute("sheetId").equals(id);
+			if (propia) {
+				String indice = Integer.toString(i);
+				hijos(vistas, PRINCIPAL, "workbookView").forEach(v -> v.setAttribute("activeTab", indice));
+				marcar(hoja, true);
+			}
+			else {
+				String parteOtra = parte(hojas.get(i));
+				Document otra = cambios.getOrDefault(parteOtra, paquete.xml(parteOtra));
+				if (marcar(otra, false)) {
+					cambios.put(parteOtra, otra);
+				}
+			}
+		}
+		cambios.put(parteLibro, libro);
+	}
+
+	private static boolean marcar(Document hoja, boolean marcada) {
+		Element vistas = hijo(hoja.getDocumentElement(), "sheetViews");
+		boolean cambio = false;
+		for (Element vista : vistas == null ? List.<Element>of() : hijos(vistas, PRINCIPAL, "sheetView")) {
+			cambio |= Set.of("1", "true").contains(vista.getAttribute("tabSelected")) != marcada;
+			if (marcada) {
+				vista.setAttribute("tabSelected", "1");
+			}
+			else {
+				vista.removeAttribute("tabSelected");
+			}
+		}
+		return cambio;
+	}
+
+	private static void valor(Element c, long valor) {
 		agregar(c, "v").setTextContent(Long.toString(valor));
 	}
 
@@ -533,13 +743,13 @@ final class HojaXlsx {
 		return hijos(padre, PRINCIPAL, nombre).stream().findFirst().orElse(null);
 	}
 
-	private Element agregar(Element padre, String nombre) {
+	private static Element agregar(Element padre, String nombre) {
 		return (Element) padre.appendChild(nuevo(padre, nombre));
 	}
 
 	/** Con el prefijo del padre: el espacio de nombres no siempre es el predeterminado. */
-	private Element nuevo(Element padre, String nombre) {
-		return hoja.createElementNS(PRINCIPAL, padre.getPrefix() == null ? nombre : padre.getPrefix() + ":" + nombre);
+	private static Element nuevo(Element padre, String nombre) {
+		return padre.getOwnerDocument().createElementNS(PRINCIPAL, padre.getPrefix() == null ? nombre : padre.getPrefix() + ":" + nombre);
 	}
 
 	private static String destino(List<PaqueteXlsx.Relacion> relaciones, java.util.function.Predicate<PaqueteXlsx.Relacion> buscada) {
