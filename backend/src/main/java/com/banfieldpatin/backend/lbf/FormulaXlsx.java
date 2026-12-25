@@ -1,5 +1,7 @@
 package com.banfieldpatin.backend.lbf;
 
+import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -26,6 +28,11 @@ final class FormulaXlsx {
 			+ "|(?:[0-9]+\\.?[0-9]*|\\.[0-9]+)(?:[Ee][+-]?[0-9]+)?" // número
 			+ "|" + NOMBRE // función o nombre
 			+ "|(?<desconocido>[\"'\\[])"); // comilla sin cerrar, otro libro o tabla
+
+	/** Cuentas y textos sobre celdas del propio libro. Ninguna lee archivos, direcciones ni celdas armadas con un texto. */
+	private static final Set<String> FUNCIONES = Set.of("SUM", "COUNT", "COUNTA", "COUNTIF", "MAX", "MIN", "IF", "AND", "OR", "NOT", "ROUND", "YEAR",
+			"MONTH", "DAY", "DATE", "TODAY", "TEXT", "CONCATENATE", "TRIM", "UPPER");
+	private static final Pattern OPERADORES = Pattern.compile("[-+*/^&=<>%(),;: \\r\\n{}]*");
 
 	private static final Pattern EXTREMO = Pattern.compile("(\\$?)([A-Za-z]*)(\\$?)([0-9]*)");
 
@@ -132,6 +139,24 @@ final class FormulaXlsx {
 					+ (m.group(4).isEmpty() ? "" : nuevaFila);
 		}
 		return String.join(":", extremos);
+	}
+
+	/** Si solo usa celdas del libro, operadores y funciones de la lista cerrada. */
+	static boolean admitida(String formula) {
+		Matcher tramo = TRAMO.matcher(formula);
+		int fin = 0;
+		while (tramo.find()) {
+			String hoja = tramo.group("hoja");
+			char inicial = tramo.group().charAt(0);
+			boolean nombre = tramo.group("referencia") == null && (Character.isLetter(inicial) || inicial == '_' || inicial == '\\');
+			boolean funcion = formula.startsWith("(", tramo.end()) && FUNCIONES.contains(tramo.group().toUpperCase(Locale.ROOT));
+			if (!OPERADORES.matcher(formula.substring(fin, tramo.start())).matches() || tramo.group("desconocido") != null
+					|| hoja != null && (hoja.indexOf(':') >= 0 || hoja.indexOf('[') >= 0) || hoja == null && inicial == '\'' || nombre && !funcion) {
+				return false;
+			}
+			fin = tramo.end();
+		}
+		return OPERADORES.matcher(formula.substring(fin)).matches();
 	}
 
 	/** «A» es 1; sin letras, 0. */

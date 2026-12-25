@@ -1,0 +1,304 @@
+# Lo que puede traer cada parte de una plantilla. Lo que no está acá no se admite.
+# parte | elementos que lo contienen, «-» si es la raíz, «*» si es cualquiera | elemento, con «*» si se repite | contenido y atributos, con su tipo
+# Tipos: n número, sin llegar al tamaño de un documento, medidas (las de los dibujos son más grandes), puntos por pulgada, b sí o no, color, ref celdas, id, guid, clave, prefijos, nombre:clase (texto libre que se compara con lo conocido),
+# crudo (lo revisa InspectorPaquete o InspectorCeldas) y listas cerradas entre paréntesis.
+# $COLOR y $CLAVE abrevian los atributos que se repiten.
+
+tipos | - | ct:Types |
+tipos | ct:Types | ct:Default* | Extension:extension ContentType:contenido
+tipos | ct:Types | ct:Override* | PartName:parte ContentType:contenido
+relaciones | - | rel:Relationships |
+relaciones | rel:Relationships | rel:Relationship* | Id:id Type:relacion Target:destino TargetMode:(Internal|External)
+
+libro | - | workbook | mc:Ignorable:prefijos conformance:(transitional)
+libro | workbook | fileVersion | appName:(xl|Calc) lastEdited:n lowestEdited:n rupBuild:n codeName:guid
+libro | workbook | fileSharing | readOnlyRecommended:b userName:crudo reservationPassword:crudo algorithmName:crudo hashValue:crudo saltValue:crudo spinCount:n
+libro | workbook | workbookPr | date1904:b showObjects:(all|placeholders|none) showBorderUnselectedTables:b filterPrivacy:b promptedSolutions:b showInkAnnotation:b backupFile:b saveExternalLinkValues:b codeName:nombre:interno hidePivotFieldList:b showPivotChartFilter:b allowRefreshQuery:b publishItems:b checkCompatibility:b autoCompressPictures:b refreshAllConnections:b defaultThemeVersion:n
+libro | workbook | workbookProtection | $CLAVE workbookAlgorithmName:algoritmo workbookHashValue:clave workbookSaltValue:clave workbookSpinCount:n workbookPassword:color lockStructure:b lockWindows:b lockRevision:b
+libro | workbook | bookViews |
+libro | bookViews | workbookView* | visibility:(visible|hidden|veryHidden) minimized:b showHorizontalScroll:b showVerticalScroll:b showSheetTabs:b xWindow:n yWindow:n windowWidth:n windowHeight:n tabRatio:n firstSheet:n activeTab:n autoFilterDateGrouping:b ms:uid:guid
+libro | workbook | sheets |
+libro | sheets | sheet* | name:crudo sheetId:n state:(visible|hidden|veryHidden) r:id:id
+libro | workbook | definedNames |
+libro | definedNames | definedName* | #crudo name:crudo localSheetId:n hidden:b
+libro | workbook | calcPr | calcId:n calcMode:(auto|autoNoTable|manual) fullCalcOnLoad:b refMode:(A1|R1C1) iterate:b iterateCount:n iterateDelta:n fullPrecision:b calcCompleted:b calcOnSave:b concurrentCalc:b concurrentManualCount:n forceFullCalc:b
+libro | workbook | mc:AlternateContent |
+libro | mc:AlternateContent | mc:Choice | Requires:prefijos
+libro | mc:Choice | ms:absPath | url:crudo
+libro | workbook | ms:revisionPtr | revIDLastSave:n documentId:guid ms:coauthVersionLast:n ms:coauthVersionMax:n ms:uidLastSave:guid
+libro | workbook | extLst |
+libro | extLst | ext* | uri:guid
+libro | ext | ms:calcFeatures |
+libro | ms:calcFeatures | ms:feature* | name:microsoft
+libro | ext | ms:workbookPr | chartTrackingRefBase:b
+libro | ext | ms:version | setVersion:n
+
+hoja | - | worksheet | mc:Ignorable:prefijos ms:uid:guid
+hoja | worksheet | sheetPr | syncHorizontal:b syncVertical:b syncRef:ref transitionEvaluation:b transitionEntry:b published:b codeName:nombre:interno filterMode:b enableFormatConditionsCalculation:b
+hoja | sheetPr | tabColor | $COLOR
+hoja | sheetPr | outlinePr | applyStyles:b summaryBelow:b summaryRight:b showOutlineSymbols:b
+hoja | sheetPr | pageSetUpPr | autoPageBreaks:b fitToPage:b
+hoja | worksheet | dimension | ref:ref
+hoja | worksheet | sheetViews |
+hoja | sheetViews | sheetView* | windowProtection:b showFormulas:b showGridLines:b showRowColHeaders:b showZeros:b rightToLeft:b tabSelected:b showRuler:b showOutlineSymbols:b defaultGridColor:b showWhiteSpace:b view:(normal|pageBreakPreview|pageLayout) topLeftCell:ref colorId:n zoomScale:n zoomScaleNormal:n zoomScaleSheetLayoutView:n zoomScalePageLayoutView:n workbookViewId:n
+hoja | sheetView | pane | xSplit:n ySplit:n topLeftCell:ref activePane:(bottomRight|topRight|bottomLeft|topLeft) state:(split|frozen|frozenSplit)
+hoja | sheetView | selection* | pane:(bottomRight|topRight|bottomLeft|topLeft) activeCell:ref activeCellId:n sqref:ref
+hoja | worksheet | sheetFormatPr | baseColWidth:n defaultColWidth:n defaultRowHeight:n customHeight:b zeroHeight:b thickTop:b thickBottom:b outlineLevelRow:n outlineLevelCol:n ms:dyDescent:n
+hoja | worksheet | cols |
+hoja | cols | col* | min:n max:n width:n style:n hidden:b bestFit:b customWidth:b phonetic:b outlineLevel:n collapsed:b
+hoja | worksheet | sheetData |
+hoja | sheetData | row* | r:n spans:tramos s:n customFormat:b ht:n hidden:b customHeight:b outlineLevel:n collapsed:b thickTop:b thickBot:b ph:b ms:dyDescent:n
+hoja | row | c* | r:ref s:n t:(b|n|e|s|str|inlineStr) cm:n vm:n ph:b
+hoja | c | f | #crudo t:(normal|shared) ref:ref si:n ca:b aca:b bx:b xml:space:(preserve|default)
+hoja | c | v | #crudo xml:space:(preserve|default)
+hoja | c | is |
+hoja | is | t | #crudo xml:space:(preserve|default)
+hoja | is | r* |
+hoja | r | t | #crudo xml:space:(preserve|default)
+hoja | worksheet | sheetProtection | $CLAVE password:color sheet:b objects:b scenarios:b formatCells:b formatColumns:b formatRows:b insertColumns:b insertRows:b insertHyperlinks:b deleteColumns:b deleteRows:b selectLockedCells:b sort:b autoFilter:b pivotTables:b selectUnlockedCells:b
+hoja | worksheet | mergeCells | count:n
+hoja | mergeCells | mergeCell* | ref:ref
+hoja,textos | worksheet,is,si | phoneticPr | fontId:n type:(halfwidthKatakana|fullwidthKatakana|Hiragana|noConversion) alignment:(noControl|left|center|distributed)
+hoja | worksheet | printOptions | horizontalCentered:b verticalCentered:b headings:b gridLines:b gridLinesSet:b
+hoja | worksheet | pageMargins | left:n right:n top:n bottom:n header:n footer:n
+hoja | worksheet | pageSetup | paperSize:n paperHeight:medida paperWidth:medida scale:n firstPageNumber:n fitToWidth:n fitToHeight:n pageOrder:(downThenOver|overThenDown) orientation:(default|portrait|landscape) usePrinterDefaults:b blackAndWhite:b draft:b cellComments:(none|asDisplayed|atEnd) useFirstPageNumber:b errors:(displayed|blank|dash|NA) horizontalDpi:puntos verticalDpi:puntos copies:n r:id:id
+hoja | worksheet | headerFooter | differentOddEven:b differentFirst:b scaleWithDoc:b alignWithMargins:b
+hoja | headerFooter | oddHeader | #crudo xml:space:(preserve|default)
+hoja | headerFooter | oddFooter | #crudo xml:space:(preserve|default)
+hoja | headerFooter | evenHeader | #crudo xml:space:(preserve|default)
+hoja | headerFooter | evenFooter | #crudo xml:space:(preserve|default)
+hoja | headerFooter | firstHeader | #crudo xml:space:(preserve|default)
+hoja | headerFooter | firstFooter | #crudo xml:space:(preserve|default)
+hoja | worksheet | rowBreaks | count:n manualBreakCount:n
+hoja | worksheet | colBreaks | count:n manualBreakCount:n
+hoja | rowBreaks,colBreaks | brk* | id:n min:n max:n man:b pt:b
+hoja | worksheet | drawing | r:id:id
+
+textos | - | sst | count:n uniqueCount:n
+textos | sst | si* |
+textos | si,r | t | #crudo xml:space:(preserve|default)
+textos | si | r* |
+
+textos,hoja,estilos | r | rPr |
+textos,hoja,estilos | rPr | rFont | val:nombre:fuente
+estilos | font | name | val:nombre:fuente
+textos,hoja,estilos | rPr,font | b | val:b
+textos,hoja,estilos | rPr,font | i | val:b
+textos,hoja,estilos | rPr,font | strike | val:b
+textos,hoja,estilos | rPr,font | outline | val:b
+textos,hoja,estilos | rPr,font | shadow | val:b
+textos,hoja,estilos | rPr,font | condense | val:b
+textos,hoja,estilos | rPr,font | extend | val:b
+textos,hoja,estilos | rPr,font | u | val:(single|double|singleAccounting|doubleAccounting|none)
+textos,hoja,estilos | rPr,font | sz | val:n
+textos,hoja,estilos | rPr,font | family | val:n
+textos,hoja,estilos | rPr,font | charset | val:n
+textos,hoja,estilos | rPr,font | scheme | val:(major|minor|none)
+textos,hoja,estilos | rPr,font | vertAlign | val:(baseline|superscript|subscript)
+textos,hoja,estilos | rPr,font | color | $COLOR
+
+estilos | - | styleSheet | mc:Ignorable:prefijos
+estilos | styleSheet | numFmts | count:n
+estilos | numFmts,dxf | numFmt* | numFmtId:n formatCode:formato
+estilos | styleSheet | fonts | count:n ms:knownFonts:b
+estilos | fonts,dxf | font* |
+estilos | styleSheet | fills | count:n
+estilos | fills,dxf | fill* |
+estilos | fill | patternFill | patternType:(none|solid|mediumGray|darkGray|lightGray|darkHorizontal|darkVertical|darkDown|darkUp|darkGrid|darkTrellis|lightHorizontal|lightVertical|lightDown|lightUp|lightGrid|lightTrellis|gray125|gray0625)
+estilos | patternFill | fgColor | $COLOR
+estilos | patternFill | bgColor | $COLOR
+estilos | fill | gradientFill | type:(linear|path) degree:n left:n right:n top:n bottom:n
+estilos | gradientFill | stop* | position:n
+estilos | stop | color | $COLOR
+estilos | styleSheet | borders | count:n
+estilos | borders,dxf | border* | diagonalUp:b diagonalDown:b outline:b
+estilos | border | left | style:$LINEA
+estilos | border | right | style:$LINEA
+estilos | border | start | style:$LINEA
+estilos | border | end | style:$LINEA
+estilos | border | top | style:$LINEA
+estilos | border | bottom | style:$LINEA
+estilos | border | diagonal | style:$LINEA
+estilos | border | vertical | style:$LINEA
+estilos | border | horizontal | style:$LINEA
+estilos | left,right,start,end,top,bottom,diagonal,vertical,horizontal | color | $COLOR
+estilos | styleSheet | cellStyleXfs | count:n
+estilos | styleSheet | cellXfs | count:n
+estilos | cellStyleXfs,cellXfs | xf* | numFmtId:n fontId:n fillId:n borderId:n xfId:n quotePrefix:b pivotButton:b applyNumberFormat:b applyFont:b applyFill:b applyBorder:b applyAlignment:b applyProtection:b
+estilos | xf,dxf | alignment | horizontal:(general|left|center|right|fill|justify|centerContinuous|distributed) vertical:(top|center|bottom|justify|distributed) textRotation:n wrapText:b indent:n relativeIndent:n justifyLastLine:b shrinkToFit:b readingOrder:n
+estilos | xf,dxf | protection | locked:b hidden:b
+estilos | styleSheet | cellStyles | count:n
+estilos | cellStyles | cellStyle* | name:nombre:estilo xfId:n builtinId:n iLevel:n hidden:b customBuiltin:b ms:uid:guid
+estilos | styleSheet | dxfs | count:n
+estilos | dxfs | dxf* |
+estilos | styleSheet | tableStyles | count:n defaultTableStyle:nombre:estilo defaultPivotStyle:nombre:estilo
+estilos | styleSheet | colors |
+estilos | colors | indexedColors |
+estilos | indexedColors | rgbColor* | rgb:color
+estilos | colors | mruColors |
+estilos | mruColors | color* | $COLOR
+estilos | styleSheet | extLst |
+estilos | extLst | ext* | uri:guid
+estilos | ext | ms:slicerStyles | defaultSlicerStyle:nombre:estilo
+estilos | ext | ms:timelineStyles | defaultTimelineStyle:nombre:estilo
+
+calculo | - | calcChain |
+calculo | calcChain | c* | r:ref i:n s:b l:b t:b a:b
+
+tema | - | a:theme | name:nombre:tema
+tema | a:theme | a:themeElements |
+tema | a:theme | a:objectDefaults |
+tema | a:theme | a:extraClrSchemeLst |
+tema | a:themeElements | a:clrScheme | name:nombre:tema
+tema | a:clrScheme | a:dk1 |
+tema | a:clrScheme | a:lt1 |
+tema | a:clrScheme | a:dk2 |
+tema | a:clrScheme | a:lt2 |
+tema | a:clrScheme | a:accent1 |
+tema | a:clrScheme | a:accent2 |
+tema | a:clrScheme | a:accent3 |
+tema | a:clrScheme | a:accent4 |
+tema | a:clrScheme | a:accent5 |
+tema | a:clrScheme | a:accent6 |
+tema | a:clrScheme | a:hlink |
+tema | a:clrScheme | a:folHlink |
+tema | a:themeElements | a:fontScheme | name:nombre:tema
+tema | a:fontScheme | a:majorFont |
+tema | a:fontScheme | a:minorFont |
+tema | a:majorFont,a:minorFont | a:latin | typeface:nombre:fuente panose:color pitchFamily:n charset:n
+tema | a:majorFont,a:minorFont | a:ea | typeface:nombre:fuente panose:color pitchFamily:n charset:n
+tema | a:majorFont,a:minorFont | a:cs | typeface:nombre:fuente panose:color pitchFamily:n charset:n
+tema | a:majorFont,a:minorFont | a:font* | script:escritura typeface:nombre:fuente
+tema | a:themeElements | a:fmtScheme | name:nombre:tema
+tema | a:fmtScheme | a:fillStyleLst |
+tema | a:fmtScheme | a:lnStyleLst |
+tema | a:fmtScheme | a:effectStyleLst |
+tema | a:fmtScheme | a:bgFillStyleLst |
+tema | a:effectStyleLst | a:effectStyle* |
+tema | a:effectStyle | a:scene3d |
+tema | a:scene3d | a:camera | prst:(orthographicFront) fov:medidas zoom:n
+tema | a:scene3d | a:lightRig | rig:(threePt) dir:(t)
+tema | a:camera,a:lightRig | a:rot | lat:medidas lon:medidas rev:medidas
+tema | a:effectStyle | a:sp3d | z:medidas extrusionH:medidas contourW:medidas prstMaterial:(plastic|matte|warmMatte|metal|softEdge)
+tema | a:sp3d | a:bevelT | w:medidas h:medidas prst:(circle)
+tema | a:objectDefaults | a:spDef |
+tema | a:objectDefaults | a:lnDef |
+tema | a:objectDefaults | a:txDef |
+tema | a:spDef,a:lnDef,a:txDef | a:spPr |
+tema | a:spDef,a:lnDef,a:txDef | a:lstStyle |
+tema | a:spDef,a:lnDef,a:txDef | a:style |
+tema | a:spDef,a:lnDef,a:txDef | a:bodyPr | vertOverflow:(clip|overflow|ellipsis) horzOverflow:(clip|overflow) wrap:(square|none) lIns:medidas tIns:medidas rIns:medidas bIns:medidas upright:b rtlCol:b anchor:(t|ctr|b) anchorCtr:b
+tema | a:style | a:lnRef | idx:n
+tema | a:style | a:fillRef | idx:n
+tema | a:style | a:effectRef | idx:n
+tema | a:style | a:fontRef | idx:(major|minor|none)
+tema | a:effectLst | a:innerShdw | blurRad:medidas dist:medidas dir:medidas
+tema | a:ext | ms:themeFamily | name:nombre:tema id:guid vid:guid
+
+tema,dibujo | * | a:solidFill* |
+tema,dibujo | * | a:noFill |
+tema,dibujo | * | a:gradFill* | flip:(none|x|y|xy) rotWithShape:b
+tema,dibujo | a:gradFill | a:gsLst |
+tema,dibujo | a:gsLst | a:gs* | pos:n
+tema,dibujo | a:gradFill | a:lin | ang:medidas scaled:b
+tema,dibujo | a:gradFill | a:path | path:(circle|rect|shape)
+tema,dibujo | a:path | a:fillToRect | l:n t:n r:n b:n
+tema,dibujo | a:gradFill | a:tileRect | l:n t:n r:n b:n
+tema,dibujo | * | a:srgbClr | val:color
+tema,dibujo | * | a:schemeClr | val:(bg1|tx1|bg2|tx2|accent1|accent2|accent3|accent4|accent5|accent6|hlink|folHlink|phClr|dk1|lt1|dk2|lt2)
+tema,dibujo | * | a:prstClr | val:(black|white)
+tema,dibujo | * | a:sysClr | val:(window|windowText) lastClr:color
+tema,dibujo | a:srgbClr,a:schemeClr,a:sysClr,a:prstClr | a:tint* | val:medidas
+tema,dibujo | a:srgbClr,a:schemeClr,a:sysClr,a:prstClr | a:shade* | val:medidas
+tema,dibujo | a:srgbClr,a:schemeClr,a:sysClr,a:prstClr | a:alpha* | val:medidas
+tema,dibujo | a:srgbClr,a:schemeClr,a:sysClr,a:prstClr | a:lumMod* | val:medidas
+tema,dibujo | a:srgbClr,a:schemeClr,a:sysClr,a:prstClr | a:lumOff* | val:medidas
+tema,dibujo | a:srgbClr,a:schemeClr,a:sysClr,a:prstClr | a:satMod* | val:medidas
+tema,dibujo | xdr:spPr,a:lnStyleLst | a:ln* | w:medidas cap:(rnd|sq|flat) cmpd:(sng|dbl|thickThin|thinThick|tri) algn:(ctr|in)
+tema,dibujo | a:ln | a:prstDash | val:(solid|dot|dash|lgDash|dashDot|lgDashDot|lgDashDotDot|sysDash|sysDot|sysDashDot|sysDashDotDot)
+tema,dibujo | a:ln | a:miter | lim:medidas
+tema,dibujo | a:ln | a:round |
+tema,dibujo | a:ln | a:headEnd | type:(none) w:(sm|med|lg) len:(sm|med|lg)
+tema,dibujo | a:ln | a:tailEnd | type:(none) w:(sm|med|lg) len:(sm|med|lg)
+tema,dibujo | xdr:spPr,a:effectStyle | a:effectLst |
+tema,dibujo | a:effectLst | a:outerShdw | blurRad:medidas dist:medidas dir:medidas sx:medidas sy:medidas kx:medidas ky:medidas algn:(tl|t|tr|l|ctr|r|bl|b|br) rotWithShape:b
+tema,dibujo | a:theme,a:blip,xdr:cNvPr,xdr:cNvPicPr | a:extLst |
+tema,dibujo | a:extLst | a:ext* | uri:guid
+
+dibujo | - | xdr:wsDr |
+dibujo | xdr:wsDr | xdr:oneCellAnchor* |
+dibujo | xdr:wsDr | xdr:twoCellAnchor* | editAs:(twoCell|oneCell|absolute)
+dibujo | xdr:wsDr | xdr:absoluteAnchor* |
+dibujo | xdr:absoluteAnchor | xdr:pos | x:medidas y:medidas
+dibujo | xdr:oneCellAnchor,xdr:twoCellAnchor | xdr:from |
+dibujo | xdr:twoCellAnchor | xdr:to |
+dibujo | xdr:from,xdr:to | xdr:col | #n
+dibujo | xdr:from,xdr:to | xdr:colOff | #medidas
+dibujo | xdr:from,xdr:to | xdr:row | #n
+dibujo | xdr:from,xdr:to | xdr:rowOff | #medidas
+dibujo | xdr:oneCellAnchor,xdr:absoluteAnchor | xdr:ext | cx:medidas cy:medidas
+dibujo | xdr:oneCellAnchor,xdr:twoCellAnchor,xdr:absoluteAnchor | xdr:clientData | fLocksWithSheet:b fPrintsWithSheet:b
+dibujo | xdr:oneCellAnchor,xdr:twoCellAnchor,xdr:absoluteAnchor | xdr:pic | macro:(|) fPublished:b
+dibujo | xdr:pic | xdr:nvPicPr |
+dibujo | xdr:nvPicPr | xdr:cNvPr | id:n name:nombre:imagen descr:nombre:imagen title:nombre:imagen hidden:b
+dibujo | xdr:nvPicPr | xdr:cNvPicPr | preferRelativeResize:b
+dibujo | xdr:cNvPicPr | a:picLocks | noGrp:b noSelect:b noRot:b noChangeAspect:b noMove:b noResize:b noEditPoints:b noAdjustHandles:b noChangeArrowheads:b noChangeShapeType:b noCrop:b
+dibujo | xdr:pic | xdr:blipFill | dpi:n rotWithShape:b
+dibujo | xdr:blipFill | a:blip | r:embed:id cstate:(email|screen|print|hqprint|none)
+dibujo | a:blip | a:alphaModFix | amt:n
+dibujo | a:blip | a:lum | bright:n contrast:n
+dibujo | a:blip | a:grayscl |
+dibujo | a:blip | a:clrChange | useA:b
+dibujo | a:clrChange | a:clrFrom |
+dibujo | a:clrChange | a:clrTo |
+dibujo | xdr:blipFill | a:srcRect | l:n t:n r:n b:n
+dibujo | xdr:blipFill | a:stretch |
+dibujo | a:stretch | a:fillRect | l:n t:n r:n b:n
+dibujo | xdr:pic | xdr:spPr | bwMode:(auto|clr|gray|white|black)
+dibujo | xdr:spPr | a:xfrm | rot:medidas flipH:b flipV:b
+dibujo | a:xfrm | a:off | x:medidas y:medidas
+dibujo | a:xfrm | a:ext | cx:medidas cy:medidas
+dibujo | xdr:spPr | a:prstGeom | prst:(rect|roundRect|ellipse)
+dibujo | a:prstGeom | a:avLst |
+dibujo | a:ext | ms:creationId | id:guid
+dibujo | a:ext | ms:useLocalDpi | val:b
+dibujo | a:ext | ms:decorative | val:b
+
+nucleo | - | cp:coreProperties |
+nucleo | cp:coreProperties | dc:title | #crudo
+nucleo | cp:coreProperties | dc:subject | #crudo
+nucleo | cp:coreProperties | dc:creator | #crudo
+nucleo | cp:coreProperties | dc:description | #crudo
+nucleo | cp:coreProperties | dc:identifier | #crudo
+nucleo | cp:coreProperties | dc:language | #crudo
+nucleo | cp:coreProperties | cp:keywords | #crudo
+nucleo | cp:coreProperties | cp:category | #crudo
+nucleo | cp:coreProperties | cp:contentStatus | #crudo
+nucleo | cp:coreProperties | cp:contentType | #crudo
+nucleo | cp:coreProperties | cp:lastModifiedBy | #crudo
+nucleo | cp:coreProperties | cp:revision | #crudo
+nucleo | cp:coreProperties | cp:version | #crudo
+nucleo | cp:coreProperties | cp:lastPrinted | #crudo
+nucleo | cp:coreProperties | dcterms:created | #crudo xsi:type:(dcterms:W3CDTF)
+nucleo | cp:coreProperties | dcterms:modified | #crudo xsi:type:(dcterms:W3CDTF)
+
+aplicacion | - | ep:Properties |
+aplicacion | ep:Properties | ep:Application | #crudo
+aplicacion | ep:Properties | ep:AppVersion | #crudo
+aplicacion | ep:Properties | ep:DocSecurity | #crudo
+aplicacion | ep:Properties | ep:ScaleCrop | #crudo
+aplicacion | ep:Properties | ep:LinksUpToDate | #crudo
+aplicacion | ep:Properties | ep:SharedDoc | #crudo
+aplicacion | ep:Properties | ep:HyperlinksChanged | #crudo
+aplicacion | ep:Properties | ep:TotalTime | #crudo
+aplicacion | ep:Properties | ep:Template | #crudo
+aplicacion | ep:Properties | ep:Manager | #crudo
+aplicacion | ep:Properties | ep:Company | #crudo
+aplicacion | ep:Properties | ep:HyperlinkBase | #crudo
+aplicacion | ep:Properties | ep:PresentationFormat | #crudo
+aplicacion | ep:Properties | ep:HeadingPairs |
+aplicacion | ep:Properties | ep:TitlesOfParts |
+aplicacion | ep:HeadingPairs,ep:TitlesOfParts | vt:vector | size:n baseType:(variant|lpstr)
+aplicacion | vt:vector | vt:variant* |
+aplicacion | vt:vector,vt:variant | vt:lpstr* | #crudo
+aplicacion | vt:variant | vt:i4 | #n

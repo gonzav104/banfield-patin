@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.IntStream;
 import java.util.zip.CRC32;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
@@ -28,6 +29,7 @@ import javax.xml.transform.TransformerFactory;
 import javax.xml.transform.dom.DOMSource;
 import javax.xml.transform.stream.StreamResult;
 
+import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
 import org.apache.commons.compress.archivers.zip.ZipFile;
 import org.apache.commons.compress.utils.SeekableInMemoryByteChannel;
 import org.w3c.dom.Document;
@@ -51,6 +53,10 @@ final class PaqueteXlsx {
 	/** {@code tipo} es el último tramo del tipo de relación; {@code destino} es nulo si apunta fuera del libro. */
 	record Relacion(String id, String tipo, String destino) {
 	}
+
+	/** Cuánto ocupan las fechas, los tamaños de 64 bits y la marca de Java. */
+	private static final Map<Integer, Integer> CAMPOS = Map.of(0x5455, 13, 0x0001, 28, 0xcafe, 0);
+	private static final int RELLENO_DE_EXCEL = 0xa220;
 
 	private final Map<String, byte[]> partes;
 
@@ -104,12 +110,22 @@ final class PaqueteXlsx {
 			var entradas = Collections.list(zip.getEntries());
 			boolean coincide = entradas.size() == partes.size() && entradas.stream().allMatch(entrada -> {
 				byte[] contenido = partes.get(entrada.getName());
-				return contenido != null && entrada.getSize() == contenido.length && entrada.getCrc() == crc(contenido);
+				return contenido != null && entrada.getSize() == contenido.length && entrada.getCrc() == crc(contenido) && sinAgregados(entrada);
 			});
 			if (!coincide) {
 				throw new PlantillaNoCompatibleException("El directorio del archivo no coincide con su contenido.");
 			}
 		}
+	}
+
+	/** Un comentario o un campo adicional viajan con el archivo sin que ningún programa los muestre. Excel solo agrega un relleno vacío. */
+	private static boolean sinAgregados(ZipArchiveEntry entrada) {
+		String comentario = entrada.getComment();
+		return (comentario == null || comentario.isEmpty()) && Arrays.stream(entrada.getExtraFields(true)).allMatch(campo -> {
+			byte[] datos = campo.getLocalFileDataData();
+			return datos.length <= CAMPOS.getOrDefault(campo.getHeaderId().getValue(), -1) || campo.getHeaderId().getValue() == RELLENO_DE_EXCEL && datos.length >= 4
+					&& IntStream.range(4, datos.length).allMatch(i -> datos[i] == 0);
+		});
 	}
 
 	private static long crc(byte[] contenido) {
@@ -139,6 +155,15 @@ final class PaqueteXlsx {
 		var nuevas = new LinkedHashMap<>(partes);
 		cambios.forEach((nombre, documento) -> nuevas.put(nombre, serializar(documento)));
 		return new PaqueteXlsx(nuevas);
+	}
+
+	Set<String> nombres() {
+		return Collections.unmodifiableSet(partes.keySet());
+	}
+
+	/** Nulo si no está. */
+	byte[] contenido(String parte) {
+		return partes.get(parte);
 	}
 
 	Document xml(String parte) {
