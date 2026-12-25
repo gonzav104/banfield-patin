@@ -163,6 +163,7 @@ Textual: «Apruebo la alternativa C para U10-BIS.» con las siete decisiones, lo
 - En lugar de cerrar variantes de a una, los límites pasaron a la escala de las plantillas reales (23.000 etiquetas, 2.200 caracteres leídos, textos de 105 y fórmulas de 5): 150.000 etiquetas, 100.000 caracteres, textos de 4.000 y fórmulas de 200. El ZIP se recorre byte por byte, sin huecos entre partes.
 - Su último repaso dio por cerrados los cuatro puntos y mostró uno nuevo, texto escondido en la cola comprimida de una parte, más dos restos de tiempo. Se corrigieron con pruebas y con el archivo que él armó, sin otra pasada suya.
 - Restos aceptados: hasta 13 y 28 bytes en los campos de fecha y tamaño del ZIP. Suite completa del backend: 2176 sin fallas.
+- Revisión RDD de la corrección (`dc017d0`), con un nuevo «granted»: aprobada, sin nada bloqueante. Señaló que un nombre de parte de 65.490 bytes podía dejar el recorrido del ZIP sin avanzar. Se reprodujo y se corrigió en otro commit, junto con los campos repetidos y el registro del error de origen.
 - Un rechazo por error inesperado registra la clase del error y la línea del código, nunca su mensaje.
 - La firma del relleno que agrega Excel al ZIP se comprobó con archivos guardados por Excel 16.
 - Los límites que la revisión señaló sin prueba ya la tenían en otro corte, salvo los valores inválidos de una celda, que se agregaron.

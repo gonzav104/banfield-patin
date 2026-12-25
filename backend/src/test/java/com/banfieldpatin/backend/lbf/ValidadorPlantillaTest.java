@@ -225,7 +225,7 @@ class ValidadorPlantillaTest {
 			hoja.setRepeatingRows(CellRangeAddress.valueOf("14:14"));
 		})), Motivo.ESTRUCTURA, "ya repite títulos");
 		rechaza(nacional(CORRIDA.bytes((hoja, libro) -> hoja.setRowBreak(18))), Motivo.ESTRUCTURA, "saltos de página");
-		rechaza(nacional(CORRIDA.bytes((hoja, libro) -> hoja.addMergedRegion(CellRangeAddress.valueOf("F16:F17")))), Motivo.ESTRUCTURA, "La prueba con datos sintéticos no salió bien. ");
+		rechaza(nacional(CORRIDA.bytes((hoja, libro) -> hoja.addMergedRegion(CellRangeAddress.valueOf("F16:F17")))), Motivo.ESTRUCTURA, "La prueba con datos sintéticos no salió bien. La celda F17 queda oculta en una combinación.");
 	}
 
 	/** Falta el modelo oficial en blanco: no se deducen sus rótulos. */
@@ -441,6 +441,31 @@ class ValidadorPlantillaTest {
 		rechaza(nacional(archivo), Motivo.ARCHIVO, "agregados");
 	}
 
+	/** Los largos del ZIP no tienen signo: leídos con signo, este nombre haría que el recorrido no avance nunca. */
+	@Test
+	void respondeEnseguidaAnteUnNombreLarguisimo() throws Exception {
+		var salida = new ByteArrayOutputStream();
+		try (var zip = new java.util.zip.ZipOutputStream(salida)) {
+			for (String nombre : new String[] { "[Content_Types].xml", "a".repeat(65_490) }) {
+				var entrada = new java.util.zip.ZipEntry(nombre);
+				entrada.setMethod(java.util.zip.ZipEntry.STORED);
+				entrada.setSize(0);
+				entrada.setCrc(0);
+				zip.putNextEntry(entrada);
+				zip.closeEntry();
+			}
+		}
+		rechaza(assertTimeoutPreemptively(Duration.ofSeconds(8), () -> nacional(salida.toByteArray())), Motivo.ARCHIVO, "supera el máximo");
+	}
+
+	/** Cada campo tiene un largo máximo; repetido muchas veces, volvería a llevar cualquier texto. */
+	@Test
+	void rechazaCamposRepetidosEnElZip() throws Exception {
+		byte[] fecha = { 0x55, 0x54, 5, 0, 1, 0, 0, 0, 0 };
+		assertThat(nacional(conBytes(LibroSintetico.zip(oficial()), fecha)).rechazos()).isEmpty();
+		rechaza(nacional(conBytes(LibroSintetico.zip(oficial()), unir(fecha, fecha))), Motivo.ARCHIVO, "agregados");
+	}
+
 	/** Agrega un campo a la primera parte, junto a su contenido, y corre todo lo que sigue. */
 	private static byte[] conBytes(byte[] zip, byte[] campo) {
 		int corte = 30 + zip[26];
@@ -515,6 +540,14 @@ class ValidadorPlantillaTest {
 		cambiar(partes, INSTRUCTIVO, "</sheetData>", "<row r=\"2000\"><c r=\"A2000\" t=\"inlineStr\"><is><t>" + PERSONA + "</t></is></c></row></sheetData>");
 		rechaza(revisar(partes), Motivo.ARCHIVO, "dañado");
 		assertThat(salida.getAll()).contains("Plantilla rechazada por PlantillaNoCompatibleException en ").doesNotContain(PERSONA);
+	}
+
+	/** Un error envuelto en otro se registra por su origen. */
+	@Test
+	@ExtendWith(OutputCaptureExtension.class)
+	void registraElOrigenDeUnErrorEnvuelto(CapturedOutput salida) {
+		ValidadorPlantilla.registrar(new PlantillaNoCompatibleException("mensaje " + PERSONA, new IllegalStateException(PERSONA)));
+		assertThat(salida.getAll()).contains("Plantilla rechazada por IllegalStateException en ValidadorPlantillaTest.java:").doesNotContain(PERSONA);
 	}
 
 	@ParameterizedTest(name = "{0}")

@@ -147,18 +147,18 @@ final class PaqueteXlsx {
 		Set<Integer> conDescriptor = new HashSet<>();
 		int i = directorio;
 		while (i < fin) {
-			int nombre = zip.getShort(i + 28);
-			int campos = zip.getShort(i + 30);
+			int nombre = corto(zip, i + 28);
+			int campos = corto(zip, i + 30);
 			int parte = zip.getInt(i + 42);
-			int nombreLocal = zip.getShort(parte + 26);
-			int camposLocales = zip.getShort(parte + 28);
-			if (zip.getInt(i) != FIRMA_DIRECTORIO || zip.getInt(parte) != FIRMA_PARTE || nombre != nombreLocal || zip.getShort(i + 32) != 0
-					|| !sinCola(zip, parte + 30 + nombre + camposLocales, zip.getInt(i + 20), zip.getInt(i + 24), zip.getShort(i + 10))
+			int nombreLocal = corto(zip, parte + 26);
+			int camposLocales = corto(zip, parte + 28);
+			if (zip.getInt(i) != FIRMA_DIRECTORIO || zip.getInt(parte) != FIRMA_PARTE || nombre != nombreLocal || corto(zip, i + 32) != 0
+					|| !sinCola(zip, parte + 30 + nombre + camposLocales, zip.getInt(i + 20), zip.getInt(i + 24), corto(zip, i + 10))
 					|| !camposAdmitidos(zip, i + 46 + nombre, campos) || !camposAdmitidos(zip, parte + 30 + nombre, camposLocales)) {
 				return false;
 			}
 			tramos.put(parte, parte + 30 + nombre + camposLocales + zip.getInt(i + 20));
-			if ((zip.getShort(i + 8) & CON_DESCRIPTOR) != 0) {
+			if ((corto(zip, i + 8) & CON_DESCRIPTOR) != 0) {
 				conDescriptor.add(parte);
 			}
 			i += 46 + nombre + campos;
@@ -174,7 +174,7 @@ final class PaqueteXlsx {
 	}
 
 	/** El tamaño comprimido que declara el directorio tiene que ser justo el que hace falta para obtener la parte. */
-	private static boolean sinCola(ByteBuffer zip, int desde, int comprimido, int entero, short metodo) {
+	private static boolean sinCola(ByteBuffer zip, int desde, int comprimido, int entero, int metodo) {
 		if (metodo == ZipEntry.STORED) {
 			return comprimido == entero;
 		}
@@ -195,15 +195,22 @@ final class PaqueteXlsx {
 		}
 	}
 
+	/** Los largos del ZIP no tienen signo: con signo, uno enorme haría retroceder el recorrido. */
+	private static int corto(ByteBuffer zip, int desde) {
+		return Short.toUnsignedInt(zip.getShort(desde));
+	}
+
 	private static boolean camposAdmitidos(ByteBuffer zip, int desde, int largo) {
 		int i = desde;
+		Set<Integer> vistos = new HashSet<>();
 		while (i + 4 <= desde + largo) {
-			byte[] datos = new byte[Short.toUnsignedInt(zip.getShort(i + 2))];
+			byte[] datos = new byte[corto(zip, i + 2)];
 			if (i + 4 + datos.length > desde + largo) {
 				return false;
 			}
 			zip.get(i + 4, datos);
-			if (!admitido(Short.toUnsignedInt(zip.getShort(i)), datos)) {
+			// Repetir un campo permitido alcanzaría para llevar cualquier texto.
+			if (!vistos.add(corto(zip, i)) || !admitido(corto(zip, i), datos)) {
 				return false;
 			}
 			i += 4 + datos.length;

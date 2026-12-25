@@ -70,9 +70,13 @@ final class ValidadorPlantilla {
 	/** Para distinguir un archivo roto de un error propio: qué falló y dónde. Nunca el mensaje, que puede repetir contenido. */
 	static void registrar(Throwable e) {
 		String propio = ValidadorPlantilla.class.getPackageName();
-		String lugar = Arrays.stream(e.getStackTrace()).filter(t -> t.getClassName().startsWith(propio)).findFirst()
+		Throwable origen = e;
+		while (origen.getCause() != null && origen.getCause() != origen) {
+			origen = origen.getCause();
+		}
+		String lugar = Arrays.stream(origen.getStackTrace()).filter(t -> t.getClassName().startsWith(propio)).findFirst()
 				.map(t -> t.getFileName() + ":" + t.getLineNumber()).orElse("un lugar desconocido");
-		log.warn("Plantilla rechazada por {} en {}", e.getClass().getSimpleName(), lugar);
+		log.warn("Plantilla rechazada por {} en {}", origen.getClass().getSimpleName(), lugar);
 	}
 
 	private static final class NoSirve extends Exception {
