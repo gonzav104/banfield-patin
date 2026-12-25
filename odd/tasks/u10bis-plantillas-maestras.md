@@ -22,10 +22,10 @@ Rama del diseño: `docs/9bis-u10bis-plantillas-maestras` · entrega: un PR por u
 
 **Etapa A · Generador** (sin base de datos, API ni pantallas)
 - [x] A1 · S1, S3 · inline · Motor de edición selectiva: lectura segura del ZIP, escritura de celdas, inserción y desplazamiento de filas, fórmulas, combinaciones y anclajes. Probado con libros sintéticos, sin conectarlo todavía. Evidencia en L6.
-- [ ] A2 · S1, S2 · inline · Verificador independiente con POI y Nacional generado con el motor, sobre la copia sanitizada actual. Excel 16 y archivo de muestra para el responsable. Verificación independiente. Autorizada en L7, evidencia en L8. Plantilla nueva validada en L9. Impresión ajustada y nombres largos en L10. Márgenes, encabezados repetidos y cortes de página en L11. **Falta la aprobación visual definitiva.**
+- [x] A2 · S1, S2 · inline · Verificador independiente con POI y Nacional generado con el motor, sobre la copia sanitizada actual. Excel 16 y archivo de muestra para el responsable. Verificación independiente. Autorizada en L7, evidencia en L8. Plantilla nueva validada en L9. Impresión ajustada y nombres largos en L10. Márgenes, encabezados repetidos y cortes de página en L11. Aprobada e integrada (L12, #181, `4fbc364`).
 
 **Etapa B · Gestión de plantillas**
-- [ ] B1 · S4, S7 · Validación estructural, de seguridad y de privacidad; detección del mapa por rótulos. Verificación independiente (seguridad).
+- [ ] B1 · S4, S7 · inline · Validación estructural, de seguridad y de privacidad; detección del mapa por rótulos. Verificación independiente (seguridad). Autorizada en L12, evidencia en L13 y L14. Commits `9a7537f`, `beb6719` y `fdb472d`. **Falta la aprobación del responsable.**
 - [ ] B2 · S4, S5 · V46, almacenamiento, API ADMIN, permisos, auditoría y bandera apagada. Verificación independiente (datos y permisos).
 - [ ] B3 · S1, S4, S5 · El generador usa la plantilla vigente; se quita la restricción fija a 2026; prueba de que las versiones confirmadas no cambian.
 - [ ] B4 · S4 · Pantalla ADMIN: cargar, revisar, probar y activar. Responsive, accesible, ambos temas, E2E y demo.
@@ -122,3 +122,31 @@ Textual: «Apruebo la alternativa C para U10-BIS.» con las siete decisiones, lo
 - Risk: none. Solo cambia la impresión de Nacional; APM no usa este código.
 - Verificación independiente sin bloqueantes: 500.000 casos al azar del cálculo de cortes y listas de 0 a 250. Corregido con pruebas: el verificador aceptaba títulos de otra hoja y cortes fuera de lugar, y los renglones vacíos contaban como deportistas al acompañar la certificación.
 - Para B1: una plantilla con títulos o cortes propios se rechaza; decidir si se respetan o se reemplazan.
+
+### L12 — 2026-12-25 — A2 aprobada y B1 autorizada
+- Textual: «Apruebo la propuesta definitiva de A2, con márgenes laterales de 0,25", letra impresa de aproximadamente 8,3 puntos y altura automática.» «Autorizo integrar el PR #181 mediante merge commit, siempre que continúen en verde todos los controles. Verificá la CI posterior de main y actualizá ODD, ROADMAP y Engram.»
+- «Después, avanzá con B1 de U10-BIS: Validación estructural de plantillas. Detección de celdas mediante rótulos. Seguridad y privacidad de los archivos. Detección de datos personales residuales y contenido oculto. Rechazo de estructuras incompatibles con mensajes claros. Pruebas con archivos válidos, dañados e incompatibles, utilizando datos sintéticos.»
+- «Autorizo commits, publicación y apertura del PR de B1.» «No integres B1 ni avances con B2 sin mi aprobación.» «No actives banderas, no despliegues ni inicies U11 o Fase 10.»
+- A2 integrada en `4fbc364` con 18/18 controles en verde.
+
+### L13 — 2026-12-25 — B1: validación de plantillas
+- `ValidadorPlantilla` coordina `InspectorPaquete`, `InspectorCeldas`, `DetectorMapa` y un ensayo con el motor y el verificador. Nadie lo llama todavía: B2 lo conecta a la carga.
+- RED: 97 de 100 pruebas fallaron contra un validador vacío. GREEN: suite completa del backend, 2106 sin fallas.
+- Decisión: dos niveles. Rechazo cuando hay una regla cierta; aviso cuando solo una persona puede decidir, como un nombre suelto o una imagen nueva.
+- Decisión sobre lo pendiente de L11: una plantilla con títulos o saltos de página propios se rechaza y el mensaje dice cómo quitarlos.
+- Medido con Excel 16 y 15 archivos sintéticos: admite la plantilla inspeccionada y una con la tabla corrida y otra capacidad; rechaza con su motivo las usadas, con clave, `.xls`, macros, comentarios, cuadro de texto, columna oculta, columna nueva y títulos propios. La copia sanitizada de la carpeta privada se admite sin avisos.
+- «Inspeccionar documento» quita autor, carpeta y comentarios, pero no los datos de impresora.
+- APM: se rechaza con su motivo hasta contar con el modelo en blanco (S6). La copia sanitizada pasa el resto de los controles.
+- Para B2: antivirus antes de validar, límite de tamaño en la recepción y guardar los avisos. Para B3: los altos de encabezado, firmas y filas salen hoy de constantes de la plantilla 2026; tienen que salir de la vigente.
+- Risk: item 2. Un control débil deja entrar datos personales o un archivo hostil.
+
+### L14 — 2026-12-25 — B1: verificación independiente
+- Primera pasada: siete bloqueos reproducidos. Datos en atributos, elementos y espacios de nombres que nadie miraba; celdas y textos que POI ignora; resultados guardados de fórmulas; propiedades y encabezados; una pila agotada; archivos chicos que tardaban más de 20 segundos; y un mapa que escribía encima del rótulo.
+- Causa común: los elementos se comparaban por nombre, sin mirar dónde estaban ni qué atributos traían. Se reemplazó por una gramática cerrada (`GramaticaXlsx`). El esquema que trae POI está recortado y no valida los estilos; el completo sería una dependencia nueva.
+- También: límites antes de interpretar el XML, remedios con nombre para cada contenido, y una impresora de red pasa a ser aviso.
+- Recomprobación: cuatro cerrados y tres con variantes. Las propiedades del documento estaban fuera de la gramática, y valores de miles de caracteres agotaban la pila o el tiempo en tres expresiones regulares.
+- Segunda corrección: las propiedades entran en la gramática, los textos y nombres tienen un largo máximo, las expresiones no vuelven atrás y cualquier error inesperado termina en un rechazo. También se acotan los números de formato, las claves y los tipos de contenido.
+- Último repaso: propiedades y pila cerradas. Quedaba el tiempo ante textos larguísimos repetidos en muchas celdas: se acotó el total que se lee y se quitaron dos costos cuadráticos con signos combinados. Este último ajuste se comprobó con las sondas del verificador, sin otra pasada suya.
+- Restos aceptados: un archivo armado a mano puede esconder unos pocos caracteres donde va una clave de protección, una fecha del ZIP, un prefijo o la posición de un dibujo. Ningún programa los escribe ahí por error.
+- Cada bloqueo quedó como prueba. Las sondas del verificador, repetidas sobre la corrección, dan rechazo o aviso; los archivos de Excel 16 mantienen su resultado esperado. Suite completa del backend: 2159 sin fallas.
+- RDD: `high`, `review_due: true`. El cambio entero supera el contexto de una revisión, así que los commits se reagruparon, antes de publicar, en tres cortes que compilan por separado: `9a7537f` (qué puede contener el archivo), `beb6719` (sus partes) y `fdb472d` (mapa y celdas). Consentimiento pendiente del responsable para cada uno.
