@@ -1,0 +1,270 @@
+package com.banfieldpatin.backend.lbf;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+
+import org.apache.poi.ss.usermodel.CellType;
+import org.apache.poi.ss.usermodel.DateUtil;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.SheetVisibility;
+import org.apache.poi.ss.util.CellRangeAddress;
+import org.apache.poi.ss.util.CellReference;
+import org.apache.poi.xssf.usermodel.XSSFCell;
+import org.apache.poi.xssf.usermodel.XSSFSheet;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+
+import com.banfieldpatin.backend.competencias.TipoCompetencia;
+import com.banfieldpatin.backend.lbf.RevisionPlantilla.Hallazgo;
+import com.banfieldpatin.backend.lbf.RevisionPlantilla.Motivo;
+
+/**
+ * Mira las celdas de todas las hojas en busca de datos de personas y ubica la tabla de la hoja de carga. Los mensajes dicen dónde está
+ * cada cosa, nunca qué dice.
+ */
+final class InspectorCeldas {
+
+	private static final int CELDAS_POR_MENSAJE = 12;
+	private static final double ANCHO_NOMBRE = 37.38;
+	/** Excel redondea el ancho a píxeles enteros al guardar. */
+	private static final double TOLERANCIA = 0.06;
+	private static final String LETRA = "Arial";
+	private static final int PUNTOS = 12;
+	private static final Pattern LETRA_DE_PAGINA = Pattern.compile("&\"([^\",]*)(?:,(?:Regular|Bold|Italic|Bold Italic|Normal|Negrita|Cursiva|Negrita Cursiva))?\"");
+
+	private final XSSFWorkbook libro;
+	private final TipoCompetencia tipo;
+	private final Set<Hallazgo> rechazos = new LinkedHashSet<>();
+	private final Set<Hallazgo> avisos = new LinkedHashSet<>();
+	private MapaPlantilla mapa;
+
+	private InspectorCeldas(XSSFWorkbook libro, TipoCompetencia tipo) {
+		this.libro = libro;
+		this.tipo = tipo;
+	}
+
+	record Resultado(MapaPlantilla mapa, Set<Hallazgo> rechazos, Set<Hallazgo> avisos) {
+	}
+
+	static Resultado revisar(XSSFWorkbook libro, TipoCompetencia tipo) {
+		var inspector = new InspectorCeldas(libro, tipo);
+		if (tipo == TipoCompetencia.APM) {
+			inspector.rechazar(Motivo.ESTRUCTURA, "Todavía no se admiten plantillas APM: falta el modelo oficial en blanco para reconocer sus datos.");
+		}
+		List<XSSFSheet> intermedias = new ArrayList<>();
+		for (int i = 0; i < libro.getNumberOfSheets(); i++) {
+			var hoja = libro.getSheetAt(i);
+			inspector.hoja(hoja, i);
+			if (libro.getSheetVisibility(i) == SheetVisibility.VISIBLE && DetectorMapa.esIntermedia(hoja)) {
+				intermedias.add(hoja);
+			}
+		}
+		if (tipo == TipoCompetencia.NACIONAL) {
+			inspector.intermedia(intermedias);
+		}
+		return new Resultado(inspector.mapa, inspector.rechazos, inspector.avisos);
+	}
+
+	// Hoja de carga
+
+	private void intermedia(List<XSSFSheet> intermedias) {
+		if (intermedias.size() != 1) {
+			rechazar(Motivo.ESTRUCTURA, intermedias.isEmpty()
+					? "No se encontró la hoja Intermedia. Tiene que estar visible y titulada «LISTA DE BUENA FE - INTERMEDIA»."
+					: "Hay más de una hoja Intermedia: no se sabe cuál completar.");
+			return;
+		}
+		var hoja = intermedias.getFirst();
+		String lugar = lugar(hoja);
+		var detector = DetectorMapa.leer(hoja);
+		detector.problemas().forEach(p -> rechazar(Motivo.ESTRUCTURA, lugar + ": " + p + "."));
+		informar(detector.columnasDeDatos().stream().filter(c -> columnaOculta(hoja, c - 1)).map(DetectorMapa::letras).toList(),
+				c -> rechazar(Motivo.ESTRUCTURA, lugar + ": tiene ocultas columnas que se completan: " + c + ". Mostralas."));
+		informar(detector.filasDeDatos().stream().filter(f -> hoja.getRow(f - 1) != null && filaOculta(hoja.getRow(f - 1))).map(String::valueOf).toList(),
+				f -> rechazar(Motivo.ESTRUCTURA, lugar + ": tiene ocultas filas que se completan: " + f + ". Mostralas."));
+		if (hoja.getRepeatingRows() != null || hoja.getRepeatingColumns() != null) {
+			rechazar(Motivo.ESTRUCTURA, lugar + ": ya repite títulos al imprimir. Quitalos en Diseño de página, Imprimir títulos: el sistema agrega los suyos.");
+		}
+		if (hoja.getRowBreaks().length > 0) {
+			rechazar(Motivo.ESTRUCTURA, lugar + ": ya tiene saltos de página. Quitalos en Diseño de página: el sistema los calcula para cada lista.");
+		}
+		mapa = detector.mapa();
+		if (mapa != null) {
+			nombres(hoja, lugar);
+			var emision = new CellReference(mapa.emision());
+			var fila = hoja.getRow(emision.getRow());
+			var celda = fila == null ? null : fila.getCell(emision.getCol());
+			if (celda == null || !DateUtil.isADateFormat(celda.getCellStyle().getDataFormat(), celda.getCellStyle().getDataFormatString())) {
+				rechazar(Motivo.ESTRUCTURA, lugar + ": la celda " + mapa.emision() + " no tiene formato de fecha y mostraría un número.");
+			}
+		}
+	}
+
+	/** Las líneas de un nombre largo se calculan con ese ancho y esa letra. */
+	private void nombres(XSSFSheet hoja, String lugar) {
+		int columna = FormulaXlsx.columna(mapa.columnas().nombre()) - 1;
+		if (Math.abs(hoja.getColumnWidth(columna) / 256.0 - ANCHO_NOMBRE) > TOLERANCIA) {
+			rechazar(Motivo.ESTRUCTURA, lugar + ": la columna de nombres tiene otro ancho. Los nombres largos podrían salir cortados: hay que medirla de nuevo.");
+		}
+		for (int fila = mapa.primeraFila(); fila <= mapa.finDeTabla(); fila++) {
+			var celda = hoja.getRow(fila - 1) == null ? null : hoja.getRow(fila - 1).getCell(columna);
+			var letra = celda == null ? null : celda.getCellStyle().getFont();
+			if (letra == null || !LETRA.equals(letra.getFontName()) || letra.getFontHeightInPoints() != PUNTOS || letra.getBold() || letra.getItalic()) {
+				rechazar(Motivo.ESTRUCTURA, lugar + ": la columna de nombres usa otra letra. Los nombres largos podrían salir cortados: hay que medirla de nuevo.");
+				return;
+			}
+		}
+	}
+
+	// Todas las hojas
+
+	private void hoja(XSSFSheet hoja, int indice) {
+		String lugar = lugar(hoja);
+		if (!Conocido.hoja(hoja.getSheetName())) {
+			clasificarTexto(hoja.getSheetName(), "El nombre de la hoja " + (indice + 1));
+		}
+		switch (libro.getSheetVisibility(indice)) {
+			case VERY_HIDDEN -> rechazar(Motivo.CONTENIDO_OCULTO, lugar + " está oculta y Excel no permite mostrarla.");
+			case HIDDEN -> avisar(Motivo.CONTENIDO_OCULTO, lugar + " está oculta. Mostrala en Excel y comprobá que no tenga datos de personas.");
+			default -> { }
+		}
+		pagina(hoja, lugar);
+		var detector = DetectorMapa.leer(hoja);
+		boolean conTabla = tipo == TipoCompetencia.NACIONAL && detector.tieneTabla();
+		List<String> cubiertas = new ArrayList<>();
+		List<String> llenas = new ArrayList<>();
+		List<String> resultados = new ArrayList<>();
+		List<String> formulas = new ArrayList<>();
+		List<String> personales = new ArrayList<>();
+		List<String> desconocidas = new ArrayList<>();
+		var combinadas = hoja.getMergedRegions();
+		Map<Integer, Boolean> ocultas = new HashMap<>();
+		hoja.forEach(fila -> fila.forEach(c -> {
+			var celda = (XSSFCell) c;
+			if (vacia(celda)) {
+				return;
+			}
+			String referencia = celda.getReference();
+			if (tapada(celda, combinadas) || filaOculta(fila) || ocultas.computeIfAbsent(celda.getColumnIndex(), columna -> columnaOculta(hoja, columna))) {
+				cubiertas.add(referencia);
+			}
+			else if (conTabla && detector.esDeDatos(celda)) {
+				if (!detector.permitida(celda)) {
+					llenas.add(referencia);
+				}
+				else if (celda.getCellType() == CellType.FORMULA && !detector.copiaElDocumento(celda)) {
+					formulas.add(referencia);
+				}
+				else if (celda.getCellType() == CellType.FORMULA && !sinResultado(celda)) {
+					resultados.add(referencia);
+				}
+			}
+			else if (esPersonal(celda)) {
+				personales.add(referencia);
+			}
+			else if (!conocida(celda)) {
+				desconocidas.add(referencia);
+			}
+		}));
+		informar(cubiertas, c -> rechazar(Motivo.CONTENIDO_OCULTO, lugar + ": hay contenido que no se ve en " + c + ". Mostralo o borralo."));
+		informar(llenas, c -> rechazar(Motivo.DATOS_PERSONALES, lugar + ": vaciá " + c + ". Las celdas que se completan tienen que venir sin datos."));
+		informar(resultados, c -> rechazar(Motivo.DATOS_PERSONALES, lugar + ": la fórmula de " + c + " conserva el documento de una lista anterior. "
+				+ InspectorPaquete.REMEDIO));
+		informar(formulas, c -> rechazar(Motivo.ESTRUCTURA, lugar + ": la fórmula de la celda " + c + " no copia el documento de su fila."));
+		informar(personales, c -> rechazar(Motivo.DATOS_PERSONALES, lugar + ": " + "parece haber un documento, un teléfono, un correo o una carpeta en " + c + ". Borralo."));
+		informar(desconocidas, c -> avisar(Motivo.DATOS_PERSONALES, lugar + ": hay contenido que no está en las plantillas aprobadas en " + c + ". Comprobá que no sean datos de una persona."));
+	}
+
+	private void pagina(XSSFSheet hoja, String lugar) {
+		var pagina = hoja.getCTWorksheet().getHeaderFooter();
+		if (pagina == null) {
+			return;
+		}
+		Stream.of(pagina.getOddHeader(), pagina.getOddFooter(), pagina.getEvenHeader(), pagina.getEvenFooter(), pagina.getFirstHeader(), pagina.getFirstFooter())
+				.filter(t -> t != null)
+				// Sin los códigos de Excel: letra, tamaño, color, número de página, nombre de la hoja.
+				.map(t -> LETRA_DE_PAGINA.matcher(t).replaceAll(m -> Conocido.interno(m.group(1)) ? " " : Matcher.quoteReplacement(" " + m.group(1) + " ")))
+				.map(t -> t.replaceAll("&K[0-9A-Fa-f]{6}|&[0-9]{1,3}(?![0-9])|&[A-Za-z]", " "))
+				.filter(t -> !Set.of("", "PAGINA", "PAGINA DE", "DE").contains(Conocido.normalizar(t)))
+				.forEach(t -> clasificarTexto(t, lugar + ": el encabezado o pie de página"));
+	}
+
+	private void clasificarTexto(String texto, String donde) {
+		if (DatoPersonal.enTexto(texto)) {
+			rechazar(Motivo.DATOS_PERSONALES, donde + " parece tener un documento, un teléfono, un correo o una carpeta. Cambialo.");
+		}
+		else {
+			avisar(Motivo.DATOS_PERSONALES, donde + " no está en las plantillas aprobadas. Comprobá que no nombre a una persona.");
+		}
+	}
+
+	/** Debajo de una combinación, Excel muestra solo la primera celda. */
+	private static boolean tapada(XSSFCell celda, List<CellRangeAddress> combinadas) {
+		return combinadas.stream().anyMatch(r -> r.isInRange(celda) && (celda.getRowIndex() > r.getFirstRow() || celda.getColumnIndex() > r.getFirstColumn()));
+	}
+
+	private static boolean filaOculta(Row fila) {
+		return fila.getZeroHeight() || fila.getHeight() == 0;
+	}
+
+	private static boolean columnaOculta(XSSFSheet hoja, int columna) {
+		return hoja.isColumnHidden(columna) || hoja.getColumnWidth(columna) == 0;
+	}
+
+	/** El resultado guardado de una fórmula también es un texto que alguien pudo dejar. */
+	private static boolean conocida(XSSFCell celda) {
+		return switch (celda.getCellType()) {
+			case STRING -> Conocido.texto(celda.getStringCellValue());
+			case FORMULA -> Conocido.numeroOFormula(celda)
+					&& (celda.getCachedFormulaResultType() != CellType.STRING || Conocido.texto(celda.getStringCellValue()));
+			default -> Conocido.numeroOFormula(celda);
+		};
+	}
+
+	private static boolean vacia(XSSFCell celda) {
+		return celda.getCellType() == CellType.BLANK || celda.getCellType() == CellType.STRING && celda.getStringCellValue().isBlank();
+	}
+
+	/** Cero es lo que muestra Excel cuando el documento está vacío. */
+	private static boolean sinResultado(XSSFCell celda) {
+		return switch (celda.getCachedFormulaResultType()) {
+			case NUMERIC -> celda.getNumericCellValue() == 0;
+			case STRING -> celda.getStringCellValue().isBlank();
+			default -> false;
+		};
+	}
+
+	private static boolean esPersonal(XSSFCell celda) {
+		var tipo = celda.getCellType() == CellType.FORMULA ? celda.getCachedFormulaResultType() : celda.getCellType();
+		return switch (tipo) {
+			case NUMERIC -> DatoPersonal.esNumeroDeDocumento(celda.getNumericCellValue());
+			case STRING -> DatoPersonal.enTexto(celda.getStringCellValue());
+			default -> false;
+		} || celda.getCellType() == CellType.FORMULA && DatoPersonal.enTexto(celda.getCellFormula());
+	}
+
+	private String lugar(XSSFSheet hoja) {
+		return InspectorPaquete.lugar(libro.getSheetIndex(hoja) + 1, hoja.getSheetName());
+	}
+
+	private static void informar(List<String> celdas, java.util.function.Consumer<String> mensaje) {
+		if (!celdas.isEmpty()) {
+			String primeras = String.join(", ", celdas.subList(0, Math.min(CELDAS_POR_MENSAJE, celdas.size())));
+			mensaje.accept(celdas.size() > CELDAS_POR_MENSAJE ? primeras + " y " + (celdas.size() - CELDAS_POR_MENSAJE) + " más" : primeras);
+		}
+	}
+
+	private void rechazar(Motivo motivo, String mensaje) {
+		rechazos.add(new Hallazgo(motivo, mensaje));
+	}
+
+	private void avisar(Motivo motivo, String mensaje) {
+		avisos.add(new Hallazgo(motivo, mensaje));
+	}
+}

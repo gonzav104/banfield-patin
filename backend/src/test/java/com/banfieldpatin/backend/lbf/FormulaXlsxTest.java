@@ -52,4 +52,17 @@ class FormulaXlsxTest {
 		assertThatThrownBy(() -> FormulaXlsx.copiar("XFD1", 0, 1)).isInstanceOf(PlantillaNoCompatibleException.class);
 		assertThatThrownBy(() -> FormulaXlsx.insertar("A1048576", "x", true, 8, 1)).isInstanceOf(PlantillaNoCompatibleException.class);
 	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "+G13", "SUM(A5:A8)+COUNTA(C5:C8)", "IF(F4>0,\"A8: \"&A8,'Otra hoja'!B9)", "$A$1:$H$33", "LBF!$12:$12", "A1*1.5E-3", "" })
+	void admiteCuentasDentroDelLibro(String formula) {
+		assertThat(FormulaXlsx.admitida(formula)).isTrue();
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "WEBSERVICE(\"x\")", "sum(call(\"x\"))", "_xlfn.IMAGE(A1)", "[1]Hoja!A1", "'[otro.xlsx]Hoja'!A1", "Uno:Tres!A1", "cmd|'/c calc'!A0",
+			"Nombre", "SUM", "Tabla[Columna]", "\"sin cerrar", "A1;A2|B1", "\\\\servidor" })
+	void noAdmiteLoQueSaleDelLibroNiLoQueNoConoce(String formula) {
+		assertThat(FormulaXlsx.admitida(formula)).isFalse();
+	}
 }

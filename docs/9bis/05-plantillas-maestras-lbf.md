@@ -1,6 +1,6 @@
 # U10-BIS · Plantillas maestras de la lista de buena fe
 
-**Estado (24/12/2026):** alternativa C y plan aprobados, U10 integrada. El motor (A1) está integrado. Nacional ya se genera con él y con el verificador (A2, en revisión); APM sigue con el generador anterior. Unidades y bitácora en `odd/tasks/u10bis-plantillas-maestras.md`.
+**Estado (25/12/2026):** alternativa C y plan aprobados, U10 integrada. El motor (A1) y Nacional con su verificador (A2) están integrados; APM sigue con el generador anterior. La validación de plantillas (B1) está en revisión y todavía no la usa ninguna pantalla ni API. Unidades y bitácora en `odd/tasks/u10bis-plantillas-maestras.md`.
 
 ## Resultado buscado
 
@@ -99,6 +99,16 @@ El mapa dice dónde va cada dato. Se obtiene por los rótulos («FECHA DE EMISIO
 | Compatible | Rótulos y columnas conocidos, aunque estén corridos | ADMIN revisa, prueba y activa. Sin código |
 | No compatible | Falta una columna, hay una obligatoria desconocida o un rótulo repetido | Se rechaza con el motivo. Requiere una unidad de desarrollo |
 
+Reglas de detección (`DetectorMapa`):
+
+- Los rótulos se comparan sin mayúsculas, tildes ni signos: «F. NAC.» y «f nac» son iguales.
+- La hoja de carga es la única visible titulada «LISTA DE BUENA FE - INTERMEDIA». Su nombre puede cambiar.
+- El dato del encabezado va a la derecha de su rótulo. Debajo del primero, en esa columna, un texto desconocido se toma como un dato nuevo y se rechaza.
+- La tabla empieza bajo la fila de «APELLIDO Y NOMBRE» y termina en el técnico y el delegado, en cualquier orden. Trae al menos tres filas numeradas desde el 1.
+- La columna de nombres conserva el ancho y la letra con que se midieron los nombres largos, y la fecha de emisión tiene formato de fecha.
+- El dato del encabezado empieza justo donde termina su rótulo y todos comparten columna. Si no, se rechaza: iría encima del rótulo.
+- APM se rechaza con su motivo hasta tener el modelo en blanco: no se deducen sus rótulos.
+
 El límite es deliberado: ADMIN no edita el mapa a mano, porque un error escribiría datos en la columna equivocada.
 
 ### Persistencia (V46)
@@ -126,15 +136,34 @@ Base: `/api/admin/lista-buena-fe/plantillas`
 Los contratos existentes no cambian. Todo queda detrás de una bandera nueva, apagada por defecto. Se audita cada operación sin guardar contenido.
 
 ### Validación al cargar
+`ValidadorPlantilla` revisa el archivo sin modificarlo ni guardarlo, en tres pasos: el paquete (`InspectorPaquete`), las celdas (`InspectorCeldas`) y un ensayo que completa la plantilla con datos sintéticos y la pasa por el mismo verificador que una lista real. Devuelve el mapa, los **rechazos** y los **avisos**.
+
 Se rechaza antes de guardar:
 
-- **Tamaño y ZIP:** más de 5 MB, demasiadas partes, expansión excesiva, nombres repetidos o rutas inválidas.
+- **Tamaño y ZIP:** más de 5 MB, demasiadas partes, expansión excesiva, nombres repetidos o rutas inválidas. También comentarios o datos agregados al comprimir.
 - **Contenido activo:** macros, controles, objetos incrustados, conexiones, vínculos externos, fórmulas externas o cifrado.
 - **XML:** DTD o entidades externas.
-- **Antivirus:** se reutiliza ClamAV. Si no responde, no se acepta la carga.
+- **Antivirus (B2):** se reutiliza ClamAV. Si no responde, no se acepta la carga.
 - **Datos personales:** celdas variables con contenido en cualquier hoja (también ocultas), textos huérfanos que ya no usa ninguna celda, comentarios y autor del documento. Los mensajes nombran la celda, nunca su valor.
 
 Vaciar una lista usada no alcanza: en la prueba de viabilidad los textos borrados seguían dentro del archivo.
+
+#### Qué se comprueba
+| Grupo | Se rechaza |
+| --- | --- |
+| Archivo | Más de 5 MB, 4 MB sin contar imágenes, 150.000 etiquetas, 100.000 caracteres en celdas, textos de 4.000, fórmulas de 200, 20 hojas o, por hoja, 500 combinaciones y 200 anchos de columna; dañado, con contraseña, `.xls`, con algo agregado después del final |
+| Contenido | Lista cerrada de partes, elementos, atributos, valores y funciones (`gramatica-xlsx.txt`). Macros, vínculos, objetos, controles, conexiones, gráficos, comentarios, cuadros de texto, validaciones, formato condicional y nombres definidos propios quedan fuera |
+| Datos personales | Celdas que se completan con contenido, en todas las hojas con la tabla; documento guardado como resultado de una licencia; textos y números con forma de documento, teléfono, correo o carpeta; autor y propiedades; carpeta del usuario; metadatos de imágenes |
+| Contenido oculto | Textos sin celda, partes sueltas, atributos y elementos que Excel ignora, filas, columnas y combinaciones que tapan contenido, hojas que Excel no permite mostrar, comentarios de XML y bytes después del final de una imagen |
+| Estructura | Lo que impide ubicar o completar cada dato, y los títulos o saltos de página propios: el sistema agrega los suyos |
+
+**Avisos.** Un programa no distingue un nombre de un texto de la asociación. Todo texto, número, fórmula o resultado guardado, imagen, encabezado de página y nombre de hoja, estilo, fuente, formato o tema que no esté en las plantillas aprobadas ni sea propio de Excel (`nombres-de-excel.txt`) se informa para que ADMIN lo mire. También se avisa de una hoja oculta y del nombre de la impresora. Un aviso no impide cargar: B4 tiene que mostrarlos antes de activar.
+
+**Remedio comprobado con Excel 16.** Al guardar, Excel anota la carpeta del usuario y su nombre. «Inspeccionar documento» quita ambos, los comentarios y el autor, y el mensaje lo indica. No quita los datos de la impresora: por eso son un aviso y no un rechazo.
+
+**La gramática.** Excel y las bibliotecas ignoran en silencio lo que no conocen, y ahí un dato pasa inadvertido. Por eso cada elemento declara quién lo contiene, si se repite, sus atributos y la forma de cada valor. Si una plantilla legítima trae algo que falta, se rechaza y se agrega un renglón a la lista.
+
+**Fuera de esta validación.** El antivirus se conecta en B2, donde se recibe el archivo. No se lee lo que muestra una imagen.
 
 ### Dónde viven los originales
 Solo en el almacenamiento privado. **El repositorio es público:** no se versionan originales, ni siquiera en pruebas. Las pruebas usan libros sintéticos y las copias sanitizadas existentes.
