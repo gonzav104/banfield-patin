@@ -1,6 +1,6 @@
 # Roadmap
 
-Secuencia vigente desde 2026-10-31. Estados reconciliados el 2026-12-14 contra `main` (`3f247eb`), los documentos ODD y los PR integrados. Cada fase cierra con evidencia, no con fechas.
+Secuencia vigente desde 2026-10-31. Estados reconciliados el 2026-12-25 contra `main` (`4fbc364`), los documentos ODD y los PR integrados. Cada fase cierra con evidencia, no con fechas.
 
 Dos ejes separados:
 
@@ -23,6 +23,7 @@ Dos ejes separados:
 | **7** | ✅ | LBF APM/Nacional | Plantillas oficiales, mapeo, Apache POI, validación previa | 6 + plantillas | F7-1 a F7-6, PR #136–#141 (`docs/F7-LISTAS-DE-BUENA-FE.md`); sin desplegar; apertura e impresión verificadas en Excel 16 |
 | **8** | ➖ | Rifas — retirada del alcance (17/12/2026) | El club continúa con su método manual; RF-21 a RF-23 fuera de alcance | — | `odd/tasks/retiro-fase-8.md` |
 | **9** | ✅ | Ficha, dashboards y auditoría | RF-08, RF-24, consulta de auditoría y retención 12 meses | 1–7 | F9-1 a F9-6 (`odd/tasks/f9-ficha-dashboards.md`); sin desplegar; mediciones solo locales |
+| **9-BIS** | 🔄 | Rediseño de la interfaz y plantillas maestras de listas | Aplicación completa rediseñada (U1–U10), circuito documental federativo (U9-BIS) y plantillas oficiales de la lista de buena fe (U10-BIS); cierre transversal (U11) sin empezar | 9 | `docs/9bis/04-plan-de-implementacion-odd.md`. U1–U10 integradas hasta PR #177. U10-BIS: A1 (#180) y A2 (#181) integradas, B1 en revisión, B2–B4 sin empezar, APM espera su modelo en blanco |
 | **10** | ⬜ | Hardening y auditoría integral | Carga, backup/restore, monitoreo, seguridad, OpenAPI, dependencias y los once puntos de la auditoría integral | Todas | Planificada, sin iniciar (`docs/FASE-10-AUDITORIA.md`) |
 
 ### 1.1 Bloqueos vigentes

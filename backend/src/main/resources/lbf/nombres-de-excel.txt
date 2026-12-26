@@ -1,0 +1,14 @@
+# Nombres que Excel pone en cualquier libro: temas, estilos y fuentes. Tomados de un libro vacío de Excel 16 y de sus fuentes habituales.
+Office|Office Theme|Tema de Office|Sheets
+Normal|TableStyleMedium2|TableStyleMedium9|PivotStyleLight16|PivotStyleMedium9|SlicerStyleLight1|TimeSlicerStyleLight1
+Bueno|Incorrecto|Neutral|Celda de comprobación|Celda vinculada|Cálculo|Entrada|Salida|Notas|Texto de advertencia|Texto explicativo|Total|Título
+Encabezado 1|Encabezado 4|Título 1|Título 2|Título 3|Millares|Millares [0]|Moneda|Moneda [0]|Porcentaje
+20% - Énfasis1|20% - Énfasis2|20% - Énfasis3|20% - Énfasis4|20% - Énfasis5|20% - Énfasis6
+40% - Énfasis1|40% - Énfasis2|40% - Énfasis3|40% - Énfasis4|40% - Énfasis5|40% - Énfasis6
+60% - Énfasis1|60% - Énfasis2|60% - Énfasis3|60% - Énfasis4|60% - Énfasis5|60% - Énfasis6
+Énfasis1|Énfasis2|Énfasis3|Énfasis4|Énfasis5|Énfasis6
+Arial|Aptos|Aptos Display|Aptos Narrow|Calibri|Calibri Light|Cambria|Century Gothic|Courier New|Tahoma|Times New Roman|Segoe UI|Verdana
+DaunPenh|DokChampa|Ebrima|Estrangelo Edessa|Euphemia|Gautami|Iskoola Pota|Javanese Text|Kalinga|Kartika|Latha|Leelawadee UI|MV Boli
+Mangal|Microsoft Himalaya|Microsoft JhengHei|Microsoft New Tai Lue|Microsoft Tai Le|Microsoft Uighur|Microsoft Yi Baiti|Mongolian Baiti
+MoolBoran|Myanmar Text|Nirmala UI|Nyala|Phagspa|Plantagenet Cherokee|Raavi|Shruti|Sylfaen|Tunga|Vrinda
+新細明體|游ゴシック|游ゴシック Light|等线|等线 Light|맑은 고딕

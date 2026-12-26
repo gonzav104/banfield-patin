@@ -38,6 +38,8 @@ spring:
 logging:
   level:
     org.hibernate.orm.jdbc.error: "OFF"
+    # POI escribe en sus avisos nombres de hojas y textos de los archivos.
+    org.apache.poi: "OFF"
     org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver: INFO
     org.springframework.web.servlet.mvc.annotation.ResponseStatusExceptionResolver: INFO
     # A DEBUG estos dos escriben la URL completa de cada solicitud, y con ella el nombre buscado en un listado.
