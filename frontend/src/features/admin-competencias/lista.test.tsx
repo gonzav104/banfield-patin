@@ -36,9 +36,9 @@ const participant = {
   advertencias: [],
 };
 
-function stub(missing: unknown[] = [], over: { estado?: string; participantes?: unknown[]; versiones?: unknown[] } = {}) {
+function stub(missing: unknown[] = [], over: { estado?: string; tipo?: string; participantes?: unknown[]; versiones?: unknown[] } = {}) {
   get(BASE, {
-    id: 'c-1', temporadaId: 's-1', temporadaAnio: 2027, nombre: 'Copa Río', tipo: 'APM', lugar: 'San Pedro', fecha: '2027-05-10',
+    id: 'c-1', temporadaId: 's-1', temporadaAnio: 2027, nombre: 'Copa Río', tipo: over.tipo ?? 'APM', lugar: 'San Pedro', fecha: '2027-05-10',
     fechaLimiteConfirmacion: '2027-05-10T02:59:30Z', descripcion: null, estado: over.estado ?? 'CERRADA', version: '4',
   });
   get(`${BASE}/consolidado?page=0&size=20`, {
@@ -71,11 +71,18 @@ describe('good-faith list', () => {
   });
 
   it('leads to the templates of its season and type when there is none in force', async () => {
-    stub([{ alcance: 'PLANTILLA', id: null, campo: 'temporada' }]);
+    stub([{ alcance: 'PLANTILLA', id: null, campo: 'temporada' }], { tipo: 'NACIONAL' });
     open();
     const missing = await screen.findByRole('list', { name: 'Datos faltantes' });
     expect(within(missing).getByText('no hay una plantilla aprobada para la temporada')).toBeTruthy();
-    expect(await screen.findByRole('link', { name: 'Plantillas de listas' })).toHaveAttribute('href', '/admin/competencias/plantillas?temporada=s-1&tipo=APM');
+    expect(await screen.findByRole('link', { name: 'Plantillas de listas' })).toHaveAttribute('href', '/admin/competencias/plantillas?temporada=s-1&tipo=NACIONAL');
+  });
+
+  it('does not lead to a screen where nothing can be done: APM templates cannot be uploaded yet', async () => {
+    stub([{ alcance: 'PLANTILLA', id: null, campo: 'temporada' }]);
+    open();
+    expect(await screen.findByText('no hay una plantilla aprobada para la temporada')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Plantillas de listas' })).toBeNull();
   });
 
   it('confirms the revision on screen only after the dialog', async () => {

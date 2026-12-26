@@ -11,7 +11,7 @@ import type { Season } from '@/features/admin-datos-deportivos/schemas';
 import { useSession } from '@/features/auth/session';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
 import { ApiError, isAccessDenied } from '@/lib/api-error';
-import { useTemplates } from './hooks';
+import { useTemplateBusy, useTemplates } from './hooks';
 import { DISABLED_TEXT, readErrorMessage, TEMPLATES_TITLE } from './messages';
 import { TemplatePanel } from './TemplatePanel';
 
@@ -29,6 +29,7 @@ function Failure({ error, onRetry }: { error: unknown; onRetry: () => void }) {
 
 function SeasonTemplates({ season, type, onType }: { season: Season; type: CompetitionType; onType: (type: CompetitionType) => void }) {
   const templates = useTemplates(season.id);
+  const busy = useTemplateBusy();
   const error = templates.error ? ApiError.from(templates.error) : null;
   if (error?.code === 'PLANTILLAS_DESHABILITADAS') return <Alert>{DISABLED_TEXT}</Alert>;
   if (error && (!templates.data || isAccessDenied(error))) return <Failure error={error} onRetry={() => void templates.refetch()} />;
@@ -45,7 +46,7 @@ function SeasonTemplates({ season, type, onType }: { season: Season; type: Compe
           <Button variant="outline" onClick={() => void templates.refetch()}>Actualizar</Button>
         </div>
       ) : null}
-      <Tabs label="Tipo de competencia" value={type} onValueChange={(id) => onType(id as CompetitionType)}
+      <Tabs label="Tipo de competencia" value={type} disabled={busy} onValueChange={(id) => onType(id as CompetitionType)}
         items={TYPES.map((tipo) => ({ id: tipo, label: TYPE_LABELS[tipo]!, content: tipo === type ? <div key={tipo}>{panel(tipo)}</div> : null }))} />
     </div>
   );
@@ -54,6 +55,7 @@ function SeasonTemplates({ season, type, onType }: { season: Season; type: Compe
 function TemplatesScreen() {
   const [params, setParams] = useSearchParams();
   const seasons = useAllSeasons(true);
+  const busy = useTemplateBusy();
   const type = typeSchema.safeParse(params.get('tipo')).data ?? 'NACIONAL';
   const sorted = [...(seasons.data ?? [])].sort((a, b) => b.anio - a.anio);
   // A season of the address that does not exist is ignored: the active one, or the newest.
@@ -75,7 +77,7 @@ function TemplatesScreen() {
           ) : (
             <>
               <div className="max-w-xs">
-                <FilterSelect id="template-season" label="Temporada" value={season.id} onChange={(value) => go(value, type)}>
+                <FilterSelect id="template-season" label="Temporada" value={season.id} disabled={busy} onChange={(value) => go(value, type)}>
                   {sorted.map((s) => <option key={s.id} value={s.id}>{s.anio}{s.activa ? ' (activa)' : ''}</option>)}
                 </FilterSelect>
               </div>

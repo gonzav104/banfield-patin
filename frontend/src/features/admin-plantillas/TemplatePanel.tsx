@@ -10,7 +10,7 @@ import { ApiError } from '@/lib/api-error';
 import { saveFile } from '@/lib/save-file';
 import { changeTemplateInForce, downloadOriginal, downloadTest, type Revision, type Templates } from './api';
 import { ActivateDialog, WithdrawDialog } from './ChangeDialogs';
-import { useTemplateWrite } from './hooks';
+import { useTemplateBusy, useTemplateWrite } from './hooks';
 import { changeErrorMessage, downloadErrorMessage } from './messages';
 import { RevisionList } from './RevisionList';
 import { UploadTemplate } from './UploadTemplate';
@@ -33,7 +33,7 @@ function InUse({ templates, scope, disabled, onWithdraw }: { templates: Template
       ) : templates.enUso === 'SISTEMA' ? (
         <div className="space-y-2">
           <Status tone="info">Plantilla del sistema</Status>
-          <p className="max-w-prose">Las listas {scope} salen con la plantilla que trae el sistema, hasta que actives una cargada acá.</p>
+          <p className="max-w-prose">Las listas {scope} salen con la plantilla que trae el sistema{templates.tipo === 'APM' ? '' : ', hasta que actives una cargada acá'}.</p>
         </div>
       ) : (
         <div className="space-y-2">
@@ -65,7 +65,8 @@ function History({ templates }: { templates: Templates }) {
   );
 }
 
-type Change = { action: 'activacion' | 'retiro'; revision: Revision };
+/** With the templates as the dialog shows them: if they change meanwhile, the server refuses instead of doing something nobody read. */
+type Change = { action: 'activacion' | 'retiro'; revision: Revision; seen: Templates };
 
 /** Everything about the templates of one season and one type of competition. Mounted again when either changes. */
 export function TemplatePanel({ seasonId, year, templates, outdated }: {
@@ -84,8 +85,8 @@ export function TemplatePanel({ seasonId, year, templates, outdated }: {
   const name = (r: Revision, suffix = '') => `plantilla-${type.toLowerCase()}-${year}-r${r.revision}${suffix}.xlsx`;
   const test = useTemplateWrite(async (r: Revision) => saveFile(await downloadTest(r.id), name(r, '-prueba')));
   const original = useTemplateWrite(async (r: Revision) => saveFile(await downloadOriginal(r.id), name(r)));
-  const change = useTemplateWrite(({ action, revision }: Change) => changeTemplateInForce(revision.id, action, templates.version));
-  const disabled = outdated || test.isPending || original.isPending || change.isPending;
+  const change = useTemplateWrite(({ action, revision, seen }: Change) => changeTemplateInForce(revision.id, action, seen.version));
+  const disabled = useTemplateBusy() || outdated;
 
   const start = () => { setFailure(null); setDone(null); };
   const downloadFailed = (error: unknown) => setFailure(downloadErrorMessage(ApiError.from(error)));
@@ -102,15 +103,15 @@ export function TemplatePanel({ seasonId, year, templates, outdated }: {
 
   const open = dialog.open;
   const dialogProps = open ? {
-    revision: open.value.revision, templates, scope, busy: change.isPending, returnFocus: open.trigger, onCancel: dialog.close, onConfirm: () => confirm(open.value),
+    revision: open.value.revision, templates: open.value.seen, scope, busy: change.isPending, returnFocus: open.trigger, onCancel: dialog.close, onConfirm: () => confirm(open.value),
   } : null;
   return (
     <div className="space-y-6">
       {failure ? <ErrorNotice>{failure}</ErrorNotice> : null}
       {done ? <Alert tone="success">{done}</Alert> : null}
-      <InUse templates={templates} scope={scope} disabled={disabled} onWithdraw={(revision, trigger) => dialog.show({ action: 'retiro', revision }, trigger)} />
+      <InUse templates={templates} scope={scope} disabled={disabled} onWithdraw={(revision, trigger) => dialog.show({ action: 'retiro', revision, seen: templates }, trigger)} />
       {type === 'APM' ? <Alert>Todavía no se pueden cargar plantillas APM: falta preparar el sistema para completar su modelo.</Alert> : (
-        <UploadTemplate seasonId={seasonId} type={type} known={templates.revisiones.map((r) => r.id)} disabled={disabled} onUploaded={(revision) => { start(); setUploaded(revision.id); }} />
+        <UploadTemplate seasonId={seasonId} type={type} known={templates.revisiones.map((r) => r.id)} disabled={disabled} onStart={start} onUploaded={(revision) => setUploaded(revision.id)} />
       )}
       {type === 'APM' && templates.revisiones.length === 0 ? null : (
         <>
@@ -123,7 +124,7 @@ export function TemplatePanel({ seasonId, year, templates, outdated }: {
               <RevisionList templates={templates} expanded={uploaded} disabled={disabled}
                 onTest={(r) => { start(); test.mutate(r, { onSuccess: () => setDone(`Descargaste la prueba de la revisión ${r.revision}. Abrila en Excel y comprobá los datos, las imágenes y la impresión${r.vigente ? '.' : ' antes de activarla.'}`), onError: downloadFailed }); }}
                 onOriginal={(r) => { start(); original.mutate(r, { onError: downloadFailed }); }}
-                onActivate={(revision, trigger) => dialog.show({ action: 'activacion', revision }, trigger)} />
+                onActivate={(revision, trigger) => dialog.show({ action: 'activacion', revision, seen: templates }, trigger)} />
             )}
           </section>
           <History templates={templates} />
@@ -131,7 +132,7 @@ export function TemplatePanel({ seasonId, year, templates, outdated }: {
       )}
       {open && dialogProps ? (open.value.action === 'activacion'
         ? <ActivateDialog {...dialogProps} />
-        : <WithdrawDialog {...dialogProps} onReplace={(revision) => dialog.show({ action: 'activacion', revision }, open.trigger)} />) : null}
+        : <WithdrawDialog {...dialogProps} onReplace={(revision) => dialog.show({ action: 'activacion', revision, seen: open.value.seen }, open.trigger)} />) : null}
     </div>
   );
 }

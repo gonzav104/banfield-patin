@@ -259,3 +259,9 @@ Textual: «Apruebo la alternativa C para U10-BIS.» con las siete decisiones, lo
 - Decisión: activar un reemplazo es una sola operación; el diálogo de retiro la ofrece cuando hay otra revisión probada.
 - Decisión: en APM se informa que todavía no se puede cargar (C1), en lugar de dejar que el servidor rechace el archivo.
 - Risk: none en la pantalla; el contrato que usa es el de B4a.
+
+### L24 — 2026-12-26 — Verificación independiente de B4 y correcciones
+- PR #186 (B4a) y #187 (B4b, apilado). Verificación independiente de `f73cb53`: sin bloqueantes, nueve observaciones. Se corrigieron en una sola tanda, cada una con su prueba en RED antes.
+- B4a (`fc5f354`): un área que señala otra hoja o corta una columna combinada se rechaza; una que llega a la última fila de la hoja se admite y no se corre. `docs/FASE-10-AUDITORIA.md` decía que una plantilla guardada antes de una regla nueva se detecta al generar: no es así, y se corrigió.
+- B4b: el foco ya no vuelve al aviso de rechazo; mientras se escribe o se descarga no se cambia de temporada ni de tipo; un diálogo confirma el estado que mostró al abrirse, y si cambió, el servidor lo rechaza; en APM no se ofrece cargar ni el enlace desde la lista.
+- GREEN: paquete de listas, 553 pruebas; suite del frontend, 2556.

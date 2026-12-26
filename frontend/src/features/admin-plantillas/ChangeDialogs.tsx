@@ -16,6 +16,7 @@ function Consent({ children, checked, disabled, onChange }: { children: ReactNod
 
 interface DialogProps {
   revision: Revision;
+  /** As they were when the dialog opened: what is read is what gets confirmed. */
   templates: Templates;
   /** «Nacional de 2027» */
   scope: string;

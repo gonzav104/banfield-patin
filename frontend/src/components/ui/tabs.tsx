@@ -14,11 +14,13 @@ interface TabsProps {
   /** Controlled selection; leave it out for an uncontrolled instance. */
   value?: string;
   onValueChange?: (id: string) => void;
+  /** Keeps the current section on screen, for as long as leaving it would lose something. */
+  disabled?: boolean;
   className?: string;
 }
 
 /** WAI-ARIA tabs with automatic activation: arrows (wrapping), Home and End move the selection and the focus. */
-export function Tabs({ label, items, value, onValueChange, className }: TabsProps) {
+export function Tabs({ label, items, value, onValueChange, disabled = false, className }: TabsProps) {
   const base = useId();
   const [inner, setInner] = useState(items[0]?.id);
   const selected = value ?? inner;
@@ -33,7 +35,7 @@ export function Tabs({ label, items, value, onValueChange, className }: TabsProp
   const onKeyDown = (event: KeyboardEvent, index: number) => {
     const last = items.length - 1;
     const target = { ArrowRight: index === last ? 0 : index + 1, ArrowLeft: index === 0 ? last : index - 1, Home: 0, End: last }[event.key];
-    if (target === undefined) return;
+    if (target === undefined || disabled) return;
     event.preventDefault();
     buttons.current[target]?.focus();
     const next = items[target];
@@ -65,13 +67,14 @@ export function Tabs({ label, items, value, onValueChange, className }: TabsProp
               type="button"
               role="tab"
               aria-selected={active}
+              disabled={disabled && !active}
               aria-controls={panelId(item.id)}
               tabIndex={active ? 0 : -1}
               onClick={() => select(item.id)}
               onKeyDown={(event) => onKeyDown(event, index)}
               className={cn(
                 'min-h-11 shrink-0 border-b-[3px] px-4 focus-visible:-outline-offset-2 text-sm font-semibold transition-colors',
-                active ? 'border-accent text-accent-strong' : 'border-transparent text-muted hover:text-ink',
+                active ? 'border-accent text-accent-strong' : 'border-transparent text-muted enabled:hover:text-ink disabled:opacity-60',
               )}
             >
               {item.label}

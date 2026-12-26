@@ -85,6 +85,7 @@ describe('good-faith list templates', () => {
     open(`?temporada=${old.id}&tipo=APM`);
     expect(await inUse()).toHaveTextContent('Las listas APM de 2026 salen con la plantilla que trae el sistema');
     // APM is not accepted yet: nothing to upload, and the reason is said.
+    expect(await inUse()).not.toHaveTextContent('cargada acá');
     expect(screen.getByText(/Todavía no se pueden cargar plantillas APM/)).toBeInTheDocument();
     expect(screen.queryByLabelText(/^Elegir/)).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('tab', { name: 'Nacional' }));
@@ -140,7 +141,7 @@ describe('good-faith list templates', () => {
     list(none);
     open();
     await inUse();
-    for (const [file, text] of [[xlsx('Modelo.xls'), 'guardala como .xlsx'], [xlsx('Vacio.xlsx', 0), 'está vacío'], [xlsx('Grande.xlsx', 5_000_001), 'supera los 5 MB']] as const) {
+    for (const [file, text] of [[xlsx('Modelo.xls'), 'guardalo como .xlsx'], [xlsx('Vacio.xlsx', 0), 'está vacío'], [xlsx('Grande.xlsx', 5_000_001), 'supera los 5 MB']] as const) {
       await pick(file);
       expect(await screen.findByRole('alert')).toHaveTextContent(text);
       expect(screen.getByRole('button', { name: 'Cargar y validar' })).toBeDisabled();
@@ -300,4 +301,52 @@ describe('good-faith list templates', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
       expect(backend.requests.filter((r) => r.url.startsWith(BASE) && r.method === 'get').length).toBeGreaterThan(reads);
     });
+
+  it('leaves the focus where the user is after a rejection was read', async () => {
+    list({ ...none, revisiones: [rev(1, { probada: true })] });
+    open();
+    await revisionItem(1);
+    await pick(xlsx());
+    backend.override('post', BASE, { status: 422, body: { codigo: 'PLANTILLA_RECHAZADA', mensaje: 'interno', detalles: [{ campo: 'ARCHIVO', mensaje: 'El archivo está dañado.' }] } });
+    await userEvent.click(screen.getByRole('button', { name: 'Cargar y validar' }));
+    await screen.findByRole('alert');
+    const activate = within(await revisionItem(1)).getByRole('button', { name: 'Activar la revisión 1' });
+    await waitFor(() => expect(activate).toBeEnabled());
+    await userEvent.click(activate);
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(activate).toHaveFocus();
+    expect(screen.getByRole('alert')).toHaveTextContent('El archivo está dañado.');
+  });
+
+  it('stays on the season and the type while something is being written, so the answer is always seen', async () => {
+    list({ ...none, revisiones: [rev(1, { probada: true })] });
+    open();
+    await revisionItem(1);
+    await pick(xlsx());
+    const held = backend.hold('post', BASE); // the mock knows no templates: its late answer is an error
+    await userEvent.click(screen.getByRole('button', { name: 'Cargar y validar' }));
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Temporada' })).toBeDisabled());
+    expect(screen.getByRole('tab', { name: 'APM' })).toBeDisabled();
+    expect(within(await revisionItem(1)).getByRole('button', { name: 'Activar la revisión 1' })).toBeDisabled();
+    held.release();
+    expect(await screen.findByRole('alert')).toHaveTextContent(/plantilla|archivo/);
+    await waitFor(() => expect(screen.getByRole('tab', { name: 'APM' })).toBeEnabled());
+    expect(screen.getByRole('combobox', { name: 'Temporada' })).toBeEnabled();
+  });
+
+  it('confirms what the dialog said when it opened, even if the template in force changed meanwhile', async () => {
+    const before: State = { version: '3', enUso: 'CARGADA', historial: [{ evento: 'ACTIVADA', revision: 1 }], revisiones: [rev(2, { probada: true }), rev(1, { probada: true, vigente: true })] };
+    list(before);
+    open();
+    await userEvent.click(within(await revisionItem(2)).getByRole('button', { name: 'Activar la revisión 2' }));
+    await userEvent.click(screen.getByRole('checkbox'));
+    relist({ version: '4', enUso: 'NINGUNA', historial: [{ evento: 'RETIRADA', revision: 1 }, ...before.historial], revisiones: [rev(2, { probada: true }), rev(1, { probada: true })] });
+    window.dispatchEvent(new Event('visibilitychange')); // back to the tab: everything is read again
+    await waitFor(() => expect(screen.getByText('Sin plantilla')).toBeInTheDocument());
+    expect(screen.getByRole('dialog')).toHaveTextContent('Reemplaza a la revisión 1');
+    backend.override('post', `${BASE}/t-2/activacion`, { status: 409, body: { codigo: 'EDICION_DESACTUALIZADA', mensaje: 'interno', detalles: [] } });
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Activar' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se cambió nada');
+    expect(writes()[0]!.body).toEqual({ versionEsperada: '3' });
+  });
 });

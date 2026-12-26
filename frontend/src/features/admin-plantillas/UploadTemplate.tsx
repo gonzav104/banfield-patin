@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { ErrorNotice } from '@/components/ui/error-notice';
@@ -13,7 +13,7 @@ const PICKER = 'inline-flex min-h-11 items-center justify-center rounded-lg bord
 
 /** What the server would refuse anyway, said before sending it. The server checks everything again. */
 function localProblem(file: File): string | null {
-  if (!/\.xlsx$/i.test(file.name)) return 'El archivo tiene que ser un Excel .xlsx. Si es .xls, abrilo en Excel y guardala como .xlsx.';
+  if (!/\.xlsx$/i.test(file.name)) return 'El archivo tiene que ser un Excel .xlsx. Si es .xls, abrilo en Excel y guardalo como .xlsx.';
   if (file.size === 0) return 'El archivo está vacío. Elegí otro.';
   if (file.size > MAX_BYTES) return 'El archivo supera los 5 MB. Reducí el tamaño de las imágenes en Excel y volvé a cargarlo.';
   return null;
@@ -38,12 +38,13 @@ function RejectedFile({ name, groups }: { name: string; groups: Rejection[] }) {
   );
 }
 
-export function UploadTemplate({ seasonId, type, known, disabled, onUploaded }: {
+export function UploadTemplate({ seasonId, type, known, disabled, onStart, onUploaded }: {
   seasonId: string;
   type: CompetitionType;
   /** Ids already on screen: the server answers with the same revision when the file was already uploaded. */
   known: string[];
   disabled: boolean;
+  onStart: () => void;
   onUploaded: (revision: Revision) => void;
 }) {
   const id = useId();
@@ -54,6 +55,8 @@ export function UploadTemplate({ seasonId, type, known, disabled, onUploaded }: 
   const [progress, setProgress] = useState(0);
   const upload = useTemplateWrite(uploadTemplate);
   const busy = disabled || upload.isPending;
+  // The notice takes the focus when its content changes: the same element while the failure is the same.
+  const notice = useMemo(() => (!failure ? null : 'text' in failure ? failure.text : <RejectedFile name={failure.rejected} groups={failure.groups} />), [failure]);
 
   const drop = () => { setFile(null); if (input.current) input.current.value = ''; };
   const choose = (selected: File | undefined) => {
@@ -66,6 +69,7 @@ export function UploadTemplate({ seasonId, type, known, disabled, onUploaded }: 
   };
   const send = () => {
     if (!file) return;
+    onStart();
     setFailure(null);
     setDone(null);
     setProgress(0);
@@ -92,7 +96,7 @@ export function UploadTemplate({ seasonId, type, known, disabled, onUploaded }: 
         <h2 id={`${id}-title`} className="text-xl font-bold">Cargar una plantilla</h2>
         <p className="max-w-prose text-sm text-muted">El Excel oficial en blanco, sin deportistas ni datos de personas. El sistema lo comprueba antes de guardarlo y no lo usa hasta que lo actives.</p>
       </div>
-      {failure ? <ErrorNotice>{'text' in failure ? failure.text : <RejectedFile name={failure.rejected} groups={failure.groups} />}</ErrorNotice> : null}
+      {failure ? <ErrorNotice>{notice}</ErrorNotice> : null}
       {done ? <Alert tone="success">{done}</Alert> : null}
       <div className="flex flex-wrap items-center gap-3">
         <input id={`${id}-file`} ref={input} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={busy}
