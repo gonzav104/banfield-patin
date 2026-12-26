@@ -128,6 +128,8 @@ final class ValidadorPlantilla {
 			// Se fuerza un corte de página para ensayar también esa parte del motor.
 			var cambios = PruebaPlantilla.cambios(mapa, List.of(mapa.primeraFila()));
 			VerificadorLista.comprobar(archivo, ListaNacional.aplicar(archivo, cambios), cambios);
+			// Con lo que mide se cortan las páginas de cada lista.
+			MedidasHoja.de(archivo, mapa);
 		} catch (PlantillaNoCompatibleException | IllegalArgumentException e) {
 			String motivo = e.getMessage();
 			// El nombre de una parte también es contenido del archivo.

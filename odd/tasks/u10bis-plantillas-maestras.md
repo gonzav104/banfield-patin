@@ -12,6 +12,8 @@ Rama del diseño: `docs/9bis-u10bis-plantillas-maestras` · entrega: un PR por u
 - S6 · APM (reescrita en L17): «Ya conseguí la plantilla oficial FORMATO LBF 2026 (1).xls.» «APM acepta XLSX.» «Las abreviaturas son una convención interna de Banfield. No necesitamos un instructivo oficial para ellas.» «Se forman mediante las iniciales de categoría, rama y divisional.» «Ejemplos: CDT, CVT y SDT.» «No implementes C1 todavía.» «Mantener el funcionamiento actual» hasta C1.
 - S7 · Privacidad: «No utilices archivos con datos personales como plantillas.» «Incorporá una regla permanente para evitar que datos personales reales aparezcan en logs, conversaciones, pruebas, evidencias o repositorios.» «Utilizá exclusivamente datos sintéticos durante el desarrollo.»
 - S8 · Límites: «Separá la adaptación del generador de la gestión administrativa de plantillas.» «Presentame el plan antes de escribir código.» «No integres U10 hasta mi aprobación visual definitiva.» «No inicies U11 ni Fase 10, no actives banderas ni despliegues.» «Primero resolvamos la privacidad y cerremos U10. Después avanzaremos con A1 y A2 de U10-BIS.»
+- S9 · Restauración (solo documentada): «documentá una unidad independiente para resolverla antes de producción, considerando: Restauración únicamente de archivos cuyo contenido coincida con el SHA-256 registrado. Conservación del historial y las revisiones originales. Operación exclusiva de ADMIN, con autorización y auditoría. Protección ante concurrencia y aislamiento por escuela. No implementes todavía esa recuperación.»
+- S10 · Generador (B3): «Generación mediante la plantilla activa correspondiente.» «Respeto del aislamiento por escuela, temporada y tipo de competencia.» «Conservación de todas las versiones históricas confirmadas.» «Compatibilidad con el funcionamiento actual cuando la bandera esté apagada.» «Manejo explícito de plantillas inexistentes, incompatibles, dañadas o inaccesibles.» «Verificación de integridad y pruebas de regresión.»
 
 ## Tasks
 - [x] T0 · Diseño funcional, técnico, riesgos y unidades (S8) · inline
@@ -26,9 +28,12 @@ Rama del diseño: `docs/9bis-u10bis-plantillas-maestras` · entrega: un PR por u
 
 **Etapa B · Gestión de plantillas**
 - [x] B1 · S4, S7 · inline · Validación estructural, de seguridad y de privacidad; detección del mapa por rótulos. Verificación independiente (seguridad). Evidencia en L13 a L16. Integrada (L17, #183, `93b5d15`).
-- [ ] B2 · S4, S5, S7 · inline · V46, almacenamiento, API ADMIN, permisos, auditoría y bandera apagada. Verificación independiente (datos, permisos y concurrencia). Implementada, verificada y revisada; evidencia en L18. Falta la integración, que decide el responsable (#184).
-- [ ] B3 · S1, S4, S5 · El generador usa la plantilla vigente; se quita la restricción fija a 2026; prueba de que las versiones confirmadas no cambian.
+- [x] B2 · S4, S5, S7 · inline · V46, almacenamiento, API ADMIN, permisos, auditoría y bandera apagada. Verificación independiente (datos, permisos y concurrencia). Implementada, verificada y revisada; evidencia en L18. Integrada (L19, #184, `9df3857`).
+- [ ] B3 · S1, S4, S5, S10 · inline · El generador usa la plantilla vigente; se quita la restricción fija a 2026; prueba de que las versiones confirmadas no cambian.
 - [ ] B4 · S4 · Pantalla ADMIN: cargar, revisar, probar y activar. Responsive, accesible, ambos temas, E2E y demo.
+
+**Antes de producción** (sin empezar; requiere autorización)
+- [ ] R1 · S9 · Restaurar archivos perdidos del almacenamiento. Diseño en `docs/9bis/05-plantillas-maestras-lbf.md`, «Unidad pendiente». Riesgo alto previsto: datos, permisos y concurrencia.
 
 **Etapa C · APM** (sin empezar; requiere autorización)
 - [ ] C1 · S1, S3, S6 · APM con el motor y la abreviatura interna de categoría; retiro del generador anterior.
@@ -198,3 +203,34 @@ Textual: «Apruebo la alternativa C para U10-BIS.» con las siete decisiones, lo
 - Observación para más adelante: si se pierde un objeto guardado, volver a cargar el mismo archivo devuelve la revisión existente y no lo repone. Responde `503`; hoy el remedio es restaurar el objeto.
 - La carga documental existente tiene el mismo defecto de OpenAPI (`tipo` figura en la URL). No se tocó: es un contrato en uso, fuera de B2.
 - RDD con consentimiento («granted»): `7b15dd2` aprobado sin observaciones; `f5074c5` a `68bac79`, aprobado sin nada bloqueante. Se corrigieron sus observaciones: la prueba descargable usa también el cupo de procesamiento, una plantilla que ya no se puede completar deja constancia en el registro sin citar su contenido y tiene su prueba, y se aclararon nombres y comentarios. No se tomó la reposición de un objeto perdido: el historial no admite cambios y requiere una decisión aparte.
+
+### L19 — 2026-12-26 — B2 integrada, R1 documentada y B3 autorizada
+- Verificación independiente previa, focalizada en `514e5c8` y en la corrección de OpenAPI: completa y sin bloqueantes. Con un solo cupo, cargar y probar funcionan y el permiso siempre se libera; ocupado, no quedan eventos ni auditoría. OpenAPI solo agrega lo nuevo.
+- Observaciones menores que no se tomaron: la prueba lee el archivo guardado antes de pedir el cupo, y sin la carga documental encendida responde `ALMACEN_NO_DISPONIBLE`.
+- #184 integrado con merge commit `9df3857`.
+- Autorización, textual: «Autorizo integrar el PR #184 mediante merge commit, previa confirmación de que la verificación independiente de B2 está completa y sin bloqueantes. Incluí una comprobación focalizada del último commit 514e5c8. Verificá posteriormente la CI completa de main.» «Una vez verificada la CI de main, autorizo avanzar con B3» (S10). «Cumplí ODD, verificación independiente, RDD y CI según corresponda. Autorizo commits, publicación y apertura del PR de B3. No integres B3 ni avances con B4 sin mi aprobación. No actives banderas, no despliegues ni inicies U11 o Fase 10.»
+- La recuperación de archivos perdidos queda como R1 (S9), sin implementar.
+
+### L20 — 2026-12-26 — B3 implementada
+- CI de `main` sobre `9df3857`: 9 controles, todos aprobados.
+- **Motor** (`cf69ebc`). `ListaNacional` usa el mapa de cada plantilla y `MedidasHoja` mide sus altos y su papel; antes ambos eran constantes de 2026. 420 listas de 1 a 140 deportistas, con nombres cortos y largos, son byte por byte iguales a las que daba `9df3857`.
+- **Dos casos que las constantes habrían escrito mal**, ya cubiertos: el delegado antes que el técnico, y plantillas con otros altos, papel u orientación.
+- **Validador.** Rechaza además otra letra de base: cambia el ancho real de las columnas y los nombres largos saldrían cortados.
+- **Selección** (`73d9772`). `SelectorPlantilla` elige la vigente; `ListaBuenaFeService.preparar` la lee en la misma foto que la vista previa y su revisión.
+- **Interpretación a confirmar:** «2026 conserva la copia actual hasta activar una» se aplica en forma literal. Si después se retira la vigente sin reemplazo, 2026 tampoco exporta.
+- **Errores.** `PLANTILLA_DANIADA` es nuevo y también lo usan la descarga del original y la prueba, que antes respondían `ALMACEN_NO_DISPONIBLE` con un archivo alterado. La descarga de una versión confirmada no cambia. La pantalla de la lista explica cada caso.
+- Pruebas: suite de backend, 2208 sin fallas; frontend, 2522 sin fallas. Con PostgreSQL 17 local: `ListaConPlantillaDbTest` 5, `PlantillasListaRuntimeDbTest` 6, `PlantillasListaHttpDbTest` 4 y `ListaBuenaFeRuntimeDbTest` 1.
+- Risk: item 3 (archivo oficial y códigos de la API) e item 4 (activación simultánea).
+- **Verificación independiente** de `73d9772`: completa y sin bloqueantes. 966 listas iguales a las anteriores con la bandera apagada; 200 confirmaciones contra 375 activaciones simultáneas, ninguna con otra plantilla; `preparar` corre en su propia transacción `REPEATABLE READ` con la aplicación entera.
+- Cinco casos de borde que encontró, todos con la bandera encendida, corregidos con su prueba:
+  - Un papel desconocido, o un encabezado o pie que no entran en una página, se aceptaban y las páginas salían mal cortadas. Se rechazan al cargar.
+  - Un responsable con número de orden repetía el de un deportista. Se rechaza al cargar.
+  - Un archivo guardado que creció se informaba como almacenamiento caído. Ahora es `PLANTILLA_DANIADA`.
+  - Al confirmar sin poder leer la plantilla, la pantalla ofrecía descargar el borrador, que tampoco se podía generar.
+  - Medir una hoja con cientos de combinaciones demoraba segundos.
+- La prueba con datos inventados usa documentos de ocho cifras: una columna angosta se ve antes de activar.
+- **RDD** de `2333ab2..9a995b8`, con consentimiento del responsable: cuatro lentes, aprobada sin bloqueantes y con acuse. Observaciones tomadas después, cada una con su prueba:
+  - Al fallar el almacenamiento, la pantalla ya no ofrecía el borrador, que con la bandera apagada sigue funcionando. Era una regresión de B3.
+  - Una plantilla dañada no dejaba registro en el servidor. Ahora queda su id.
+  - Lo que está fuera del área de impresión contaba como pie de página.
+- Sin tomar: un cupo para generar listas con plantillas grandes, porque agregaría un rechazo nuevo a la confirmación, y mejoras de nombres sin efecto en el comportamiento.

@@ -280,7 +280,8 @@ final class DetectorMapa {
 		int fila = celda.getRowIndex() + 1;
 		int columna = celda.getColumnIndex() + 1;
 		return switch (celda.getCellType()) {
-			case NUMERIC -> !columnas.containsValue(columna) && celda.getNumericCellValue() == fila - titulos;
+			// Un responsable numerado repetiría el orden de un deportista cuando hay más que filas.
+			case NUMERIC -> !columnas.containsValue(columna) && !responsables.containsValue(fila) && celda.getNumericCellValue() == fila - titulos;
 			case STRING -> Integer.valueOf(columna).equals(columnas.get(FUNCION)) && responsables.containsValue(fila);
 			case FORMULA -> Integer.valueOf(columna).equals(columnas.get(LICENCIA));
 			default -> false;

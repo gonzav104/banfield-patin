@@ -47,7 +47,8 @@ final class PruebaPlantilla {
 			}
 			valores.put(c.nombre() + fila, "Persona de prueba");
 			valores.put(c.nacimiento() + fila, fecha);
-			valores.put(c.documento() + fila, orden);
+			// Con ocho cifras, como uno real: en una columna angosta se vería en la prueba.
+			valores.put(c.documento() + fila, 90_000_000 + orden);
 			reducidas.put(c.nacimiento() + fila, "dd/mm/yyyy");
 			licencias.put(c.licencia() + fila, "+" + c.documento() + fila);
 		}

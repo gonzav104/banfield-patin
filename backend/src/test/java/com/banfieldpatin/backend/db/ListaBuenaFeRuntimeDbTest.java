@@ -51,6 +51,8 @@ import com.banfieldpatin.backend.lbf.FuncionResponsable;
 import com.banfieldpatin.backend.lbf.ListaBuenaFeService;
 import com.banfieldpatin.backend.lbf.LibroVerificado;
 import com.banfieldpatin.backend.lbf.ListaVersionService;
+import com.banfieldpatin.backend.lbf.PlantillasPropiedades;
+import com.banfieldpatin.backend.lbf.SelectorPlantilla;
 import com.banfieldpatin.backend.lbf.dto.AjusteCategoriaSolicitud;
 import com.banfieldpatin.backend.lbf.dto.CabeceraListaSolicitud;
 import com.banfieldpatin.backend.lbf.dto.Faltante;
@@ -81,7 +83,8 @@ class ListaBuenaFeRuntimeDbTest {
 			var convocatorias = new ConvocatoriaAdminService(jdbc, auditoria, propiedades);
 			var consolidado = new ConsolidadoAdminService(jdbc, auditoria, propiedades);
 			var datos = new DatosListaAdminService(jdbc, auditoria, propiedades);
-			var lista = new ListaBuenaFeService(jdbc, auditoria, propiedades, datos);
+			var lista = new ListaBuenaFeService(jdbc, auditoria, propiedades, datos,
+					new SelectorPlantilla(jdbc, new PlantillasPropiedades(false), JsonMapper.builder().build()));
 			var admin = new UsuarioAutenticado(e.admin(), e.escuela(), null, Rol.ADMIN);
 
 			int anio = owner.sql("SELECT anio FROM gestion_patin.temporada WHERE id = :id").param("id", e.temporada())

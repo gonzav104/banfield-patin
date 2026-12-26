@@ -43,6 +43,7 @@ import org.springframework.test.context.DynamicPropertySource;
 
 import com.banfieldpatin.backend.lbf.PlantillasDePrueba;
 import com.banfieldpatin.backend.seguridad.ServicioTokens;
+import com.banfieldpatin.backend.seguridad.UsuarioAutenticado;
 import com.banfieldpatin.backend.usuarios.Rol;
 import com.jayway.jsonpath.JsonPath;
 import com.sun.net.httpserver.HttpServer;
@@ -154,6 +155,7 @@ class PlantillasListaHttpDbTest {
 	private UUID escuela;
 	private UUID temporada;
 	private String sesion;
+	private UsuarioAutenticado admin;
 
 	@BeforeEach
 	void datos() {
@@ -163,7 +165,9 @@ class PlantillasListaHttpDbTest {
 		var d = new DatosDb(jdbc);
 		escuela = d.escuela("plantillas-" + UUID.randomUUID());
 		temporada = d.temporada(escuela, 2027, true);
-		sesion = tokens.emitir(d.admin(escuela, "admin-" + UUID.randomUUID() + "@example.invalid", true), Rol.ADMIN, escuela, null);
+		UUID cuenta = d.admin(escuela, "admin-" + UUID.randomUUID() + "@example.invalid", true);
+		admin = new UsuarioAutenticado(cuenta, escuela, null, Rol.ADMIN);
+		sesion = tokens.emitir(cuenta, Rol.ADMIN, escuela, null);
 	}
 
 	@AfterAll
@@ -233,6 +237,22 @@ class PlantillasListaHttpDbTest {
 		assertThat(salida.getAll()).doesNotContain("Inventada");
 	}
 
+	/** Con la aplicación entera: la lista sale en la plantilla vigente y, si su archivo se alteró, no sale. */
+	@Test
+	void laListaUsaLaPlantillaVigente() throws Exception {
+		UUID competencia = ListaExportable.crear(fuente, jdbc, admin, temporada, com.banfieldpatin.backend.competencias.TipoCompetencia.NACIONAL, 2);
+		String lista = "/../../competencias/" + competencia + "/lista-buena-fe";
+		assertThat(codigo(enviar("POST", lista + "/borrador", null))).isEqualTo("409 LISTA_INCOMPLETA");
+		String id = JsonPath.read(texto(cargar("", partes(PlantillasDePrueba.sintetica(5)))), "$.id");
+		enviar("POST", "/" + id + "/prueba", null);
+		assertThat(enviar("POST", "/" + id + "/activacion", "{\"versionEsperada\":\"0\"}").statusCode()).isEqualTo(200);
+		var borrador = enviar("POST", lista + "/borrador", null);
+		assertThat(borrador.statusCode()).as(texto(borrador)).isEqualTo(200);
+		assertThat(borrador.body()).startsWith('P', 'K');
+		OBJETOS.values().forEach(b -> b[10] ^= 1);
+		assertThat(codigo(enviar("POST", lista + "/borrador", null))).isEqualTo("409 PLANTILLA_DANIADA");
+	}
+
 	@Test
 	void soloAdmiteLasTresPartesUnaVezCadaUna() throws Exception {
 		byte[] oficial = PlantillasDePrueba.oficial();
@@ -279,7 +299,7 @@ class PlantillasListaHttpDbTest {
 		var csrf = http.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + puerto + "/api/auth/csrf")).build(), HttpResponse.BodyHandlers.ofString());
 		String cookie = csrf.headers().allValues("set-cookie").stream().map(s -> s.split(";", 2)[0]).filter(s -> s.startsWith("XSRF-TOKEN=")).findFirst()
 				.orElseThrow();
-		return HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + puerto + RUTA + ruta)).header("Cookie", "BP_SESION=" + sesion + "; " + cookie)
+		return HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + puerto + RUTA + ruta).normalize()).header("Cookie", "BP_SESION=" + sesion + "; " + cookie)
 				.header(JsonPath.read(csrf.body(), "$.headerName"), cookie.substring(cookie.indexOf('=') + 1));
 	}
 

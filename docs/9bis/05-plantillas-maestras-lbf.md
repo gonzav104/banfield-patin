@@ -1,6 +1,6 @@
 # U10-BIS · Plantillas maestras de la lista de buena fe
 
-**Estado (26/12/2026):** alternativa C y plan aprobados, U10 integrada. El motor (A1), Nacional con su verificador (A2) y la validación de plantillas (B1) están integrados; APM sigue con el generador anterior. El almacenamiento y la API (B2) están en revisión, con la bandera apagada. Unidades y bitácora en `odd/tasks/u10bis-plantillas-maestras.md`.
+**Estado (26/12/2026):** alternativa C y plan aprobados, U10 integrada. El motor (A1), Nacional con su verificador (A2), la validación de plantillas (B1) y su almacenamiento y API (B2) están integrados, con la bandera apagada; APM sigue con el generador anterior. Unidades y bitácora en `odd/tasks/u10bis-plantillas-maestras.md`.
 
 ## Resultado buscado
 
@@ -25,6 +25,8 @@ Cada carga crea una revisión nueva. Ninguna se modifica ni se borra; una revisi
 | Se activa otra plantilla | La vista previa pide actualizarse antes de confirmar (la revisión ya incluye la huella de la plantilla) |
 | Versión ya confirmada | No cambia: conserva su propio archivo y la huella de la plantilla usada |
 | Temporada sin plantilla vigente | No se exporta y se informa el faltante. 2026 conserva la copia actual hasta activar una |
+| Se retira la vigente sin activar otra | No se exporta, tampoco en 2026: no se vuelve a la copia en silencio |
+| La plantilla vigente no se puede leer o completar | No se exporta y se informa el motivo. Nunca se usa otra en su lugar |
 
 ### Reglas que no cambian
 Nacional usa siempre la hoja Intermedia, con todos juntos. El orden va de Mayor a Promocional. Siguen iguales los datos obligatorios, los ajustes de categoría, los responsables y las confirmaciones.
@@ -67,12 +69,17 @@ Diseño pendiente de C1, todavía sin implementar.
 vista previa → plantilla vigente → motor (escribe) → verificador (POI, solo lee) → bytes
 ```
 
+- **Qué plantilla.** `SelectorPlantilla` elige la vigente de la escuela, la temporada y el tipo de la competencia. Con la bandera apagada usa solo la copia de 2026, sin consultar las tablas de plantillas.
+- **Una sola foto.** La vista previa, su revisión y la plantilla se leen en la misma transacción. Una activación simultánea nunca deja una versión con una plantilla distinta de la que registra: al confirmar se vuelve a comparar la revisión.
+- **Integridad.** Antes de escribir se comprueban el tamaño y el SHA-256 del archivo guardado.
+- **Dónde va cada dato.** Lo dice el mapa de la plantilla, también el orden del técnico y el delegado.
+
 - **Motor.** Lee el XLSX como ZIP y edita solo el XML de la hoja destino. Las demás partes se copian con sus bytes originales. La hoja se procesa con el lector XML del JDK: conserva el significado de todo lo no autorizado, no necesariamente cada byte.
 - **Textos.** Se escriben dentro de la celda (`inlineStr`), sin tocar la tabla compartida y nunca como fórmula.
 - **Estilos.** Solo las excepciones agregan estilos, al final de `styles.xml`. Los existentes no cambian.
 - **Hoja activa.** En Nacional cambian la hoja activa en `workbook.xml` y la marca de selección de Intermedia. No se modifica el XML de Federados ni del instructivo.
-- **Alto de los nombres largos.** Excel no recalcula el alto al abrir, así que se escribe. `LineasDeTexto` cuenta las líneas con los anchos de Arial 12 y prefiere que sobre una: en 2400 nombres medidos con Excel 16 no faltó ninguna y sobró una en el 3 %. Vale para el ancho y la letra de esta plantilla; una prueba lo fija, y una plantilla con otra columna obliga a medir de nuevo.
-- **Cortes de página.** `Paginas` suma los altos de las filas y corta antes de llegar a 1150 puntos de hoja; Excel 16 admite cerca de 1200 con esos márgenes en A4. Entran 48 deportistas con nombres de una línea en una página. Solo se escriben cortes cuando hace falta más de una. Una plantilla que ya traiga cortes o títulos propios se rechaza hasta revisarla.
+- **Alto de los nombres largos.** Excel no recalcula el alto al abrir, así que se escribe. `LineasDeTexto` cuenta las líneas con los anchos de Arial 12 y prefiere que sobre una: en 2400 nombres medidos con Excel 16 no faltó ninguna y sobró una en el 3 %. Vale para el ancho y las letras de esta plantilla, la de los nombres y la de base del libro; una plantilla con otras se rechaza al cargarla y obliga a medir de nuevo.
+- **Cortes de página.** `MedidasHoja` toma de cada plantilla los altos, el área de impresión, el papel, la orientación y los márgenes, y calcula cuánto entra; `Paginas` suma las filas y corta antes. En la de 2026 son 1150 puntos de hoja, y Excel 16 admite cerca de 1200. Se admiten A4, A3, A5, carta y oficio; con otro papel, o si el encabezado o el pie no entran en una página, la plantilla se rechaza al cargarla. Entran 48 deportistas con nombres de una línea en una página. Solo se escriben cortes cuando hace falta más de una. Una plantilla que ya traiga cortes o títulos propios se rechaza hasta revisarla.
 - **Filas nuevas.** Se insertan antes de la última fila del bloque y copian una fila interior: alto, estilos y fórmulas relativas. Lo que sigue se desplaza: filas, combinaciones, fórmulas (también las compartidas), anclajes de imágenes y área de impresión.
 - **Fórmulas.** Conservan su texto. Se guarda además su resultado, porque Excel no calcula en Vista protegida.
 - **Verificador.** `VerificadorLista` abre el resultado con Apache POI y lo compara con la plantilla, sin usar el código que lo escribió. Corre en cada generación de Nacional. Si hay una diferencia no declarada, o un dato no se lee igual, no se entrega ni se guarda el archivo. El motivo nombra la parte o la celda, nunca su contenido.
@@ -116,8 +123,8 @@ Reglas de detección (`DetectorMapa`):
 - Los rótulos se comparan sin mayúsculas, tildes ni signos: «F. NAC.» y «f nac» son iguales.
 - La hoja de carga es la única visible titulada «LISTA DE BUENA FE - INTERMEDIA». Su nombre puede cambiar.
 - El dato del encabezado va a la derecha de su rótulo. Debajo del primero, en esa columna, un texto desconocido se toma como un dato nuevo y se rechaza.
-- La tabla empieza bajo la fila de «APELLIDO Y NOMBRE» y termina en el técnico y el delegado, en cualquier orden. Trae al menos tres filas numeradas desde el 1.
-- La columna de nombres conserva el ancho y la letra con que se midieron los nombres largos, y la fecha de emisión tiene formato de fecha.
+- La tabla empieza bajo la fila de «APELLIDO Y NOMBRE» y termina en el técnico y el delegado, en cualquier orden y sin número. Trae al menos tres filas numeradas desde el 1.
+- La columna de nombres conserva el ancho y la letra con que se midieron los nombres largos, el libro conserva su letra de base, y la fecha de emisión tiene formato de fecha.
 - El dato del encabezado empieza justo donde termina su rótulo y todos comparten columna. Si no, se rechaza: iría encima del rótulo.
 - APM se rechaza con su motivo hasta tener el modelo en blanco: no se deducen sus rótulos.
 
@@ -157,6 +164,7 @@ La carga lleva exactamente tres partes: `archivo`, `temporadaId` y `tipo`. Activ
 | `409 PLANTILLA_SIN_PRUEBA` | Se intenta activar sin haber descargado la prueba |
 | `409 PLANTILLA_NO_VIGENTE` | Se intenta retirar una que no es la vigente |
 | `409 PLANTILLA_NO_COMPATIBLE` | El sistema cambió y ya no puede completar esa revisión |
+| `409 PLANTILLA_DANIADA` | El archivo guardado no coincide con el que se cargó |
 | `409 EDICION_DESACTUALIZADA` | Otra persona activó o retiró una plantilla mientras tanto |
 | `413 ARCHIVO_DEMASIADO_GRANDE` | Supera 5.000.000 de bytes |
 | `422 PLANTILLA_RECHAZADA` | No pasa la validación; `detalles` lleva cada motivo |
@@ -164,14 +172,26 @@ La carga lleva exactamente tres partes: `archivo`, `temporadaId` y `tipo`. Activ
 | `429 CARGA_OCUPADA` | Sin lugar para recibir o procesar otro archivo |
 | `503` | Bandera apagada, antivirus o almacenamiento no disponibles |
 
-Los contratos existentes no cambian. Se audita cada operación sin guardar contenido.
+Se audita cada operación sin guardar contenido.
+
+#### Al generar una lista
+Las rutas de la lista no cambian. Con la bandera encendida, el borrador y la confirmación agregan estas respuestas, y no guardan ni auditan nada:
+
+| Respuesta | Cuándo |
+| --- | --- |
+| `409 LISTA_INCOMPLETA` | No hay plantilla vigente. La vista previa lo informa como faltante `PLANTILLA` |
+| `409 PLANTILLA_NO_COMPATIBLE` | El sistema no puede completar la vigente |
+| `409 PLANTILLA_DANIADA` | Su archivo no coincide con el que se cargó. Hay que activar otra |
+| `503 ALMACEN_NO_DISPONIBLE` | Su archivo no se puede leer |
+
+La auditoría del borrador y de la confirmación agrega el id y la revisión de la plantilla. Las versiones confirmadas se descargan sin consultar ninguna plantilla.
 
 ### Activación
 1. Aplicar V46 y `backend/ops/postgresql/autorizar-runtime-u10bis.sql`, después de `autorizar-runtime-f7.sql`.
 2. Tener encendida la carga documental, que aporta el antivirus, y el tipo XLSX admitido en el bucket privado.
 3. Definir `LISTA_PLANTILLAS_HABILITADAS=true` y reiniciar el backend.
 
-Para volver atrás alcanza con apagar la bandera. Hasta B3 las listas no usan estas plantillas.
+Al encenderla, 2026 sigue con la copia del sistema hasta la primera activación. Para volver atrás alcanza con apagar la bandera: las listas vuelven a la copia de 2026 y las demás temporadas dejan de exportar.
 
 ### Validación al cargar
 `ValidadorPlantilla` revisa el archivo sin modificarlo ni guardarlo, en tres pasos: el paquete (`InspectorPaquete`), las celdas (`InspectorCeldas`) y un ensayo que completa la plantilla con datos sintéticos y la pasa por el mismo verificador que una lista real. Devuelve el mapa, los **rechazos** y los **avisos**.
@@ -193,7 +213,7 @@ Vaciar una lista usada no alcanza: en la prueba de viabilidad los textos borrado
 | Contenido | Lista cerrada de partes, elementos, atributos, valores y funciones (`gramatica-xlsx.txt`). Macros, vínculos, objetos, controles, conexiones, gráficos, comentarios, cuadros de texto, validaciones, formato condicional y nombres definidos propios quedan fuera |
 | Datos personales | Celdas que se completan con contenido, en todas las hojas con la tabla; documento guardado como resultado de una licencia; textos y números con forma de documento, teléfono, correo o carpeta; autor y propiedades; carpeta del usuario; metadatos de imágenes |
 | Contenido oculto | Textos sin celda, partes sueltas, atributos y elementos que Excel ignora, filas, columnas y combinaciones que tapan contenido, hojas que Excel no permite mostrar, comentarios de XML y bytes después del final de una imagen |
-| Estructura | Lo que impide ubicar o completar cada dato, y los títulos o saltos de página propios: el sistema agrega los suyos |
+| Estructura | Lo que impide ubicar o completar cada dato, un papel desconocido, un encabezado o un pie que no entran en una página, y los títulos o saltos de página propios: el sistema agrega los suyos |
 
 **Avisos.** Un programa no distingue un nombre de un texto de la asociación. Todo texto, número, fórmula o resultado guardado, imagen, encabezado de página y nombre de hoja, estilo, fuente, formato o tema que no esté en las plantillas aprobadas ni sea propio de Excel (`nombres-de-excel.txt`) se informa para que ADMIN lo mire. También se avisa de una hoja oculta y del nombre de la impresora. Un aviso no impide cargar: B4 tiene que mostrarlos antes de activar.
 
@@ -206,6 +226,29 @@ Vaciar una lista usada no alcanza: en la prueba de viabilidad los textos borrado
 ### Dónde viven los originales
 Solo en el almacenamiento privado. **El repositorio es público:** no se versionan originales, ni siquiera en pruebas. Las pruebas usan libros sintéticos y las copias sanitizadas existentes.
 
+## Unidad pendiente: restaurar archivos perdidos (R1)
+**Obligatoria antes de producción. Documentada, sin implementar: requiere autorización.**
+
+Las plantillas y las listas confirmadas guardan en la base la huella de su archivo, y el archivo en el almacenamiento privado. Si el archivo se pierde o se altera, el sistema no lo entrega, pero tampoco ofrece cómo reponerlo: volver a cargar la misma plantilla devuelve la revisión existente.
+
+### Requisitos
+| Tema | Regla |
+| --- | --- |
+| Contenido | Solo se acepta un archivo cuyo tamaño y SHA-256 coincidan con los registrados. Pasa antes por el antivirus y, ya guardado, se vuelve a leer y a comparar |
+| Historial | Ninguna revisión, versión ni evento cambia. La restauración es un registro nuevo que solo se agrega |
+| Quién | Solo ADMIN, con CSRF y la bandera de plantillas encendida |
+| Auditoría | Actor, fecha, recurso, revisión o versión y resultado, también si se rechaza. Nunca el nombre del archivo ni su contenido |
+| Aislamiento | La escuela sale de la sesión. Un recurso ajeno responde el mismo `404` que uno inexistente |
+| Concurrencia | Dos restauraciones simultáneas dejan una sola vigente. Si el archivo guardado está sano, no se reemplaza |
+
+### Propuesta a confirmar al iniciarla
+- **Dónde queda el archivo.** En un objeto nuevo, referido por una tabla que solo admite agregar. La lectura usa la última restauración y, si no hay, el objeto original. Reescribir el objeto original no sirve: el almacenamiento no admite pisar uno que existe, así que un archivo alterado seguiría sin arreglo.
+- **Alcance.** Plantillas y listas confirmadas, que comparten el almacenamiento. Los documentos de deportistas y tutores quedan afuera: tienen su propio circuito.
+- **Diagnóstico.** Distinguir archivo alterado de almacenamiento sin respuesta, para no pedir una restauración por un corte momentáneo.
+- **Pruebas.** Huella distinta, archivo sano, dos escuelas, dos restauraciones a la vez, falla del almacenamiento y falla de la auditoría.
+
+Mientras tanto, la única salida es restaurar el objeto desde un respaldo del almacenamiento.
+
 ## Riesgos
 
 | Riesgo | Mitigación |
@@ -217,6 +260,7 @@ Solo en el almacenamiento privado. **El repositorio es público:** no se version
 | Detección equivocada de una columna | Rechazo ante ambigüedad, revisión de ADMIN y prueba obligatoria |
 | Reglas de categoría distintas en 2027 | La plantilla no cambia reglas: si el instructivo nuevo las modifica, es otra unidad |
 | Pérdida del historial | Sin actualizar ni borrar; las versiones guardan su propio archivo |
+| Pérdida de un archivo guardado | No se entrega nada que no coincida con su huella. Reponerlo es R1, antes de producción |
 | Almacenamiento privado no habilitado | Igual que hoy: responde `503`. Falta admitir XLSX en el bucket |
 
 ## Pendientes externos

@@ -39,7 +39,19 @@ final class ListaExcel {
 		var plantilla = PlantillaAnual.para(lista.temporada(), lista.formato());
 		return switch (lista.formato()) {
 			case APM -> apm(plantilla, lista, emision);
-			case NACIONAL -> ListaNacional.escribir(plantilla.abrir(), plantilla, lista, emision);
+			case NACIONAL -> ListaNacional.escribir(plantilla.abrir(), plantilla.mapa, lista, emision);
+		};
+	}
+
+	/** Sobre una plantilla cargada por ADMIN. */
+	static byte[] escribir(byte[] plantilla, MapaPlantilla mapa, VistaPreviaLista lista, LocalDate emision) {
+		if (!lista.exportable()) {
+			throw new IllegalArgumentException("La lista tiene datos faltantes.");
+		}
+		return switch (lista.formato()) {
+			// Su generador depende de la plantilla que trae el sistema.
+			case APM -> throw new PlantillaNoCompatibleException("El sistema todavía no completa plantillas APM.");
+			case NACIONAL -> ListaNacional.escribir(plantilla, mapa, lista, emision);
 		};
 	}
 

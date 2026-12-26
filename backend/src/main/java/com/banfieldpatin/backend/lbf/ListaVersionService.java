@@ -16,6 +16,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -33,6 +35,7 @@ import com.banfieldpatin.backend.competencias.CompetenciasPropiedades;
 import com.banfieldpatin.backend.documentos.almacen.AlmacenDocumentos;
 import com.banfieldpatin.backend.documentos.almacen.DestinoPreparado;
 import com.banfieldpatin.backend.familias.FamiliaAdminService;
+import com.banfieldpatin.backend.lbf.ListaBuenaFeService.Preparada;
 import com.banfieldpatin.backend.lbf.dto.VersionLista;
 import com.banfieldpatin.backend.lbf.dto.VistaPreviaLista;
 import com.banfieldpatin.backend.seguridad.UsuarioAutenticado;
@@ -45,6 +48,7 @@ import com.banfieldpatin.backend.seguridad.UsuarioAutenticado;
 @Service
 public class ListaVersionService {
 
+	private static final Logger LOG = LoggerFactory.getLogger(ListaVersionService.class);
 	public static final String TIPO_XLSX = ArchivosPrivados.TIPO_XLSX;
 	private static final ZoneId ARGENTINA = ZoneId.of("America/Argentina/Buenos_Aires");
 
@@ -76,17 +80,19 @@ public class ListaVersionService {
 
 	/** Archivo para revisar: no confirma ni guarda nada, pero queda auditado antes de entregarse. */
 	public Archivo borrador(UsuarioAutenticado admin, UUID competencia, DatosSolicitud solicitud) {
-		VistaPreviaLista lista = completa(admin, competencia);
-		byte[] bytes = generar(lista);
+		Preparada preparada = completa(admin, competencia);
+		VistaPreviaLista lista = preparada.lista();
+		byte[] bytes = generar(preparada);
 		transaccion.executeWithoutResult(t -> auditar(admin, competencia, AccionAuditoria.LISTA_GENERADA,
-				lista.revision(), lista.participantes().size(), null, solicitud));
+				lista.revision(), lista.participantes().size(), null, preparada.plantilla().guardada(), solicitud));
 		return new Archivo("lista-buena-fe-" + lista.formato().name().toLowerCase() + "-borrador.xlsx", bytes);
 	}
 
 	public VersionLista confirmar(UsuarioAutenticado admin, UUID competencia, String revision,
 			DatosSolicitud solicitud) {
 		exigirEscritura(admin, propiedades);
-		VistaPreviaLista lista = completa(admin, competencia);
+		Preparada preparada = completa(admin, competencia);
+		VistaPreviaLista lista = preparada.lista();
 		if (!lista.revision().equals(revision)) {
 			throw FamiliaAdminService.edicionDesactualizada();
 		}
@@ -95,10 +101,9 @@ public class ListaVersionService {
 		if (ultima.isPresent() && ultima.get().revision().equals(revision)) {
 			return ultima.get();
 		}
-		byte[] bytes = generar(lista);
+		byte[] bytes = generar(preparada);
 		String huella = ArchivosPrivados.sha256(bytes);
 		DestinoPreparado destino = archivos.guardar(bytes);
-		String plantilla = PlantillaAnual.para(lista.temporada(), lista.formato()).huella;
 		return transaccion.execute(t -> {
 			lockTimeout.aplicar(propiedades.lockTimeout());
 			bloquear(jdbc, admin.escuelaId(), competencia);
@@ -117,11 +122,11 @@ public class ListaVersionService {
 					    :objeto, :tamanio, :sha, :actor)
 					""").param("id", UUID.randomUUID()).param("escuela", admin.escuelaId())
 					.param("competencia", competencia).param("numero", numero).param("revision", revision)
-					.param("participantes", lista.participantes().size()).param("plantilla", plantilla)
+					.param("participantes", lista.participantes().size()).param("plantilla", preparada.plantilla().huella())
 					.param("bucket", destino.bucketInterno()).param("objeto", destino.objetoIdInterno())
 					.param("tamanio", bytes.length).param("sha", huella).param("actor", admin.id()).update();
 			auditar(admin, competencia, AccionAuditoria.LISTA_VERSION_CONFIRMADA, revision, lista.participantes().size(),
-					numero, solicitud);
+					numero, preparada.plantilla().guardada(), solicitud);
 			return ultima(admin.escuelaId(), competencia).orElseThrow();
 		});
 	}
@@ -148,25 +153,43 @@ public class ListaVersionService {
 						"La versión no existe."));
 		byte[] bytes = archivos.leer(r.bucket(), r.objeto(), r.tamanio(), r.sha());
 		transaccion.executeWithoutResult(t -> auditar(admin, competencia, AccionAuditoria.LISTA_VERSION_DESCARGADA,
-				r.revision(), r.participantes(), numero, solicitud));
+				r.revision(), r.participantes(), numero, null, solicitud));
 		return new Archivo("lista-buena-fe-v" + numero + ".xlsx", bytes);
 	}
 
-	private VistaPreviaLista completa(UsuarioAutenticado admin, UUID competencia) {
-		VistaPreviaLista lista = listas.vistaPrevia(admin, competencia);
-		if (!lista.exportable()) {
+	private Preparada completa(UsuarioAutenticado admin, UUID competencia) {
+		Preparada preparada = listas.preparar(admin, competencia);
+		if (!preparada.lista().exportable()) {
 			throw new ExcepcionNegocio(HttpStatus.CONFLICT, "LISTA_INCOMPLETA",
 					"Faltan datos: revisá la vista previa.");
 		}
-		return lista;
+		return preparada;
 	}
 
-	private byte[] generar(VistaPreviaLista lista) {
+	private byte[] generar(Preparada preparada) {
+		LocalDate emision = LocalDate.now(reloj.withZone(ARGENTINA));
+		var guardada = preparada.plantilla().guardada();
+		if (guardada != null) {
+			return generar(guardada, preparada.lista(), emision);
+		}
 		try {
-			return ListaExcel.escribir(lista, LocalDate.now(reloj.withZone(ARGENTINA)));
+			return ListaExcel.escribir(preparada.lista(), emision);
 		}
 		catch (IOException e) {
 			throw new UncheckedIOException(e);
+		}
+	}
+
+	/** Si la plantilla vigente no se puede usar, no se entrega nada: nunca se cambia por otra. */
+	private byte[] generar(PlantillasGuardadas.Registro plantilla, VistaPreviaLista lista, LocalDate emision) {
+		byte[] original = PlantillasGuardadas.leer(archivos, plantilla);
+		try {
+			return ListaExcel.escribir(original, plantilla.mapa(), lista, emision);
+		}
+		catch (PlantillaNoCompatibleException | IllegalArgumentException e) {
+			// Sin el mensaje: podría citar una celda.
+			LOG.warn("La lista no se puede escribir en la plantilla {}: {}", plantilla.id(), e.getClass().getSimpleName());
+			throw new ExcepcionNegocio(HttpStatus.CONFLICT, "PLANTILLA_NO_COMPATIBLE", "El sistema no puede completar la plantilla vigente.");
 		}
 	}
 
@@ -192,12 +215,16 @@ public class ListaVersionService {
 	}
 
 	private void auditar(UsuarioAutenticado admin, UUID competencia, AccionAuditoria accion, String revision,
-			int participantes, Integer version, DatosSolicitud solicitud) {
+			int participantes, Integer version, PlantillasGuardadas.Registro plantilla, DatosSolicitud solicitud) {
 		Map<String, Object> detalle = new LinkedHashMap<>();
 		detalle.put("revision", revision);
 		detalle.put("participantes", participantes);
 		if (version != null) {
 			detalle.put("version", version);
+		}
+		if (plantilla != null) {
+			detalle.put("plantillaId", plantilla.id());
+			detalle.put("plantillaRevision", plantilla.revision());
 		}
 		auditoria.registrar(new EventoAuditoria(admin.escuelaId(), admin.id(), accion, "LISTA_BUENA_FE", competencia,
 				detalle, solicitud));

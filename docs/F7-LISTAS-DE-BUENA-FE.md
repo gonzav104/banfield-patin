@@ -170,4 +170,4 @@ Pendiente menor: un número de corredor de 7 cifras o más (8 en APM) se vería 
 
 Para habilitarlo en un entorno: volver a ejecutar `autorizar-runtime-f7.sql` después de V45, cargar `escuela.nombre_federativo` (no tiene pantalla: sin él la lista queda incompleta) y permitir el tipo XLSX en el bucket privado. Un fallo entre la subida y el registro deja un objeto sin referencia, que nunca es una versión.
 
-Las plantillas por temporada y tipo (U10-BIS) tienen su propia activación: `docs/9bis/05-plantillas-maestras-lbf.md`, «Activación». Hasta B3 el generador sigue usando las copias del repositorio.
+Las plantillas por temporada y tipo (U10-BIS) tienen su propia activación: `docs/9bis/05-plantillas-maestras-lbf.md`, «Activación». Con esa bandera apagada, el generador usa solo las copias del repositorio.
