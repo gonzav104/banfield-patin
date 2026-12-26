@@ -28,14 +28,14 @@ public final class PreautorizacionCargaFiltro extends OncePerRequestFilter {
   private static final String RUTA_PLANTILLAS = "/api/admin/lista-buena-fe/plantillas";
   private final ObjectProvider<CargaDocumentalService> proveedor;
   private final JsonMapper json;
-  private final boolean plantillas;
+  private final boolean plantillasHabilitadas;
 
-  /** {@code plantillas}: bandera de las plantillas; apagada, su carga se rechaza sin leer el cuerpo. */
+  /** {@code plantillasHabilitadas}: con la bandera apagada, su carga se rechaza sin leer el cuerpo. */
   public PreautorizacionCargaFiltro(
-      ObjectProvider<CargaDocumentalService> proveedor, JsonMapper json, boolean plantillas) {
+      ObjectProvider<CargaDocumentalService> proveedor, JsonMapper json, boolean plantillasHabilitadas) {
     this.proveedor = proveedor;
     this.json = json;
-    this.plantillas = plantillas;
+    this.plantillasHabilitadas = plantillasHabilitadas;
   }
 
   private static String ruta(HttpServletRequest request) {
@@ -61,8 +61,8 @@ public final class PreautorizacionCargaFiltro extends OncePerRequestFilter {
       HttpServletRequest request, HttpServletResponse response, FilterChain chain)
       throws ServletException, IOException {
     var match = coincidencia(ruta(request));
-    boolean plantilla = RUTA_PLANTILLAS.equals(ruta(request));
-    if (!"POST".equals(request.getMethod()) || match == null && !plantilla) {
+    boolean cargaPlantilla = RUTA_PLANTILLAS.equals(ruta(request));
+    if (!"POST".equals(request.getMethod()) || (match == null && !cargaPlantilla)) {
       if (esMultipart(request)) {
         responder(
             response,
@@ -80,7 +80,7 @@ public final class PreautorizacionCargaFiltro extends OncePerRequestFilter {
     // en el servicio, con el archivo ya recibido, para que un cliente lento no lo retenga (U6).
     boolean recibiendo = false;
     try {
-      if (plantilla && !plantillas)
+      if (cargaPlantilla && !plantillasHabilitadas)
         throw new ExcepcionNegocio(
             HttpStatus.SERVICE_UNAVAILABLE,
             "PLANTILLAS_DESHABILITADAS",

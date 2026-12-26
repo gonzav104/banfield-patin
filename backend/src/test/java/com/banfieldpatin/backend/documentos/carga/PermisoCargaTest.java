@@ -167,8 +167,10 @@ class PermisoCargaTest {
     var tareas = new java.util.concurrent.atomic.AtomicInteger();
     var dentro = new CountDownLatch(1);
     var liberar = new CountDownLatch(1);
-    try (var antivirus = new java.net.ServerSocket(0, 5, java.net.InetAddress.getByName("127.0.0.1"));
-        var pool = Executors.newVirtualThreadPerTaskExecutor()) {
+    // El antivirus se cierra antes que el pool: si algo falla, el hilo que atiende termina y la prueba lo informa.
+    try (var pool = Executors.newVirtualThreadPerTaskExecutor();
+        var antivirus = new java.net.ServerSocket(0, 5, java.net.InetAddress.getByName("127.0.0.1"));
+        java.io.Closeable alSalir = liberar::countDown) {
       pool.submit(
           () -> {
             while (true)
@@ -204,6 +206,9 @@ class PermisoCargaTest {
       assertThatThrownBy(() -> s.trasEscanear(new byte[1], tareas::incrementAndGet))
           .isInstanceOfSatisfying(
               ExcepcionNegocio.class, e -> assertThat(e.getCodigo()).isEqualTo("CARGA_OCUPADA"));
+      assertThatThrownBy(() -> s.conCupo(tareas::incrementAndGet))
+          .isInstanceOfSatisfying(
+              ExcepcionNegocio.class, e -> assertThat(e.getCodigo()).isEqualTo("CARGA_OCUPADA"));
       liberar.countDown();
       assertThat(primera.get(10, TimeUnit.SECONDS)).isEqualTo("lista");
 
@@ -225,9 +230,6 @@ class PermisoCargaTest {
                       }))
           .isInstanceOf(IllegalStateException.class);
       assertThat(libres(s)).isEqualTo(1);
-      antivirus.close();
-    } finally {
-      liberar.countDown();
     }
   }
 }

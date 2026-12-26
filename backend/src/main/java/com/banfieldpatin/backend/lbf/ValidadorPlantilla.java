@@ -125,7 +125,7 @@ final class ValidadorPlantilla {
 	/** Completa todas las celdas y agrega una fila con datos inventados, y pasa el resultado por el mismo verificador que una lista real. */
 	private static void ensayar(byte[] archivo, MapaPlantilla mapa) throws NoSirve {
 		try {
-			// Con un corte de página, que en un ensayo tan corto no haría falta, para comprobar también eso.
+			// Se fuerza un corte de página para ensayar también esa parte del motor.
 			var cambios = PruebaPlantilla.cambios(mapa, List.of(mapa.primeraFila()));
 			VerificadorLista.comprobar(archivo, ListaNacional.aplicar(archivo, cambios), cambios);
 		} catch (PlantillaNoCompatibleException | IllegalArgumentException e) {

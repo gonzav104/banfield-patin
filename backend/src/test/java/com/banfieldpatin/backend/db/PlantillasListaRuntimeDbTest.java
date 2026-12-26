@@ -75,6 +75,7 @@ class PlantillasListaRuntimeDbTest {
 					ListaVersionService.TIPO_XLSX));
 			CargaDocumentalService carga = mock(CargaDocumentalService.class);
 			when(carga.trasEscanear(any(), any())).thenAnswer(i -> i.<Supplier<?>>getArgument(1).get());
+			when(carga.conCupo(any())).thenAnswer(i -> i.<Supplier<?>>getArgument(0).get());
 			var json = JsonMapper.builder().build();
 			return new Entorno(new PlantillaListaService(jdbc, new AuditoriaService(jdbc, json), new PlantillasPropiedades(habilitado),
 					new CompetenciasPropiedades(true, Duration.ofSeconds(1)), proveedor(carga), proveedor(almacen), json,
@@ -191,14 +192,14 @@ class PlantillasListaRuntimeDbTest {
 			for (var caso : List.of(Map.entry("ajeno", ajeno), Map.entry("familia", familia), Map.entry("apagado", admin))) {
 				var s = caso.getKey().equals("apagado") ? apagado : servicio;
 				var quien = caso.getValue();
-				String temporada = Map.of("ajeno", "TEMPORADA_NO_ENCONTRADA", "familia", "ACCESO_DENEGADO", "apagado", "PLANTILLAS_DESHABILITADAS").get(caso.getKey());
-				String plantilla = caso.getKey().equals("ajeno") ? "PLANTILLA_NO_ENCONTRADA" : temporada;
-				falla(temporada, () -> s.listar(quien, e.temporada()));
-				falla(temporada, () -> s.cargar(quien, e.temporada(), NACIONAL, oficial, SIN_DATOS));
-				falla(plantilla, () -> s.original(quien, id, SIN_DATOS));
-				falla(plantilla, () -> s.probar(quien, id, SIN_DATOS));
-				falla(plantilla, () -> s.activar(quien, id, 0, SIN_DATOS));
-				falla(plantilla, () -> s.retirar(quien, id, 0, SIN_DATOS));
+				String errorTemporada = Map.of("ajeno", "TEMPORADA_NO_ENCONTRADA", "familia", "ACCESO_DENEGADO", "apagado", "PLANTILLAS_DESHABILITADAS").get(caso.getKey());
+				String errorPlantilla = caso.getKey().equals("ajeno") ? "PLANTILLA_NO_ENCONTRADA" : errorTemporada;
+				falla(errorTemporada, () -> s.listar(quien, e.temporada()));
+				falla(errorTemporada, () -> s.cargar(quien, e.temporada(), NACIONAL, oficial, SIN_DATOS));
+				falla(errorPlantilla, () -> s.original(quien, id, SIN_DATOS));
+				falla(errorPlantilla, () -> s.probar(quien, id, SIN_DATOS));
+				falla(errorPlantilla, () -> s.activar(quien, id, 0, SIN_DATOS));
+				falla(errorPlantilla, () -> s.retirar(quien, id, 0, SIN_DATOS));
 			}
 			assertThat(auditados(owner)).isEqualTo(auditados);
 			// El mismo archivo en otra escuela es otra plantilla, que no ve ni altera la primera.
@@ -252,6 +253,32 @@ class PlantillasListaRuntimeDbTest {
 				assertThat(aLaVez(1, i -> servicio.activar(admin, ids.get(0), 1, SIN_DATOS)).getFirst().toString()).contains("55P03");
 			});
 			assertThat(servicio.listar(admin, e.temporada()).get(1).version()).isEqualTo("1");
+		});
+	}
+
+	/** Una revisión guardada que el sistema ya no sabe completar: aquí, con el mapa de otra plantilla. */
+	@Test
+	void unaRevisionQueYaNoSePuedeCompletarNoQuedaProbada() throws Exception {
+		enBase((url, owner, sinUso, e) -> {
+			conceder(url, "f7", "u10bis");
+			var entorno = Entorno.de(url, true);
+			var servicio = entorno.servicio();
+			var admin = new UsuarioAutenticado(e.admin(), e.escuela(), null, Rol.ADMIN);
+			servicio.cargar(admin, e.temporada(), NACIONAL, PlantillasDePrueba.oficial(), SIN_DATOS);
+			UUID otra = UUID.randomUUID();
+			UUID objeto = UUID.randomUUID();
+			entorno.objetos().put(objeto, PlantillasDePrueba.oficial());
+			owner.sql("""
+					INSERT INTO gestion_patin.lista_plantilla (id, escuela_id, temporada_id, tipo, revision, storage_bucket, objeto_id,
+					    tamanio_bytes, sha256, mapa, avisos, creado_por)
+					SELECT :id, escuela_id, :temporada, tipo, 1, storage_bucket, :objeto, tamanio_bytes, sha256,
+					       jsonb_set(mapa, '{hoja}', '"Hoja que no existe"'), avisos, creado_por
+					FROM gestion_patin.lista_plantilla
+					""").param("id", otra).param("objeto", objeto).param("temporada", new DatosDb(owner).temporada(e.escuela(), 2028, false)).update();
+			falla("PLANTILLA_NO_COMPATIBLE", () -> servicio.probar(admin, otra, SIN_DATOS));
+			assertThat(owner.sql("SELECT count(*) FROM gestion_patin.lista_plantilla_evento").query(Integer.class).single()).isZero();
+			assertThat(owner.sql("SELECT count(*) FROM gestion_patin.auditoria WHERE accion = 'LISTA_PLANTILLA_PROBADA'").query(Integer.class).single())
+					.isZero();
 		});
 	}
 

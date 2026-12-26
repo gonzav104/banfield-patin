@@ -10,6 +10,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.http.HttpStatus;
@@ -58,6 +60,7 @@ import tools.jackson.databind.json.JsonMapper;
 @EnableConfigurationProperties(PlantillasPropiedades.class)
 public class PlantillaListaService {
 
+	private static final Logger LOG = LoggerFactory.getLogger(PlantillaListaService.class);
 	private static final String CLAVE = " WHERE p.escuela_id = :escuela AND p.temporada_id = :temporada AND p.tipo = :tipo ";
 	private static final String COLUMNAS = """
 			SELECT p.id, p.temporada_id, p.tipo, p.revision, p.tamanio_bytes, p.sha256, p.creado_en, p.mapa::text, p.avisos::text,
@@ -115,11 +118,7 @@ public class PlantillaListaService {
 		exigir(admin);
 		UUID escuela = admin.escuelaId();
 		exigirTemporada(escuela, temporada, "");
-		var carga = cargas.getIfAvailable();
-		if (carga == null) {
-			throw ArchivosPrivados.noDisponible();
-		}
-		RevisionPlantilla revision = carga.trasEscanear(contenido, () -> ValidadorPlantilla.revisar(contenido, tipo));
+		RevisionPlantilla revision = procesamiento().trasEscanear(contenido, () -> ValidadorPlantilla.revisar(contenido, tipo));
 		if (!revision.admitida()) {
 			var motivos = revision.rechazos().stream().map(h -> h.motivo().name()).distinct().toList();
 			transaccion.executeWithoutResult(t -> auditar(admin, AccionAuditoria.LISTA_PLANTILLA_RECHAZADA, null, temporada, tipo,
@@ -172,10 +171,11 @@ public class PlantillaListaService {
 		byte[] original = leer(r);
 		byte[] prueba;
 		try {
-			prueba = PruebaPlantilla.generar(original, r.mapa());
+			prueba = procesamiento().conCupo(() -> PruebaPlantilla.generar(original, r.mapa()));
 		}
 		catch (PlantillaNoCompatibleException | IllegalArgumentException e) {
-			// Se validó al cargarla: solo puede pasar si después cambiaron las reglas del sistema.
+			// Se validó al cargarla: solo puede pasar si después cambiaron las reglas del sistema. El mensaje podría citar una celda.
+			LOG.warn("La plantilla {} ya no se puede completar: {}", r.id(), e.getClass().getSimpleName());
 			throw conflicto("PLANTILLA_NO_COMPATIBLE", "El sistema ya no puede completar esta plantilla. Hay que cargar una nueva.");
 		}
 		transaccion.executeWithoutResult(t -> {
@@ -284,6 +284,14 @@ public class PlantillaListaService {
 
 	private MapaPlantilla mapa(String texto) {
 		return json.readValue(texto, MapaPlantilla.class);
+	}
+
+	private CargaDocumentalService procesamiento() {
+		var carga = cargas.getIfAvailable();
+		if (carga == null) {
+			throw ArchivosPrivados.noDisponible();
+		}
+		return carga;
 	}
 
 	private byte[] leer(Registro r) {

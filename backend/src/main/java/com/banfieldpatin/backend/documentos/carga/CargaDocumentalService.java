@@ -54,9 +54,17 @@ public final class CargaDocumentalService {
    * solo si está limpio, ejecuta {@code tarea}. Las dos cosas dentro del mismo cupo de procesamiento, sin cola.
    */
   public <T> T trasEscanear(byte[] contenido, java.util.function.Supplier<T> tarea) {
+    return conCupo(
+        () -> {
+          scanner.escanear(new java.io.ByteArrayInputStream(contenido));
+          return tarea.get();
+        });
+  }
+
+  /** Ejecuta {@code tarea} dentro del cupo de procesamiento; sin lugar, responde ocupado sin esperar. */
+  public <T> T conCupo(java.util.function.Supplier<T> tarea) {
     if (!cupos.tryAcquire()) throw ErrorCarga.ocupada();
     try {
-      scanner.escanear(new java.io.ByteArrayInputStream(contenido));
       return tarea.get();
     } finally {
       cupos.release();

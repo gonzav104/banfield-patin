@@ -26,7 +26,7 @@ Rama del diseño: `docs/9bis-u10bis-plantillas-maestras` · entrega: un PR por u
 
 **Etapa B · Gestión de plantillas**
 - [x] B1 · S4, S7 · inline · Validación estructural, de seguridad y de privacidad; detección del mapa por rótulos. Verificación independiente (seguridad). Evidencia en L13 a L16. Integrada (L17, #183, `93b5d15`).
-- [ ] B2 · S4, S5, S7 · inline · V46, almacenamiento, API ADMIN, permisos, auditoría y bandera apagada. Verificación independiente (datos, permisos y concurrencia). Implementada; evidencia en L18. Falta la revisión RDD y la integración, que decide el responsable.
+- [ ] B2 · S4, S5, S7 · inline · V46, almacenamiento, API ADMIN, permisos, auditoría y bandera apagada. Verificación independiente (datos, permisos y concurrencia). Implementada, verificada y revisada; evidencia en L18. Falta la integración, que decide el responsable (#184).
 - [ ] B3 · S1, S4, S5 · El generador usa la plantilla vigente; se quita la restricción fija a 2026; prueba de que las versiones confirmadas no cambian.
 - [ ] B4 · S4 · Pantalla ADMIN: cargar, revisar, probar y activar. Responsive, accesible, ambos temas, E2E y demo.
 
@@ -197,3 +197,4 @@ Textual: «Apruebo la alternativa C para U10-BIS.» con las siete decisiones, lo
 - Quedan como regresión sus sondas de activación simultánea directa en la base y de operaciones sin auditoría, y la sugerencia RDD de B1 sobre el descriptor del ZIP.
 - Observación para más adelante: si se pierde un objeto guardado, volver a cargar el mismo archivo devuelve la revisión existente y no lo repone. Responde `503`; hoy el remedio es restaurar el objeto.
 - La carga documental existente tiene el mismo defecto de OpenAPI (`tipo` figura en la URL). No se tocó: es un contrato en uso, fuera de B2.
+- RDD con consentimiento («granted»): `7b15dd2` aprobado sin observaciones; `f5074c5` a `68bac79`, aprobado sin nada bloqueante. Se corrigieron sus observaciones: la prueba descargable usa también el cupo de procesamiento, una plantilla que ya no se puede completar deja constancia en el registro sin citar su contenido y tiene su prueba, y se aclararon nombres y comentarios. No se tomó la reposición de un objeto perdido: el historial no admite cambios y requiere una decisión aparte.
