@@ -37,10 +37,17 @@ final class ClamAvPrivado {
   }
 
   void escanear(Path archivo) {
+    try (var in = Files.newInputStream(archivo)) {
+      escanear(in);
+    } catch (IOException ex) {
+      throw ErrorCarga.indisponible();
+    }
+  }
+
+  void escanear(InputStream in) {
     long fin = System.nanoTime() + p.scannerPlazo().toNanos();
     try (var socket = SocketChannel.open();
-        var selector = Selector.open();
-        var in = Files.newInputStream(archivo)) {
+        var selector = Selector.open()) {
       socket.configureBlocking(false);
       var key = socket.register(selector, SelectionKey.OP_CONNECT);
       socket.connect(destino);
