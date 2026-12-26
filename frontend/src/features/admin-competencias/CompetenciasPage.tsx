@@ -87,9 +87,14 @@ export function CompetenciasPage() {
           <h1 tabIndex={-1} className="mt-1 text-3xl font-extrabold tracking-tight">Competencias</h1>
           <p className="mt-2 text-muted">Creá competencias, convocá deportistas y seguí las confirmaciones.</p>
         </div>
-        <Button asChild>
-          <Link to="/admin/competencias/nueva">Nueva competencia</Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <Link to="/admin/competencias/plantillas">Plantillas de listas</Link>
+          </Button>
+          <Button asChild>
+            <Link to="/admin/competencias/nueva">Nueva competencia</Link>
+          </Button>
+        </div>
       </header>
 
       <FilterPanel active={active} columns="md:grid-cols-4">

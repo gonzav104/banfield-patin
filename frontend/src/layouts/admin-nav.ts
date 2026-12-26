@@ -24,7 +24,7 @@ export const ADMIN_SHELL: ShellConfig = {
   navLabel: 'Principal',
   rootLabel: 'Administración',
   isCurrent,
-  detailLabel: (item) => (item.to === '/admin/deportistas' ? 'Ficha' : 'Detalle'),
+  detailLabel: (item, pathname) => (/^\/admin\/competencias\/plantillas\/?$/.test(pathname) ? 'Plantillas de listas' : item.to === '/admin/deportistas' ? 'Ficha' : 'Detalle'),
   groups: [
     { id: 'principal', title: 'Principal', items: [{ to: '/admin', label: 'Inicio', icon: 'layout-dashboard', end: true }] },
     {

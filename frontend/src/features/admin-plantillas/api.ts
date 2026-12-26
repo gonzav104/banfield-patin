@@ -1,0 +1,90 @@
+import { z } from 'zod';
+import { competitionsKey } from '@/features/admin-competencias/hooks';
+import { typeSchema, type CompetitionType } from '@/features/admin-competencias/schemas';
+import { ApiError } from '@/lib/api-error';
+import { apiGet, apiGetBlob, apiPostBlob, apiWrite } from '@/lib/http';
+
+const BASE = '/admin/lista-buena-fe/plantillas';
+const SAFE_ID = /^[A-Za-z0-9-]{1,64}$/;
+
+/** Under the competitions key: changing the template in force changes the previews of the lists. */
+export const templatesKey = [...competitionsKey, 'templates'] as const;
+
+const fieldMapSchema = z.object({
+  hoja: z.string(),
+  emision: z.string(),
+  institucion: z.string(),
+  evento: z.string(),
+  organizador: z.string(),
+  categoria: z.string(),
+  titulos: z.number(),
+  primeraFila: z.number(),
+  capacidad: z.number(),
+  filaTecnico: z.number(),
+  filaDelegado: z.number(),
+  columnas: z.object({
+    orden: z.string(), licencia: z.string(), numero: z.string(), funcion: z.string(),
+    nombre: z.string(), nacimiento: z.string(), documento: z.string(), categoria: z.string(),
+  }),
+});
+export type FieldMap = z.infer<typeof fieldMapSchema>;
+
+const revisionSchema = z.object({
+  id: z.string(),
+  temporadaId: z.string(),
+  tipo: typeSchema,
+  revision: z.number(),
+  tamanioBytes: z.number(),
+  cargadaEn: z.string(),
+  probada: z.boolean(),
+  vigente: z.boolean(),
+  mapa: fieldMapSchema,
+  avisos: z.array(z.string()),
+});
+export type Revision = z.infer<typeof revisionSchema>;
+
+const templatesSchema = z.object({
+  tipo: typeSchema,
+  version: z.string(),
+  revisiones: z.array(revisionSchema),
+  enUso: z.enum(['CARGADA', 'SISTEMA', 'NINGUNA']),
+  historial: z.array(z.object({ evento: z.enum(['ACTIVADA', 'RETIRADA']), revision: z.number(), ocurridoEn: z.string() })),
+});
+export type Templates = z.infer<typeof templatesSchema>;
+
+function parse<T>(schema: z.ZodType<T>, data: unknown): T {
+  const result = schema.safeParse(data);
+  if (!result.success) throw new ApiError('server', 'El servidor respondió con un formato inesperado.');
+  return result.data;
+}
+
+function one(id: string): string {
+  if (!SAFE_ID.test(id)) throw new ApiError('validation', 'La dirección no es válida.', { status: 404 });
+  return `${BASE}/${id}`;
+}
+
+export async function getTemplates(seasonId: string): Promise<Templates[]> {
+  return parse(z.array(templatesSchema), await apiGet(`${BASE}?${new URLSearchParams({ temporadaId: seasonId }).toString()}`));
+}
+
+/** The same file twice gives the revision that already exists, so repeating an upload is safe. */
+export async function uploadTemplate(input: { file: File; seasonId: string; type: CompetitionType; onProgress: (fraction: number) => void }): Promise<Revision> {
+  const body = new FormData();
+  body.append('archivo', input.file);
+  body.append('temporadaId', input.seasonId);
+  body.append('tipo', input.type);
+  return parse(revisionSchema, await apiWrite('post', BASE, body, undefined, { timeout: 120_000, onUploadProgress: input.onProgress }));
+}
+
+/** A list filled with made-up people. Downloading it is what allows activating the revision. */
+export async function downloadTest(id: string): Promise<Blob> {
+  return (await apiPostBlob(`${one(id)}/prueba`)).blob;
+}
+
+export async function downloadOriginal(id: string): Promise<Blob> {
+  return (await apiGetBlob(`${one(id)}/original`)).blob;
+}
+
+export async function changeTemplateInForce(id: string, action: 'activacion' | 'retiro', versionEsperada: string): Promise<Templates> {
+  return parse(templatesSchema, await apiWrite('post', `${one(id)}/${action}`, { versionEsperada }));
+}

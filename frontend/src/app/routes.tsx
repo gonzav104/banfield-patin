@@ -46,6 +46,7 @@ import { AdminVinculosDeportistaPage } from '@/features/admin-vinculos/AdminVinc
 import { CompetenciaDetallePage } from '@/features/admin-competencias/CompetenciaDetallePage';
 import { CompetenciaNuevaPage } from '@/features/admin-competencias/CompetenciaNuevaPage';
 import { CompetenciasPage } from '@/features/admin-competencias/CompetenciasPage';
+import { PlantillasPage } from '@/features/admin-plantillas/PlantillasPage';
 import { AdminInvitationsPage } from '@/features/invitations/AdminInvitationsPage';
 import { RegistrationPage } from '@/features/registration/RegistrationPage';
 import { LoadingScreen, NotFoundScreen } from '@/features/auth/screens';
@@ -141,6 +142,7 @@ export function AppRoutes() {
           <Route path="/admin/empadronamiento" element={<EmpadronamientoPanelPage />} />
           <Route path="/admin/competencias" element={<CompetenciasPage />} />
           <Route path="/admin/competencias/nueva" element={<CompetenciaNuevaPage />} />
+          <Route path="/admin/competencias/plantillas" element={<PlantillasPage />} />
           <Route path="/admin/competencias/:id" element={<CompetenciaDetallePage />} />
           <Route path="/admin/invitaciones" element={<AdminInvitationsPage />} />
           <Route path="/admin/*" element={<Navigate to="/admin" replace />} />

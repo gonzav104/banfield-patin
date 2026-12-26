@@ -1,0 +1,21 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { competitionsKey } from '@/features/admin-competencias/hooks';
+import type { ApiError } from '@/lib/api-error';
+import { getTemplates, templatesKey } from './api';
+
+export function useTemplates(seasonId: string) {
+  return useQuery({ queryKey: [...templatesKey, seasonId], queryFn: () => getTemplates(seasonId) });
+}
+
+/**
+ * No write is retried. It stays pending until what the server has is on screen again, so nobody acts on a version that is already old;
+ * the lists of the competitions are read again too, because they depend on the template in force.
+ */
+export function useTemplateWrite<TInput, TResult>(write: (input: TInput) => Promise<TResult>) {
+  const client = useQueryClient();
+  return useMutation<TResult, ApiError, TInput>({
+    retry: false,
+    mutationFn: write,
+    onSettled: () => client.invalidateQueries({ queryKey: competitionsKey }),
+  });
+}

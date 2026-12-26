@@ -1,0 +1,303 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { FakeBackend, FakeSeason } from '@/test/fakeBackend';
+import { createBackend, renderApp } from '@/test/render';
+
+// MOCK backend with the contract of docs/9bis/05-plantillas-maestras-lbf.md. Everything is made up.
+const BASE = '/admin/lista-buena-fe/plantillas';
+const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const saved: string[] = [];
+
+beforeAll(() => {
+  Object.defineProperty(HTMLDialogElement.prototype, 'showModal', { configurable: true, value: function (this: HTMLDialogElement) { this.setAttribute('open', ''); } });
+  Object.defineProperty(HTMLDialogElement.prototype, 'close', { configurable: true, value: function (this: HTMLDialogElement) { this.removeAttribute('open'); } });
+  Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: () => 'blob:template' });
+  Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: () => undefined });
+});
+afterAll(() => {
+  Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal');
+  Reflect.deleteProperty(HTMLDialogElement.prototype, 'close');
+  Reflect.deleteProperty(URL, 'createObjectURL');
+  Reflect.deleteProperty(URL, 'revokeObjectURL');
+});
+
+interface Rev { id: string; revision: number; probada: boolean; vigente: boolean; avisos: string[] }
+interface State { version: string; revisiones: Rev[]; enUso: 'CARGADA' | 'SISTEMA' | 'NINGUNA'; historial: { evento: 'ACTIVADA' | 'RETIRADA'; revision: number }[] }
+
+const mapa = {
+  hoja: 'LBF_Modelo_Intermedia', emision: 'E6', institucion: 'E7', evento: 'E8', organizador: 'E9', categoria: 'E11', titulos: 12, primeraFila: 13, capacidad: 8,
+  filaTecnico: 21, filaDelegado: 22,
+  columnas: { orden: 'A', licencia: 'B', numero: 'C', funcion: 'D', nombre: 'E', nacimiento: 'F', documento: 'G', categoria: 'H' },
+};
+const rev = (revision: number, over: Partial<Rev> = {}): Rev => ({ id: `t-${revision}`, revision, probada: false, vigente: false, avisos: [], ...over });
+const full = (r: Rev, seasonId: string) => ({ ...r, temporadaId: seasonId, tipo: 'NACIONAL', tamanioBytes: 145_408, sha256: 'a'.repeat(64), cargadaEn: '2027-02-10T15:00:00Z', mapa });
+const none: State = { version: '0', revisiones: [], enUso: 'NINGUNA', historial: [] };
+
+let backend: FakeBackend;
+let season: FakeSeason;
+let old: FakeSeason;
+beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+  saved.length = 0;
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) { saved.push(this.download); });
+  backend = createBackend();
+  season = backend.addSeason(2027, true);
+  old = backend.addSeason(2026, false);
+});
+afterEach(() => { document.cookie = 'XSRF-TOKEN=; Max-Age=0; path=/'; vi.restoreAllMocks(); });
+
+const answer = (state: State, seasonId: string, tipo = 'NACIONAL') => ({
+  tipo, version: state.version, enUso: state.enUso, revisiones: state.revisiones.map((r) => full(r, seasonId)),
+  historial: state.historial.map((e) => ({ ...e, ocurridoEn: '2027-02-11T15:00:00Z' })),
+});
+const list = (state: State, of = season, apm: State = none) =>
+  backend.override('get', `${BASE}?temporadaId=${of.id}`, { status: 200, body: [answer(apm, of.id, 'APM'), answer(state, of.id)] }, { once: false });
+/** The next answers of the server: overrides added later must win. */
+const relist = (state: State) => { backend.clearOverrides(); list(state); };
+
+const writes = () => backend.requests.filter((r) => r.method !== 'get' && !r.url.startsWith('/auth'));
+function open(query = '') {
+  backend.signIn('marcos@example.com');
+  renderApp(`/admin/competencias/plantillas${query}`);
+}
+const revisionItem = async (n: number) => (await screen.findByRole('heading', { name: `Revisión ${n}` })).closest('li')!;
+const inUse = () => screen.findByRole('region', { name: 'Con qué salen las listas' });
+const pick = (file: File) => userEvent.upload(screen.getByLabelText(/^Elegir/), file, { applyAccept: false });
+const xlsx = (name = 'Modelo Nacional 2027.xlsx', size = 10) => new File([new Uint8Array(size)], name, { type: XLSX });
+
+describe('good-faith list templates', () => {
+  it('opens from the competitions page on the active season and the National type', async () => {
+    list(none);
+    backend.signIn('marcos@example.com');
+    renderApp('/admin/competencias');
+    await userEvent.click(await screen.findByRole('link', { name: 'Plantillas de listas' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Plantillas de listas' })).toBeInTheDocument();
+    expect(within(screen.getByRole('navigation', { name: 'Dónde estás' })).getByText('Plantillas de listas')).toHaveAttribute('aria-current', 'page');
+    expect(await screen.findByRole('combobox', { name: 'Temporada' })).toHaveValue(season.id);
+    expect(screen.getByRole('tab', { name: 'Nacional' })).toHaveAttribute('aria-selected', 'true');
+    expect(await inUse()).toHaveTextContent('No se pueden generar listas Nacional de 2027');
+  });
+
+  it('keeps season and type in the address, and says when the lists use the copy of the system', async () => {
+    list({ ...none, enUso: 'SISTEMA' }, old, { ...none, enUso: 'SISTEMA' });
+    open(`?temporada=${old.id}&tipo=APM`);
+    expect(await inUse()).toHaveTextContent('Las listas APM de 2026 salen con la plantilla que trae el sistema');
+    // APM is not accepted yet: nothing to upload, and the reason is said.
+    expect(screen.getByText(/Todavía no se pueden cargar plantillas APM/)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/^Elegir/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Nacional' }));
+    expect(screen.getByTestId('location')).toHaveTextContent(`temporada=${old.id}&tipo=NACIONAL`);
+    list(none);
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Temporada' }), season.id);
+    expect(await screen.findByText(/No se pueden generar listas Nacional de 2027/)).toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent(`temporada=${season.id}&tipo=NACIONAL`);
+  });
+
+  it('ignores an address that names no season or type', async () => {
+    list(none);
+    open('?temporada=otra&tipo=REGIONAL');
+    expect(await screen.findByRole('combobox', { name: 'Temporada' })).toHaveValue(season.id);
+    expect(await screen.findByRole('tab', { name: 'Nacional' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('explains that the management is off instead of failing', async () => {
+    backend.override('get', `${BASE}?temporadaId=${season.id}`, { status: 503, body: { codigo: 'PLANTILLAS_DESHABILITADAS', mensaje: 'interno', detalles: [] } }, { once: false });
+    open();
+    expect(await screen.findByText(/La gestión de plantillas está deshabilitada/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument();
+    expect(screen.queryByText('interno')).not.toBeInTheDocument();
+  });
+
+  it('uploads the file with its season and type, and shows what was detected', async () => {
+    list(none);
+    open();
+    await inUse();
+    await pick(xlsx());
+    const loaded = rev(1, { avisos: ['Hoja 2: está oculta.'] });
+    relist({ ...none, revisiones: [loaded] });
+    backend.override('post', BASE, { status: 201, body: full(loaded, season.id) });
+    await userEvent.click(screen.getByRole('button', { name: 'Cargar y validar' }));
+    expect(await screen.findByText(/La plantilla pasó los controles: es la revisión 1/)).toBeInTheDocument();
+    const body = writes()[0]!.body as FormData;
+    expect([...body.keys()]).toEqual(['archivo', 'temporadaId', 'tipo']);
+    expect([body.get('temporadaId'), body.get('tipo')]).toEqual([season.id, 'NACIONAL']);
+    const item = await revisionItem(1);
+    expect(item).toHaveTextContent('Sin probar');
+    expect(item).toHaveTextContent('Hoja 2: está oculta.');
+    const field = (name: string) => within(item).getByText(name, { selector: 'dt' }).nextElementSibling;
+    expect(field('Fecha de emisión')).toHaveTextContent('E6');
+    expect(field('Deportistas')).toHaveTextContent('Filas 13 a 20');
+    expect(field('Técnico')).toHaveTextContent('Fila 21');
+    expect(field('Apellido y nombre')).toHaveTextContent('E');
+    // Without a test there is nothing to activate.
+    expect(within(item).queryByRole('button', { name: 'Activar la revisión 1' })).not.toBeInTheDocument();
+    expect(item).toHaveTextContent('Para activarla, primero descargá la prueba');
+  });
+
+  it('refuses in the browser what the server would refuse anyway', async () => {
+    list(none);
+    open();
+    await inUse();
+    for (const [file, text] of [[xlsx('Modelo.xls'), 'guardala como .xlsx'], [xlsx('Vacio.xlsx', 0), 'está vacío'], [xlsx('Grande.xlsx', 5_000_001), 'supera los 5 MB']] as const) {
+      await pick(file);
+      expect(await screen.findByRole('alert')).toHaveTextContent(text);
+      expect(screen.getByRole('button', { name: 'Cargar y validar' })).toBeDisabled();
+    }
+    expect(writes()).toHaveLength(0);
+  });
+
+  it('groups the reasons of a rejection and says that nothing was saved', async () => {
+    list(none);
+    open();
+    await inUse();
+    await pick(xlsx());
+    backend.override('post', BASE, { status: 422, body: { codigo: 'PLANTILLA_RECHAZADA', mensaje: 'interno', detalles: [
+      { campo: 'ESTRUCTURA', mensaje: 'Hoja 2: el área de impresión deja afuera los responsables.' }, { campo: 'DATOS_PERSONALES', mensaje: 'Hoja 2: vaciá E13.' },
+      { campo: 'DATOS_PERSONALES', mensaje: 'Hoja 2: vaciá G13.' }, { campo: 'NUEVO', mensaje: 'Otra cosa.' }] } });
+    await userEvent.click(screen.getByRole('button', { name: 'Cargar y validar' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('No se guardó nada');
+    expect(within(alert).getAllByRole('list').map((l) => [l.getAttribute('aria-label'), within(l).getAllByRole('listitem').length])).toEqual([['Datos de personas', 2], ['Estructura de la plantilla', 1], ['Otros motivos', 1]]);
+    expect(alert.parentElement).toHaveFocus();
+    expect(screen.queryByText('interno')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Cargar y validar' })).toBeDisabled(); // the same file would be rejected again
+  });
+
+  it('keeps the file for a retry when the answer never arrives, and recognises a file already uploaded', async () => {
+    list({ ...none, revisiones: [rev(1)] });
+    open();
+    await revisionItem(1);
+    await pick(xlsx());
+    backend.override('post', BASE, { status: 503, body: { codigo: null, mensaje: 'x', detalles: [] } });
+    await userEvent.click(screen.getByRole('button', { name: 'Cargar y validar' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Volvé a cargar el mismo archivo: si ya estaba, no se duplica.');
+    backend.override('post', BASE, { status: 200, body: full(rev(1), season.id) });
+    await userEvent.click(screen.getByRole('button', { name: 'Cargar y validar' }));
+    expect(await screen.findByText('Ese archivo ya estaba cargado: es la revisión 1.')).toBeInTheDocument();
+  });
+
+  it.each([
+    [422, 'ARCHIVO_PELIGROSO', 'El antivirus detectó una amenaza'], [413, 'ARCHIVO_DEMASIADO_GRANDE', 'supera los 5 MB'], [429, 'CARGA_OCUPADA', 'procesando otros archivos'],
+    [503, 'CARGA_NO_DISPONIBLE', 'el antivirus o el almacenamiento no responden'], [409, 'CONFLICTO_CONCURRENCIA', 'Otra persona estaba cambiando'],
+    [404, 'TEMPORADA_NO_ENCONTRADA', 'La temporada ya no existe'], [415, 'TIPO_NO_SOPORTADO', 'no reconoció el archivo'],
+  ])('explains an upload refused with %i %s', async (status, codigo, text) => {
+    list(none);
+    open();
+    await inUse();
+    await pick(xlsx());
+    backend.override('post', BASE, { status, body: { codigo, mensaje: 'interno', detalles: [] } });
+    await userEvent.click(screen.getByRole('button', { name: 'Cargar y validar' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(text);
+    expect(screen.queryByText('interno')).not.toBeInTheDocument();
+  });
+
+  it('downloads the test, which is what allows activating', async () => {
+    list({ ...none, revisiones: [rev(1)] });
+    open();
+    const item = await revisionItem(1);
+    relist({ ...none, revisiones: [rev(1, { probada: true })] });
+    backend.override('post', `${BASE}/t-1/prueba`, { status: 200, body: new Blob(['x']) });
+    await userEvent.click(within(item).getByRole('button', { name: 'Descargar la prueba de la revisión 1' }));
+    expect(await within(await revisionItem(1)).findByRole('button', { name: 'Activar la revisión 1' })).toBeEnabled();
+    expect(saved).toEqual(['plantilla-nacional-2027-r1-prueba.xlsx']);
+    expect(screen.getByText(/Descargaste la prueba de la revisión 1/)).toBeInTheDocument();
+    backend.override('get', `${BASE}/t-1/original`, { status: 200, body: new Blob(['x']) });
+    await userEvent.click(within(await revisionItem(1)).getByRole('button', { name: 'Descargar el original de la revisión 1' }));
+    await waitFor(() => expect(saved).toHaveLength(2));
+    expect(saved[1]).toBe('plantilla-nacional-2027-r1.xlsx');
+  });
+
+  it.each([['PLANTILLA_DANIADA', 409, 'está dañado'], ['PLANTILLA_NO_COMPATIBLE', 409, 'Cargá una plantilla nueva'], ['ALMACEN_NO_DISPONIBLE', 503, 'no está disponible'], ['CARGA_OCUPADA', 429, 'procesando otros archivos']])(
+    'explains a test that fails with %s', async (codigo, status, text) => {
+      list({ ...none, revisiones: [rev(1)] });
+      backend.override('post', `${BASE}/t-1/prueba`, { status, body: { codigo, mensaje: 'interno', detalles: [] } });
+      open();
+      await userEvent.click(within(await revisionItem(1)).getByRole('button', { name: 'Descargar la prueba de la revisión 1' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent(text);
+      expect(saved).toHaveLength(0);
+    });
+
+  it('activates a replacement only after an explicit confirmation, saying what it replaces', async () => {
+    const before: State = { version: '7', enUso: 'CARGADA', historial: [{ evento: 'ACTIVADA', revision: 1 }], revisiones: [rev(2, { probada: true, avisos: ['Hoja 2: hay contenido en B30.'] }), rev(1, { probada: true, vigente: true })] };
+    list(before);
+    open();
+    expect(await inUse()).toHaveTextContent('Las listas Nacional de 2027 salen con la revisión 1');
+    await userEvent.click(within(await revisionItem(2)).getByRole('button', { name: 'Activar la revisión 2' }));
+    const dialog = screen.getByRole('dialog', { name: 'Activar la revisión 2' });
+    expect(within(dialog).getByRole('button', { name: 'Cancelar' })).toHaveFocus();
+    expect(dialog).toHaveTextContent('Reemplaza a la revisión 1 en el mismo momento: la temporada no queda sin plantilla.');
+    expect(dialog).toHaveTextContent('Las versiones ya confirmadas no cambian');
+    expect(dialog).toHaveTextContent('Hoja 2: hay contenido en B30.');
+    const confirm = within(dialog).getByRole('button', { name: 'Activar' });
+    expect(confirm).toBeDisabled();
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: /Comprobé la prueba en Excel/ }));
+    const after: State = { version: '8', enUso: 'CARGADA', historial: [{ evento: 'ACTIVADA', revision: 2 }, ...before.historial], revisiones: [rev(2, { probada: true, vigente: true }), rev(1, { probada: true })] };
+    relist(after);
+    backend.override('post', `${BASE}/t-2/activacion`, { status: 200, body: answer(after, season.id) });
+    await userEvent.click(confirm);
+    expect(await screen.findByText('La revisión 2 ya es la vigente.')).toBeInTheDocument();
+    expect(writes().map((r) => [r.url, r.body])).toEqual([[`${BASE}/t-2/activacion`, { versionEsperada: '7' }]]);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(await revisionItem(1)).toHaveTextContent('Reemplazada');
+    expect(await revisionItem(2)).toHaveTextContent('Vigente');
+    expect(within(screen.getByRole('list', { name: 'Activaciones y retiros' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual([expect.stringContaining('Se activó la revisión 2'), expect.stringContaining('Se activó la revisión 1')]);
+  });
+
+  it('warns that the copy of the system does not come back', async () => {
+    list({ ...none, enUso: 'SISTEMA', revisiones: [rev(1, { probada: true })] }, old);
+    open(`?temporada=${old.id}`);
+    await userEvent.click(within(await revisionItem(1)).getByRole('button', { name: 'Activar la revisión 1' }));
+    expect(screen.getByRole('dialog')).toHaveTextContent('Reemplaza a la plantilla que trae el sistema. Después no se puede volver a esa');
+  });
+
+  it('withdraws only after accepting the consequences', async () => {
+    const before: State = { version: '3', enUso: 'CARGADA', historial: [{ evento: 'ACTIVADA', revision: 1 }], revisiones: [rev(1, { probada: true, vigente: true })] };
+    list(before);
+    open();
+    await inUse();
+    await userEvent.click(screen.getByRole('button', { name: 'Retirar la plantilla vigente' }));
+    const dialog = screen.getByRole('dialog', { name: 'Retirar la plantilla vigente' });
+    expect(dialog).toHaveTextContent('No se van a poder generar ni confirmar listas Nacional de 2027 hasta que actives otra plantilla.');
+    expect(dialog).toHaveTextContent('El sistema no usa otra en su lugar');
+    expect(dialog).toHaveTextContent('Las versiones ya confirmadas no cambian y se siguen descargando.');
+    expect(dialog).toHaveTextContent('cargá la nueva y activala: la reemplaza');
+    const confirm = within(dialog).getByRole('button', { name: 'Retirar' });
+    expect(confirm).toBeDisabled();
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: /Entiendo que no se van a poder generar listas/ }));
+    const after: State = { version: '4', enUso: 'NINGUNA', historial: [{ evento: 'RETIRADA', revision: 1 }, ...before.historial], revisiones: [rev(1, { probada: true })] };
+    relist(after);
+    backend.override('post', `${BASE}/t-1/retiro`, { status: 200, body: answer(after, season.id) });
+    await userEvent.click(confirm);
+    expect(await screen.findByText(/Se retiró la revisión 1\. No se pueden generar/)).toBeInTheDocument();
+    expect(writes().map((r) => [r.url, r.body])).toEqual([[`${BASE}/t-1/retiro`, { versionEsperada: '3' }]]);
+    expect(await revisionItem(1)).toHaveTextContent('Retirada');
+    // A withdrawn revision can come back.
+    expect(within(await revisionItem(1)).getByRole('button', { name: 'Activar la revisión 1' })).toBeEnabled();
+  });
+
+  it('offers to replace instead of withdrawing when there is a tested revision', async () => {
+    list({ version: '3', enUso: 'CARGADA', historial: [{ evento: 'ACTIVADA', revision: 1 }], revisiones: [rev(3), rev(2, { probada: true }), rev(1, { probada: true, vigente: true })] });
+    open();
+    await inUse();
+    await userEvent.click(screen.getByRole('button', { name: 'Retirar la plantilla vigente' }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Activar la revisión 2 en su lugar' }));
+    expect(screen.getByRole('dialog', { name: 'Activar la revisión 2' })).toHaveTextContent('Reemplaza a la revisión 1 en el mismo momento');
+    expect(writes()).toHaveLength(0);
+  });
+
+  it.each([['EDICION_DESACTUALIZADA', 409, 'No se cambió nada: revisá el estado actual'], ['PLANTILLA_SIN_PRUEBA', 409, 'descargá su prueba'], ['CONFLICTO_CONCURRENCIA', 409, 'Otra persona estaba cambiando'], [null, 503, 'No pudimos confirmar si el cambio se guardó']])(
+    'explains an activation that fails with %s and shows what the server has', async (codigo, status, text) => {
+      list({ ...none, revisiones: [rev(1, { probada: true })] });
+      open();
+      await userEvent.click(within(await revisionItem(1)).getByRole('button', { name: 'Activar la revisión 1' }));
+      await userEvent.click(screen.getByRole('checkbox'));
+      backend.override('post', `${BASE}/t-1/activacion`, { status, body: { codigo, mensaje: 'interno', detalles: [] } });
+      const reads = backend.requests.filter((r) => r.url.startsWith(BASE) && r.method === 'get').length;
+      await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Activar' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent(text);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(backend.requests.filter((r) => r.url.startsWith(BASE) && r.method === 'get').length).toBeGreaterThan(reads);
+    });
+});

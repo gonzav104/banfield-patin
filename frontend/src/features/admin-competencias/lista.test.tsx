@@ -70,6 +70,14 @@ describe('good-faith list', () => {
     expect(screen.getByRole('button', { name: 'Confirmar versión definitiva' })).toHaveProperty('disabled', true);
   });
 
+  it('leads to the templates of its season and type when there is none in force', async () => {
+    stub([{ alcance: 'PLANTILLA', id: null, campo: 'temporada' }]);
+    open();
+    const missing = await screen.findByRole('list', { name: 'Datos faltantes' });
+    expect(within(missing).getByText('no hay una plantilla aprobada para la temporada')).toBeTruthy();
+    expect(await screen.findByRole('link', { name: 'Plantillas de listas' })).toHaveAttribute('href', '/admin/competencias/plantillas?temporada=s-1&tipo=APM');
+  });
+
   it('confirms the revision on screen only after the dialog', async () => {
     stub();
     backend.override('post', `${LIST}/versiones`, { status: 200, body: { numero: 1, revision, participantes: 1, confirmadaEn: '2027-05-01T12:00:00Z' } });

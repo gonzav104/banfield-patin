@@ -27,7 +27,7 @@ export interface ShellConfig {
   rootLabel: string;
   isCurrent: (item: NavItem, pathname: string) => boolean;
   /** Last crumb of a page nested under an entry (for example «Ficha» under «Deportistas»). */
-  detailLabel: (item: NavItem) => string;
+  detailLabel: (item: NavItem, pathname: string) => string;
 }
 
 export interface Crumb {
@@ -61,7 +61,7 @@ export function breadcrumbTrail(config: ShellConfig, pathname: string, search = 
   const trail: Crumb[] = [{ label: found.group.title }, nested
     ? { label: found.item.label, to: found.item.to, ...(found.item.search ? { search } : {}) }
     : { label: found.item.label }];
-  if (nested) trail.push({ label: config.detailLabel(found.item) });
+  if (nested) trail.push({ label: config.detailLabel(found.item, pathname) });
   return trail;
 }
 
