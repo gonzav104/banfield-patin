@@ -40,6 +40,7 @@ public class SelectorPlantilla {
 	Optional<Elegida> elegir(UUID escuela, UUID temporada, int anio, TipoCompetencia tipo) {
 		if (propiedades.habilitado()) {
 			var vigencia = guardadas.vigencia(escuela, temporada, tipo);
+			// Ya hubo una activación: si se retiró, no se vuelve a la copia.
 			if (vigencia.version() > 0) {
 				return Optional.ofNullable(vigencia.plantilla()).map(id -> guardadas.registro(escuela, id).orElseThrow())
 						.map(r -> new Elegida(r.sha(), r));

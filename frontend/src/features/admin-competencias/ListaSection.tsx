@@ -49,7 +49,7 @@ const fullName = (p: Participant) => [p.apellido, p.nombre].filter(Boolean).join
 function errorText(error: ApiError): string {
   switch (error.code) {
     case 'LISTA_INCOMPLETA': return 'Faltan datos para generar la lista. Mostramos la versión actual.';
-    case 'ALMACEN_NO_DISPONIBLE': return 'El almacenamiento de archivos no está disponible. Intentá de nuevo más tarde.';
+    case 'ALMACEN_NO_DISPONIBLE': return 'El almacenamiento de archivos no está disponible. Intentá de nuevo más tarde o probá descargar el borrador.';
     case 'PLANTILLA_DANIADA': return 'El archivo de la plantilla vigente está dañado. No se generó ninguna lista: hay que activar otra plantilla.';
     case 'PLANTILLA_NO_COMPATIBLE': return 'El sistema no puede completar la plantilla vigente. No se generó ninguna lista: hay que activar otra plantilla.';
     case 'COMPETENCIA_NO_CERRADA': return 'La lista se genera solo con la competencia cerrada.';
@@ -61,6 +61,11 @@ function errorText(error: ApiError): string {
 function downloadErrorText(error: ApiError): string {
   const known = ['LISTA_INCOMPLETA', 'ALMACEN_NO_DISPONIBLE', 'COMPETENCIA_NO_CERRADA', 'PLANTILLA_DANIADA', 'PLANTILLA_NO_COMPATIBLE'];
   return error.code !== null && known.includes(error.code) ? errorText(error) : 'No pudimos descargar el archivo. Intentá de nuevo.';
+}
+
+/** The draft reads no versions: only the season's template can be out of reach. */
+function draftErrorText(error: ApiError): string {
+  return error.code === 'ALMACEN_NO_DISPONIBLE' ? 'La plantilla vigente no está disponible en este momento. Intentá de nuevo más tarde.' : downloadErrorText(error);
 }
 
 /** Hands the file to the browser and forgets it. */
@@ -343,7 +348,7 @@ function Content({ competitionId, preview, heading, onSaved }: {
       </div>
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" disabled={!preview.exportable || draft.isPending}
-          onClick={() => { report(null); draft.mutate(undefined, { onError: (e) => report(downloadErrorText(ApiError.from(e))) }); }}>
+          onClick={() => { report(null); draft.mutate(undefined, { onError: (e) => report(draftErrorText(ApiError.from(e))) }); }}>
           Descargar borrador
         </Button>
         <Button disabled={!preview.exportable || confirm.isPending} onClick={(e) => { report(null); dialog.show(preview.revision, e.currentTarget); }}>

@@ -81,6 +81,15 @@ describe('good-faith list', () => {
     expect(writes().map((r) => r.body)).toEqual([{ revision }]);
   });
 
+  it('still offers the draft when a version cannot be stored', async () => {
+    stub();
+    backend.override('post', `${LIST}/versiones`, { status: 503, body: { codigo: 'ALMACEN_NO_DISPONIBLE', mensaje: 'x' } });
+    open();
+    await userEvent.click(await screen.findByRole('button', { name: 'Confirmar versión definitiva' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
+    expect(await screen.findByText(/almacenamiento de archivos no está disponible.*descargar el borrador/)).toBeInTheDocument();
+  });
+
   it('records a category exception with the observed version', async () => {
     stub();
     backend.override('put', `${LIST}/categorias/i-1`, { status: 200, body: {} });
@@ -176,7 +185,7 @@ describe('good-faith list', () => {
   it.each([
     ['PLANTILLA_DANIADA', 409, /plantilla vigente está dañado.*hay que activar otra/],
     ['PLANTILLA_NO_COMPATIBLE', 409, /no puede completar la plantilla vigente.*hay que activar otra/],
-    ['ALMACEN_NO_DISPONIBLE', 503, /almacenamiento de archivos no está disponible/],
+    ['ALMACEN_NO_DISPONIBLE', 503, /plantilla vigente no está disponible/],
   ])('says what is wrong with the template when the draft fails with %s', async (codigo, status, message) => {
     stub();
     backend.override('post', `${LIST}/borrador`, { status, body: { codigo, mensaje: 'x' } });

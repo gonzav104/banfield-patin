@@ -229,3 +229,8 @@ Textual: «Apruebo la alternativa C para U10-BIS.» con las siete decisiones, lo
   - Al confirmar sin poder leer la plantilla, la pantalla ofrecía descargar el borrador, que tampoco se podía generar.
   - Medir una hoja con cientos de combinaciones demoraba segundos.
 - La prueba con datos inventados usa documentos de ocho cifras: una columna angosta se ve antes de activar.
+- **RDD** de `2333ab2..9a995b8`, con consentimiento del responsable: cuatro lentes, aprobada sin bloqueantes y con acuse. Observaciones tomadas después, cada una con su prueba:
+  - Al fallar el almacenamiento, la pantalla ya no ofrecía el borrador, que con la bandera apagada sigue funcionando. Era una regresión de B3.
+  - Una plantilla dañada no dejaba registro en el servidor. Ahora queda su id.
+  - Lo que está fuera del área de impresión contaba como pie de página.
+- Sin tomar: un cupo para generar listas con plantillas grandes, porque agregaría un rechazo nuevo a la confirmación, y mejoras de nombres sin efecto en el comportamiento.

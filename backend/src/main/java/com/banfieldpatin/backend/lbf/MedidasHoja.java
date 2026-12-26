@@ -7,11 +7,13 @@ import java.util.Map;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
+import org.apache.poi.ss.SpreadsheetVersion;
 import org.apache.poi.ss.usermodel.BorderStyle;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.ss.usermodel.PageMargin;
 import org.apache.poi.ss.usermodel.PrintSetup;
+import org.apache.poi.ss.util.AreaReference;
 import org.apache.poi.util.Units;
 import org.apache.poi.xssf.usermodel.XSSFClientAnchor;
 import org.apache.poi.xssf.usermodel.XSSFSheet;
@@ -50,8 +52,8 @@ record MedidasHoja(double encabezado, double titulos, List<Double> filas, double
 			var medidas = new MedidasHoja(hasta(hoja, mapa.titulos()), alto(hoja, mapa.titulos()),
 					IntStream.rangeClosed(mapa.primeraFila(), mapa.finDeTabla()).mapToObj(f -> alto(hoja, f)).toList(),
 					Math.max(0, fin(hoja) - tabla), util(hoja, mapa));
-			double fila = medidas.filas().stream().mapToDouble(Double::doubleValue).max().orElseThrow();
-			if (Math.max(medidas.encabezado(), medidas.titulos() + medidas.pie()) + fila > medidas.util()) {
+			double masAlta = medidas.filas().stream().mapToDouble(Double::doubleValue).max().orElseThrow();
+			if (Math.max(medidas.encabezado(), medidas.titulos() + medidas.pie()) + masAlta > medidas.util()) {
 				throw new PlantillaNoCompatibleException("Lo que va arriba o debajo de la tabla no entra en una página.");
 			}
 			return medidas;
@@ -70,8 +72,9 @@ record MedidasHoja(double encabezado, double titulos, List<Double> filas, double
 		return r == null ? hoja.getDefaultRowHeightInPoints() : r.getZeroHeight() ? 0 : r.getHeightInPoints();
 	}
 
-	/** Dónde termina lo que se ve: un texto, un recuadro o una imagen. */
+	/** Dónde termina lo que se imprime: un texto, un recuadro o una imagen. */
 	private static double fin(XSSFSheet hoja) {
+		int limite = ultimaQueSeImprime(hoja);
 		int ultima = 0;
 		var combinadas = hoja.getMergedRegions();
 		for (var fila : hoja) {
@@ -82,16 +85,28 @@ record MedidasHoja(double encabezado, double titulos, List<Double> filas, double
 				}
 			}
 		}
-		double fin = hasta(hoja, ultima);
+		double fin = hasta(hoja, Math.min(ultima, limite));
 		var dibujos = hoja.getDrawingPatriarch();
 		if (dibujos != null) {
 			for (var dibujo : dibujos.getShapes()) {
 				if (dibujo.getAnchor() instanceof XSSFClientAnchor ancla) {
-					fin = Math.max(fin, hasta(hoja, ancla.getRow2()) + Units.toPoints(ancla.getDy2()));
+					fin = Math.max(fin, ancla.getRow2() < limite ? hasta(hoja, ancla.getRow2()) + Units.toPoints(ancla.getDy2()) : hasta(hoja, limite));
 				}
 			}
 		}
 		return fin;
+	}
+
+	/** Sin un área de impresión se imprime todo. */
+	private static int ultimaQueSeImprime(XSSFSheet hoja) {
+		var libro = hoja.getWorkbook();
+		String area = libro.getPrintArea(libro.getSheetIndex(hoja));
+		if (area == null) {
+			return Integer.MAX_VALUE;
+		}
+		// Un área por columnas enteras no nombra ninguna fila: POI devuelve -1.
+		return Stream.of(AreaReference.generateContiguous(SpreadsheetVersion.EXCEL2007, area)).mapToInt(a -> a.getLastCell().getRow())
+				.map(fila -> fila < 0 ? Integer.MAX_VALUE : fila + 1).max().orElseThrow();
 	}
 
 	private static boolean seVe(Cell celda) {
@@ -116,8 +131,8 @@ record MedidasHoja(double encabezado, double titulos, List<Double> filas, double
 		var c = mapa.columnas();
 		var columnas = Stream.of(c.orden(), c.licencia(), c.numero(), c.funcion(), c.nombre(), c.nacimiento(), c.documento(), c.categoria())
 				.mapToInt(FormulaXlsx::columna).summaryStatistics();
-		double tabla = IntStream.rangeClosed(columnas.getMin(), columnas.getMax()).filter(i -> !hoja.isColumnHidden(i - 1))
+		double anchoDeTabla = IntStream.rangeClosed(columnas.getMin(), columnas.getMax()).filter(i -> !hoja.isColumnHidden(i - 1))
 				.mapToDouble(i -> hoja.getColumnWidth(i - 1) / 256.0 * PUNTOS_POR_CARACTER).sum();
-		return Math.floor(alto * Math.max(1, tabla / ancho) / REDONDEO) * REDONDEO;
+		return Math.floor(alto * Math.max(1, anchoDeTabla / ancho) / REDONDEO) * REDONDEO;
 	}
 }

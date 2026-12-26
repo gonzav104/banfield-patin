@@ -105,6 +105,25 @@ class ListaNacionalTest {
 		})).pie()).isGreaterThan(base.pie() + 200);
 	}
 
+	/** Lo que quedó fuera del área de impresión no se imprime: no ocupa lugar ni impide usar la plantilla. */
+	@Test
+	void loQueNoSeImprimeNoCuenta() {
+		Consumer<XSSFSheet> firma = hoja -> celda(hoja, 40, 5).setCellValue("FIRMA");
+		Consumer<XSSFSheet> resto = hoja -> celda(hoja, 200, 5).setCellValue("NOTA");
+		double hastaLaFirma = medidas(sintetica(firma)).pie();
+		assertThat(medidas(sintetica(hoja -> {
+			firma.accept(hoja);
+			resto.accept(hoja);
+			int ultima = celda(hoja, 40, 5).getRowIndex() + 1;
+			hoja.getWorkbook().setPrintArea(hoja.getWorkbook().getSheetIndex(hoja), "$A$1:$Z$" + ultima);
+		})).pie()).isEqualTo(hastaLaFirma);
+		// Un área por columnas enteras no deja ninguna fila afuera.
+		assertThat(medidas(sintetica(hoja -> {
+			firma.accept(hoja);
+			hoja.getWorkbook().setPrintArea(hoja.getWorkbook().getSheetIndex(hoja), "$A:$Z");
+		})).pie()).isEqualTo(hastaLaFirma);
+	}
+
 	/** El papel, su orientación y sus márgenes definen cuánto entra. */
 	@Test
 	void elPapelDefineCuantoEntra() {
