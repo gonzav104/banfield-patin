@@ -178,7 +178,7 @@ Textual: «Apruebo la alternativa C para U10-BIS.» con las siete decisiones, lo
 - La segunda pasada confirmó los tres arreglos y encontró otra variante del primero: un segundo directorio, de 64 bits, disimulado al final del ZIP. También se reprodujo y se rechaza.
 - Comprobado con una copia guardada por Excel 16, la plantilla del repositorio, la sanitizada y dos recomprimidas con Python: todas admitidas.
 - Risk: item 2 (seguridad y privacidad de los archivos).
-- RDD de `2f0b4a1` con consentimiento: aprobada, con una sugerencia (probar cada campo del descriptor del ZIP), que se toma en B2. Las de `dc017d0` y `f4a2543` ya constaban aprobadas; `f4a2543` corrige lo que encontró la primera.
+- RDD de `2f0b4a1` con consentimiento: aprobada, con una sugerencia (probar cada campo del descriptor del ZIP), que se toma en B2. Las de `dc017d0` y `f4a2543` ya estaban aprobadas; la de `dc017d0` encontró el recorrido sin fin que corrige `f4a2543`.
 - CI: PR #183 18/18.
 
 ### L17 — 2026-12-26 — B1 integrada, B2 autorizada y APM redefinida
