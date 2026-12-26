@@ -192,6 +192,51 @@ class ValidadorPlantillaTest {
 		rechaza(nacional(CORRIDA.bytes((hoja, libro) -> celda(hoja, "C16").setCellFormula("+H17"))), Motivo.ESTRUCTURA, "celda C16");
 	}
 
+	private static byte[] conArea(String area) {
+		return CORRIDA.bytes((hoja, libro) -> libro.setPrintArea(libro.getSheetIndex(hoja), area));
+	}
+
+	/** El título está en la fila 7, los deportistas en 15 a 19, los responsables en 20 y 21 y la tabla va de B a I. */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = {
+			"$B$7:$I$18 | las filas de deportistas y los responsables",
+			"$B$7:$I$19 | los responsables",
+			"$B$7:$I$20 | los responsables",
+			"$B$7:$H$24 | columnas de la tabla",
+			"$D$7:$I$24 | el encabezado y columnas de la tabla",
+			"$B$8:$I$24 | el título",
+			"$B$14:$I$24 | el título y el encabezado",
+			"$B$15:$I$24 | los títulos de las columnas",
+			"$B$16:$I$24 | las filas de deportistas",
+			"$A$1 | las filas de deportistas" })
+	void rechazaUnAreaDeImpresionQueDejaAlgoAfuera(String area, String afuera) {
+		var revision = nacional(conArea(area));
+		rechaza(revision, Motivo.ESTRUCTURA, "el área de impresión deja afuera");
+		assertThat(revision.rechazos()).singleElement().extracting(Hallazgo::mensaje).asString().contains(afuera).contains("Ampliala o quitala");
+	}
+
+	/** Cada área se imprime en hojas separadas: los deportistas quedarían sin encabezado y los cortes, mal calculados. */
+	@Test
+	void rechazaVariasAreasDeImpresion() {
+		rechaza(nacional(conArea("$B$7:$I$14,$B$15:$I$24")), Motivo.ESTRUCTURA, "más de un área de impresión");
+	}
+
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "$B$7:$I$24", "$A$1:$Z$60", "$B:$I", "$7:$24" })
+	void admiteUnAreaDeImpresionCompleta(String area) {
+		var revision = nacional(conArea(area));
+		assertThat(revision.rechazos()).isEmpty();
+		assertThat(revision.avisos()).isEmpty();
+	}
+
+	/** El sistema no sabe si la firma hace falta: lo decide ADMIN. */
+	@Test
+	void avisaLoQueQuedaFueraDelAreaDeImpresion() {
+		var revision = nacional(conArea("$B$7:$I$21"));
+		assertThat(revision.rechazos()).isEmpty();
+		assertThat(revision.avisos()).singleElement().extracting(Hallazgo::mensaje).asString().contains("E24").contains("no se imprime");
+	}
+
 	/** Con más deportistas que filas, ese número quedaría repetido. */
 	@Test
 	void rechazaResponsablesNumerados() {

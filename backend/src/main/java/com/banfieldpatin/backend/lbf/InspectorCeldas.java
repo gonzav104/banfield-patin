@@ -17,6 +17,7 @@ import org.apache.poi.ss.usermodel.SheetVisibility;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.ss.util.CellReference;
 import org.apache.poi.xssf.usermodel.XSSFCell;
+import org.apache.poi.xssf.usermodel.XSSFClientAnchor;
 import org.apache.poi.xssf.usermodel.XSSFSheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 
@@ -34,6 +35,7 @@ final class InspectorCeldas {
 	private static final double ANCHO_NOMBRE = 37.38;
 	/** Excel redondea el ancho a píxeles enteros al guardar. */
 	private static final double TOLERANCIA = 0.06;
+	private static final String ARREGLO_DEL_AREA = "Ampliala o quitala en Diseño de página, Área de impresión.";
 	private static final String LETRA = "Arial";
 	private static final int PUNTOS = 12;
 	/** La letra de base define cuántos píxeles mide cada carácter de ancho de columna. */
@@ -99,12 +101,44 @@ final class InspectorCeldas {
 		mapa = detector.mapa();
 		if (mapa != null) {
 			nombres(hoja, lugar);
+			impresion(hoja, lugar);
 			var emision = new CellReference(mapa.emision());
 			var fila = hoja.getRow(emision.getRow());
 			var celda = fila == null ? null : fila.getCell(emision.getCol());
 			if (celda == null || !DateUtil.isADateFormat(celda.getCellStyle().getDataFormat(), celda.getCellStyle().getDataFormatString())) {
 				rechazar(Motivo.ESTRUCTURA, lugar + ": la celda " + mapa.emision() + " no tiene formato de fecha y mostraría un número.");
 			}
+		}
+	}
+
+	private void impresion(XSSFSheet hoja, String lugar) {
+		var areas = AreaDeImpresion.de(hoja);
+		if (areas.isEmpty()) {
+			return;
+		}
+		if (areas.size() > 1) {
+			rechazar(Motivo.ESTRUCTURA, lugar + ": tiene más de un área de impresión y cada una sale en hojas separadas. " + ARREGLO_DEL_AREA);
+			return;
+		}
+		var area = areas.getFirst();
+		var faltan = AreaDeImpresion.faltantes(area, hoja, mapa);
+		if (!faltan.isEmpty()) {
+			String ultimo = faltan.removeLast();
+			rechazar(Motivo.ESTRUCTURA, lugar + ": el área de impresión deja afuera " + (faltan.isEmpty() ? ultimo : String.join(", ", faltan) + " y " + ultimo)
+					+ ". " + ARREGLO_DEL_AREA);
+			return;
+		}
+		List<String> afuera = new ArrayList<>();
+		hoja.forEach(fila -> fila.forEach(c -> {
+			if (!vacia((XSSFCell) c) && !area.isInRange(c)) {
+				afuera.add(((XSSFCell) c).getReference());
+			}
+		}));
+		informar(afuera, c -> avisar(Motivo.ESTRUCTURA, lugar + ": el contenido de " + c + " no se imprime, porque queda fuera del área de impresión. Comprobá que no haga falta."));
+		var dibujos = hoja.getDrawingPatriarch();
+		if (dibujos != null && dibujos.getShapes().stream().anyMatch(d -> d.getAnchor() instanceof XSSFClientAnchor a
+				&& !(area.isInRange(a.getRow1(), a.getCol1()) && area.isInRange(a.getRow2(), a.getCol2())))) {
+			avisar(Motivo.ESTRUCTURA, lugar + ": una imagen no se imprime entera, porque queda fuera del área de impresión. Comprobá que no haga falta.");
 		}
 	}
 

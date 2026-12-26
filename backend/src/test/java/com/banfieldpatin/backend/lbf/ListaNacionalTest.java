@@ -124,6 +124,20 @@ class ListaNacionalTest {
 		})).pie()).isEqualTo(hastaLaFirma);
 	}
 
+	/** Al agregar filas el área crece con la tabla: ningún deportista queda sin imprimir. */
+	@Test
+	void elAreaDeImpresionCreceConLaTabla() throws Exception {
+		byte[] plantilla = sintetica(hoja -> {
+			int ultima = mapa(sintetica(h -> { })).finDeTabla();
+			hoja.getWorkbook().setPrintArea(hoja.getWorkbook().getSheetIndex(hoja), "$A$1:$Z$" + ultima);
+		});
+		var mapa = mapa(plantilla);
+		byte[] bytes = ListaExcel.escribir(plantilla, mapa, ListasDePrueba.lista(TipoCompetencia.NACIONAL, 40), ListasDePrueba.EMISION);
+		try (var libro = new XSSFWorkbook(new ByteArrayInputStream(bytes))) {
+			assertThat(libro.getPrintArea(libro.getSheetIndex(mapa.hoja()))).endsWith("$A$1:$Z$" + (mapa.finDeTabla() + 40 - mapa.capacidad()));
+		}
+	}
+
 	/** El papel, su orientación y sus márgenes definen cuánto entra. */
 	@Test
 	void elPapelDefineCuantoEntra() {

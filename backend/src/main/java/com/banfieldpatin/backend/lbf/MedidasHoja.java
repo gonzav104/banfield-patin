@@ -7,13 +7,11 @@ import java.util.Map;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
-import org.apache.poi.ss.SpreadsheetVersion;
 import org.apache.poi.ss.usermodel.BorderStyle;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.ss.usermodel.PageMargin;
 import org.apache.poi.ss.usermodel.PrintSetup;
-import org.apache.poi.ss.util.AreaReference;
 import org.apache.poi.util.Units;
 import org.apache.poi.xssf.usermodel.XSSFClientAnchor;
 import org.apache.poi.xssf.usermodel.XSSFSheet;
@@ -99,14 +97,7 @@ record MedidasHoja(double encabezado, double titulos, List<Double> filas, double
 
 	/** Sin un área de impresión se imprime todo. */
 	private static int ultimaQueSeImprime(XSSFSheet hoja) {
-		var libro = hoja.getWorkbook();
-		String area = libro.getPrintArea(libro.getSheetIndex(hoja));
-		if (area == null) {
-			return Integer.MAX_VALUE;
-		}
-		// Un área por columnas enteras no nombra ninguna fila: POI devuelve -1.
-		return Stream.of(AreaReference.generateContiguous(SpreadsheetVersion.EXCEL2007, area)).mapToInt(a -> a.getLastCell().getRow())
-				.map(fila -> fila < 0 ? Integer.MAX_VALUE : fila + 1).max().orElseThrow();
+		return AreaDeImpresion.de(hoja).stream().mapToInt(a -> a.getLastRow() + 1).max().orElse(Integer.MAX_VALUE);
 	}
 
 	private static boolean seVe(Cell celda) {
