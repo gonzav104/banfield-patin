@@ -11,7 +11,9 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.StreamSupport;
 
+import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.ss.util.CellAddress;
 import org.apache.poi.ss.util.CellRangeAddress;
@@ -237,7 +239,11 @@ final class DetectorMapa {
 
 	private boolean esNumero(int fila, int columna, int esperado) {
 		var celda = celda(fila, columna);
-		return celda != null && celda.getCellType() == CellType.NUMERIC && celda.getNumericCellValue() == esperado;
+		return celda != null && esNumero(celda, esperado);
+	}
+
+	private static boolean esNumero(Cell celda, int esperado) {
+		return celda.getCellType() == CellType.NUMERIC && celda.getNumericCellValue() == esperado;
 	}
 
 	// Lo que tiene que venir vacío
@@ -264,8 +270,9 @@ final class DetectorMapa {
 
 	private boolean estaNumerada(int fila) {
 		var contenido = hoja.getRow(fila - 1);
-		return contenido != null && IntStream.rangeClosed(1, Math.max(contenido.getLastCellNum(), 0))
-				.anyMatch(c -> !columnas.containsValue(c) && esNumero(fila, c, fila - titulos));
+		// Solo las celdas que existen: una fila puede tener una sola, en la última columna.
+		return contenido != null && StreamSupport.stream(contenido.spliterator(), false)
+				.anyMatch(c -> !columnas.containsValue(c.getColumnIndex() + 1) && esNumero(c, fila - titulos));
 	}
 
 	/** Orden, función de los responsables y licencia: lo único que la tabla trae escrito. */

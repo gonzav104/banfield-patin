@@ -167,3 +167,14 @@ Textual: «Apruebo la alternativa C para U10-BIS.» con las siete decisiones, lo
 - Un rechazo por error inesperado registra la clase del error y la línea del código, nunca su mensaje.
 - La firma del relleno que agrega Excel al ZIP se comprobó con archivos guardados por Excel 16.
 - Los límites que la revisión señaló sin prueba ya la tenían en otro corte, salvo los valores inválidos de una celda, que se agregaron.
+
+### L16 — 2026-12-26 — B1: última verificación independiente antes de integrar
+- Pedido: «Autorizo integrar el PR #183 mediante merge commit, previa verificación independiente focalizada en las últimas correcciones. Verificá posteriormente la CI de main.»
+- La verificación de `f4a2543` encontró tres bloqueantes. Se reprodujeron con pruebas que fallaban y se corrigieron:
+  - **Nombres cambiados en el directorio del ZIP:** se revisaba una hoja y otro programa abría otra. Ahora coinciden todos los datos repetidos, no solo el largo del nombre.
+  - **Numeración en la última columna:** un archivo de 141 KB tardaba 30 segundos. Se recorren solo las celdas que existen.
+  - **Nombre de una hoja en el registro:** lo escribía Apache POI. El tipo de cada relación tiene que ser exactamente el de la norma y los avisos de POI quedan apagados.
+- También se corrigieron sus tres observaciones: datos sin revisar en los encabezados del ZIP, un directorio repetido que tardaba 4,6 segundos y una carpeta pegada a una palabra.
+- La segunda pasada confirmó los tres arreglos y encontró otra variante del primero: un segundo directorio, de 64 bits, disimulado al final del ZIP. También se reprodujo y se rechaza.
+- Comprobado con una copia guardada por Excel 16, la plantilla del repositorio, la sanitizada y dos recomprimidas con Python: todas admitidas.
+- Risk: item 2 (seguridad y privacidad de los archivos).

@@ -31,6 +31,8 @@ class ConfiguracionLoggingTest {
 					.bind("logging.level", Bindable.mapOf(String.class, String.class)).get();
 
 			assertThat(niveles).containsEntry("org.hibernate.orm.jdbc.error", "OFF");
+			// POI repite en sus avisos nombres de hojas y textos de los archivos.
+			assertThat(niveles).containsEntry("org.apache.poi", "OFF");
 			assertThat(niveles).containsEntry(MVC + "method.annotation.ExceptionHandlerExceptionResolver", "INFO");
 			assertThat(niveles).containsEntry(MVC + "annotation.ResponseStatusExceptionResolver", "INFO");
 			// A DEBUG escriben la URL con su query: lo que se busca en un listado puede ser el nombre de un menor.

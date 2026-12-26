@@ -140,7 +140,7 @@ Los contratos existentes no cambian. Todo queda detrás de una bandera nueva, ap
 
 Se rechaza antes de guardar:
 
-- **Tamaño y ZIP:** más de 5 MB, demasiadas partes, expansión excesiva, nombres repetidos o rutas inválidas. También comentarios o datos agregados al comprimir.
+- **Tamaño y ZIP:** más de 5 MB, demasiadas partes, expansión excesiva, nombres repetidos o rutas inválidas. También comentarios o datos agregados al comprimir. Los datos que el ZIP repite (nombre, método, tamaños y CRC, junto a cada parte y en el directorio final) tienen que coincidir: Excel lee una copia y otros programas la otra. Tampoco se admite un segundo directorio de 64 bits.
 - **Contenido activo:** macros, controles, objetos incrustados, conexiones, vínculos externos, fórmulas externas o cifrado.
 - **XML:** DTD o entidades externas.
 - **Antivirus (B2):** se reutiliza ClamAV. Si no responde, no se acepta la carga.

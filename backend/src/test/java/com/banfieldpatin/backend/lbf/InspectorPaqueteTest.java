@@ -174,7 +174,6 @@ class InspectorPaqueteTest {
 
 	@ParameterizedTest(name = "{0}")
 	@CsvSource(delimiter = '|', quoteCharacter = '~', value = {
-			"tipo de relación|xl/_rels/workbook.xml.rels|relationships/theme\"|relationships/Inventada/theme\"",
 			"tipo de contenido|[Content_Types].xml|</Types>|<Default Extension=\"gif\" ContentType=\"application/vnd.ms-Inventada\"/></Types>",
 			"número de formato|xl/workbook.xml|<calcPr|<calcPr calcId=\"99000001\"",
 			"clave de protección|xl/worksheets/sheet3.xml|</sheetData>|</sheetData><sheetProtection hashValue=\"PersonaInventada30123456\"/>" })

@@ -243,7 +243,7 @@ final class InspectorPaquete {
 				// Los recuadros de los comentarios, que ya se informan.
 				continue;
 			}
-			var admitidos = destinos.get(relacion.tipo());
+			var admitidos = relacion.oficial() ? destinos.get(relacion.tipo()) : null;
 			if (relacion.destino() == null || admitidos == null) {
 				noAdmitido(relacion.destino() == null ? "vínculos a otros archivos" : nombrar(CONTENIDOS, relacion.tipo(), "una parte que el sistema no reconoce"));
 				continue;

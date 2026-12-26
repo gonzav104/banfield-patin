@@ -290,7 +290,7 @@ class ValidadorPlantillaTest {
 
 	@ParameterizedTest(name = "{0}")
 	@CsvSource(delimiter = '|', value = { "correo|escribir a persona.inventada@example.com", "documento|DNI 99.000.001", "documento pegado a un punto|DNI.99.000.001", "documento sin puntos|99000001",
-			"teléfono|11 5555-0000" })
+			"teléfono|11 5555-0000", "carpeta pegada a una palabra|enC:\\Inventada", "unidad de disco sola|D:\\", "carpeta con guion bajo|C:\\_Inventada" })
 	void rechazaTextosConFormaDeDatoPersonalEnCualquierHoja(String caso, String texto) {
 		rechaza(nacional(CORRIDA.bytes((hoja, libro) -> celda(libro.getSheetAt(2), "C40").setCellValue(texto))), Motivo.DATOS_PERSONALES, "C40");
 	}
@@ -466,6 +466,129 @@ class ValidadorPlantillaTest {
 		rechaza(nacional(conBytes(LibroSintetico.zip(oficial()), unir(fecha, fecha))), Motivo.ARCHIVO, "agregados");
 	}
 
+	/** Excel abre cada parte con el nombre del directorio; la revisión, con el que va junto al contenido. Dos partes cambiadas mostrarían otra cosa. */
+	@Test
+	void rechazaNombresCambiadosEnElDirectorioDelZip() throws Exception {
+		var partes = oficial();
+		partes.put("xl/a1.bin", new byte[] { 7 });
+		partes.put("xl/a2.bin", new byte[] { 7 });
+		byte[] archivo = LibroSintetico.zip(partes);
+		PaqueteXlsx.leer(archivo);
+		for (int i : directorio(archivo)) {
+			String nombre = new String(archivo, i + 46, archivo[i + 28], StandardCharsets.UTF_8);
+			if (nombre.matches("xl/a[12]\\.bin")) {
+				archivo[i + 46 + 4] = (byte) (nombre.charAt(4) == '1' ? '2' : '1');
+			}
+		}
+		rechaza(nacional(archivo), Motivo.ARCHIVO, "no coincide");
+	}
+
+	/** Cada dato repetido entre el encabezado, el directorio y el final tiene que decir lo mismo: si no, ahí entra un texto o cada programa lee otra cosa. */
+	@Test
+	void rechazaEncabezadosDelZipQueNoCoinciden() throws Exception {
+		byte[] original = LibroSintetico.zip(oficial());
+		int central = directorio(original).get(1);
+		int local = java.nio.ByteBuffer.wrap(original).order(java.nio.ByteOrder.LITTLE_ENDIAN).getInt(central + 42);
+		int fin = original.length - 22;
+		// Opciones, método, CRC y tamaños junto a la parte; opciones, método, disco y atributos en el directorio; discos, cantidades y largo en el final.
+		for (int[] campo : new int[][] { { local + 6, 2 }, { local + 8, 2 }, { local + 14, 4 }, { local + 18, 4 }, { local + 22, 4 }, { central + 8, 2 }, { central + 10, 2 },
+				{ central + 34, 2 }, { central + 36, 2 }, { fin + 4, 2 }, { fin + 6, 2 }, { fin + 8, 2 }, { fin + 10, 2 }, { fin + 12, 4 }, { fin + 20, 2 } }) {
+			byte[] archivo = original.clone();
+			Arrays.fill(archivo, campo[0], campo[0] + campo[1], (byte) 'Q');
+			var revision = nacional(archivo);
+			assertThat(revision.admitida()).as("byte %d de %s", campo[0] < fin ? campo[0] - (campo[0] < central ? local : central) : campo[0] - fin,
+					campo[0] < central ? "la parte" : campo[0] < fin ? "el directorio" : "el final").isFalse();
+		}
+	}
+
+	/** Los tamaños de 64 bits repiten los otros: con cualquier otro valor llevarían un texto. */
+	@Test
+	void rechazaTamaniosDe64BitsInventados() throws Exception {
+		byte[] ceros = unir(new byte[] { 1, 0, 16, 0 }, new byte[16]);
+		assertThat(nacional(conBytes(LibroSintetico.zip(oficial()), ceros)).rechazos()).isEmpty();
+		byte[] texto = unir(new byte[] { 1, 0, 16, 0 }, "Persona Inventad".getBytes(StandardCharsets.UTF_8));
+		rechaza(nacional(conBytes(LibroSintetico.zip(oficial()), texto)), Motivo.ARCHIVO, "agregados");
+	}
+
+	/**
+	 * Algunas bibliotecas buscan antes del final el anuncio de un segundo directorio, de 64 bits, y le creen a ese. Acá va disimulado en los
+	 * campos de la última parte y lleva a un directorio guardado dentro de otra: el que se revisa y el que se abre serían distintos.
+	 */
+	@Test
+	void rechazaUnSegundoDirectorioDisimulado() throws Exception {
+		int posicion = 0x00080001;
+		byte[] anuncio = { 0x55, 0x54, 8, 0, 'P', 'K', 6, 7, 0, 0, 0, 0, 1, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+		byte[] contenido = new byte[posicion + 100];
+		byte[] archivo = sinComprimir(contenido);
+		PaqueteXlsx.leer(archivo);
+		int inicio = java.nio.ByteBuffer.wrap(archivo).order(java.nio.ByteOrder.LITTLE_ENDIAN).getInt(archivo.length - 6);
+		int entradas = directorio(archivo).size();
+		int largo = archivo.length - 22 - inicio + anuncio.length;
+		java.nio.ByteBuffer.wrap(contenido).order(java.nio.ByteOrder.LITTLE_ENDIAN).position(posicion - 30 - "a.bin".length()).putInt(0x06064b50).putLong(44)
+				.putShort((short) 45).putShort((short) 45).putInt(0).putInt(0).putLong(entradas).putLong(entradas).putLong(largo).putLong(inicio);
+		archivo = sinComprimir(contenido);
+		int fin = archivo.length - 22;
+		byte[] conAnuncio = unir(Arrays.copyOf(archivo, fin), anuncio, Arrays.copyOfRange(archivo, fin, archivo.length));
+		var b = java.nio.ByteBuffer.wrap(conAnuncio).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+		b.putShort(directorio(archivo).getLast() + 30, (short) anuncio.length).putInt(conAnuncio.length - 10, largo);
+		rechaza(nacional(conAnuncio), Motivo.ARCHIVO, "no coincide");
+	}
+
+	private static byte[] sinComprimir(byte[] primera) throws Exception {
+		Map<String, byte[]> partes = new java.util.LinkedHashMap<>();
+		partes.put("a.bin", primera);
+		partes.putAll(oficial());
+		var salida = new ByteArrayOutputStream();
+		try (var zip = new java.util.zip.ZipOutputStream(salida)) {
+			for (var parte : partes.entrySet()) {
+				var crc = new java.util.zip.CRC32();
+				crc.update(parte.getValue());
+				var entrada = new java.util.zip.ZipEntry(parte.getKey());
+				entrada.setMethod(java.util.zip.ZipEntry.STORED);
+				entrada.setSize(parte.getValue().length);
+				entrada.setCrc(crc.getValue());
+				zip.putNextEntry(entrada);
+				zip.write(parte.getValue());
+			}
+		}
+		return salida.toByteArray();
+	}
+
+	/** Las fechas ocupan un largo fijo según cuántas haya: lo demás no son fechas. */
+	@Test
+	void rechazaFechasDelZipQueNoLoSon() throws Exception {
+		for (byte[] fecha : new byte[][] { { 0x55, 0x54, 4, 0, 1, 0, 0, 0 }, { 0x55, 0x54, 5, 0, 'P', 0, 0, 0, 0 } }) {
+			rechaza(nacional(conBytes(LibroSintetico.zip(oficial()), fecha)), Motivo.ARCHIVO, "agregados");
+		}
+	}
+
+	/** Doscientas entradas del directorio que apuntan a la misma parte la descomprimirían doscientas veces. */
+	@Test
+	void respondeEnseguidaAnteUnDirectorioRepetido() throws Exception {
+		Map<String, byte[]> partes = new java.util.LinkedHashMap<>();
+		partes.put("a000", new byte[19 * 1024 * 1024]);
+		IntStream.range(1, 200).forEach(i -> partes.put("a%03d".formatted(i), new byte[0]));
+		byte[] archivo = LibroSintetico.zip(partes);
+		var entradas = directorio(archivo);
+		int inicio = entradas.getFirst();
+		byte[] primera = Arrays.copyOfRange(archivo, inicio, entradas.get(1));
+		for (int i : entradas) {
+			System.arraycopy(primera, 0, archivo, i, primera.length);
+		}
+		long antes = System.nanoTime();
+		rechaza(nacional(archivo), Motivo.ARCHIVO, "dañado");
+		assertThat(Duration.ofNanos(System.nanoTime() - antes)).isLessThan(Duration.ofSeconds(2));
+	}
+
+	private static List<Integer> directorio(byte[] zip) {
+		var b = java.nio.ByteBuffer.wrap(zip).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+		List<Integer> entradas = new java.util.ArrayList<>();
+		for (int i = b.getInt(zip.length - 6); b.getInt(i) == 0x02014b50; i += 46 + b.getShort(i + 28) + b.getShort(i + 30) + b.getShort(i + 32)) {
+			entradas.add(i);
+		}
+		return entradas;
+	}
+
 	/** Agrega un campo a la primera parte, junto a su contenido, y corre todo lo que sigue. */
 	private static byte[] conBytes(byte[] zip, byte[] campo) {
 		int corte = 30 + zip[26];
@@ -540,6 +663,20 @@ class ValidadorPlantillaTest {
 		cambiar(partes, INSTRUCTIVO, "</sheetData>", "<row r=\"2000\"><c r=\"A2000\" t=\"inlineStr\"><is><t>" + PERSONA + "</t></is></c></row></sheetData>");
 		rechaza(revisar(partes), Motivo.ARCHIVO, "dañado");
 		assertThat(salida.getAll()).contains("Plantilla rechazada por PlantillaNoCompatibleException en ").doesNotContain(PERSONA);
+	}
+
+	/** POI escribe en el registro el nombre de una hoja que no puede abrir: no tiene que llegar a verla. */
+	@Test
+	@ExtendWith(OutputCaptureExtension.class)
+	void unaRelacionParecidaNoLlegaALaBiblioteca(CapturedOutput salida) throws Exception {
+		var partes = LibroSintetico.abrir(CORRIDA.bytes((hoja, libro) -> libro.setSheetName(2, PERSONA)));
+		String relaciones = "xl/_rels/workbook.xml.rels";
+		String original = texto(partes, relaciones);
+		for (String tipo : new String[] { "x", PlantillaAlterada.R + "/" + PERSONA, PlantillaAlterada.R.toUpperCase(java.util.Locale.ROOT) }) {
+			partes.put(relaciones, original.replace("\"" + PlantillaAlterada.R + "/worksheet\"", "\"" + tipo + "/worksheet\"").getBytes(StandardCharsets.UTF_8));
+			rechaza(revisar(partes), Motivo.CONTENIDO_NO_ADMITIDO, "que el sistema no reconoce");
+		}
+		assertThat(salida.getAll()).doesNotContain(PERSONA);
 	}
 
 	/** Un error envuelto en otro se registra por su origen. */
@@ -635,6 +772,23 @@ class ValidadorPlantillaTest {
 			}
 		});
 		assertThat(assertTimeoutPreemptively(Duration.ofSeconds(8), () -> nacional(larga))).isNotNull();
+	}
+
+	/** Numerada solo en la última columna que admite Excel: buscarla no puede costar recorrer las 16.384 de cada fila. */
+	@Test
+	void respondeEnseguidaAnteUnaNumeracionLejana() throws Exception {
+		int[] encontrados = new int[1];
+		var partes = LibroSintetico.abrir(CORRIDA.bytes((hoja, libro) -> {
+			var federados = libro.getSheetAt(0);
+			sinResponsables(federados);
+			encontrados[0] = IntStream.rangeClosed(1, 40).filter(i -> "APELLIDO Y NOMBRE".equals(celda(federados, "F" + i).toString())).findFirst().orElseThrow();
+		}));
+		int titulos = encontrados[0];
+		String hoja = texto(partes, PlantillaAlterada.FEDERADOS);
+		partes.put(PlantillaAlterada.FEDERADOS, (hoja.substring(0, hoja.indexOf("<row r=\"" + (titulos + 1) + "\"")) + IntStream.rangeClosed(1, 18_000)
+				.mapToObj(i -> "<row r=\"" + (titulos + i) + "\"><c r=\"XFD" + (titulos + i) + "\"><v>" + i + "</v></c></row>").collect(Collectors.joining())
+				+ hoja.substring(hoja.indexOf("</sheetData>"))).getBytes(StandardCharsets.UTF_8));
+		assertThat(assertTimeoutPreemptively(Duration.ofSeconds(8), () -> revisar(partes))).isNotNull();
 	}
 
 	private static void filas(Map<String, byte[]> partes, int cuantas, java.util.function.IntFunction<String> celda) {
