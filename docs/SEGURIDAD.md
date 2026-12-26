@@ -590,6 +590,7 @@ contiene únicamente valores ficticios.
 | `AUTOSERVICIO_TOPE_TUTORES_POR_FAMILIA` | no | `10` (entre 1 y 100): adultos activos que una familia puede cargar sola, perfil propio incluido. Provisorio: validar con el club antes de producción |
 | `EMPADRONAMIENTO_HABILITADO` | no | `false` por defecto: escrituras de empadronamiento, licencias, pagos, transferencias y envíos (U22) |
 | `COMPETENCIAS_HABILITADAS` | no | `false` por defecto: las escrituras de competencias responden `503 COMPETENCIAS_DESHABILITADAS` (F6) |
+| `LISTA_PLANTILLAS_HABILITADAS` | no | `false` por defecto: toda la API de plantillas, también las lecturas, responde `503 PLANTILLAS_DESHABILITADAS` (U10-BIS) |
 | `FEDERACION_CORREO_INSTITUCIONAL`, `FEDERACION_FORMULARIO_EMPADRONAMIENTO_ID`, `FEDERACION_FORMULARIO_APTO_ID` | no | Vacías por defecto (U22). El resto de las variables de U22 y el orden de despliegue: `docs/U22-EMPADRONAMIENTO.md`, §13 |
 | `CUENTAS_GESTION_HABILITADA` | no | `false` por defecto: desactivar/reactivar cuentas familiares desde el panel ADMIN (U21-BIS C0) |
 | `BOOTSTRAP_ADMIN_HABILITADO`, `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_NOMBRE`, `BOOTSTRAP_ADMIN_APELLIDO`, `BOOTSTRAP_ADMIN_PASSWORD` | no | Bootstrap del primer ADMIN (sección 8); desactivado por defecto |
@@ -724,3 +725,17 @@ limitaciones: `docs/U22-EMPADRONAMIENTO.md`, §13.
   columnas necesarias de `competencia` e `inscripcion_competencia`, sin `DELETE`; los historiales los escriben triggers y el
   runtime solo los lee.
 - La auditoría guarda ids, tipo y estado; nunca textos libres.
+
+### U10-BIS: plantillas de la lista de buena fe
+
+- **Alcance:** solo ADMIN (`/api/admin/lista-buena-fe/plantillas`). La escuela y el actor salen de la sesión; una plantilla o
+  temporada de otra escuela responde el mismo `404` que una inexistente.
+- **Bandera** `LISTA_PLANTILLAS_HABILITADAS` (`false` por defecto): apagada, la carga se rechaza sin leer el archivo.
+- **Carga:** cabecera CSRF, cuota de recepción, antivirus y validación estructural, en ese orden, antes de guardar. Si el
+  antivirus no responde, no se acepta. El nombre del archivo no se usa, no se guarda ni se registra.
+- **Datos personales:** un archivo con datos de personas se rechaza. Los mensajes nombran la celda, nunca su valor.
+- **Descarga:** original y prueba salen como adjunto con `Cache-Control: no-store`, y el original exige CSRF. Antes de entregar
+  se comprueban tamaño y SHA-256.
+- **Privilegio:** aplicar `backend/ops/postgresql/autorizar-runtime-u10bis.sql` después de V46 y de `autorizar-runtime-f7.sql`.
+  El runtime solo inserta y lee; los triggers impiden modificar o borrar incluso al dueño de las tablas.
+- **Auditoría:** cargar, rechazar, descargar, probar, activar y retirar. Guarda temporada, tipo, revisión y motivos de rechazo.

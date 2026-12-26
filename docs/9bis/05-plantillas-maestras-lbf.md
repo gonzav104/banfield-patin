@@ -1,6 +1,6 @@
 # U10-BIS · Plantillas maestras de la lista de buena fe
 
-**Estado (25/12/2026):** alternativa C y plan aprobados, U10 integrada. El motor (A1) y Nacional con su verificador (A2) están integrados; APM sigue con el generador anterior. La validación de plantillas (B1) está en revisión y todavía no la usa ninguna pantalla ni API. Unidades y bitácora en `odd/tasks/u10bis-plantillas-maestras.md`.
+**Estado (26/12/2026):** alternativa C y plan aprobados, U10 integrada. El motor (A1), Nacional con su verificador (A2) y la validación de plantillas (B1) están integrados; APM sigue con el generador anterior. El almacenamiento y la API (B2) están en revisión, con la bandera apagada. Unidades y bitácora en `odd/tasks/u10bis-plantillas-maestras.md`.
 
 ## Resultado buscado
 
@@ -46,7 +46,19 @@ Nacional usa siempre la hoja Intermedia, con todos juntos. El orden va de Mayor 
 Cualquier otra excepción futura requiere aprobación.
 
 ### APM: pendiente
-Espera la plantilla en blanco y el instructivo oficial de categorías. Hasta entonces sigue el generador actual, con la categoría en texto completo. No se deducen códigos a partir de ejemplos.
+Diseño pendiente de C1, todavía sin implementar.
+
+- **Plantilla.** El responsable ya tiene la oficial (`FORMATO LBF 2026 (1).xls`). APM acepta XLSX: en C1 se usa una copia guardada con Excel como `.xlsx`, y el original no se modifica.
+- **Categoría.** Se escribe la abreviatura interna de Banfield: las iniciales de categoría, rama y divisional. Es una convención del club y no necesita un instructivo oficial.
+
+| Abreviatura | Significado |
+| --- | --- |
+| CDT | Cuarta Damas Transición |
+| CVT | Cuarta Varones Transición |
+| SDT | Sexta Damas Transición |
+
+- **A definir en C1.** Rama y divisional son texto libre: falta decidir qué se hace si están vacías, si tienen varias palabras o si dos comparten inicial.
+- **Mientras tanto** sigue el generador actual, con la categoría en texto completo. Nacional usa siempre el texto completo.
 
 ## Diseño técnico
 
@@ -114,11 +126,14 @@ El límite es deliberado: ADMIN no edita el mapa a mano, porque un error escribi
 ### Persistencia (V46)
 | Tabla | Contenido | Permisos |
 | --- | --- | --- |
-| `lista_plantilla` | Escuela, temporada, tipo, revisión, tamaño, SHA-256, objeto privado, mapa, autor y fecha | Solo insertar y leer |
-| `lista_plantilla_evento` | PROBADA, ACTIVADA o RETIRADA, con autor y fecha | Solo insertar y leer |
+| `lista_plantilla` | Escuela, temporada, tipo, revisión, tamaño, SHA-256, objeto privado, mapa, avisos, autor y fecha | Solo insertar y leer |
+| `lista_plantilla_evento` | PROBADA, ACTIVADA o RETIRADA, con autor y fecha. Activar y retirar llevan un número de orden, `vigencia` | Solo insertar y leer |
 
-- La vigente es la del último evento de activación o retiro. Se serializa por temporada y tipo.
+- La vigente es la del último evento de activación o retiro.
+- **Concurrencia.** Cargar, activar y retirar bloquean la fila de la temporada, con espera acotada. La versión que ADMIN observó es la última `vigencia`: si cambió, no se activa ni se retira nada.
+- **La base repite las reglas.** Los triggers exigen un autor ADMIN activo de la misma escuela, revisiones y vigencias consecutivas, una prueba antes de activar y que solo se retire la vigente.
 - Cargar el mismo archivo dos veces devuelve la misma revisión.
+- El archivo se sube antes de registrarlo. Si el registro falla, queda un objeto sin referencia, que nunca es una plantilla.
 - **Aislamiento.** La clave es escuela + temporada + tipo, con claves foráneas compuestas. Toda consulta filtra por la escuela de la sesión, nunca por un dato del cliente, y el objeto privado se resuelve solo desde el registro. Una plantilla de otra escuela responde `404`. No se agregan funciones multiclub.
 - `lista_version` no cambia: ya guarda la huella de la plantilla.
 
@@ -133,7 +148,30 @@ Base: `/api/admin/lista-buena-fe/plantillas`
 | Generar la prueba | `POST /{id}/prueba` |
 | Activar o retirar | `POST /{id}/activacion`, `POST /{id}/retiro` |
 
-Los contratos existentes no cambian. Todo queda detrás de una bandera nueva, apagada por defecto. Se audita cada operación sin guardar contenido.
+La carga lleva exactamente tres partes: `archivo`, `temporadaId` y `tipo`. Activar y retirar reciben `versionEsperada`, que es la `version` del listado.
+
+| Respuesta | Cuándo |
+| --- | --- |
+| `201` / `200` | Revisión nueva / el mismo archivo ya estaba cargado |
+| `404 TEMPORADA_NO_ENCONTRADA`, `404 PLANTILLA_NO_ENCONTRADA` | No existe o es de otra escuela |
+| `409 PLANTILLA_SIN_PRUEBA` | Se intenta activar sin haber descargado la prueba |
+| `409 PLANTILLA_NO_VIGENTE` | Se intenta retirar una que no es la vigente |
+| `409 PLANTILLA_NO_COMPATIBLE` | El sistema cambió y ya no puede completar esa revisión |
+| `409 EDICION_DESACTUALIZADA` | Otra persona activó o retiró una plantilla mientras tanto |
+| `413 ARCHIVO_DEMASIADO_GRANDE` | Supera 5.000.000 de bytes |
+| `422 PLANTILLA_RECHAZADA` | No pasa la validación; `detalles` lleva cada motivo |
+| `422 ARCHIVO_PELIGROSO` | Lo detectó el antivirus |
+| `429 CARGA_OCUPADA` | Sin lugar para recibir o procesar otro archivo |
+| `503` | Bandera apagada, antivirus o almacenamiento no disponibles |
+
+Los contratos existentes no cambian. Se audita cada operación sin guardar contenido.
+
+### Activación
+1. Aplicar V46 y `backend/ops/postgresql/autorizar-runtime-u10bis.sql`, después de `autorizar-runtime-f7.sql`.
+2. Tener encendida la carga documental, que aporta el antivirus, y el tipo XLSX admitido en el bucket privado.
+3. Definir `LISTA_PLANTILLAS_HABILITADAS=true` y reiniciar el backend.
+
+Para volver atrás alcanza con apagar la bandera. Hasta B3 las listas no usan estas plantillas.
 
 ### Validación al cargar
 `ValidadorPlantilla` revisa el archivo sin modificarlo ni guardarlo, en tres pasos: el paquete (`InspectorPaquete`), las celdas (`InspectorCeldas`) y un ensayo que completa la plantilla con datos sintéticos y la pasa por el mismo verificador que una lista real. Devuelve el mapa, los **rechazos** y los **avisos**.
@@ -143,7 +181,7 @@ Se rechaza antes de guardar:
 - **Tamaño y ZIP:** más de 5 MB, demasiadas partes, expansión excesiva, nombres repetidos o rutas inválidas. También comentarios o datos agregados al comprimir. Los datos que el ZIP repite (nombre, método, tamaños y CRC, junto a cada parte y en el directorio final) tienen que coincidir: Excel lee una copia y otros programas la otra. Tampoco se admite un segundo directorio de 64 bits.
 - **Contenido activo:** macros, controles, objetos incrustados, conexiones, vínculos externos, fórmulas externas o cifrado.
 - **XML:** DTD o entidades externas.
-- **Antivirus (B2):** se reutiliza ClamAV. Si no responde, no se acepta la carga.
+- **Antivirus:** se reutiliza ClamAV, antes de la validación y dentro del mismo cupo que la carga documental. Si no responde, no se acepta la carga.
 - **Datos personales:** celdas variables con contenido en cualquier hoja (también ocultas), textos huérfanos que ya no usa ninguna celda, comentarios y autor del documento. Los mensajes nombran la celda, nunca su valor.
 
 Vaciar una lista usada no alcanza: en la prueba de viabilidad los textos borrados seguían dentro del archivo.
@@ -163,7 +201,7 @@ Vaciar una lista usada no alcanza: en la prueba de viabilidad los textos borrado
 
 **La gramática.** Excel y las bibliotecas ignoran en silencio lo que no conocen, y ahí un dato pasa inadvertido. Por eso cada elemento declara quién lo contiene, si se repite, sus atributos y la forma de cada valor. Si una plantilla legítima trae algo que falta, se rechaza y se agrega un renglón a la lista.
 
-**Fuera de esta validación.** El antivirus se conecta en B2, donde se recibe el archivo. No se lee lo que muestra una imagen.
+**Fuera de esta validación.** No se lee lo que muestra una imagen.
 
 ### Dónde viven los originales
 Solo en el almacenamiento privado. **El repositorio es público:** no se versionan originales, ni siquiera en pruebas. Las pruebas usan libros sintéticos y las copias sanitizadas existentes.
@@ -182,6 +220,5 @@ Solo en el almacenamiento privado. **El repositorio es público:** no se version
 | Almacenamiento privado no habilitado | Igual que hoy: responde `503`. Falta admitir XLSX en el bucket |
 
 ## Pendientes externos
-1. Plantilla APM en blanco.
-2. Instructivo oficial de categorías de APM.
-3. Modelo Nacional: el responsable confirmó una plantilla nueva sin participantes y con E13 vacía. Validada y sin metadatos en la carpeta privada, es equivalente a la copia sanitizada del repositorio, que se sigue usando.
+1. Plantilla APM: conseguida por el responsable. Falta la copia en XLSX para C1.
+2. Modelo Nacional: el responsable confirmó una plantilla nueva sin participantes y con E13 vacía. Validada y sin metadatos en la carpeta privada, es equivalente a la copia sanitizada del repositorio, que se sigue usando.

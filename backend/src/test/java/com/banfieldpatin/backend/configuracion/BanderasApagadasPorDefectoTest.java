@@ -34,6 +34,7 @@ class BanderasApagadasPorDefectoTest {
 			"banfield.autoservicio.correcciones.habilitado",
 			"banfield.autoservicio.responsabilidades.habilitado",
 			"banfield.cuentas.gestion-habilitada",
+			"banfield.lista-buena-fe.plantillas.habilitado",
 			"banfield.documentos.carga.habilitada",
 			"banfield.documentos.storage.habilitado");
 

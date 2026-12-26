@@ -1,0 +1,24 @@
+package com.banfieldpatin.backend.lbf;
+
+import java.io.IOException;
+
+/** Plantillas Nacional distintas y sin datos de personas, para las pruebas de otros paquetes. */
+public final class PlantillasDePrueba {
+
+	private PlantillasDePrueba() {
+	}
+
+	public static byte[] oficial() throws IOException {
+		return PlantillaAnual.NACIONAL_2026.abrir();
+	}
+
+	/** Los mismos rótulos en otro lugar y con {@code capacidad} filas: cada capacidad da un archivo distinto. */
+	public static byte[] sintetica(int capacidad) {
+		return new PlantillaSintetica(2, 1, capacidad).bytes();
+	}
+
+	/** Con el nombre de una persona inventada donde va un deportista. */
+	public static byte[] conDatos() {
+		return new PlantillaSintetica(0, 0, 8).bytes((hoja, libro) -> PlantillaSintetica.celda(hoja, "E13").setCellValue("Inventada Persona"));
+	}
+}

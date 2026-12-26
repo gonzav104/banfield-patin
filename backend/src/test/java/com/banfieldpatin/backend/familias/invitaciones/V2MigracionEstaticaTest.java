@@ -49,7 +49,7 @@ class V2MigracionEstaticaTest {
 	}
 
 	@Test
-	void elDirectorioSoloContieneLasMigracionesHastaV45() throws Exception {
+	void elDirectorioSoloContieneLasMigracionesHastaV46() throws Exception {
 		try (Stream<Path> archivos = Files.list(MIGRACIONES)) {
 			assertThat(archivos.map(p -> p.getFileName().toString()).sorted().toList())
 					.containsExactly("V10__versionar_deportista_temporada.sql", "V11__versionar_vinculos_deportista.sql",
@@ -78,6 +78,7 @@ class V2MigracionEstaticaTest {
 							"V43__lista_buena_fe_datos.sql",
 							"V44__lista_buena_fe_categorias.sql",
 							"V45__lista_buena_fe_versiones.sql",
+							"V46__plantillas_lista_buena_fe.sql",
 							"V4__restricciones_familia_deportista.sql",
 							"V5__reforzar_integridad_documental.sql",
 							"V6__registrar_operaciones_carga_documental.sql",

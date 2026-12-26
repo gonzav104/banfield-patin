@@ -501,6 +501,22 @@ public class OpenApiConfig {
 							"503 ALMACEN_NO_DISPONIBLE", "503 COMPETENCIAS_DESHABILITADAS")),
 			entry("GET /api/admin/competencias/{id}/lista-buena-fe/versiones/{numero}/archivo",
 					ruta(200, "403 CSRF_INVALIDO", "404 VERSION_NO_ENCONTRADA", "503 ALMACEN_NO_DISPONIBLE")),
+			// --- Plantillas de la lista (U10-BIS B2)
+			entry("GET /api/admin/lista-buena-fe/plantillas", ruta(200, "404 TEMPORADA_NO_ENCONTRADA", "503 PLANTILLAS_DESHABILITADAS")),
+			entry("POST /api/admin/lista-buena-fe/plantillas",
+					ruta(201, "404 TEMPORADA_NO_ENCONTRADA", "409 CONFLICTO_CONCURRENCIA", "413 ARCHIVO_DEMASIADO_GRANDE", "422 ARCHIVO_PELIGROSO",
+							"422 PLANTILLA_RECHAZADA", "429 CARGA_OCUPADA", "503 ALMACEN_NO_DISPONIBLE", "503 CARGA_NO_DISPONIBLE",
+							"503 PLANTILLAS_DESHABILITADAS")),
+			entry("GET /api/admin/lista-buena-fe/plantillas/{id}/original",
+					ruta(200, "403 CSRF_INVALIDO", "404 PLANTILLA_NO_ENCONTRADA", "503 ALMACEN_NO_DISPONIBLE", "503 PLANTILLAS_DESHABILITADAS")),
+			entry("POST /api/admin/lista-buena-fe/plantillas/{id}/prueba",
+					ruta(200, "404 PLANTILLA_NO_ENCONTRADA", "409 PLANTILLA_NO_COMPATIBLE", "429 CARGA_OCUPADA", "503 ALMACEN_NO_DISPONIBLE", "503 PLANTILLAS_DESHABILITADAS")),
+			entry("POST /api/admin/lista-buena-fe/plantillas/{id}/activacion",
+					ruta(200, "404 PLANTILLA_NO_ENCONTRADA", "409 PLANTILLA_SIN_PRUEBA", "409 EDICION_DESACTUALIZADA", "409 CONFLICTO_CONCURRENCIA",
+							"503 PLANTILLAS_DESHABILITADAS")),
+			entry("POST /api/admin/lista-buena-fe/plantillas/{id}/retiro",
+					ruta(200, "404 PLANTILLA_NO_ENCONTRADA", "409 PLANTILLA_NO_VIGENTE", "409 EDICION_DESACTUALIZADA", "409 CONFLICTO_CONCURRENCIA",
+							"503 PLANTILLAS_DESHABILITADAS")),
 			// --- Portal de FAMILIA (solo lectura)
 			entry("GET /api/familia/competencias", ruta(200)),
 			entry("GET /api/familia/competencias/{id}", ruta(200, "404 COMPETENCIA_NO_ENCONTRADA")),
@@ -638,6 +654,11 @@ public class OpenApiConfig {
                 || clave.equals("POST /api/familia/tutores/{id}/documentos/{documentoId}/reemplazo")) {
             respuestas.addApiResponse("200", new ApiResponse().description("Repetición de una carga confirmada, sin duplicado.").content(exito.getContent()).headers(exito.getHeaders()));
         }
+		if (clave.equals("POST /api/admin/lista-buena-fe/plantillas")) {
+			parametrosAlFormulario(operacion);
+			respuestas.addApiResponse("200", new ApiResponse().description("El mismo archivo ya estaba cargado: devuelve esa revisión, sin cambios.")
+					.content(exito.getContent()));
+		}
 		if (clave.equals("POST /api/familia/solicitudes/deportistas")) {
 			respuestas.addApiResponse("200", new ApiResponse()
 					.description("Solicitud abierta propia para ese DNI (o repetición de ese resultado), sin cambios.")
@@ -663,6 +684,16 @@ public class OpenApiConfig {
 		} else if (clave.startsWith("GET /api/auth/me")) {
 			operacion.setDescription("Identidad de la sesion actual; vale tambien con MFA pendiente.");
 		}
+	}
+
+	/** springdoc publica como parámetros de la URL los datos que acompañan al archivo en el formulario. */
+	private static void parametrosAlFormulario(Operation operacion) {
+		Schema<?> formulario = operacion.getRequestBody().getContent().get("multipart/form-data").getSchema();
+		operacion.getParameters().forEach(p -> {
+			formulario.addProperty(p.getName(), p.getSchema());
+			formulario.addRequiredItem(p.getName());
+		});
+		operacion.setParameters(null);
 	}
 
 	private static void agregar(Map<Integer, Set<String>> errores, int estado, String codigo) {

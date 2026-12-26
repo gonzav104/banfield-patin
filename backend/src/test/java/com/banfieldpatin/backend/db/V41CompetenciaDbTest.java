@@ -309,6 +309,7 @@ class V41CompetenciaDbTest {
 			assertThat(flyway.target("43").load().migrate().migrationsExecuted).isEqualTo(1);
 			assertThat(flyway.target("44").load().migrate().migrationsExecuted).isEqualTo(1);
 			assertThat(flyway.target("45").load().migrate().migrationsExecuted).isEqualTo(1);
+			assertThat(flyway.target("46").load().migrate().migrationsExecuted).isEqualTo(1);
 			flyway.load().validate();
 			if (concederF6) {
 				conceder(url, "f6");

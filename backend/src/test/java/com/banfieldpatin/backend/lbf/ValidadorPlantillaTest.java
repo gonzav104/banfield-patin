@@ -441,6 +441,27 @@ class ValidadorPlantillaTest {
 		rechaza(nacional(archivo), Motivo.ARCHIVO, "agregados");
 	}
 
+	/** Los datos que siguen a cada parte repiten los del directorio: si alguno difiere, dos programas podrían leer cosas distintas. */
+	@Test
+	void rechazaUnDescriptorQueContradiceAlDirectorioDelZip() throws Exception {
+		var salida = new ByteArrayOutputStream();
+		try (var zip = new java.util.zip.ZipOutputStream(salida)) {
+			for (var parte : oficial().entrySet()) {
+				zip.putNextEntry(new java.util.zip.ZipEntry(parte.getKey()));
+				zip.write(parte.getValue());
+			}
+		}
+		assertThat(nacional(salida.toByteArray()).rechazos()).isEmpty();
+		int directorio = java.nio.ByteBuffer.wrap(salida.toByteArray()).order(java.nio.ByteOrder.LITTLE_ENDIAN).getInt(salida.size() - 6);
+		// El descriptor de la última parte: firma, CRC, tamaño comprimido y tamaño original.
+		for (int campo = 0; campo < 4; campo++) {
+			byte[] archivo = salida.toByteArray();
+			archivo[directorio - 16 + 4 * campo] ^= 1;
+			// Según el campo, lo nota antes una biblioteca o la revisión propia.
+			rechaza(nacional(archivo), Motivo.ARCHIVO, "");
+		}
+	}
+
 	/** Los largos del ZIP no tienen signo: leídos con signo, este nombre haría que el recorrido no avance nunca. */
 	@Test
 	void respondeEnseguidaAnteUnNombreLarguisimo() throws Exception {

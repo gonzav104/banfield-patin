@@ -139,6 +139,11 @@ banfield:
   competencias:
     habilitado: ${COMPETENCIAS_HABILITADAS:false}
 
+  # U10-BIS: plantillas oficiales de la lista, por temporada y tipo (apagado por defecto). Requiere V46, autorizar-runtime-u10bis.sql y la carga documental.
+  lista-buena-fe:
+    plantillas:
+      habilitado: ${LISTA_PLANTILLAS_HABILITADAS:false}
+
   # U22 (S19): correo institucional del club para el formulario federativo; el valor real va en el entorno, nunca aquí.
   federacion:
     correo-institucional: ${FEDERACION_CORREO_INSTITUCIONAL:}

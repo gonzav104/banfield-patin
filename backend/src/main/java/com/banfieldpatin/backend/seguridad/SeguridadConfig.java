@@ -79,7 +79,8 @@ public class SeguridadConfig {
 				.addFilterBefore(filtroToken(decoder, convertidor, resolver, puntoEntrada, verificador,
 						manejadorFalloToken), AuthorizationFilter.class)
 				.addFilterBefore(new com.banfieldpatin.backend.documentos.carga.CsrfCargaFiltro(accesoDenegado), org.springframework.security.web.csrf.CsrfFilter.class)
-                .addFilterAfter(new com.banfieldpatin.backend.documentos.carga.PreautorizacionCargaFiltro(carga,jsonCarga), AuthorizationFilter.class)
+                .addFilterAfter(new com.banfieldpatin.backend.documentos.carga.PreautorizacionCargaFiltro(carga, jsonCarga,
+                        entorno.getProperty("banfield.lista-buena-fe.plantillas.habilitado", Boolean.class, false)), AuthorizationFilter.class)
                 .authorizeHttpRequests(a -> reglas(a, documentacionPublica)
 						.requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
 						.requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/admin/login",

@@ -159,4 +159,77 @@ class PermisoCargaTest {
     for (int i = 0; i < 3; i++) assertThat(cargar(s, png()).repetida()).isTrue();
     assertThat(libres(s)).isEqualTo(1);
   }
+
+  /** Plantillas (U10-BIS): usan el mismo cupo, y sin un análisis limpio la tarea no se ejecuta. */
+  @Test
+  void unArchivoDeOtroModuloUsaElMismoCupoYSoloSigueSiEstaLimpio() throws Exception {
+    var respuesta = new java.util.concurrent.atomic.AtomicReference<>("stream: OK\0");
+    var tareas = new java.util.concurrent.atomic.AtomicInteger();
+    var dentro = new CountDownLatch(1);
+    var liberar = new CountDownLatch(1);
+    // El antivirus se cierra antes que el pool: si algo falla, el hilo que atiende termina y la prueba lo informa.
+    try (var pool = Executors.newVirtualThreadPerTaskExecutor();
+        var antivirus = new java.net.ServerSocket(0, 5, java.net.InetAddress.getByName("127.0.0.1"));
+        java.io.Closeable alSalir = liberar::countDown) {
+      pool.submit(
+          () -> {
+            while (true)
+              try (var socket = antivirus.accept();
+                  var in = new java.io.DataInputStream(socket.getInputStream())) {
+                in.readNBytes(10);
+                for (int n = in.readInt(); n != 0; n = in.readInt()) in.readNBytes(n);
+                socket.getOutputStream().write(respuesta.get().getBytes());
+              }
+          });
+      var s =
+          new CargaDocumentalService(
+              operaciones,
+              new CargaPropiedades(
+                  true, 5_000_000, temporal, 16_000_000, Duration.ofSeconds(10), Duration.ofSeconds(5),
+                  "127.0.0.1", antivirus.getLocalPort(), 1, Duration.ofMinutes(3)),
+              almacen);
+      var primera =
+          pool.submit(
+              () ->
+                  s.trasEscanear(
+                      new byte[20_000],
+                      () -> {
+                        dentro.countDown();
+                        try {
+                          liberar.await(10, TimeUnit.SECONDS);
+                        } catch (InterruptedException ex) {
+                          throw new IllegalStateException(ex);
+                        }
+                        return "lista";
+                      }));
+      assertThat(dentro.await(10, TimeUnit.SECONDS)).isTrue();
+      assertThatThrownBy(() -> s.trasEscanear(new byte[1], tareas::incrementAndGet))
+          .isInstanceOfSatisfying(
+              ExcepcionNegocio.class, e -> assertThat(e.getCodigo()).isEqualTo("CARGA_OCUPADA"));
+      assertThatThrownBy(() -> s.conCupo(tareas::incrementAndGet))
+          .isInstanceOfSatisfying(
+              ExcepcionNegocio.class, e -> assertThat(e.getCodigo()).isEqualTo("CARGA_OCUPADA"));
+      liberar.countDown();
+      assertThat(primera.get(10, TimeUnit.SECONDS)).isEqualTo("lista");
+
+      respuesta.set("stream: Prueba-Sintetica FOUND\0");
+      assertThatThrownBy(() -> s.trasEscanear(new byte[1], tareas::incrementAndGet))
+          .isInstanceOfSatisfying(
+              ExcepcionNegocio.class, e -> assertThat(e.getCodigo()).isEqualTo("ARCHIVO_PELIGROSO"));
+      respuesta.set("stream: ERROR\0");
+      assertThatThrownBy(() -> s.trasEscanear(new byte[1], tareas::incrementAndGet))
+          .isInstanceOf(ExcepcionNegocio.class);
+      assertThat(tareas).hasValue(0);
+      respuesta.set("stream: OK\0");
+      assertThatThrownBy(
+              () ->
+                  s.trasEscanear(
+                      new byte[1],
+                      () -> {
+                        throw new IllegalStateException("sintetico");
+                      }))
+          .isInstanceOf(IllegalStateException.class);
+      assertThat(libres(s)).isEqualTo(1);
+    }
+  }
 }

@@ -24,13 +24,18 @@ public final class PreautorizacionCargaFiltro extends OncePerRequestFilter {
   /** Comprobante de pago de licencia que carga ADMIN (U22-7a): mismo circuito, dueño deportista, sin reemplazo. */
   private static final Pattern RUTA_ADMIN =
       Pattern.compile("^/api/admin/(deportistas)/([^/]+)/comprobantes-pago()$");
+  /** Plantillas de la lista de buena fe (U10-BIS): sin dueño que validar, con la misma cuota de recepción. */
+  private static final String RUTA_PLANTILLAS = "/api/admin/lista-buena-fe/plantillas";
   private final ObjectProvider<CargaDocumentalService> proveedor;
   private final JsonMapper json;
+  private final boolean plantillasHabilitadas;
 
+  /** {@code plantillasHabilitadas}: con la bandera apagada, su carga se rechaza sin leer el cuerpo. */
   public PreautorizacionCargaFiltro(
-      ObjectProvider<CargaDocumentalService> proveedor, JsonMapper json) {
+      ObjectProvider<CargaDocumentalService> proveedor, JsonMapper json, boolean plantillasHabilitadas) {
     this.proveedor = proveedor;
     this.json = json;
+    this.plantillasHabilitadas = plantillasHabilitadas;
   }
 
   private static String ruta(HttpServletRequest request) {
@@ -56,7 +61,8 @@ public final class PreautorizacionCargaFiltro extends OncePerRequestFilter {
       HttpServletRequest request, HttpServletResponse response, FilterChain chain)
       throws ServletException, IOException {
     var match = coincidencia(ruta(request));
-    if (!"POST".equals(request.getMethod()) || match == null) {
+    boolean cargaPlantilla = RUTA_PLANTILLAS.equals(ruta(request));
+    if (!"POST".equals(request.getMethod()) || (match == null && !cargaPlantilla)) {
       if (esMultipart(request)) {
         responder(
             response,
@@ -74,40 +80,50 @@ public final class PreautorizacionCargaFiltro extends OncePerRequestFilter {
     // en el servicio, con el archivo ya recibido, para que un cliente lento no lo retenga (U6).
     boolean recibiendo = false;
     try {
+      if (cargaPlantilla && !plantillasHabilitadas)
+        throw new ExcepcionNegocio(
+            HttpStatus.SERVICE_UNAVAILABLE,
+            "PLANTILLAS_DESHABILITADAS",
+            "Las plantillas no están habilitadas.");
       if (servicio == null) throw ErrorCarga.indisponible();
       if (!(SecurityContextHolder.getContext().getAuthentication()
           instanceof JwtAuthenticationToken auth))
         throw new ExcepcionNegocio(HttpStatus.UNAUTHORIZED, "NO_AUTENTICADO", "Sesión requerida.");
-      UUID atleta;
-      try {
-        atleta = UUID.fromString(match.group(2));
-      } catch (IllegalArgumentException ex) {
-        throw new ExcepcionNegocio(
-            HttpStatus.BAD_REQUEST, "SOLICITUD_INVALIDA", "Solicitud inválida.");
-      }
-      if (match.group(3) != null && !match.group(3).isEmpty()) {
-        // Reemplazo (U18): el predecesor viaja en la ruta y se valida antes de leer el cuerpo.
-        try {
-          UUID.fromString(match.group(3));
-        } catch (IllegalArgumentException ex) {
-          throw new ExcepcionNegocio(
-              HttpStatus.BAD_REQUEST, "SOLICITUD_INVALIDA", "Solicitud inválida.");
-        }
-      }
-      var contexto = ContextoCarga.desde(auth.getToken());
-      // `atleta` es el id del dueño de la ruta: un deportista, o un tutor (U19, /familia/tutores/...).
-      if (match.group(1).equals("tutores")) servicio.preautorizarTutor(contexto, atleta);
-      else servicio.preautorizar(contexto, atleta);
+      if (match != null) request.setAttribute(CONTEXTO, preautorizar(servicio, match, auth));
       // Con resolve-lazily el multipart solo se lee en el controlador: sin cuota, 429 sin cuerpo.
       if (!servicio.entrarRecepcion()) throw ErrorCarga.ocupada();
       recibiendo = true;
-      request.setAttribute(CONTEXTO, contexto);
       chain.doFilter(request, response);
     } catch (ExcepcionNegocio ex) {
       responder(response, ex);
     } finally {
       if (recibiendo) servicio.salirRecepcion();
     }
+  }
+
+  private static ContextoCarga preautorizar(
+      CargaDocumentalService servicio, java.util.regex.Matcher match, JwtAuthenticationToken auth) {
+    UUID atleta;
+    try {
+      atleta = UUID.fromString(match.group(2));
+    } catch (IllegalArgumentException ex) {
+      throw new ExcepcionNegocio(
+          HttpStatus.BAD_REQUEST, "SOLICITUD_INVALIDA", "Solicitud inválida.");
+    }
+    if (match.group(3) != null && !match.group(3).isEmpty()) {
+      // Reemplazo (U18): el predecesor viaja en la ruta y se valida antes de leer el cuerpo.
+      try {
+        UUID.fromString(match.group(3));
+      } catch (IllegalArgumentException ex) {
+        throw new ExcepcionNegocio(
+            HttpStatus.BAD_REQUEST, "SOLICITUD_INVALIDA", "Solicitud inválida.");
+      }
+    }
+    var contexto = ContextoCarga.desde(auth.getToken());
+    // `atleta` es el id del dueño de la ruta: un deportista, o un tutor (U19, /familia/tutores/...).
+    if (match.group(1).equals("tutores")) servicio.preautorizarTutor(contexto, atleta);
+    else servicio.preautorizar(contexto, atleta);
+    return contexto;
   }
 
   static boolean esMultipart(HttpServletRequest request) {

@@ -4,16 +4,12 @@ import static com.banfieldpatin.backend.competencias.CompetenciaAdminService.blo
 import static com.banfieldpatin.backend.competencias.CompetenciaAdminService.exigirAdmin;
 import static com.banfieldpatin.backend.competencias.CompetenciaAdminService.exigirEscritura;
 
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
-import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -36,7 +32,6 @@ import com.banfieldpatin.backend.compartido.web.DatosSolicitud;
 import com.banfieldpatin.backend.competencias.CompetenciasPropiedades;
 import com.banfieldpatin.backend.documentos.almacen.AlmacenDocumentos;
 import com.banfieldpatin.backend.documentos.almacen.DestinoPreparado;
-import com.banfieldpatin.backend.documentos.almacen.FalloAlmacenDocumentos;
 import com.banfieldpatin.backend.familias.FamiliaAdminService;
 import com.banfieldpatin.backend.lbf.dto.VersionLista;
 import com.banfieldpatin.backend.lbf.dto.VistaPreviaLista;
@@ -50,7 +45,7 @@ import com.banfieldpatin.backend.seguridad.UsuarioAutenticado;
 @Service
 public class ListaVersionService {
 
-	public static final String TIPO_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+	public static final String TIPO_XLSX = ArchivosPrivados.TIPO_XLSX;
 	private static final ZoneId ARGENTINA = ZoneId.of("America/Argentina/Buenos_Aires");
 
 	/** Archivo entregable. El nombre no lleva datos personales. */
@@ -61,7 +56,7 @@ public class ListaVersionService {
 	private final ListaBuenaFeService listas;
 	private final AuditoriaService auditoria;
 	private final CompetenciasPropiedades propiedades;
-	private final ObjectProvider<AlmacenDocumentos> almacenes;
+	private final ArchivosPrivados archivos;
 	private final Clock reloj;
 	private final TransactionTemplate transaccion;
 	private final LockTimeoutTransaccion lockTimeout;
@@ -73,7 +68,7 @@ public class ListaVersionService {
 		this.listas = listas;
 		this.auditoria = auditoria;
 		this.propiedades = propiedades;
-		this.almacenes = almacenes;
+		this.archivos = new ArchivosPrivados(almacenes);
 		this.reloj = reloj;
 		this.transaccion = new TransactionTemplate(transacciones);
 		this.lockTimeout = new LockTimeoutTransaccion(jdbc);
@@ -101,19 +96,8 @@ public class ListaVersionService {
 			return ultima.get();
 		}
 		byte[] bytes = generar(lista);
-		String huella = sha256(bytes);
-		AlmacenDocumentos almacen = almacen();
-		DestinoPreparado destino;
-		try {
-			destino = almacen.prepararDestino();
-			almacen.crear(destino, new ByteArrayInputStream(bytes), bytes.length, TIPO_XLSX);
-			if (!huella.equals(sha256(almacen.leer(destino, bytes.length).contenido()))) {
-				throw noDisponible();
-			}
-		}
-		catch (FalloAlmacenDocumentos fallo) {
-			throw noDisponible();
-		}
+		String huella = ArchivosPrivados.sha256(bytes);
+		DestinoPreparado destino = archivos.guardar(bytes);
 		String plantilla = PlantillaAnual.para(lista.temporada(), lista.formato()).huella;
 		return transaccion.execute(t -> {
 			lockTimeout.aplicar(propiedades.lockTimeout());
@@ -162,16 +146,7 @@ public class ListaVersionService {
 						rs.getString(4), rs.getString(5), rs.getInt(6)))
 				.optional().orElseThrow(() -> new ExcepcionNegocio(HttpStatus.NOT_FOUND, "VERSION_NO_ENCONTRADA",
 						"La versión no existe."));
-		byte[] bytes;
-		try {
-			bytes = almacen().leer(DestinoPreparado.desdeRegistro(r.bucket(), r.objeto()), r.tamanio()).contenido();
-		}
-		catch (FalloAlmacenDocumentos fallo) {
-			throw noDisponible();
-		}
-		if (bytes.length != r.tamanio() || !sha256(bytes).equals(r.sha())) {
-			throw noDisponible();
-		}
+		byte[] bytes = archivos.leer(r.bucket(), r.objeto(), r.tamanio(), r.sha());
 		transaccion.executeWithoutResult(t -> auditar(admin, competencia, AccionAuditoria.LISTA_VERSION_DESCARGADA,
 				r.revision(), r.participantes(), numero, solicitud));
 		return new Archivo("lista-buena-fe-v" + numero + ".xlsx", bytes);
@@ -226,27 +201,5 @@ public class ListaVersionService {
 		}
 		auditoria.registrar(new EventoAuditoria(admin.escuelaId(), admin.id(), accion, "LISTA_BUENA_FE", competencia,
 				detalle, solicitud));
-	}
-
-	private AlmacenDocumentos almacen() {
-		AlmacenDocumentos almacen = almacenes.getIfAvailable();
-		if (almacen == null) {
-			throw noDisponible();
-		}
-		return almacen;
-	}
-
-	private static ExcepcionNegocio noDisponible() {
-		return new ExcepcionNegocio(HttpStatus.SERVICE_UNAVAILABLE, "ALMACEN_NO_DISPONIBLE",
-				"El archivo de listas no está disponible.");
-	}
-
-	private static String sha256(byte[] bytes) {
-		try {
-			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
-		}
-		catch (NoSuchAlgorithmException e) {
-			throw new IllegalStateException(e);
-		}
 	}
 }

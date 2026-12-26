@@ -97,6 +97,7 @@ import tools.jackson.databind.json.JsonMapper;
 		com.banfieldpatin.backend.lbf.DatosListaAdminController.class,
 		com.banfieldpatin.backend.lbf.ListaBuenaFeController.class,
 		com.banfieldpatin.backend.lbf.ListaVersionController.class,
+		com.banfieldpatin.backend.lbf.PlantillaListaController.class,
 		com.banfieldpatin.backend.ficha.ResumenDeportistaController.class,
 		com.banfieldpatin.backend.inicio.InicioAdminController.class,
 		com.banfieldpatin.backend.inicio.PendientesFamiliaController.class,
@@ -168,6 +169,8 @@ abstract class BaseOpenApiWebMvc {
 
 	@MockitoBean
 	protected com.banfieldpatin.backend.lbf.ListaVersionService versionesDeLista;
+	@MockitoBean
+	protected com.banfieldpatin.backend.lbf.PlantillaListaService plantillasDeLista;
 	@MockitoBean
 	protected com.banfieldpatin.backend.ficha.ResumenDeportistaService resumenDeportista;
 	@MockitoBean

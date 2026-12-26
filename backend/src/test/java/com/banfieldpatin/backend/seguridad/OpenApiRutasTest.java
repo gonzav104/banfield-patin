@@ -25,7 +25,7 @@ import tools.jackson.databind.JsonNode;
 class OpenApiRutasTest extends BaseOpenApiWebMvc {
 
 	/** Rutas que responden 201 (se verifican contra los controladores en OpenApiEstadosRealesTest). */
-	static final Set<String> CREAN = Set.of("POST /api/familia/deportistas/{id}/documentos", "POST /api/admin/deportistas/{id}/comprobantes-pago", "POST /api/familia/deportistas/{id}/documentos/{documentoId}/reemplazo", "POST /api/familia/tutores/{id}/documentos", "POST /api/familia/tutores/{id}/documentos/{documentoId}/reemplazo", "POST /api/admin/invitaciones", "POST /api/auth/registro/invitacion",
+	static final Set<String> CREAN = Set.of("POST /api/admin/lista-buena-fe/plantillas", "POST /api/familia/deportistas/{id}/documentos", "POST /api/admin/deportistas/{id}/comprobantes-pago", "POST /api/familia/deportistas/{id}/documentos/{documentoId}/reemplazo", "POST /api/familia/tutores/{id}/documentos", "POST /api/familia/tutores/{id}/documentos/{documentoId}/reemplazo", "POST /api/admin/invitaciones", "POST /api/auth/registro/invitacion",
 			"POST /api/admin/familias", "POST /api/admin/familias/{familiaId}/tutores", "POST /api/admin/deportistas",
 			"POST /api/admin/temporadas", "POST /api/admin/competencias", "POST /api/admin/deportistas/{deportistaId}/temporadas",
 			"POST /api/admin/deportistas/{deportistaId}/vinculos-tutores", "POST /api/familia/tutores", "POST /api/familia/solicitudes/deportistas", "POST /api/familia/solicitudes/responsabilidades", "POST /api/familia/solicitudes/correcciones",
@@ -97,13 +97,13 @@ class OpenApiRutasTest extends BaseOpenApiWebMvc {
 		}));
 
 		exitos.forEach((operacion, codigos) -> {
-			String esperado = operacion.equals("POST /api/familia/solicitudes/deportistas") || operacion.equals("POST /api/familia/solicitudes/responsabilidades") || operacion.equals("POST /api/familia/solicitudes/correcciones") || operacion.equals("POST /api/familia/deportistas/{id}/documentos") || operacion.equals("POST /api/admin/deportistas/{id}/comprobantes-pago") || operacion.equals("POST /api/familia/deportistas/{id}/documentos/{documentoId}/reemplazo") || operacion.equals("POST /api/familia/tutores/{id}/documentos") || operacion.equals("POST /api/familia/tutores/{id}/documentos/{documentoId}/reemplazo") ? "200,201" : CREAN.contains(operacion) ? "201" : SIN_CONTENIDO.contains(operacion) ? "204" : "200";
+			String esperado = operacion.equals("POST /api/admin/lista-buena-fe/plantillas") || operacion.equals("POST /api/familia/solicitudes/deportistas") || operacion.equals("POST /api/familia/solicitudes/responsabilidades") || operacion.equals("POST /api/familia/solicitudes/correcciones") || operacion.equals("POST /api/familia/deportistas/{id}/documentos") || operacion.equals("POST /api/admin/deportistas/{id}/comprobantes-pago") || operacion.equals("POST /api/familia/deportistas/{id}/documentos/{documentoId}/reemplazo") || operacion.equals("POST /api/familia/tutores/{id}/documentos") || operacion.equals("POST /api/familia/tutores/{id}/documentos/{documentoId}/reemplazo") ? "200,201" : CREAN.contains(operacion) ? "201" : SIN_CONTENIDO.contains(operacion) ? "204" : "200";
 			assertThat(codigos).as("codigo de exito de " + operacion).isEqualTo(esperado);
 		});
 		// Los 201 llevan Location (salvo el registro, que responde 201 sin Location); los 204 no tienen cuerpo.
 		for (String operacion : CREAN) {
 			assertThat(operacionDe(documento, operacion).path("responses").path("201").path("headers").has("Location"))
-					.as("Location en " + operacion).isEqualTo(!java.util.Set.of("POST /api/auth/registro/invitacion", "POST /api/familia/deportistas/{id}/documentos", "POST /api/admin/deportistas/{id}/comprobantes-pago", "POST /api/familia/deportistas/{id}/documentos/{documentoId}/reemplazo", "POST /api/familia/tutores/{id}/documentos", "POST /api/familia/tutores/{id}/documentos/{documentoId}/reemplazo", "POST /api/admin/deportistas/{deportistaId}/vinculos-tutores", "POST /api/familia/tutores").contains(operacion));
+					.as("Location en " + operacion).isEqualTo(!java.util.Set.of("POST /api/admin/lista-buena-fe/plantillas", "POST /api/auth/registro/invitacion", "POST /api/familia/deportistas/{id}/documentos", "POST /api/admin/deportistas/{id}/comprobantes-pago", "POST /api/familia/deportistas/{id}/documentos/{documentoId}/reemplazo", "POST /api/familia/tutores/{id}/documentos", "POST /api/familia/tutores/{id}/documentos/{documentoId}/reemplazo", "POST /api/admin/deportistas/{deportistaId}/vinculos-tutores", "POST /api/familia/tutores").contains(operacion));
 		}
 		for (String operacion : SIN_CONTENIDO) {
 			assertThat(operacionDe(documento, operacion).path("responses").path("204").has("content"))
@@ -245,5 +245,16 @@ class OpenApiRutasTest extends BaseOpenApiWebMvc {
 			assertThat(operacionDe(documento, escritura).path("requestBody").toString()).as(escritura)
 					.contains("VinculosVersionEsperada");
 		}
+	}
+
+	/** La carga rechaza una URL con parámetros: las tres partes van en el formulario. */
+	@Test
+	void laCargaDePlantillasDeclaraSusTresPartesEnElFormulario() throws Exception {
+		var carga = operacionDe(arbol(), "POST /api/admin/lista-buena-fe/plantillas");
+		assertThat(carga.path("parameters").isEmpty()).isTrue();
+		var esquema = carga.path("requestBody").path("content").path("multipart/form-data").path("schema");
+		assertThat(esquema.path("properties").propertyNames()).containsExactlyInAnyOrder("archivo", "temporadaId", "tipo");
+		assertThat(esquema.path("required").toString()).contains("archivo", "temporadaId", "tipo");
+		assertThat(esquema.path("properties").path("tipo").toString()).contains("APM", "NACIONAL");
 	}
 }

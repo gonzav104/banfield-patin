@@ -2,12 +2,9 @@ package com.banfieldpatin.backend.lbf;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.time.LocalDate;
 import java.util.Arrays;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -17,8 +14,6 @@ import org.slf4j.LoggerFactory;
 import com.banfieldpatin.backend.competencias.TipoCompetencia;
 import com.banfieldpatin.backend.lbf.RevisionPlantilla.Hallazgo;
 import com.banfieldpatin.backend.lbf.RevisionPlantilla.Motivo;
-import com.banfieldpatin.backend.lbf.VerificadorLista.Cambios;
-import com.banfieldpatin.backend.lbf.VerificadorLista.Impresion;
 
 /**
  * Decide si un archivo sirve como plantilla, sin guardarlo ni modificarlo: primero el paquete, después las celdas y por último un ensayo
@@ -130,7 +125,8 @@ final class ValidadorPlantilla {
 	/** Completa todas las celdas y agrega una fila con datos inventados, y pasa el resultado por el mismo verificador que una lista real. */
 	private static void ensayar(byte[] archivo, MapaPlantilla mapa) throws NoSirve {
 		try {
-			var cambios = ensayo(mapa);
+			// Se fuerza un corte de página para ensayar también esa parte del motor.
+			var cambios = PruebaPlantilla.cambios(mapa, List.of(mapa.primeraFila()));
 			VerificadorLista.comprobar(archivo, ListaNacional.aplicar(archivo, cambios), cambios);
 		} catch (PlantillaNoCompatibleException | IllegalArgumentException e) {
 			String motivo = e.getMessage();
@@ -141,30 +137,5 @@ final class ValidadorPlantilla {
 			registrar(e);
 			throw new NoSirve(Motivo.ESTRUCTURA, "La prueba con datos sintéticos no salió bien.");
 		}
-	}
-
-	private static Cambios ensayo(MapaPlantilla mapa) {
-		var fecha = LocalDate.of(2000, 1, 1);
-		var c = mapa.columnas();
-		Map<String, Object> valores = new LinkedHashMap<>();
-		Map<String, String> licencias = new LinkedHashMap<>();
-		Map<String, String> fechas = new LinkedHashMap<>();
-		valores.put(mapa.emision(), fecha);
-		List.of(mapa.institucion(), mapa.evento(), mapa.organizador(), mapa.categoria()).forEach(celda -> valores.put(celda, "Dato de prueba"));
-		for (int fila = mapa.primeraFila(); fila <= mapa.finDeTabla() + 1; fila++) {
-			long orden = fila - mapa.primeraFila() + 1L;
-			if (orden <= mapa.capacidad() + 1) {
-				valores.put(c.orden() + fila, orden);
-				valores.put(c.numero() + fila, orden);
-				valores.put(c.categoria() + fila, "Dato de prueba");
-			}
-			valores.put(c.nombre() + fila, "Persona de prueba");
-			valores.put(c.nacimiento() + fila, fecha);
-			valores.put(c.documento() + fila, orden);
-			fechas.put(c.nacimiento() + fila, "dd/mm/yyyy");
-			licencias.put(c.licencia() + fila, "+" + c.documento() + fila);
-		}
-		return new Cambios(mapa.hoja(), mapa.ultimaFila(), 1, valores, licencias, fechas, Map.of(), Set.of(),
-				new Impresion(0.25, mapa.titulos(), List.of(mapa.primeraFila())));
 	}
 }
