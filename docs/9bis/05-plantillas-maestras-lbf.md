@@ -1,6 +1,6 @@
 # U10-BIS · Plantillas maestras de la lista de buena fe
 
-**Estado (26/12/2026):** alternativa C y plan aprobados, U10 integrada. El motor (A1), Nacional con su verificador (A2), la validación de plantillas (B1) y su almacenamiento y API (B2) están integrados, con la bandera apagada; APM sigue con el generador anterior. Unidades y bitácora en `odd/tasks/u10bis-plantillas-maestras.md`.
+**Estado (26/12/2026):** alternativa C y plan aprobados, U10 integrada. El motor (A1), Nacional con su verificador (A2), la validación de plantillas (B1), su almacenamiento y API (B2) y el uso de la vigente al generar (B3) están integrados, con la bandera apagada; la pantalla (B4) está en revisión; APM sigue con el generador anterior. Unidades y bitácora en `odd/tasks/u10bis-plantillas-maestras.md`.
 
 ## Resultado buscado
 
@@ -25,7 +25,7 @@ Cada carga crea una revisión nueva. Ninguna se modifica ni se borra; una revisi
 | Se activa otra plantilla | La vista previa pide actualizarse antes de confirmar (la revisión ya incluye la huella de la plantilla) |
 | Versión ya confirmada | No cambia: conserva su propio archivo y la huella de la plantilla usada |
 | Temporada sin plantilla vigente | No se exporta y se informa el faltante. 2026 conserva la copia actual hasta activar una |
-| Se retira la vigente sin activar otra | No se exporta, tampoco en 2026: no se vuelve a la copia en silencio |
+| Se retira la vigente sin activar otra | No se exporta para esa escuela, temporada y tipo, tampoco en 2026: no se vuelve a la copia en silencio. Las versiones confirmadas se siguen descargando. Confirmado por el responsable |
 | La plantilla vigente no se puede leer o completar | No se exporta y se informa el motivo. Nunca se usa otra en su lugar |
 
 ### Reglas que no cambian
@@ -155,6 +155,15 @@ Base: `/api/admin/lista-buena-fe/plantillas`
 | Generar la prueba | `POST /{id}/prueba` |
 | Activar o retirar | `POST /{id}/activacion`, `POST /{id}/retiro` |
 
+El listado trae, por cada tipo de competencia:
+
+| Campo | Qué dice |
+| --- | --- |
+| `version` | La que se envía como `versionEsperada` |
+| `enUso` | Con qué salen hoy las listas: `CARGADA`, `SISTEMA` (la copia de 2026, mientras no hubo una activación) o `NINGUNA` |
+| `revisiones` | De la más nueva a la más vieja, con su mapa y sus avisos |
+| `historial` | Activaciones y retiros, del último al primero. El autor queda en la auditoría |
+
 La carga lleva exactamente tres partes: `archivo`, `temporadaId` y `tipo`. Activar y retirar reciben `versionEsperada`, que es la `version` del listado.
 
 | Respuesta | Cuándo |
@@ -213,9 +222,20 @@ Vaciar una lista usada no alcanza: en la prueba de viabilidad los textos borrado
 | Contenido | Lista cerrada de partes, elementos, atributos, valores y funciones (`gramatica-xlsx.txt`). Macros, vínculos, objetos, controles, conexiones, gráficos, comentarios, cuadros de texto, validaciones, formato condicional y nombres definidos propios quedan fuera |
 | Datos personales | Celdas que se completan con contenido, en todas las hojas con la tabla; documento guardado como resultado de una licencia; textos y números con forma de documento, teléfono, correo o carpeta; autor y propiedades; carpeta del usuario; metadatos de imágenes |
 | Contenido oculto | Textos sin celda, partes sueltas, atributos y elementos que Excel ignora, filas, columnas y combinaciones que tapan contenido, hojas que Excel no permite mostrar, comentarios de XML y bytes después del final de una imagen |
-| Estructura | Lo que impide ubicar o completar cada dato, un papel desconocido, un encabezado o un pie que no entran en una página, y los títulos o saltos de página propios: el sistema agrega los suyos |
+| Estructura | Lo que impide ubicar o completar cada dato, un área de impresión que deja afuera algo obligatorio, un papel desconocido, un encabezado o un pie que no entran en una página, y los títulos o saltos de página propios: el sistema agrega los suyos |
 
-**Avisos.** Un programa no distingue un nombre de un texto de la asociación. Todo texto, número, fórmula o resultado guardado, imagen, encabezado de página y nombre de hoja, estilo, fuente, formato o tema que no esté en las plantillas aprobadas ni sea propio de Excel (`nombres-de-excel.txt`) se informa para que ADMIN lo mire. También se avisa de una hoja oculta y del nombre de la impresora. Un aviso no impide cargar: B4 tiene que mostrarlos antes de activar.
+**Área de impresión.** Excel no avisa de lo que queda fuera de ella: la lista saldría incompleta sin que nadie lo note.
+
+| Área de Intermedia | Resultado |
+| --- | --- |
+| Ninguna, o por columnas o filas enteras que cubren todo | Se admite |
+| Deja afuera el título, el encabezado, los títulos de las columnas, un deportista, un responsable o una columna de la tabla | Se rechaza y se nombra lo que falta |
+| Más de una | Se rechaza: cada una se imprime en hojas separadas |
+| Deja afuera otro contenido, como la firma o una imagen | Se avisa: lo decide ADMIN |
+
+Al agregar filas, el área crece con la tabla.
+
+**Avisos.** Un programa no distingue un nombre de un texto de la asociación. Todo texto, número, fórmula o resultado guardado, imagen, encabezado de página y nombre de hoja, estilo, fuente, formato o tema que no esté en las plantillas aprobadas ni sea propio de Excel (`nombres-de-excel.txt`) se informa para que ADMIN lo mire. También se avisa de una hoja oculta y del nombre de la impresora. Un aviso no impide cargar: la pantalla los muestra antes de activar.
 
 **Remedio comprobado con Excel 16.** Al guardar, Excel anota la carpeta del usuario y su nombre. «Inspeccionar documento» quita ambos, los comentarios y el autor, y el mensaje lo indica. No quita los datos de la impresora: por eso son un aviso y no un rechazo.
 
