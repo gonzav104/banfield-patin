@@ -1,6 +1,6 @@
 # U10-BIS · Plantillas maestras de la lista de buena fe
 
-**Estado (25/12/2026):** alternativa C y plan aprobados, U10 integrada. El motor (A1) y Nacional con su verificador (A2) están integrados; APM sigue con el generador anterior. La validación de plantillas (B1) está en revisión y todavía no la usa ninguna pantalla ni API. Unidades y bitácora en `odd/tasks/u10bis-plantillas-maestras.md`.
+**Estado (26/12/2026):** alternativa C y plan aprobados, U10 integrada. El motor (A1), Nacional con su verificador (A2) y la validación de plantillas (B1) están integrados; APM sigue con el generador anterior. El almacenamiento y la API (B2) están en revisión, con la bandera apagada. Unidades y bitácora en `odd/tasks/u10bis-plantillas-maestras.md`.
 
 ## Resultado buscado
 
@@ -46,7 +46,19 @@ Nacional usa siempre la hoja Intermedia, con todos juntos. El orden va de Mayor 
 Cualquier otra excepción futura requiere aprobación.
 
 ### APM: pendiente
-Espera la plantilla en blanco y el instructivo oficial de categorías. Hasta entonces sigue el generador actual, con la categoría en texto completo. No se deducen códigos a partir de ejemplos.
+Diseño pendiente de C1, todavía sin implementar.
+
+- **Plantilla.** El responsable ya tiene la oficial (`FORMATO LBF 2026 (1).xls`). APM acepta XLSX: en C1 se usa una copia guardada con Excel como `.xlsx`, y el original no se modifica.
+- **Categoría.** Se escribe la abreviatura interna de Banfield: las iniciales de categoría, rama y divisional. Es una convención del club y no necesita un instructivo oficial.
+
+| Abreviatura | Significado |
+| --- | --- |
+| CDT | Cuarta Damas Transición |
+| CVT | Cuarta Varones Transición |
+| SDT | Sexta Damas Transición |
+
+- **A definir en C1.** Rama y divisional son texto libre: falta decidir qué se hace si están vacías, si tienen varias palabras o si dos comparten inicial.
+- **Mientras tanto** sigue el generador actual, con la categoría en texto completo. Nacional usa siempre el texto completo.
 
 ## Diseño técnico
 
@@ -182,6 +194,5 @@ Solo en el almacenamiento privado. **El repositorio es público:** no se version
 | Almacenamiento privado no habilitado | Igual que hoy: responde `503`. Falta admitir XLSX en el bucket |
 
 ## Pendientes externos
-1. Plantilla APM en blanco.
-2. Instructivo oficial de categorías de APM.
-3. Modelo Nacional: el responsable confirmó una plantilla nueva sin participantes y con E13 vacía. Validada y sin metadatos en la carpeta privada, es equivalente a la copia sanitizada del repositorio, que se sigue usando.
+1. Plantilla APM: conseguida por el responsable. Falta la copia en XLSX para C1.
+2. Modelo Nacional: el responsable confirmó una plantilla nueva sin participantes y con E13 vacía. Validada y sin metadatos en la carpeta privada, es equivalente a la copia sanitizada del repositorio, que se sigue usando.

@@ -9,7 +9,7 @@ Rama del diseño: `docs/9bis-u10bis-plantillas-maestras` · entrega: un PR por u
 - S3 · Filas: «Las filas adicionales deben copiar una fila interior del bloque.»
 - S4 · Gestión: «Gestión de plantillas desde ADMIN, por temporada y tipo de competencia, con validación, prueba sintética, versionado y activación explícita.» «Las plantillas deberán quedar aisladas por escuela, temporada y tipo de competencia, contemplando una futura incorporación de otros clubes, sin implementar todavía funcionalidades multiclub adicionales.»
 - S5 · Historial: «Mantener intactas las versiones históricas confirmadas.»
-- S6 · APM: «Voy a conseguir la plantilla original en blanco.» «No inventes equivalencias de categorías. Quedan pendientes hasta disponer del instructivo oficial.» «Mantener el funcionamiento actual hasta conseguir la plantilla oficial vacía y el instructivo.»
+- S6 · APM (reescrita en L17): «Ya conseguí la plantilla oficial FORMATO LBF 2026 (1).xls.» «APM acepta XLSX.» «Las abreviaturas son una convención interna de Banfield. No necesitamos un instructivo oficial para ellas.» «Se forman mediante las iniciales de categoría, rama y divisional.» «Ejemplos: CDT, CVT y SDT.» «No implementes C1 todavía.» «Mantener el funcionamiento actual» hasta C1.
 - S7 · Privacidad: «No utilices archivos con datos personales como plantillas.» «Incorporá una regla permanente para evitar que datos personales reales aparezcan en logs, conversaciones, pruebas, evidencias o repositorios.» «Utilizá exclusivamente datos sintéticos durante el desarrollo.»
 - S8 · Límites: «Separá la adaptación del generador de la gestión administrativa de plantillas.» «Presentame el plan antes de escribir código.» «No integres U10 hasta mi aprobación visual definitiva.» «No inicies U11 ni Fase 10, no actives banderas ni despliegues.» «Primero resolvamos la privacidad y cerremos U10. Después avanzaremos con A1 y A2 de U10-BIS.»
 
@@ -25,15 +25,15 @@ Rama del diseño: `docs/9bis-u10bis-plantillas-maestras` · entrega: un PR por u
 - [x] A2 · S1, S2 · inline · Verificador independiente con POI y Nacional generado con el motor, sobre la copia sanitizada actual. Excel 16 y archivo de muestra para el responsable. Verificación independiente. Autorizada en L7, evidencia en L8. Plantilla nueva validada en L9. Impresión ajustada y nombres largos en L10. Márgenes, encabezados repetidos y cortes de página en L11. Aprobada e integrada (L12, #181, `4fbc364`).
 
 **Etapa B · Gestión de plantillas**
-- [ ] B1 · S4, S7 · inline · Validación estructural, de seguridad y de privacidad; detección del mapa por rótulos. Verificación independiente (seguridad). Autorizada en L12, evidencia en L13 y L14. Commits `9a7537f`, `beb6719` y `fdb472d`. **Falta la aprobación del responsable.**
+- [x] B1 · S4, S7 · inline · Validación estructural, de seguridad y de privacidad; detección del mapa por rótulos. Verificación independiente (seguridad). Evidencia en L13 a L16. Integrada (L17, #183, `93b5d15`).
 - [ ] B2 · S4, S5 · V46, almacenamiento, API ADMIN, permisos, auditoría y bandera apagada. Verificación independiente (datos y permisos).
 - [ ] B3 · S1, S4, S5 · El generador usa la plantilla vigente; se quita la restricción fija a 2026; prueba de que las versiones confirmadas no cambian.
 - [ ] B4 · S4 · Pantalla ADMIN: cargar, revisar, probar y activar. Responsive, accesible, ambos temas, E2E y demo.
 
-**Etapa C · APM** (bloqueada por la plantilla en blanco y el instructivo)
-- [ ] C1 · S1, S3, S6 · APM con el motor y los códigos oficiales; retiro del generador anterior.
+**Etapa C · APM** (sin empezar; requiere autorización)
+- [ ] C1 · S1, S3, S6 · APM con el motor y la abreviatura interna de categoría; retiro del generador anterior.
 
-Orden: A1 → A2 → B1 → B2 → B3 → B4. C1 entra cuando lleguen los insumos.
+Orden: A1 → A2 → B1 → B2 → B3 → B4. C1 entra cuando la autorice el responsable.
 Cada unidad: RED antes de GREEN, suite completa, evaluación RDD con consentimiento si corresponde y CI en verde. Riesgo alto previsto: B1 (seguridad), B2 (migración y permisos) y B3 (contrato del archivo).
 
 ## Log
@@ -178,3 +178,13 @@ Textual: «Apruebo la alternativa C para U10-BIS.» con las siete decisiones, lo
 - La segunda pasada confirmó los tres arreglos y encontró otra variante del primero: un segundo directorio, de 64 bits, disimulado al final del ZIP. También se reprodujo y se rechaza.
 - Comprobado con una copia guardada por Excel 16, la plantilla del repositorio, la sanitizada y dos recomprimidas con Python: todas admitidas.
 - Risk: item 2 (seguridad y privacidad de los archivos).
+- RDD de `2f0b4a1` con consentimiento: aprobada, con una sugerencia (probar cada campo del descriptor del ZIP), que se toma en B2. Las de `dc017d0` y `f4a2543` ya constaban aprobadas; `f4a2543` corrige lo que encontró la primera.
+- CI: PR #183 18/18.
+
+### L17 — 2026-12-26 — B1 integrada, B2 autorizada y APM redefinida
+- B1 integrada por merge commit (#183, `93b5d15`). CI de `main` 9/9.
+- Cierre documental: «Acepto incorporar el cierre documental de B1 en el primer commit de B2.»
+- APM, textual: «Ya conseguí la plantilla oficial FORMATO LBF 2026 (1).xls. APM acepta XLSX. Las abreviaturas son una convención interna de Banfield. No necesitamos un instructivo oficial para ellas. Se forman mediante las iniciales de categoría, rama y divisional. Ejemplos: CDT, CVT y SDT. […] No implementes C1 todavía.» Reemplaza la espera del instructivo (S6 original) y el «Texto completo» de F7 (L9 de `f7-listas.md`). S6 reescrita; ninguna tarea terminada se reabre.
+- Pendiente para C1: rama y divisional son texto libre, así que falta la regla para valores vacíos, de varias palabras o con la misma inicial.
+- B2, textual: «Una vez verificada la CI de main, autorizo avanzar con B2 según el diseño aprobado: Migración V46, verificando previamente su disponibilidad. Almacenamiento privado de plantillas. API exclusiva para ADMIN. Aislamiento por escuela, temporada y tipo de competencia. Versionado inmutable y trazabilidad. Integración con el validador de B1. Auditoría sin exposición de datos personales. Protección ante operaciones concurrentes. Bandera desactivada por defecto. Actualización de OpenAPI y documentación operativa. Cumplí ODD, pruebas, verificación independiente, RDD y CI. Autorizo commits, publicación y apertura del PR de B2. No integres B2 ni avances con B3 sin mi aprobación. No actives banderas, no despliegues ni inicies U11 o Fase 10.»
+- V46 libre en todas las ramas remotas y sin otros PR abiertos.
