@@ -26,7 +26,7 @@ Rama del diseño: `docs/9bis-u10bis-plantillas-maestras` · entrega: un PR por u
 
 **Etapa B · Gestión de plantillas**
 - [x] B1 · S4, S7 · inline · Validación estructural, de seguridad y de privacidad; detección del mapa por rótulos. Verificación independiente (seguridad). Evidencia en L13 a L16. Integrada (L17, #183, `93b5d15`).
-- [ ] B2 · S4, S5 · V46, almacenamiento, API ADMIN, permisos, auditoría y bandera apagada. Verificación independiente (datos y permisos).
+- [ ] B2 · S4, S5, S7 · inline · V46, almacenamiento, API ADMIN, permisos, auditoría y bandera apagada. Verificación independiente (datos, permisos y concurrencia). Implementada; evidencia en L18. Falta la revisión RDD y la integración, que decide el responsable.
 - [ ] B3 · S1, S4, S5 · El generador usa la plantilla vigente; se quita la restricción fija a 2026; prueba de que las versiones confirmadas no cambian.
 - [ ] B4 · S4 · Pantalla ADMIN: cargar, revisar, probar y activar. Responsive, accesible, ambos temas, E2E y demo.
 
@@ -188,3 +188,12 @@ Textual: «Apruebo la alternativa C para U10-BIS.» con las siete decisiones, lo
 - Pendiente para C1: rama y divisional son texto libre, así que falta la regla para valores vacíos, de varias palabras o con la misma inicial.
 - B2, textual: «Una vez verificada la CI de main, autorizo avanzar con B2 según el diseño aprobado: Migración V46, verificando previamente su disponibilidad. Almacenamiento privado de plantillas. API exclusiva para ADMIN. Aislamiento por escuela, temporada y tipo de competencia. Versionado inmutable y trazabilidad. Integración con el validador de B1. Auditoría sin exposición de datos personales. Protección ante operaciones concurrentes. Bandera desactivada por defecto. Actualización de OpenAPI y documentación operativa. Cumplí ODD, pruebas, verificación independiente, RDD y CI. Autorizo commits, publicación y apertura del PR de B2. No integres B2 ni avances con B3 sin mi aprobación. No actives banderas, no despliegues ni inicies U11 o Fase 10.»
 - V46 libre en todas las ramas remotas y sin otros PR abiertos.
+
+### L18 — 2026-12-26 — B2: implementación y verificación
+- Entregas: `7b15dd2` (V46 y permisos), `f5074c5` (piezas compartidas), `afe3f6c` (servicio, API, bandera y pruebas), `e573e19` (documentación) y la corrección de OpenAPI.
+- RED → GREEN: las pruebas de V46 fallaron por falta de la migración; la del contrato de carga, porque OpenAPI declaraba `temporadaId` y `tipo` en la URL.
+- Decisiones: apagada, la bandera cierra también las lecturas, porque sin V46 no hay qué leer. Los avisos de B1 se guardan con la revisión para que B4 los muestre. La carga usa el cupo y el antivirus de la carga documental. Volver a activar una revisión ya probada no exige otra prueba.
+- Verificación independiente sobre `e573e19`: sin bloqueos de datos, permisos ni concurrencia; 151 pruebas de base existentes en verde, 122 de la carga documental compartida. Encontró el contrato de OpenAPI, ya corregido, y que faltaba documentar `413`.
+- Quedan como regresión sus sondas de activación simultánea directa en la base y de operaciones sin auditoría, y la sugerencia RDD de B1 sobre el descriptor del ZIP.
+- Observación para más adelante: si se pierde un objeto guardado, volver a cargar el mismo archivo devuelve la revisión existente y no lo repone. Responde `503`; hoy el remedio es restaurar el objeto.
+- La carga documental existente tiene el mismo defecto de OpenAPI (`tipo` figura en la URL). No se tocó: es un contrato en uso, fuera de B2.

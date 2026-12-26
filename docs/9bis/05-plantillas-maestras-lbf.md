@@ -158,6 +158,7 @@ La carga lleva exactamente tres partes: `archivo`, `temporadaId` y `tipo`. Activ
 | `409 PLANTILLA_NO_VIGENTE` | Se intenta retirar una que no es la vigente |
 | `409 PLANTILLA_NO_COMPATIBLE` | El sistema cambió y ya no puede completar esa revisión |
 | `409 EDICION_DESACTUALIZADA` | Otra persona activó o retiró una plantilla mientras tanto |
+| `413 ARCHIVO_DEMASIADO_GRANDE` | Supera 5.000.000 de bytes |
 | `422 PLANTILLA_RECHAZADA` | No pasa la validación; `detalles` lleva cada motivo |
 | `422 ARCHIVO_PELIGROSO` | Lo detectó el antivirus |
 | `429 CARGA_OCUPADA` | Sin lugar para recibir o procesar otro archivo |
