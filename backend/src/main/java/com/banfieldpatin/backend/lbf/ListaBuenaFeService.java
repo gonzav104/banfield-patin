@@ -64,28 +64,41 @@ public class ListaBuenaFeService {
 	private final AuditoriaService auditoria;
 	private final CompetenciasPropiedades propiedades;
 	private final DatosListaAdminService datos;
+	private final SelectorPlantilla plantillas;
 	private final LockTimeoutTransaccion lockTimeout;
 
 	public ListaBuenaFeService(JdbcClient jdbc, AuditoriaService auditoria, CompetenciasPropiedades propiedades,
-			DatosListaAdminService datos) {
+			DatosListaAdminService datos, SelectorPlantilla plantillas) {
 		this.jdbc = jdbc;
 		this.auditoria = auditoria;
 		this.propiedades = propiedades;
 		this.datos = datos;
+		this.plantillas = plantillas;
 		this.lockTimeout = new LockTimeoutTransaccion(jdbc);
 	}
 
-	private record Cabecera(EstadoCompetencia estado, TipoCompetencia tipo, int temporada, String evento, LocalDate fecha,
+	/** La vista previa y la plantilla con la que se calculó su revisión, leídas de la misma foto de la base. */
+	record Preparada(VistaPreviaLista lista, SelectorPlantilla.Elegida plantilla) {
+	}
+
+	private record Cabecera(EstadoCompetencia estado, TipoCompetencia tipo, UUID temporadaId, int temporada, String evento, LocalDate fecha,
 			String institucion) {
 	}
 
 	@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
 	public VistaPreviaLista vistaPrevia(UsuarioAutenticado admin, UUID competencia) {
 		exigirAdmin(admin);
+		return leer(admin, competencia).lista();
+	}
+
+	/** Para generar el archivo: con dos lecturas, una activación en el medio lo haría con otra plantilla que la de su revisión. */
+	@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+	Preparada preparar(UsuarioAutenticado admin, UUID competencia) {
+		exigirAdmin(admin);
 		return leer(admin, competencia);
 	}
 
-	private VistaPreviaLista leer(UsuarioAutenticado admin, UUID competencia) {
+	private Preparada leer(UsuarioAutenticado admin, UUID competencia) {
 		UUID escuela = admin.escuelaId();
 		Cabecera cabecera = cabecera(escuela, competencia);
 		if (cabecera.estado() != EstadoCompetencia.CERRADA) {
@@ -93,11 +106,12 @@ public class ListaBuenaFeService {
 		}
 		DatosListaRespuesta propios = datos.datos(admin, competencia);
 		List<ParticipanteLista> participantes = participantes(escuela, competencia, cabecera.temporada());
-		List<Faltante> faltantes = faltantes(cabecera, propios, participantes);
-		return new VistaPreviaLista(competencia, cabecera.tipo(), cabecera.temporada(), cabecera.institucion(),
+		var plantilla = plantillas.elegir(escuela, cabecera.temporadaId(), cabecera.temporada(), cabecera.tipo()).orElse(null);
+		List<Faltante> faltantes = faltantes(cabecera, plantilla, propios, participantes);
+		return new Preparada(new VistaPreviaLista(competencia, cabecera.tipo(), cabecera.temporada(), cabecera.institucion(),
 				cabecera.evento(), cabecera.fecha(), propios.organizador(), propios.categoriaEncabezado(),
 				propios.responsables(), participantes, faltantes, faltantes.isEmpty(),
-				revision(cabecera, propios, participantes));
+				revision(cabecera, plantilla, propios, participantes)), plantilla);
 	}
 
 	@Transactional
@@ -152,14 +166,14 @@ public class ListaBuenaFeService {
 
 	private Cabecera cabecera(UUID escuela, UUID competencia) {
 		return jdbc.sql("""
-				SELECT c.estado, c.tipo, c.nombre, c.fecha, t.anio, e.nombre_federativo
+				SELECT c.estado, c.tipo, c.nombre, c.fecha, c.temporada_id, t.anio, e.nombre_federativo
 				FROM gestion_patin.competencia c
 				JOIN gestion_patin.temporada t ON t.id = c.temporada_id AND t.escuela_id = c.escuela_id
 				JOIN gestion_patin.escuela e ON e.id = c.escuela_id
 				WHERE c.escuela_id = :escuela AND c.id = :id
 				""").param("escuela", escuela).param("id", competencia)
 				.query((rs, n) -> new Cabecera(EstadoCompetencia.valueOf(rs.getString("estado")),
-						TipoCompetencia.valueOf(rs.getString("tipo")), rs.getInt("anio"), rs.getString("nombre"),
+						TipoCompetencia.valueOf(rs.getString("tipo")), rs.getObject("temporada_id", UUID.class), rs.getInt("anio"), rs.getString("nombre"),
 						rs.getObject("fecha", LocalDate.class), texto(rs.getString("nombre_federativo"))))
 				.optional().orElseThrow(CompetenciaAdminService::noEncontrada);
 	}
@@ -212,10 +226,10 @@ public class ListaBuenaFeService {
 		return (a, b) -> collator.compare(a, b);
 	}
 
-	private static List<Faltante> faltantes(Cabecera cabecera, DatosListaRespuesta propios,
+	private static List<Faltante> faltantes(Cabecera cabecera, SelectorPlantilla.Elegida plantilla, DatosListaRespuesta propios,
 			List<ParticipanteLista> participantes) {
 		List<Faltante> faltan = new ArrayList<>();
-		if (cabecera.temporada() != 2026) {
+		if (plantilla == null) {
 			faltan.add(new Faltante(Alcance.PLANTILLA, null, "temporada"));
 		}
 		exigir(faltan, Alcance.CABECERA, null, "institucion", cabecera.institucion());
@@ -267,13 +281,10 @@ public class ListaBuenaFeService {
 	}
 
 	/** Huella del contenido. Las advertencias no forman parte: no se escriben en la planilla. */
-	private static String revision(Cabecera cabecera, DatosListaRespuesta propios,
+	private static String revision(Cabecera cabecera, SelectorPlantilla.Elegida plantilla, DatosListaRespuesta propios,
 			List<ParticipanteLista> participantes) {
 		var contenido = new StringBuilder();
-		var plantilla = cabecera.temporada() == 2026
-				? PlantillaAnual.para(cabecera.temporada(), cabecera.tipo()).huella
-				: null;
-		List<Object> partes = new ArrayList<>(java.util.Arrays.asList(plantilla, cabecera.tipo(), cabecera.temporada(),
+		List<Object> partes = new ArrayList<>(java.util.Arrays.asList(plantilla == null ? null : plantilla.huella(), cabecera.tipo(), cabecera.temporada(),
 				cabecera.institucion(), cabecera.evento(), cabecera.fecha(), propios.organizador(),
 				propios.categoriaEncabezado()));
 		propios.responsables().forEach(r -> partes.addAll(java.util.Arrays.asList(r.funcion(), r.apellido(), r.nombre(),

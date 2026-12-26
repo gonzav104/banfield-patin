@@ -1,6 +1,7 @@
 package com.banfieldpatin.backend.lbf;
 
 import static com.banfieldpatin.backend.competencias.CompetenciaAdminService.exigirAdmin;
+import static com.banfieldpatin.backend.lbf.PlantillasGuardadas.CLAVE;
 
 import java.time.OffsetDateTime;
 import java.util.Arrays;
@@ -33,6 +34,8 @@ import com.banfieldpatin.backend.documentos.almacen.AlmacenDocumentos;
 import com.banfieldpatin.backend.documentos.almacen.DestinoPreparado;
 import com.banfieldpatin.backend.documentos.carga.CargaDocumentalService;
 import com.banfieldpatin.backend.familias.FamiliaAdminService;
+import com.banfieldpatin.backend.lbf.PlantillasGuardadas.Registro;
+import com.banfieldpatin.backend.lbf.PlantillasGuardadas.Vigencia;
 import com.banfieldpatin.backend.lbf.RevisionPlantilla.Hallazgo;
 import com.banfieldpatin.backend.lbf.dto.PlantillaRespuesta;
 import com.banfieldpatin.backend.lbf.dto.PlantillasPorTipo;
@@ -61,7 +64,6 @@ import tools.jackson.databind.json.JsonMapper;
 public class PlantillaListaService {
 
 	private static final Logger LOG = LoggerFactory.getLogger(PlantillaListaService.class);
-	private static final String CLAVE = " WHERE p.escuela_id = :escuela AND p.temporada_id = :temporada AND p.tipo = :tipo ";
 	private static final String COLUMNAS = """
 			SELECT p.id, p.temporada_id, p.tipo, p.revision, p.tamanio_bytes, p.sha256, p.creado_en, p.mapa::text, p.avisos::text,
 			       EXISTS (SELECT 1 FROM gestion_patin.lista_plantilla_evento e WHERE e.plantilla_id = p.id AND e.evento = 'PROBADA')
@@ -76,20 +78,13 @@ public class PlantillaListaService {
 	public record Archivo(String nombre, byte[] bytes) {
 	}
 
-	private record Registro(UUID id, UUID temporada, TipoCompetencia tipo, int revision, String bucket, UUID objeto, long tamanio, String sha,
-			MapaPlantilla mapa) {
-	}
-
-	/** Última activación o retiro. {@code plantilla} es nula si no hay ninguna vigente. */
-	private record Vigencia(long version, UUID plantilla) {
-	}
-
 	private final JdbcClient jdbc;
 	private final AuditoriaService auditoria;
 	private final PlantillasPropiedades propiedades;
 	private final CompetenciasPropiedades competencias;
 	private final ObjectProvider<CargaDocumentalService> cargas;
 	private final ArchivosPrivados archivos;
+	private final PlantillasGuardadas guardadas;
 	private final JsonMapper json;
 	private final TransactionTemplate transaccion;
 	private final LockTimeoutTransaccion lockTimeout;
@@ -103,6 +98,7 @@ public class PlantillaListaService {
 		this.competencias = competencias;
 		this.cargas = cargas;
 		this.archivos = new ArchivosPrivados(almacenes);
+		this.guardadas = new PlantillasGuardadas(jdbc, json);
 		this.json = json;
 		this.transaccion = new TransactionTemplate(transacciones);
 		this.lockTimeout = new LockTimeoutTransaccion(jdbc);
@@ -159,7 +155,7 @@ public class PlantillaListaService {
 	public Archivo original(UsuarioAutenticado admin, UUID id, DatosSolicitud solicitud) {
 		exigir(admin);
 		Registro r = registro(admin.escuelaId(), id);
-		byte[] bytes = leer(r);
+		byte[] bytes = PlantillasGuardadas.leer(archivos, r);
 		transaccion.executeWithoutResult(t -> auditar(admin, AccionAuditoria.LISTA_PLANTILLA_DESCARGADA, r, Map.of(), solicitud));
 		return new Archivo(nombre(r, ""), bytes);
 	}
@@ -168,7 +164,7 @@ public class PlantillaListaService {
 	public Archivo probar(UsuarioAutenticado admin, UUID id, DatosSolicitud solicitud) {
 		exigir(admin);
 		Registro r = registro(admin.escuelaId(), id);
-		byte[] original = leer(r);
+		byte[] original = PlantillasGuardadas.leer(archivos, r);
 		byte[] prueba;
 		try {
 			prueba = procesamiento().conCupo(() -> PruebaPlantilla.generar(original, r.mapa()));
@@ -199,7 +195,7 @@ public class PlantillaListaService {
 		Registro r = registro(escuela, id);
 		return transaccion.execute(t -> {
 			bloquear(escuela, r.temporada());
-			Vigencia actual = vigencia(escuela, r.temporada(), r.tipo());
+			Vigencia actual = guardadas.vigencia(escuela, r.temporada(), r.tipo());
 			if (actual.version() != versionEsperada) {
 				throw FamiliaAdminService.edicionDesactualizada();
 			}
@@ -239,13 +235,6 @@ public class PlantillaListaService {
 				.param("escuela", escuela).query(UUID.class).optional().orElseThrow(TemporadaAdminService::temporadaNoEncontrada);
 	}
 
-	private Vigencia vigencia(UUID escuela, UUID temporada, TipoCompetencia tipo) {
-		return jdbc.sql("SELECT p.vigencia, CASE WHEN p.evento = 'ACTIVADA' THEN p.plantilla_id END FROM gestion_patin.lista_plantilla_evento p"
-				+ CLAVE + "AND p.vigencia IS NOT NULL ORDER BY p.vigencia DESC LIMIT 1").param("escuela", escuela).param("temporada", temporada)
-				.param("tipo", tipo.name()).query((rs, n) -> new Vigencia(rs.getLong(1), rs.getObject(2, UUID.class))).optional()
-				.orElse(new Vigencia(0, null));
-	}
-
 	private boolean probada(UUID plantilla) {
 		return jdbc.sql("""
 				SELECT EXISTS (SELECT 1 FROM gestion_patin.lista_plantilla_evento WHERE plantilla_id = :id AND evento = 'PROBADA')
@@ -253,13 +242,13 @@ public class PlantillaListaService {
 	}
 
 	private PlantillasPorTipo porTipo(UUID escuela, UUID temporada, TipoCompetencia tipo) {
-		Vigencia vigencia = vigencia(escuela, temporada, tipo);
+		Vigencia vigencia = guardadas.vigencia(escuela, temporada, tipo);
 		return new PlantillasPorTipo(tipo, Long.toString(vigencia.version()),
 				consulta(escuela, temporada, tipo, vigencia, "ORDER BY p.revision DESC", null));
 	}
 
 	private Optional<PlantillaRespuesta> conHuella(UUID escuela, UUID temporada, TipoCompetencia tipo, String huella) {
-		return consulta(escuela, temporada, tipo, vigencia(escuela, temporada, tipo), "AND p.sha256 = :sha", huella).stream().findFirst();
+		return consulta(escuela, temporada, tipo, guardadas.vigencia(escuela, temporada, tipo), "AND p.sha256 = :sha", huella).stream().findFirst();
 	}
 
 	private List<PlantillaRespuesta> consulta(UUID escuela, UUID temporada, TipoCompetencia tipo, Vigencia vigencia, String resto, String huella) {
@@ -267,23 +256,14 @@ public class PlantillaListaService {
 		return (huella == null ? consulta : consulta.param("sha", huella)).query((rs, n) -> {
 			UUID id = rs.getObject(1, UUID.class);
 			return new PlantillaRespuesta(id, rs.getObject(2, UUID.class), TipoCompetencia.valueOf(rs.getString(3)), rs.getInt(4), rs.getLong(5),
-					rs.getString(6), rs.getObject(7, OffsetDateTime.class), rs.getBoolean(10), id.equals(vigencia.plantilla()), mapa(rs.getString(8)),
+					rs.getString(6), rs.getObject(7, OffsetDateTime.class), rs.getBoolean(10), id.equals(vigencia.plantilla()), guardadas.mapa(rs.getString(8)),
 					List.of(json.readValue(rs.getString(9), String[].class)));
 		}).list();
 	}
 
 	private Registro registro(UUID escuela, UUID id) {
-		return jdbc.sql("""
-				SELECT id, temporada_id, tipo, revision, storage_bucket, objeto_id, tamanio_bytes, sha256, mapa::text
-				FROM gestion_patin.lista_plantilla WHERE escuela_id = :escuela AND id = :id
-				""").param("escuela", escuela).param("id", id)
-				.query((rs, n) -> new Registro(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), TipoCompetencia.valueOf(rs.getString(3)),
-						rs.getInt(4), rs.getString(5), rs.getObject(6, UUID.class), rs.getLong(7), rs.getString(8), mapa(rs.getString(9))))
-				.optional().orElseThrow(() -> new ExcepcionNegocio(HttpStatus.NOT_FOUND, "PLANTILLA_NO_ENCONTRADA", "La plantilla no existe."));
-	}
-
-	private MapaPlantilla mapa(String texto) {
-		return json.readValue(texto, MapaPlantilla.class);
+		return guardadas.registro(escuela, id)
+				.orElseThrow(() -> new ExcepcionNegocio(HttpStatus.NOT_FOUND, "PLANTILLA_NO_ENCONTRADA", "La plantilla no existe."));
 	}
 
 	private CargaDocumentalService procesamiento() {
@@ -292,10 +272,6 @@ public class PlantillaListaService {
 			throw ArchivosPrivados.noDisponible();
 		}
 		return carga;
-	}
-
-	private byte[] leer(Registro r) {
-		return archivos.leer(r.bucket(), r.objeto(), r.tamanio(), r.sha());
 	}
 
 	private static String nombre(Registro r, String sufijo) {

@@ -172,4 +172,16 @@ describe('good-faith list', () => {
     http.interceptors.request.eject(spy);
     expect(accepted).toEqual(['*/*']);
   });
+
+  it.each([
+    ['PLANTILLA_DANIADA', 409, /plantilla vigente está dañado.*hay que activar otra/],
+    ['PLANTILLA_NO_COMPATIBLE', 409, /no puede completar la plantilla vigente.*hay que activar otra/],
+    ['ALMACEN_NO_DISPONIBLE', 503, /plantilla vigente no está disponible/],
+  ])('says what is wrong with the template when the draft fails with %s', async (codigo, status, message) => {
+    stub();
+    backend.override('post', `${LIST}/borrador`, { status, body: { codigo, mensaje: 'x' } });
+    open();
+    await userEvent.click(await screen.findByRole('button', { name: 'Descargar borrador' }));
+    expect(await screen.findByText(message)).toBeInTheDocument();
+  });
 });

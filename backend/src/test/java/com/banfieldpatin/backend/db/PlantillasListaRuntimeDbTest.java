@@ -136,8 +136,8 @@ class PlantillasListaRuntimeDbTest {
 
 			// Un objeto alterado no se entrega ni se prueba.
 			entorno.objetos().values().forEach(b -> b[10] ^= 1);
-			falla("ALMACEN_NO_DISPONIBLE", () -> servicio.original(admin, id, SIN_DATOS));
-			falla("ALMACEN_NO_DISPONIBLE", () -> servicio.probar(admin, id, SIN_DATOS));
+			falla("PLANTILLA_DANIADA", () -> servicio.original(admin, id, SIN_DATOS));
+			falla("PLANTILLA_DANIADA", () -> servicio.probar(admin, id, SIN_DATOS));
 
 			assertThat(owner.sql("""
 					SELECT accion || ' ' || (detalle->>'tipo') || ' ' || coalesce(detalle->>'revision', '-') || ' ' || coalesce(detalle->>'vigencia', '-')

@@ -5,6 +5,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
@@ -45,6 +46,11 @@ final class ArchivosPrivados {
 
 	/** Los bytes exactos que se guardaron, o nada. */
 	byte[] leer(String bucket, UUID objeto, long tamanio, String sha256) {
+		return leer(bucket, objeto, tamanio, sha256, ArchivosPrivados::noDisponible);
+	}
+
+	/** {@code alterado}: qué se informa si el almacenamiento responde, pero con otro contenido. */
+	byte[] leer(String bucket, UUID objeto, long tamanio, String sha256, Supplier<ExcepcionNegocio> alterado) {
 		byte[] bytes;
 		try {
 			bytes = almacen().leer(DestinoPreparado.desdeRegistro(bucket, objeto), tamanio).contenido();
@@ -53,7 +59,7 @@ final class ArchivosPrivados {
 			throw noDisponible();
 		}
 		if (bytes.length != tamanio || !sha256(bytes).equals(sha256)) {
-			throw noDisponible();
+			throw alterado.get();
 		}
 		return bytes;
 	}

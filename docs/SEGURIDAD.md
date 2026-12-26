@@ -738,4 +738,7 @@ limitaciones: `docs/U22-EMPADRONAMIENTO.md`, §13.
   se comprueban tamaño y SHA-256.
 - **Privilegio:** aplicar `backend/ops/postgresql/autorizar-runtime-u10bis.sql` después de V46 y de `autorizar-runtime-f7.sql`.
   El runtime solo inserta y lee; los triggers impiden modificar o borrar incluso al dueño de las tablas.
+- **Generación de listas:** usa la vigente de la escuela de la sesión, la temporada y el tipo de la competencia. Antes de escribir
+  se comprueban tamaño y SHA-256. Si falta, está dañada, no es compatible o no se puede leer, no se entrega ni se guarda nada, y
+  nunca se usa otra. La auditoría de la lista agrega el id y la revisión de la plantilla.
 - **Auditoría:** cargar, rechazar, descargar, probar, activar y retirar. Guarda temporada, tipo, revisión y motivos de rechazo.
