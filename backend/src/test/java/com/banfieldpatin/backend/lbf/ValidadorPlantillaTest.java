@@ -192,6 +192,17 @@ class ValidadorPlantillaTest {
 		rechaza(nacional(CORRIDA.bytes((hoja, libro) -> celda(hoja, "C16").setCellFormula("+H17"))), Motivo.ESTRUCTURA, "celda C16");
 	}
 
+	/** Con más deportistas que filas, ese número quedaría repetido. */
+	@Test
+	void rechazaResponsablesNumerados() {
+		rechaza(nacional(CORRIDA.bytes((hoja, libro) -> {
+			var tecnico = java.util.stream.StreamSupport.stream(hoja.spliterator(), false).flatMap(f -> java.util.stream.StreamSupport.stream(f.spliterator(), false))
+					.filter(c -> c.getCellType() == org.apache.poi.ss.usermodel.CellType.STRING && c.getStringCellValue().equals("TECNICO/A")).findFirst().orElseThrow();
+			var orden = tecnico.getRow().getCell(tecnico.getColumnIndex() - 3);
+			orden.setCellValue(tecnico.getSheet().getRow(tecnico.getRowIndex() - 1).getCell(orden.getColumnIndex()).getNumericCellValue() + 1);
+		})), Motivo.DATOS_PERSONALES, "vaciá");
+	}
+
 	/** El alto de los nombres largos está medido para esa letra y ese ancho. */
 	@Test
 	void rechazaOtroAnchoUOtraLetraParaLosNombres() {

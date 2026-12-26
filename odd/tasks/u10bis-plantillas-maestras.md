@@ -210,3 +210,22 @@ Textual: «Apruebo la alternativa C para U10-BIS.» con las siete decisiones, lo
 - #184 integrado con merge commit `9df3857`.
 - Autorización, textual: «Autorizo integrar el PR #184 mediante merge commit, previa confirmación de que la verificación independiente de B2 está completa y sin bloqueantes. Incluí una comprobación focalizada del último commit 514e5c8. Verificá posteriormente la CI completa de main.» «Una vez verificada la CI de main, autorizo avanzar con B3» (S10). «Cumplí ODD, verificación independiente, RDD y CI según corresponda. Autorizo commits, publicación y apertura del PR de B3. No integres B3 ni avances con B4 sin mi aprobación. No actives banderas, no despliegues ni inicies U11 o Fase 10.»
 - La recuperación de archivos perdidos queda como R1 (S9), sin implementar.
+
+### L20 — 2026-12-26 — B3 implementada
+- CI de `main` sobre `9df3857`: 9 controles, todos aprobados.
+- **Motor** (`cf69ebc`). `ListaNacional` usa el mapa de cada plantilla y `MedidasHoja` mide sus altos y su papel; antes ambos eran constantes de 2026. 420 listas de 1 a 140 deportistas, con nombres cortos y largos, son byte por byte iguales a las que daba `9df3857`.
+- **Dos casos que las constantes habrían escrito mal**, ya cubiertos: el delegado antes que el técnico, y plantillas con otros altos, papel u orientación.
+- **Validador.** Rechaza además otra letra de base: cambia el ancho real de las columnas y los nombres largos saldrían cortados.
+- **Selección** (`73d9772`). `SelectorPlantilla` elige la vigente; `ListaBuenaFeService.preparar` la lee en la misma foto que la vista previa y su revisión.
+- **Interpretación a confirmar:** «2026 conserva la copia actual hasta activar una» se aplica en forma literal. Si después se retira la vigente sin reemplazo, 2026 tampoco exporta.
+- **Errores.** `PLANTILLA_DANIADA` es nuevo y también lo usan la descarga del original y la prueba, que antes respondían `ALMACEN_NO_DISPONIBLE` con un archivo alterado. La descarga de una versión confirmada no cambia. La pantalla de la lista explica cada caso.
+- Pruebas: suite de backend, 2208 sin fallas; frontend, 2522 sin fallas. Con PostgreSQL 17 local: `ListaConPlantillaDbTest` 5, `PlantillasListaRuntimeDbTest` 6, `PlantillasListaHttpDbTest` 4 y `ListaBuenaFeRuntimeDbTest` 1.
+- Risk: item 3 (archivo oficial y códigos de la API) e item 4 (activación simultánea).
+- **Verificación independiente** de `73d9772`: completa y sin bloqueantes. 966 listas iguales a las anteriores con la bandera apagada; 200 confirmaciones contra 375 activaciones simultáneas, ninguna con otra plantilla; `preparar` corre en su propia transacción `REPEATABLE READ` con la aplicación entera.
+- Cinco casos de borde que encontró, todos con la bandera encendida, corregidos con su prueba:
+  - Un papel desconocido, o un encabezado o pie que no entran en una página, se aceptaban y las páginas salían mal cortadas. Se rechazan al cargar.
+  - Un responsable con número de orden repetía el de un deportista. Se rechaza al cargar.
+  - Un archivo guardado que creció se informaba como almacenamiento caído. Ahora es `PLANTILLA_DANIADA`.
+  - Al confirmar sin poder leer la plantilla, la pantalla ofrecía descargar el borrador, que tampoco se podía generar.
+  - Medir una hoja con cientos de combinaciones demoraba segundos.
+- La prueba con datos inventados usa documentos de ocho cifras: una columna angosta se ve antes de activar.

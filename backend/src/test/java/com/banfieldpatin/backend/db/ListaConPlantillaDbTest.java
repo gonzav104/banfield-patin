@@ -88,7 +88,8 @@ class ListaConPlantillaDbTest {
 			}).when(almacen).crear(any(DestinoPreparado.class), any(), anyLong(), anyString());
 			when(almacen.leer(any(), anyLong())).thenAnswer(i -> {
 				byte[] bytes = objetos.get(i.<DestinoPreparado>getArgument(0).objetoIdInterno());
-				if (caido || bytes == null) {
+				// Como el almacenamiento real: no lee más de lo que se le pide.
+				if (caido || bytes == null || bytes.length > i.<Long>getArgument(1)) {
 					throw mock(FalloAlmacenDocumentos.class);
 				}
 				una(alLeer, () -> alLeer = () -> { });
@@ -322,6 +323,8 @@ class ListaConPlantillaDbTest {
 			entorno.objetos.put(objeto, alterado);
 			rechazo.es("PLANTILLA_DANIADA", competencia);
 			entorno.objetos.put(objeto, java.util.Arrays.copyOf(sano, sano.length - 1));
+			rechazo.es("PLANTILLA_DANIADA", competencia);
+			entorno.objetos.put(objeto, java.util.Arrays.copyOf(sano, sano.length + 1000));
 			rechazo.es("PLANTILLA_DANIADA", competencia);
 			entorno.objetos.remove(objeto);
 			rechazo.es("ALMACEN_NO_DISPONIBLE", competencia);

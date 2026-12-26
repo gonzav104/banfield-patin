@@ -3,6 +3,7 @@ package com.banfieldpatin.backend.lbf;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
@@ -32,11 +33,13 @@ record MedidasHoja(double encabezado, double titulos, List<Double> filas, double
 	private static final double PUNTOS_POR_PULGADA = 72;
 	/** Un carácter de ancho de columna con la letra de base de la plantilla, Arial 11, que exige {@link InspectorCeldas}: 8 píxeles. */
 	private static final double PUNTOS_POR_CARACTER = 8 * 0.75;
-	/** Ancho y alto en puntos. */
-	private static final double[] A4 = { 595.276, 841.89 };
-	private static final double[] CARTA = { 612, 792 };
+	/** Ancho y alto en puntos de los papeles admitidos. */
+	private static final Map<Short, double[]> PAPELES = Map.of(PrintSetup.A4_PAPERSIZE, new double[] { 595.276, 841.89 },
+			PrintSetup.LETTER_PAPERSIZE, new double[] { 612, 792 }, PrintSetup.LEGAL_PAPERSIZE, new double[] { 612, 1008 },
+			PrintSetup.A3_PAPERSIZE, new double[] { 841.89, 1190.551 }, PrintSetup.A5_PAPERSIZE, new double[] { 419.528, 595.276 });
 	private static final int REDONDEO = 10;
 
+	/** @throws PlantillaNoCompatibleException si el papel es otro, o si lo que va arriba o debajo de la tabla no entra en una página */
 	static MedidasHoja de(byte[] plantilla, MapaPlantilla mapa) {
 		try (var libro = new XSSFWorkbook(new ByteArrayInputStream(plantilla))) {
 			var hoja = libro.getSheet(mapa.hoja());
@@ -44,9 +47,14 @@ record MedidasHoja(double encabezado, double titulos, List<Double> filas, double
 				throw new PlantillaNoCompatibleException("El libro no tiene la hoja esperada.");
 			}
 			double tabla = hasta(hoja, mapa.finDeTabla());
-			return new MedidasHoja(hasta(hoja, mapa.titulos()), alto(hoja, mapa.titulos()),
+			var medidas = new MedidasHoja(hasta(hoja, mapa.titulos()), alto(hoja, mapa.titulos()),
 					IntStream.rangeClosed(mapa.primeraFila(), mapa.finDeTabla()).mapToObj(f -> alto(hoja, f)).toList(),
 					Math.max(0, fin(hoja) - tabla), util(hoja, mapa));
+			double fila = medidas.filas().stream().mapToDouble(Double::doubleValue).max().orElseThrow();
+			if (Math.max(medidas.encabezado(), medidas.titulos() + medidas.pie()) + fila > medidas.util()) {
+				throw new PlantillaNoCompatibleException("Lo que va arriba o debajo de la tabla no entra en una página.");
+			}
+			return medidas;
 		} catch (IOException e) {
 			throw new PlantillaNoCompatibleException("La plantilla no se puede leer.", e);
 		}
@@ -65,10 +73,11 @@ record MedidasHoja(double encabezado, double titulos, List<Double> filas, double
 	/** Dónde termina lo que se ve: un texto, un recuadro o una imagen. */
 	private static double fin(XSSFSheet hoja) {
 		int ultima = 0;
+		var combinadas = hoja.getMergedRegions();
 		for (var fila : hoja) {
 			for (Cell celda : fila) {
 				if (seVe(celda)) {
-					ultima = Math.max(ultima, hoja.getMergedRegions().stream().filter(r -> r.isInRange(celda)).mapToInt(r -> r.getLastRow() + 1)
+					ultima = Math.max(ultima, combinadas.stream().filter(r -> r.isInRange(celda)).mapToInt(r -> r.getLastRow() + 1)
 							.findFirst().orElse(celda.getRowIndex() + 1));
 				}
 			}
@@ -97,8 +106,10 @@ record MedidasHoja(double encabezado, double titulos, List<Double> filas, double
 	 */
 	private static double util(XSSFSheet hoja, MapaPlantilla mapa) {
 		var pagina = hoja.getPrintSetup();
-		// Otro papel se trata como carta, que es más corto en proporción: a lo sumo sobra lugar.
-		double[] papel = pagina.getPaperSize() == PrintSetup.A4_PAPERSIZE ? A4 : CARTA;
+		double[] papel = PAPELES.get(pagina.getPaperSize());
+		if (papel == null) {
+			throw new PlantillaNoCompatibleException("La hoja usa un tamaño de papel que el sistema no conoce. Elegí A4 en Excel.");
+		}
 		double ancho = (pagina.getLandscape() ? papel[1] : papel[0]) - 2 * LATERAL * PUNTOS_POR_PULGADA;
 		double alto = (pagina.getLandscape() ? papel[0] : papel[1])
 				- (hoja.getMargin(PageMargin.TOP) + hoja.getMargin(PageMargin.BOTTOM)) * PUNTOS_POR_PULGADA;

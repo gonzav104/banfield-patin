@@ -46,14 +46,17 @@ final class ArchivosPrivados {
 
 	/** Los bytes exactos que se guardaron, o nada. */
 	byte[] leer(String bucket, UUID objeto, long tamanio, String sha256) {
-		return leer(bucket, objeto, tamanio, sha256, ArchivosPrivados::noDisponible);
+		return leer(bucket, objeto, tamanio, sha256, tamanio, ArchivosPrivados::noDisponible);
 	}
 
-	/** {@code alterado}: qué se informa si el almacenamiento responde, pero con otro contenido. */
-	byte[] leer(String bucket, UUID objeto, long tamanio, String sha256, Supplier<ExcepcionNegocio> alterado) {
+	/**
+	 * {@code alterado}: qué se informa si el almacenamiento responde, pero con otro contenido. El almacenamiento no entrega más de
+	 * {@code maximo}: tiene que superar a {@code tamanio} para reconocer un archivo que creció.
+	 */
+	byte[] leer(String bucket, UUID objeto, long tamanio, String sha256, long maximo, Supplier<ExcepcionNegocio> alterado) {
 		byte[] bytes;
 		try {
-			bytes = almacen().leer(DestinoPreparado.desdeRegistro(bucket, objeto), tamanio).contenido();
+			bytes = almacen().leer(DestinoPreparado.desdeRegistro(bucket, objeto), maximo).contenido();
 		}
 		catch (FalloAlmacenDocumentos fallo) {
 			throw noDisponible();

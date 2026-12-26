@@ -105,15 +105,21 @@ class ListaNacionalTest {
 		})).pie()).isGreaterThan(base.pie() + 200);
 	}
 
-	/** El papel apaisado o más corto deja entrar menos filas; un papel desconocido se trata como el más corto. */
+	/** El papel, su orientación y sus márgenes definen cuánto entra. */
 	@Test
 	void elPapelDefineCuantoEntra() {
 		double a4 = medidas(sintetica(hoja -> { })).util();
 		double carta = medidas(sintetica(hoja -> hoja.getPrintSetup().setPaperSize(PrintSetup.LETTER_PAPERSIZE))).util();
-		double otro = medidas(sintetica(hoja -> hoja.getPrintSetup().setPaperSize(PrintSetup.LEGAL_PAPERSIZE))).util();
+		double oficio = medidas(sintetica(hoja -> hoja.getPrintSetup().setPaperSize(PrintSetup.LEGAL_PAPERSIZE))).util();
+		double a5Apaisado = medidas(sintetica(hoja -> {
+			hoja.getPrintSetup().setPaperSize(PrintSetup.A5_PAPERSIZE);
+			hoja.getPrintSetup().setLandscape(true);
+		})).util();
 		double apaisado = medidas(sintetica(hoja -> hoja.getPrintSetup().setLandscape(true))).util();
 		double margenes = medidas(sintetica(hoja -> hoja.setMargin(org.apache.poi.ss.usermodel.PageMargin.BOTTOM, 2.75))).util();
-		assertThat(carta).isLessThan(a4).isEqualTo(otro);
+		assertThat(carta).isLessThan(a4);
+		assertThat(oficio).isGreaterThan(a4);
+		assertThat(a5Apaisado).isLessThan(apaisado);
 		assertThat(apaisado).isLessThan(carta);
 		// Dos pulgadas más de margen inferior, a la escala de impresión y redondeadas.
 		assertThat(a4 - margenes).isBetween(130.0, 260.0);
@@ -142,6 +148,28 @@ class ListaNacionalTest {
 				desde = corte + 1;
 			}
 		}
+	}
+
+	/** Se avisa al cargarla: con cualquier lista saldría cortada en cualquier lado. */
+	@Test
+	void rechazaLoQueNoEntraEnUnaPagina() {
+		String papel = "tamaño de papel";
+		rechaza(papel, hoja -> hoja.getPrintSetup().setPaperSize(PrintSetup.EXECUTIVE_PAPERSIZE));
+		String largo = "no entra en una página";
+		rechaza(largo, hoja -> celda(hoja, 1, 1).getRow().setHeightInPoints(400), hoja -> celda(hoja, 2, 1).getRow().setHeightInPoints(400),
+				hoja -> celda(hoja, 3, 1).getRow().setHeightInPoints(400));
+		rechaza(largo, hoja -> celda(hoja, 120, 5).setCellValue("FIRMA"));
+		rechaza(largo, hoja -> {
+			var estilo = hoja.getWorkbook().createCellStyle();
+			estilo.setBorderBottom(BorderStyle.THIN);
+			celda(hoja, 200, 5).setCellStyle(estilo);
+		});
+	}
+
+	@SafeVarargs
+	private static void rechaza(String motivo, Consumer<XSSFSheet>... cambios) {
+		var revision = ValidadorPlantilla.revisar(sintetica(hoja -> java.util.Arrays.stream(cambios).forEach(c -> c.accept(hoja))), TipoCompetencia.NACIONAL);
+		assertThat(revision.rechazos()).singleElement().extracting(RevisionPlantilla.Hallazgo::mensaje).asString().contains(motivo);
 	}
 
 	/** Un nombre de varias líneas nunca achica una fila que la plantilla trae más alta. */

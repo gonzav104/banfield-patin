@@ -55,7 +55,7 @@ final class PlantillasGuardadas {
 
 	/** Los bytes exactos que se cargaron. Un archivo alterado se distingue de un almacenamiento que no responde: reintentar no lo arregla. */
 	static byte[] leer(ArchivosPrivados archivos, Registro r) {
-		return archivos.leer(r.bucket(), r.objeto(), r.tamanio(), r.sha(), () -> new ExcepcionNegocio(HttpStatus.CONFLICT, "PLANTILLA_DANIADA",
+		return archivos.leer(r.bucket(), r.objeto(), r.tamanio(), r.sha(), PaqueteXlsx.MAXIMO_COMPRIMIDO, () -> new ExcepcionNegocio(HttpStatus.CONFLICT, "PLANTILLA_DANIADA",
 				"El archivo guardado de la plantilla no coincide con el que se cargó."));
 	}
 }
