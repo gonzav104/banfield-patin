@@ -7,10 +7,15 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** V46: lo que la base garantiza por sí sola sobre las plantillas, aunque el servicio fallara. */
 @Tag("db")
@@ -104,6 +109,34 @@ class V46PlantillasListaDbTest {
 				assertThatThrownBy(() -> evento(runtime, new Clave(e.escuela(), e.temporada(), "NACIONAL", actor), primera, "PROBADA", null))
 						.hasStackTraceContaining("PLANTILLA_ACTOR_NO_ADMIN");
 			}
+		});
+	}
+
+	/** Sin el bloqueo del servicio: aunque las dos vean el mismo historial, la base acepta una sola. */
+	@Test
+	void dosCambiosALaVezNoDejanDosVigentes() throws Exception {
+		enBase((url, owner, sinUso, e) -> {
+			conceder(url, "f7", "u10bis");
+			var clave = new Clave(e.escuela(), e.temporada(), "NACIONAL", e.admin());
+			var origen = V41CompetenciaDbTest.fuente(url, V41CompetenciaDbTest.RUNTIME, V41CompetenciaDbTest.CLAVE);
+			var runtime = JdbcClient.create(origen);
+			UUID primera = cargar(runtime, clave, 1, "a");
+			UUID segunda = cargar(runtime, clave, 2, "b");
+			evento(runtime, clave, primera, "PROBADA", null);
+			evento(runtime, clave, segunda, "PROBADA", null);
+			var tx = new TransactionTemplate(new DataSourceTransactionManager(origen));
+			try (var hilo = Executors.newSingleThreadExecutor()) {
+				var otra = tx.execute(t -> {
+					evento(runtime, clave, primera, "ACTIVADA", 1);
+					// Ya validó contra el mismo historial y queda esperando a que termine esta transacción.
+					var espera = hilo.submit(() -> evento(JdbcClient.create(origen), clave, segunda, "ACTIVADA", 1));
+					assertThatThrownBy(() -> espera.get(500, TimeUnit.MILLISECONDS)).isInstanceOf(TimeoutException.class);
+					return espera;
+				});
+				assertThatThrownBy(() -> otra.get(10, TimeUnit.SECONDS)).hasStackTraceContaining("uq_lista_plantilla_evento_vigencia");
+			}
+			assertThat(owner.sql("SELECT plantilla_id FROM gestion_patin.lista_plantilla_evento WHERE evento = 'ACTIVADA'").query(UUID.class).list())
+					.containsExactly(primera);
 		});
 	}
 

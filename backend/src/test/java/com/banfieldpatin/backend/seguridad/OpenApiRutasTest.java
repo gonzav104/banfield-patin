@@ -246,4 +246,15 @@ class OpenApiRutasTest extends BaseOpenApiWebMvc {
 					.contains("VinculosVersionEsperada");
 		}
 	}
+
+	/** La carga rechaza una URL con parámetros: las tres partes van en el formulario. */
+	@Test
+	void laCargaDePlantillasDeclaraSusTresPartesEnElFormulario() throws Exception {
+		var carga = operacionDe(arbol(), "POST /api/admin/lista-buena-fe/plantillas");
+		assertThat(carga.path("parameters").isEmpty()).isTrue();
+		var esquema = carga.path("requestBody").path("content").path("multipart/form-data").path("schema");
+		assertThat(esquema.path("properties").propertyNames()).containsExactlyInAnyOrder("archivo", "temporadaId", "tipo");
+		assertThat(esquema.path("required").toString()).contains("archivo", "temporadaId", "tipo");
+		assertThat(esquema.path("properties").path("tipo").toString()).contains("APM", "NACIONAL");
+	}
 }

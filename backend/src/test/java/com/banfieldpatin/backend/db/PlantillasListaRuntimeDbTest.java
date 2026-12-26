@@ -255,6 +255,29 @@ class PlantillasListaRuntimeDbTest {
 		});
 	}
 
+	/** Lo que no se puede auditar no se hace ni se entrega. */
+	@Test
+	void sinAuditoriaNoHayCambiosNiDescargas() throws Exception {
+		enBase((url, owner, sinUso, e) -> {
+			conceder(url, "f7", "u10bis");
+			var servicio = Entorno.de(url, true).servicio();
+			var admin = new UsuarioAutenticado(e.admin(), e.escuela(), null, Rol.ADMIN);
+			UUID id = servicio.cargar(admin, e.temporada(), NACIONAL, PlantillasDePrueba.oficial(), SIN_DATOS).plantilla().id();
+			servicio.probar(admin, id, SIN_DATOS);
+			var antes = servicio.listar(admin, e.temporada());
+			String eventos = "SELECT count(*) FROM gestion_patin.lista_plantilla_evento";
+			int cantidad = owner.sql(eventos).query(Integer.class).single();
+			owner.sql("REVOKE INSERT ON gestion_patin.auditoria FROM " + V41CompetenciaDbTest.RUNTIME).update();
+			for (ThrowingCallable accion : List.<ThrowingCallable>of(() -> servicio.activar(admin, id, 0, SIN_DATOS), () -> servicio.probar(admin, id, SIN_DATOS),
+					() -> servicio.original(admin, id, SIN_DATOS),
+					() -> servicio.cargar(admin, e.temporada(), NACIONAL, PlantillasDePrueba.sintetica(5), SIN_DATOS))) {
+				assertThatThrownBy(accion).hasStackTraceContaining("auditoria");
+			}
+			assertThat(servicio.listar(admin, e.temporada())).isEqualTo(antes);
+			assertThat(owner.sql(eventos).query(Integer.class).single()).isEqualTo(cantidad);
+		});
+	}
+
 	private interface Tarea {
 		Object hacer(int i) throws Exception;
 	}

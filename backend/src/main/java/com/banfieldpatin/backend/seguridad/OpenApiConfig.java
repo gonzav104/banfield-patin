@@ -655,6 +655,7 @@ public class OpenApiConfig {
             respuestas.addApiResponse("200", new ApiResponse().description("Repetición de una carga confirmada, sin duplicado.").content(exito.getContent()).headers(exito.getHeaders()));
         }
 		if (clave.equals("POST /api/admin/lista-buena-fe/plantillas")) {
+			parametrosAlFormulario(operacion);
 			respuestas.addApiResponse("200", new ApiResponse().description("El mismo archivo ya estaba cargado: devuelve esa revisión, sin cambios.")
 					.content(exito.getContent()));
 		}
@@ -683,6 +684,16 @@ public class OpenApiConfig {
 		} else if (clave.startsWith("GET /api/auth/me")) {
 			operacion.setDescription("Identidad de la sesion actual; vale tambien con MFA pendiente.");
 		}
+	}
+
+	/** springdoc publica como parámetros de la URL los datos que acompañan al archivo en el formulario. */
+	private static void parametrosAlFormulario(Operation operacion) {
+		Schema<?> formulario = operacion.getRequestBody().getContent().get("multipart/form-data").getSchema();
+		operacion.getParameters().forEach(p -> {
+			formulario.addProperty(p.getName(), p.getSchema());
+			formulario.addRequiredItem(p.getName());
+		});
+		operacion.setParameters(null);
 	}
 
 	private static void agregar(Map<Integer, Set<String>> errores, int estado, String codigo) {
