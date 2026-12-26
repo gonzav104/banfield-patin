@@ -96,6 +96,12 @@ describe('good-faith list templates', () => {
     expect(screen.getByTestId('location')).toHaveTextContent(`temporada=${season.id}&tipo=NACIONAL`);
   });
 
+  it('does not ask for an APM template where none can be uploaded', async () => {
+    list(none);
+    open('?tipo=APM');
+    expect(await inUse()).toHaveTextContent('No se pueden generar listas APM de 2027. Las versiones ya confirmadas');
+  });
+
   it('ignores an address that names no season or type', async () => {
     list(none);
     open('?temporada=otra&tipo=REGIONAL');

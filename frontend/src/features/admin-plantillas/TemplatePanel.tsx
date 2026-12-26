@@ -39,7 +39,7 @@ function InUse({ templates, scope, disabled, onWithdraw }: { templates: Template
         <div className="space-y-2">
           <Status tone="error">Sin plantilla</Status>
           <p className="max-w-prose">
-            {last ? `Se retiró la revisión ${last.revision}. ` : ''}No se pueden generar listas {scope} hasta que actives una plantilla. Las versiones ya confirmadas se siguen descargando desde cada competencia.
+            {last ? `Se retiró la revisión ${last.revision}. ` : ''}No se pueden generar listas {scope}{templates.tipo === 'APM' ? '' : ' hasta que actives una plantilla'}. Las versiones ya confirmadas se siguen descargando desde cada competencia.
           </p>
         </div>
       )}

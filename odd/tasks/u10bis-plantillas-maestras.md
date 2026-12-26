@@ -265,3 +265,4 @@ Textual: «Apruebo la alternativa C para U10-BIS.» con las siete decisiones, lo
 - B4a (`fc5f354`): un área que señala otra hoja o corta una columna combinada se rechaza; una que llega a la última fila de la hoja se admite y no se corre. `docs/FASE-10-AUDITORIA.md` decía que una plantilla guardada antes de una regla nueva se detecta al generar: no es así, y se corrigió.
 - B4b: el foco ya no vuelve al aviso de rechazo; mientras se escribe o se descarga no se cambia de temporada ni de tipo; un diálogo confirma el estado que mostró al abrirse, y si cambió, el servidor lo rechaza; en APM no se ofrece cargar ni el enlace desde la lista.
 - GREEN: paquete de listas, 553 pruebas; suite del frontend, 2556.
+- Verificación focalizada de `fc5f354` y `1ab183c`: sin bloqueantes ni regresiones. Queda un caso menor: «Atrás» del navegador durante una escritura saltea el bloqueo, y un error de esa escritura no se ve. El estado que se muestra al volver es el real.

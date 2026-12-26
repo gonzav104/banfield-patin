@@ -33,7 +33,7 @@ Cada carga crea una revisión nueva. Ninguna se modifica ni se borra; una revisi
 - **Retirar** pide aceptar que no se van a poder generar listas. Si hay otra revisión probada, ofrece activarla en su lugar.
 - **Errores.** Cada código tiene un texto propio. El único texto del servidor que se muestra es el motivo del rechazo, porque nombra la celda y nunca su contenido.
 - **Respuesta que no llega.** La pantalla lo dice y vuelve a leer el estado. Repetir una carga es seguro: el mismo archivo no se duplica.
-- **Mientras algo se guarda o se descarga** no se puede cambiar de temporada ni de tipo: la respuesta siempre se ve donde corresponde.
+- **Mientras algo se guarda o se descarga** no se puede cambiar de temporada ni de tipo desde la pantalla. Con «Atrás» del navegador sí: en ese caso un error no llega a verse, y la pantalla muestra el estado real al volver.
 - **Diálogos.** Confirman el estado que mostraban al abrirse. Si cambió, no se hace nada y se pide revisar.
 - **Bandera apagada.** El acceso se ve y la pantalla informa que la gestión está deshabilitada.
 
