@@ -204,6 +204,7 @@ class ValidadorPlantillaTest {
 			estilo.setFont(letra);
 			celda(hoja, "F16").setCellStyle(estilo);
 		})), Motivo.ESTRUCTURA, "otra letra");
+		rechaza(nacional(CORRIDA.bytes((hoja, libro) -> libro.getFontAt(0).setFontName("Calibri"))), Motivo.ESTRUCTURA, "otra letra de base");
 	}
 
 	/** Sin formato, Excel mostraría la fecha de emisión como un número. */

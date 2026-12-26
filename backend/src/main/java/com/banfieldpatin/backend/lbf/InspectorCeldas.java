@@ -36,6 +36,8 @@ final class InspectorCeldas {
 	private static final double TOLERANCIA = 0.06;
 	private static final String LETRA = "Arial";
 	private static final int PUNTOS = 12;
+	/** La letra de base define cuántos píxeles mide cada carácter de ancho de columna. */
+	private static final int PUNTOS_DE_BASE = 11;
 	private static final Pattern LETRA_DE_PAGINA = Pattern.compile("&\"([^\",]*)(?:,(?:Regular|Bold|Italic|Bold Italic|Normal|Negrita|Cursiva|Negrita Cursiva))?\"");
 
 	private final XSSFWorkbook libro;
@@ -111,6 +113,10 @@ final class InspectorCeldas {
 		int columna = FormulaXlsx.columna(mapa.columnas().nombre()) - 1;
 		if (Math.abs(hoja.getColumnWidth(columna) / 256.0 - ANCHO_NOMBRE) > TOLERANCIA) {
 			rechazar(Motivo.ESTRUCTURA, lugar + ": la columna de nombres tiene otro ancho. Los nombres largos podrían salir cortados: hay que medirla de nuevo.");
+		}
+		var base = libro.getFontAt((int) libro.getStylesSource().getCellStyleXfAt(0).getFontId());
+		if (!LETRA.equals(base.getFontName()) || base.getFontHeightInPoints() != PUNTOS_DE_BASE) {
+			rechazar(Motivo.ESTRUCTURA, "El libro usa otra letra de base, que cambia el ancho de las columnas. Los nombres largos podrían salir cortados: hay que medirla de nuevo.");
 		}
 		for (int fila = mapa.primeraFila(); fila <= mapa.finDeTabla(); fila++) {
 			var celda = hoja.getRow(fila - 1) == null ? null : hoja.getRow(fila - 1).getCell(columna);

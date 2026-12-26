@@ -37,6 +37,8 @@ final class PlantillaSintetica {
 	/** {@code cambio} recibe la hoja Intermedia ya armada. */
 	byte[] bytes(Cambio cambio) {
 		try (var libro = new XSSFWorkbook(); var salida = new ByteArrayOutputStream()) {
+			libro.getFontAt(0).setFontName("Arial");
+			libro.getFontAt(0).setFontHeightInPoints((short) 11);
 			armar(libro, libro.createSheet("LBF_Modelo_Federados_"), "LISTA  DE  BUENA  FE – FEDERADOS");
 			var hoja = libro.createSheet(HOJA);
 			armar(libro, hoja, "LISTA  DE  BUENA  FE - INTERMEDIA");

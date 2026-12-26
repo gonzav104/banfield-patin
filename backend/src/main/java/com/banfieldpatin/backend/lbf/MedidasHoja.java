@@ -1,0 +1,112 @@
+package com.banfieldpatin.backend.lbf;
+
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.util.List;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
+
+import org.apache.poi.ss.usermodel.BorderStyle;
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellType;
+import org.apache.poi.ss.usermodel.PageMargin;
+import org.apache.poi.ss.usermodel.PrintSetup;
+import org.apache.poi.util.Units;
+import org.apache.poi.xssf.usermodel.XSSFClientAnchor;
+import org.apache.poi.xssf.usermodel.XSSFSheet;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+
+/**
+ * Los altos de una plantilla, en puntos de la hoja, para decidir dónde se cortan sus páginas.
+ *
+ * @param encabezado hasta los títulos incluidos
+ * @param titulos la fila que se repite en cada página
+ * @param filas cada fila de la tabla, hasta los dos responsables incluidos
+ * @param pie desde la tabla hasta lo último que se imprime
+ * @param util lo que entra en una página con la tabla a todo el ancho del papel
+ */
+record MedidasHoja(double encabezado, double titulos, List<Double> filas, double pie, double util) {
+
+	/** Márgenes laterales en pulgadas: con menos, muchas impresoras no llegan y la letra casi no crece. */
+	static final double LATERAL = 0.25;
+	private static final double PUNTOS_POR_PULGADA = 72;
+	/** Un carácter de ancho de columna con la letra de base de la plantilla, Arial 11, que exige {@link InspectorCeldas}: 8 píxeles. */
+	private static final double PUNTOS_POR_CARACTER = 8 * 0.75;
+	/** Ancho y alto en puntos. */
+	private static final double[] A4 = { 595.276, 841.89 };
+	private static final double[] CARTA = { 612, 792 };
+	private static final int REDONDEO = 10;
+
+	static MedidasHoja de(byte[] plantilla, MapaPlantilla mapa) {
+		try (var libro = new XSSFWorkbook(new ByteArrayInputStream(plantilla))) {
+			var hoja = libro.getSheet(mapa.hoja());
+			if (hoja == null) {
+				throw new PlantillaNoCompatibleException("El libro no tiene la hoja esperada.");
+			}
+			double tabla = hasta(hoja, mapa.finDeTabla());
+			return new MedidasHoja(hasta(hoja, mapa.titulos()), alto(hoja, mapa.titulos()),
+					IntStream.rangeClosed(mapa.primeraFila(), mapa.finDeTabla()).mapToObj(f -> alto(hoja, f)).toList(),
+					Math.max(0, fin(hoja) - tabla), util(hoja, mapa));
+		} catch (IOException e) {
+			throw new PlantillaNoCompatibleException("La plantilla no se puede leer.", e);
+		}
+	}
+
+	/** La suma de los altos desde la primera fila. */
+	private static double hasta(XSSFSheet hoja, int fila) {
+		return IntStream.rangeClosed(1, fila).mapToDouble(f -> alto(hoja, f)).sum();
+	}
+
+	private static double alto(XSSFSheet hoja, int fila) {
+		var r = hoja.getRow(fila - 1);
+		return r == null ? hoja.getDefaultRowHeightInPoints() : r.getZeroHeight() ? 0 : r.getHeightInPoints();
+	}
+
+	/** Dónde termina lo que se ve: un texto, un recuadro o una imagen. */
+	private static double fin(XSSFSheet hoja) {
+		int ultima = 0;
+		for (var fila : hoja) {
+			for (Cell celda : fila) {
+				if (seVe(celda)) {
+					ultima = Math.max(ultima, hoja.getMergedRegions().stream().filter(r -> r.isInRange(celda)).mapToInt(r -> r.getLastRow() + 1)
+							.findFirst().orElse(celda.getRowIndex() + 1));
+				}
+			}
+		}
+		double fin = hasta(hoja, ultima);
+		var dibujos = hoja.getDrawingPatriarch();
+		if (dibujos != null) {
+			for (var dibujo : dibujos.getShapes()) {
+				if (dibujo.getAnchor() instanceof XSSFClientAnchor ancla) {
+					fin = Math.max(fin, hasta(hoja, ancla.getRow2()) + Units.toPoints(ancla.getDy2()));
+				}
+			}
+		}
+		return fin;
+	}
+
+	private static boolean seVe(Cell celda) {
+		var estilo = celda.getCellStyle();
+		return celda.getCellType() != CellType.BLANK
+				|| Stream.of(estilo.getBorderTop(), estilo.getBorderBottom(), estilo.getBorderLeft(), estilo.getBorderRight()).anyMatch(b -> b != BorderStyle.NONE);
+	}
+
+	/**
+	 * La hoja se achica hasta que entra a lo ancho, y nunca se agranda. Se cuenta solo el ancho de la tabla: si algo sobresale, Excel achica
+	 * más y sobra lugar. Con la plantilla de 2026, Excel 16 admite cerca de un 3 % más que esta cuenta.
+	 */
+	private static double util(XSSFSheet hoja, MapaPlantilla mapa) {
+		var pagina = hoja.getPrintSetup();
+		// Otro papel se trata como carta, que es más corto en proporción: a lo sumo sobra lugar.
+		double[] papel = pagina.getPaperSize() == PrintSetup.A4_PAPERSIZE ? A4 : CARTA;
+		double ancho = (pagina.getLandscape() ? papel[1] : papel[0]) - 2 * LATERAL * PUNTOS_POR_PULGADA;
+		double alto = (pagina.getLandscape() ? papel[0] : papel[1])
+				- (hoja.getMargin(PageMargin.TOP) + hoja.getMargin(PageMargin.BOTTOM)) * PUNTOS_POR_PULGADA;
+		var c = mapa.columnas();
+		var columnas = Stream.of(c.orden(), c.licencia(), c.numero(), c.funcion(), c.nombre(), c.nacimiento(), c.documento(), c.categoria())
+				.mapToInt(FormulaXlsx::columna).summaryStatistics();
+		double tabla = IntStream.rangeClosed(columnas.getMin(), columnas.getMax()).filter(i -> !hoja.isColumnHidden(i - 1))
+				.mapToDouble(i -> hoja.getColumnWidth(i - 1) / 256.0 * PUNTOS_POR_CARACTER).sum();
+		return Math.floor(alto * Math.max(1, tabla / ancho) / REDONDEO) * REDONDEO;
+	}
+}

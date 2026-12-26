@@ -110,7 +110,7 @@ class VerificadorListaTest {
 			"texto con otro formato|texto de la celda E14|xl/worksheets/sheet2.xml|<is><t[^>]*>Apellido2 Nombre</t></is>|<is><r><rPr><sz val=\"40\"/></rPr><t>Apellido2 Nombre</t></r></is>",
 			"agregado dentro de una celda|contenido de la celda A40|xl/worksheets/sheet2.xml|<c r=\"A40\"([^>]*)/>|<c r=\"A40\"$1><is><t>x</t></is></c>" })
 	void detieneLoQueNadieAutorizo(String caso, String motivo, String parte, String antes, String despues) throws Exception {
-		var cambios = ListaNacional.cambios(NACIONAL, ListasDePrueba.conNombre(12, "Apellido1 " + ListasDePrueba.APELLIDO_LARGO, ListasDePrueba.NOMBRE_LARGO),
+		var cambios = ListaNacional.cambios(NACIONAL.abrir(), NACIONAL.mapa, ListasDePrueba.conNombre(12, "Apellido1 " + ListasDePrueba.APELLIDO_LARGO, ListasDePrueba.NOMBRE_LARGO),
 				ListasDePrueba.EMISION);
 		byte[] libro = alterar(ListaNacional.aplicar(NACIONAL.abrir(), cambios), parte, antes, despues);
 		assertThatThrownBy(() -> VerificadorLista.comprobar(NACIONAL.abrir(), libro, cambios))
@@ -146,7 +146,7 @@ class VerificadorListaTest {
 	/** Sin declararlo, ni una fila más alta ni otra forma de imprimir. */
 	@Test
 	void elAltoYLaImpresionSoloCambianSiSeDeclaran() throws Exception {
-		var c = ListaNacional.cambios(NACIONAL, ListasDePrueba.conNombre(3, ListasDePrueba.APELLIDO_LARGO, ListasDePrueba.NOMBRE_LARGO), ListasDePrueba.EMISION);
+		var c = ListaNacional.cambios(NACIONAL.abrir(), NACIONAL.mapa, ListasDePrueba.conNombre(3, ListasDePrueba.APELLIDO_LARGO, ListasDePrueba.NOMBRE_LARGO), ListasDePrueba.EMISION);
 		byte[] libro = ListaNacional.aplicar(NACIONAL.abrir(), c);
 		var sinAltos = new VerificadorLista.Cambios(c.hoja(), c.insercion(), c.agregadas(), c.valores(), c.formulas(), c.reducidas(), Map.of(), c.centradas(), c.impresion());
 		var sinAjuste = new VerificadorLista.Cambios(c.hoja(), c.insercion(), c.agregadas(), c.valores(), c.formulas(), c.reducidas(), c.partidas(), c.centradas(), null);
@@ -158,7 +158,7 @@ class VerificadorListaTest {
 
 	/** Los cambios llevan nombres, documentos y fechas: impresos por error, no los muestran. */
 	@Test
-	void losCambiosNoSeImprimen() {
+	void losCambiosNoSeImprimen() throws Exception {
 		assertThat(cambios(3).toString()).doesNotContain("Apellido", "4000000", "2013");
 	}
 
@@ -212,8 +212,8 @@ class VerificadorListaTest {
 		return hoja.guardar().escribir();
 	}
 
-	private static VerificadorLista.Cambios cambios(int cantidad) {
-		return ListaNacional.cambios(NACIONAL, ListasDePrueba.lista(TipoCompetencia.NACIONAL, cantidad), ListasDePrueba.EMISION);
+	private static VerificadorLista.Cambios cambios(int cantidad) throws Exception {
+		return ListaNacional.cambios(NACIONAL.abrir(), NACIONAL.mapa, ListasDePrueba.lista(TipoCompetencia.NACIONAL, cantidad), ListasDePrueba.EMISION);
 	}
 
 	/** Cambia la primera aparición, que tiene que existir. */
