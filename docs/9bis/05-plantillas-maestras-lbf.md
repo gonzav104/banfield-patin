@@ -246,7 +246,7 @@ Vaciar una lista usada no alcanza: en la prueba de viabilidad los textos borrado
 | --- | --- |
 | Ninguna, o por columnas o filas enteras que cubren todo | Se admite |
 | Deja afuera el título, el encabezado, los títulos de las columnas, un deportista, un responsable o una columna de la tabla | Se rechaza y se nombra lo que falta |
-| Más de una | Se rechaza: cada una se imprime en hojas separadas |
+| Más de una, o la que señala otra hoja | Se rechaza: cada una se imprime en hojas separadas, y la otra no dice nada de Intermedia |
 | Deja afuera otro contenido, como la firma o una imagen | Se avisa: lo decide ADMIN |
 
 Al agregar filas, el área crece con la tabla.

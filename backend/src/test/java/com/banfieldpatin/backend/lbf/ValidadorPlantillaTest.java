@@ -215,6 +215,23 @@ class ValidadorPlantillaTest {
 		assertThat(revision.rechazos()).singleElement().extracting(Hallazgo::mensaje).asString().contains(afuera).contains("Ampliala o quitala");
 	}
 
+	@Test
+	void rechazaUnAreaDeImpresionQueCortaUnaColumnaCombinada() {
+		rechaza(nacional(CORRIDA.bytes((hoja, libro) -> {
+			hoja.addMergedRegion(CellRangeAddress.valueOf("I14:J14"));
+			libro.setPrintArea(libro.getSheetIndex(hoja), "$B$7:$I$24");
+		})), Motivo.ESTRUCTURA, "deja afuera columnas de la tabla");
+	}
+
+	/** El área guardada para Intermedia puede nombrar otra hoja: no dice qué se imprime de esta. */
+	@Test
+	void rechazaUnAreaDeImpresionQueSenalaOtraHoja() {
+		rechaza(nacional(CORRIDA.bytes((hoja, libro) -> {
+			libro.setPrintArea(libro.getSheetIndex(hoja), "$B$7:$I$24");
+			libro.getName("_xlnm.Print_Area").setRefersToFormula("'" + libro.getSheetName(0) + "'!$B$7:$I$24");
+		})), Motivo.ESTRUCTURA, "el área de impresión señala otra hoja");
+	}
+
 	/** Cada área se imprime en hojas separadas: los deportistas quedarían sin encabezado y los cortes, mal calculados. */
 	@Test
 	void rechazaVariasAreasDeImpresion() {
@@ -222,7 +239,7 @@ class ValidadorPlantillaTest {
 	}
 
 	@ParameterizedTest
-	@CsvSource(delimiter = '|', value = { "$B$7:$I$24", "$A$1:$Z$60", "$B:$I", "$7:$24" })
+	@CsvSource(delimiter = '|', value = { "$B$7:$I$24", "$A$1:$Z$60", "$B:$I", "$7:$24", "$1:$1048576", "$A$1:$I$1048576" })
 	void admiteUnAreaDeImpresionCompleta(String area) {
 		var revision = nacional(conArea(area));
 		assertThat(revision.rechazos()).isEmpty();
