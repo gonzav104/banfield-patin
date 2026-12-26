@@ -29,6 +29,7 @@ import org.springframework.test.web.servlet.request.AbstractMockHttpServletReque
 import com.banfieldpatin.backend.compartido.RelojConfig;
 import com.banfieldpatin.backend.compartido.error.ManejadorGlobalErrores;
 import com.banfieldpatin.backend.competencias.TipoCompetencia;
+import com.banfieldpatin.backend.lbf.dto.PlantillaEnUso;
 import com.banfieldpatin.backend.lbf.dto.PlantillasPorTipo;
 import com.banfieldpatin.backend.seguridad.CookieBearerTokenResolver;
 import com.banfieldpatin.backend.seguridad.CookieSesion;
@@ -118,7 +119,7 @@ class PlantillaListaControllerWebMvcTest {
 			}
 		}
 		verifyNoInteractions(servicio);
-		when(servicio.activar(any(), any(), anyLong(), any())).thenReturn(new PlantillasPorTipo(TipoCompetencia.NACIONAL, "4", List.of()));
+		when(servicio.activar(any(), any(), anyLong(), any())).thenReturn(new PlantillasPorTipo(TipoCompetencia.NACIONAL, "4", List.of(), PlantillaEnUso.CARGADA, List.of()));
 		mvc.perform(conCsrf(post(UNA + "/activacion").cookie(sesion(Rol.ADMIN)).contentType(MediaType.APPLICATION_JSON).content("{\"versionEsperada\":\"3\"}")))
 				.andExpect(status().isOk()).andExpect(jsonPath("$.version").value("4"));
 	}
