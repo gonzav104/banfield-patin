@@ -19,6 +19,22 @@ Solo ADMIN, desde Competencias → «Plantillas de listas». Hay una plantilla v
 
 Cada carga crea una revisión nueva. Ninguna se modifica ni se borra; una revisión anterior se puede volver a activar.
 
+### Pantalla
+`/admin/competencias/plantillas?temporada=…&tipo=NACIONAL|APM`. Se llega desde Competencias y desde una lista a la que le falta la plantilla.
+
+| Parte | Qué hace |
+| --- | --- |
+| Con qué salen las listas | Dice si se usa una revisión, la copia del sistema o ninguna. Desde ahí se retira la vigente |
+| Cargar una plantilla | Muestra los motivos del rechazo agrupados, con la celda o la parte a corregir. En APM no aparece hasta C1 |
+| Revisiones | Estado, avisos, campos detectados, prueba, original y activación |
+| Activaciones y retiros | Fecha de cada cambio, del último al primero |
+
+- **Activar** pide confirmar que se comprobó la prueba en Excel y dice qué reemplaza. El reemplazo es un solo paso: la temporada nunca queda sin plantilla.
+- **Retirar** pide aceptar que no se van a poder generar listas. Si hay otra revisión probada, ofrece activarla en su lugar.
+- **Errores.** Cada código tiene un texto propio. El único texto del servidor que se muestra es el motivo del rechazo, porque nombra la celda y nunca su contenido.
+- **Respuesta que no llega.** La pantalla lo dice y vuelve a leer el estado. Repetir una carga es seguro: el mismo archivo no se duplica.
+- **Bandera apagada.** El acceso se ve y la pantalla informa que la gestión está deshabilitada.
+
 ### Qué pasa con las listas
 | Situación | Comportamiento |
 | --- | --- |

@@ -250,3 +250,12 @@ Textual: «Apruebo la alternativa C para U10-BIS.» con las siete decisiones, lo
 - Decisión: la API dice con qué plantilla salen las listas, con la misma regla que usa el generador. La pantalla no necesita saber que 2026 es especial.
 - Los dos campos se agregan; nada existente cambia.
 - Risk: item 3 (archivo oficial y contrato de la API). Una plantilla mal admitida imprime listas incompletas sin que nadie lo note.
+
+### L23 — 2026-12-26 — B4b: pantalla de plantillas
+- RED: 28 pruebas de la pantalla fallaron sin la ruta. GREEN: suite del frontend, 2552 pruebas; tipos y lint sin observaciones.
+- E2E real nuevo (`plantillas.real.spec.ts`, shard 2) en local, con PostgreSQL 17 y roles reales: temporada sin plantilla, rechazo por área de impresión, carga, prueba, activación, lista confirmada, reemplazo y retiro. 4 de 4. También `competencias.real.spec.ts`, 5 de 5, con la bandera encendida.
+- La bandera se enciende solo en el backend descartable de los E2E. El shard 3 la prueba apagada, como en producción.
+- Capturas de 11 estados en 320, 390, 820 y 1280 px y en ambos temas: sin desborde ni observaciones de axe. Demo y comparativas en la carpeta de evidencias.
+- Decisión: activar un reemplazo es una sola operación; el diálogo de retiro la ofrece cuando hay otra revisión probada.
+- Decisión: en APM se informa que todavía no se puede cargar (C1), en lugar de dejar que el servidor rechace el archivo.
+- Risk: none en la pantalla; el contrato que usa es el de B4a.

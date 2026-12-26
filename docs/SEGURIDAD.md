@@ -730,7 +730,7 @@ limitaciones: `docs/U22-EMPADRONAMIENTO.md`, §13.
 
 - **Alcance:** solo ADMIN (`/api/admin/lista-buena-fe/plantillas`). La escuela y el actor salen de la sesión; una plantilla o
   temporada de otra escuela responde el mismo `404` que una inexistente.
-- **Bandera** `LISTA_PLANTILLAS_HABILITADAS` (`false` por defecto): apagada, la carga se rechaza sin leer el archivo.
+- **Bandera** `LISTA_PLANTILLAS_HABILITADAS` (`false` por defecto): apagada, la carga se rechaza sin leer el archivo. El backend descartable de los E2E la enciende (`E2E_PLANTILLAS`), salvo en el shard 3.
 - **Carga:** cabecera CSRF, cuota de recepción, antivirus y validación estructural, en ese orden, antes de guardar. Si el
   antivirus no responde, no se acepta. El nombre del archivo no se usa, no se guarda ni se registra.
 - **Datos personales:** un archivo con datos de personas se rechaza. Los mensajes nombran la celda, nunca su valor.
