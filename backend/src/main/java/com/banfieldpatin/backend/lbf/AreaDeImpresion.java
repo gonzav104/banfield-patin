@@ -21,9 +21,18 @@ final class AreaDeImpresion {
 
 	/** Vacío si no hay ninguna definida: se imprime todo. */
 	static List<CellRangeAddress> de(XSSFSheet hoja) {
+		return referencias(hoja).map(AreaDeImpresion::rango).toList();
+	}
+
+	/** Si nombra otra hoja, no dice qué se imprime de esta. */
+	static boolean esDeOtraHoja(XSSFSheet hoja) {
+		return referencias(hoja).map(area -> area.getFirstCell().getSheetName()).anyMatch(nombre -> nombre != null && !nombre.equalsIgnoreCase(hoja.getSheetName()));
+	}
+
+	private static Stream<AreaReference> referencias(XSSFSheet hoja) {
 		var libro = hoja.getWorkbook();
 		String area = libro.getPrintArea(libro.getSheetIndex(hoja));
-		return area == null ? List.of() : Stream.of(AreaReference.generateContiguous(EXCEL, area)).map(AreaDeImpresion::rango).toList();
+		return area == null ? Stream.empty() : Stream.of(AreaReference.generateContiguous(EXCEL, area));
 	}
 
 	/** Un área por columnas o por filas enteras no nombra sus extremos: POI devuelve -1. */
@@ -58,7 +67,10 @@ final class AreaDeImpresion {
 		if (!filas(area, mapa.ultimaFila() + 1, mapa.finDeTabla())) {
 			faltan.add("los responsables");
 		}
-		if (area.getFirstColumn() > columnas.getMin() || area.getLastColumn() < columnas.getMax()) {
+		boolean combinadaCortada = hoja.getMergedRegions().stream()
+				.filter(r -> r.intersects(new CellRangeAddress(mapa.titulos() - 1, mapa.finDeTabla() - 1, columnas.getMin(), columnas.getMax())))
+				.anyMatch(r -> area.getFirstColumn() > r.getFirstColumn() || area.getLastColumn() < r.getLastColumn());
+		if (combinadaCortada || area.getFirstColumn() > columnas.getMin() || area.getLastColumn() < columnas.getMax()) {
 			faltan.add("columnas de la tabla");
 		}
 		return faltan;

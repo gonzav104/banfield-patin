@@ -120,6 +120,10 @@ final class InspectorCeldas {
 			rechazar(Motivo.ESTRUCTURA, lugar + ": tiene más de un área de impresión y cada una sale en hojas separadas. " + ARREGLO_DEL_AREA);
 			return;
 		}
+		if (AreaDeImpresion.esDeOtraHoja(hoja)) {
+			rechazar(Motivo.ESTRUCTURA, lugar + ": el área de impresión señala otra hoja. " + ARREGLO_DEL_AREA);
+			return;
+		}
 		var area = areas.getFirst();
 		var faltan = AreaDeImpresion.faltantes(area, hoja, mapa);
 		if (!faltan.isEmpty()) {

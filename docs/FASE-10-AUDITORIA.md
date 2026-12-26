@@ -35,7 +35,7 @@ A definir con una prueba de carga: cuántas listas simultáneas admite el servid
 | --- | --- | --- |
 | Fila de títulos muy alta, papel A5 apaisado y nombres de 200 caracteres a la vez | La página puede pasarse unos puntos y Excel agrega un corte | A4 |
 | El archivo guardado de una plantilla creció por encima de 5 MB | Se informa `ALMACEN_NO_DISPONIBLE` en lugar de `PLANTILLA_DANIADA`. No se entrega nada | A7 |
-| Una regla de validación nueva no alcanza a las plantillas ya guardadas | Probar y activar no vuelven a validarlas. Se detecta al generar, con `409` | A7 |
+| Una regla de validación nueva no alcanza a las plantillas ya guardadas | Probar, activar y generar no vuelven a validarlas: solo se responde `409` si el sistema no puede completarla. Un área de impresión incompleta guardada antes de B4 no se detectaría. Hoy no hay ninguna: la bandera nunca se encendió | A7 |
 | Al confirmar, falla el almacenamiento con las plantillas encendidas | El mensaje ofrece el borrador, que también puede fallar | A3 |
 | Documentos de la prueba descargable (90.000.0xx) | No existen hoy, pero la numeración podría alcanzarlos | A10 |
 

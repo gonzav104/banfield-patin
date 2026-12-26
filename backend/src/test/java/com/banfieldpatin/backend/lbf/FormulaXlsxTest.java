@@ -18,7 +18,8 @@ class FormulaXlsxTest {
 			"1E9+A8|1E9+A11", "1.5E+9*A8|1.5E+9*A11", "Otra!A8+'Otra hoja'!A9|Otra!A8+'Otra hoja'!A9", "Otra!A8:B9|Otra!A8:B9",
 			"'Lista de prueba'!A8:B9|'Lista de prueba'!A11:B12", "'LISTA DE PRUEBA'!$A$8|'LISTA DE PRUEBA'!$A$11",
 			"IF(A8>0,#REF!,#N/A)|IF(A11>0,#REF!,#N/A)", "Total_A8+A8|Total_A8+A11", "XFE9+A8|XFE9+A11", "A8.B|A8.B", "a8|a11",
-			"IFERROR(A8/B8,{1,2})|IFERROR(A11/B11,{1,2})", "A8:INDEX(A:A,9)|A11:INDEX(A:A,9)" })
+			"IFERROR(A8/B8,{1,2})|IFERROR(A11/B11,{1,2})", "A8:INDEX(A:A,9)|A11:INDEX(A:A,9)",
+			"$A$8:$F$1048576|$A$11:$F$1048576", "$1:$1048576|$1:$1048576" })
 	void correLasReferenciasPropias(String formula, String esperada) {
 		assertThat(FormulaXlsx.insertar(formula, "Lista de prueba", true, 8, 3)).isEqualTo(esperada);
 	}
@@ -51,6 +52,7 @@ class FormulaXlsxTest {
 		assertThatThrownBy(() -> FormulaXlsx.copiar("A1", -1, 0)).isInstanceOf(PlantillaNoCompatibleException.class);
 		assertThatThrownBy(() -> FormulaXlsx.copiar("XFD1", 0, 1)).isInstanceOf(PlantillaNoCompatibleException.class);
 		assertThatThrownBy(() -> FormulaXlsx.insertar("A1048576", "x", true, 8, 1)).isInstanceOf(PlantillaNoCompatibleException.class);
+		assertThatThrownBy(() -> FormulaXlsx.insertar("$A$1048576:$B$1048576", "x", true, 8, 1)).isInstanceOf(PlantillaNoCompatibleException.class);
 	}
 
 	@ParameterizedTest
