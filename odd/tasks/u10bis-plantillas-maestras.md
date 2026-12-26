@@ -12,6 +12,8 @@ Rama del diseño: `docs/9bis-u10bis-plantillas-maestras` · entrega: un PR por u
 - S6 · APM (reescrita en L17): «Ya conseguí la plantilla oficial FORMATO LBF 2026 (1).xls.» «APM acepta XLSX.» «Las abreviaturas son una convención interna de Banfield. No necesitamos un instructivo oficial para ellas.» «Se forman mediante las iniciales de categoría, rama y divisional.» «Ejemplos: CDT, CVT y SDT.» «No implementes C1 todavía.» «Mantener el funcionamiento actual» hasta C1.
 - S7 · Privacidad: «No utilices archivos con datos personales como plantillas.» «Incorporá una regla permanente para evitar que datos personales reales aparezcan en logs, conversaciones, pruebas, evidencias o repositorios.» «Utilizá exclusivamente datos sintéticos durante el desarrollo.»
 - S8 · Límites: «Separá la adaptación del generador de la gestión administrativa de plantillas.» «Presentame el plan antes de escribir código.» «No integres U10 hasta mi aprobación visual definitiva.» «No inicies U11 ni Fase 10, no actives banderas ni despliegues.» «Primero resolvamos la privacidad y cerremos U10. Después avanzaremos con A1 y A2 de U10-BIS.»
+- S9 · Restauración (solo documentada): «documentá una unidad independiente para resolverla antes de producción, considerando: Restauración únicamente de archivos cuyo contenido coincida con el SHA-256 registrado. Conservación del historial y las revisiones originales. Operación exclusiva de ADMIN, con autorización y auditoría. Protección ante concurrencia y aislamiento por escuela. No implementes todavía esa recuperación.»
+- S10 · Generador (B3): «Generación mediante la plantilla activa correspondiente.» «Respeto del aislamiento por escuela, temporada y tipo de competencia.» «Conservación de todas las versiones históricas confirmadas.» «Compatibilidad con el funcionamiento actual cuando la bandera esté apagada.» «Manejo explícito de plantillas inexistentes, incompatibles, dañadas o inaccesibles.» «Verificación de integridad y pruebas de regresión.»
 
 ## Tasks
 - [x] T0 · Diseño funcional, técnico, riesgos y unidades (S8) · inline
@@ -26,9 +28,12 @@ Rama del diseño: `docs/9bis-u10bis-plantillas-maestras` · entrega: un PR por u
 
 **Etapa B · Gestión de plantillas**
 - [x] B1 · S4, S7 · inline · Validación estructural, de seguridad y de privacidad; detección del mapa por rótulos. Verificación independiente (seguridad). Evidencia en L13 a L16. Integrada (L17, #183, `93b5d15`).
-- [ ] B2 · S4, S5, S7 · inline · V46, almacenamiento, API ADMIN, permisos, auditoría y bandera apagada. Verificación independiente (datos, permisos y concurrencia). Implementada, verificada y revisada; evidencia en L18. Falta la integración, que decide el responsable (#184).
-- [ ] B3 · S1, S4, S5 · El generador usa la plantilla vigente; se quita la restricción fija a 2026; prueba de que las versiones confirmadas no cambian.
+- [x] B2 · S4, S5, S7 · inline · V46, almacenamiento, API ADMIN, permisos, auditoría y bandera apagada. Verificación independiente (datos, permisos y concurrencia). Implementada, verificada y revisada; evidencia en L18. Integrada (L19, #184, `9df3857`).
+- [ ] B3 · S1, S4, S5, S10 · inline · El generador usa la plantilla vigente; se quita la restricción fija a 2026; prueba de que las versiones confirmadas no cambian.
 - [ ] B4 · S4 · Pantalla ADMIN: cargar, revisar, probar y activar. Responsive, accesible, ambos temas, E2E y demo.
+
+**Antes de producción** (sin empezar; requiere autorización)
+- [ ] R1 · S9 · Restaurar archivos perdidos del almacenamiento. Diseño en `docs/9bis/05-plantillas-maestras-lbf.md`, «Unidad pendiente». Riesgo alto previsto: datos, permisos y concurrencia.
 
 **Etapa C · APM** (sin empezar; requiere autorización)
 - [ ] C1 · S1, S3, S6 · APM con el motor y la abreviatura interna de categoría; retiro del generador anterior.
@@ -198,3 +203,10 @@ Textual: «Apruebo la alternativa C para U10-BIS.» con las siete decisiones, lo
 - Observación para más adelante: si se pierde un objeto guardado, volver a cargar el mismo archivo devuelve la revisión existente y no lo repone. Responde `503`; hoy el remedio es restaurar el objeto.
 - La carga documental existente tiene el mismo defecto de OpenAPI (`tipo` figura en la URL). No se tocó: es un contrato en uso, fuera de B2.
 - RDD con consentimiento («granted»): `7b15dd2` aprobado sin observaciones; `f5074c5` a `68bac79`, aprobado sin nada bloqueante. Se corrigieron sus observaciones: la prueba descargable usa también el cupo de procesamiento, una plantilla que ya no se puede completar deja constancia en el registro sin citar su contenido y tiene su prueba, y se aclararon nombres y comentarios. No se tomó la reposición de un objeto perdido: el historial no admite cambios y requiere una decisión aparte.
+
+### L19 — 2026-12-26 — B2 integrada, R1 documentada y B3 autorizada
+- Verificación independiente previa, focalizada en `514e5c8` y en la corrección de OpenAPI: completa y sin bloqueantes. Con un solo cupo, cargar y probar funcionan y el permiso siempre se libera; ocupado, no quedan eventos ni auditoría. OpenAPI solo agrega lo nuevo.
+- Observaciones menores que no se tomaron: la prueba lee el archivo guardado antes de pedir el cupo, y sin la carga documental encendida responde `ALMACEN_NO_DISPONIBLE`.
+- #184 integrado con merge commit `9df3857`.
+- Autorización, textual: «Autorizo integrar el PR #184 mediante merge commit, previa confirmación de que la verificación independiente de B2 está completa y sin bloqueantes. Incluí una comprobación focalizada del último commit 514e5c8. Verificá posteriormente la CI completa de main.» «Una vez verificada la CI de main, autorizo avanzar con B3» (S10). «Cumplí ODD, verificación independiente, RDD y CI según corresponda. Autorizo commits, publicación y apertura del PR de B3. No integres B3 ni avances con B4 sin mi aprobación. No actives banderas, no despliegues ni inicies U11 o Fase 10.»
+- La recuperación de archivos perdidos queda como R1 (S9), sin implementar.

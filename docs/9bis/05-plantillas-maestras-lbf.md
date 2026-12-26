@@ -1,6 +1,6 @@
 # U10-BIS · Plantillas maestras de la lista de buena fe
 
-**Estado (26/12/2026):** alternativa C y plan aprobados, U10 integrada. El motor (A1), Nacional con su verificador (A2) y la validación de plantillas (B1) están integrados; APM sigue con el generador anterior. El almacenamiento y la API (B2) están en revisión, con la bandera apagada. Unidades y bitácora en `odd/tasks/u10bis-plantillas-maestras.md`.
+**Estado (26/12/2026):** alternativa C y plan aprobados, U10 integrada. El motor (A1), Nacional con su verificador (A2), la validación de plantillas (B1) y su almacenamiento y API (B2) están integrados, con la bandera apagada; APM sigue con el generador anterior. Unidades y bitácora en `odd/tasks/u10bis-plantillas-maestras.md`.
 
 ## Resultado buscado
 
@@ -206,6 +206,29 @@ Vaciar una lista usada no alcanza: en la prueba de viabilidad los textos borrado
 ### Dónde viven los originales
 Solo en el almacenamiento privado. **El repositorio es público:** no se versionan originales, ni siquiera en pruebas. Las pruebas usan libros sintéticos y las copias sanitizadas existentes.
 
+## Unidad pendiente: restaurar archivos perdidos (R1)
+**Obligatoria antes de producción. Documentada, sin implementar: requiere autorización.**
+
+Las plantillas y las listas confirmadas guardan en la base la huella de su archivo, y el archivo en el almacenamiento privado. Si el archivo se pierde o se altera, el sistema no lo entrega, pero tampoco ofrece cómo reponerlo: volver a cargar la misma plantilla devuelve la revisión existente.
+
+### Requisitos
+| Tema | Regla |
+| --- | --- |
+| Contenido | Solo se acepta un archivo cuyo tamaño y SHA-256 coincidan con los registrados. Pasa antes por el antivirus y, ya guardado, se vuelve a leer y a comparar |
+| Historial | Ninguna revisión, versión ni evento cambia. La restauración es un registro nuevo que solo se agrega |
+| Quién | Solo ADMIN, con CSRF y la bandera de plantillas encendida |
+| Auditoría | Actor, fecha, recurso, revisión o versión y resultado, también si se rechaza. Nunca el nombre del archivo ni su contenido |
+| Aislamiento | La escuela sale de la sesión. Un recurso ajeno responde el mismo `404` que uno inexistente |
+| Concurrencia | Dos restauraciones simultáneas dejan una sola vigente. Si el archivo guardado está sano, no se reemplaza |
+
+### Propuesta a confirmar al iniciarla
+- **Dónde queda el archivo.** En un objeto nuevo, referido por una tabla que solo admite agregar. La lectura usa la última restauración y, si no hay, el objeto original. Reescribir el objeto original no sirve: el almacenamiento no admite pisar uno que existe, así que un archivo alterado seguiría sin arreglo.
+- **Alcance.** Plantillas y listas confirmadas, que comparten el almacenamiento. Los documentos de deportistas y tutores quedan afuera: tienen su propio circuito.
+- **Diagnóstico.** Distinguir archivo alterado de almacenamiento sin respuesta, para no pedir una restauración por un corte momentáneo.
+- **Pruebas.** Huella distinta, archivo sano, dos escuelas, dos restauraciones a la vez, falla del almacenamiento y falla de la auditoría.
+
+Mientras tanto, la única salida es restaurar el objeto desde un respaldo del almacenamiento.
+
 ## Riesgos
 
 | Riesgo | Mitigación |
@@ -217,6 +240,7 @@ Solo en el almacenamiento privado. **El repositorio es público:** no se version
 | Detección equivocada de una columna | Rechazo ante ambigüedad, revisión de ADMIN y prueba obligatoria |
 | Reglas de categoría distintas en 2027 | La plantilla no cambia reglas: si el instructivo nuevo las modifica, es otra unidad |
 | Pérdida del historial | Sin actualizar ni borrar; las versiones guardan su propio archivo |
+| Pérdida de un archivo guardado | No se entrega nada que no coincida con su huella. Reponerlo es R1, antes de producción |
 | Almacenamiento privado no habilitado | Igual que hoy: responde `503`. Falta admitir XLSX en el bucket |
 
 ## Pendientes externos
