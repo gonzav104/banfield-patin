@@ -1,6 +1,6 @@
 # U10-BIS · Plantillas maestras de la lista de buena fe
 
-**Estado (26/12/2026):** alternativa C y plan aprobados, U10 integrada. El motor (A1), Nacional con su verificador (A2), la validación de plantillas (B1), su almacenamiento y API (B2) y el uso de la vigente al generar (B3) están integrados, con la bandera apagada; la pantalla (B4) está en revisión; APM sigue con el generador anterior. Unidades y bitácora en `odd/tasks/u10bis-plantillas-maestras.md`.
+**Estado (27/12/2026):** alternativa C y plan aprobados, U10 integrada. El motor (A1), Nacional con su verificador (A2), la validación de plantillas (B1), su almacenamiento y API (B2), el uso de la vigente al generar (B3) y la pantalla (B4) están integrados, con la bandera apagada. APM sigue con el generador anterior; su diseño, aprobado, está en `06-apm-c1-diseno.md`. Unidades y bitácora en `odd/tasks/u10bis-plantillas-maestras.md`.
 
 ## Resultado buscado
 
@@ -80,7 +80,7 @@ Diseño pendiente de C1, todavía sin implementar.
 | CVT | Cuarta Varones Transición |
 | SDT | Sexta Damas Transición |
 
-- **A definir en C1.** Rama y divisional son texto libre: falta decidir qué se hace si están vacías, si tienen varias palabras o si dos comparten inicial.
+- **Definido en C1.** Matriz completa y decisiones definitivas: `06-apm-c1-diseno.md`.
 - **Mientras tanto** sigue el generador actual, con la categoría en texto completo. Nacional usa siempre el texto completo.
 
 ## Diseño técnico
@@ -250,9 +250,9 @@ Vaciar una lista usada no alcanza: en la prueba de viabilidad los textos borrado
 | Área de Intermedia | Resultado |
 | --- | --- |
 | Ninguna, o por columnas o filas enteras que cubren todo | Se admite |
-| Deja afuera el título, el encabezado, los títulos de las columnas, un deportista, un responsable, una columna de la tabla, las firmas, la certificación médica u otro texto oficial | Se rechaza, se nombra lo que falta y se dice cómo corregirlo. De las firmas, la certificación y los demás textos oficiales se dice también la celda |
+| Deja afuera el título, el encabezado, los títulos de las columnas, un deportista, un responsable, una columna de la tabla, las firmas, la certificación médica u otro texto oficial | Se rechaza, se nombra lo que falta y se dice cómo corregirlo. De las firmas y la certificación se dice también la celda, y de los demás textos oficiales cuando es lo único que falta |
 | Más de una, o la que señala otra hoja | Se rechaza: cada una se imprime en hojas separadas, y la otra no dice nada de Intermedia |
-| Deja afuera una anotación que nombra una firma, un certificado, un médico, una póliza, una secretaría o una presidencia | Se rechaza igual: el sistema no distingue la nota de la firma o la certificación. Se borra la nota o se amplía el área |
+| Deja afuera una anotación que nombra una firma, un certificado, un médico, una póliza, una secretaría o un presidente | Se rechaza igual: el sistema no distingue la nota de la firma o la certificación. Se borra la nota o se amplía el área |
 | Deja afuera otro contenido, como una anotación al costado o parte de una imagen | Se avisa: lo decide ADMIN |
 
 Las firmas y la certificación se reconocen por sus palabras, también si las escribe una fórmula. Un signo suelto, como un guion, no cuenta como texto oficial. También es obligatorio todo texto de las plantillas aprobadas y el pie: lo que sigue a la tabla con hasta tres filas en blanco de por medio, aunque sea nuevo.
