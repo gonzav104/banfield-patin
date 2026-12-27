@@ -1,7 +1,9 @@
 package com.banfieldpatin.backend.lbf;
 
 import java.util.ArrayList;
+import java.util.IntSummaryStatistics;
 import java.util.List;
+import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -52,11 +54,42 @@ final class AreaDeImpresion {
 				Math.max(desde.getCol(), 0), hasta.getCol() < 0 ? EXCEL.getLastColumnIndex() : hasta.getCol());
 	}
 
-	/** Lo que la lista no puede perder y esta área deja afuera, para nombrarlo en el mensaje. */
-	static List<String> faltantes(CellRangeAddress area, XSSFSheet hoja, MapaPlantilla mapa) {
+	/** Lo que la lista no puede perder y un área deja afuera: qué es, para el mensaje, y en qué celdas están los textos. */
+	record Faltantes(List<String> partes, List<String> textos) {
+	}
+
+	static Faltantes faltantes(CellRangeAddress area, XSSFSheet hoja, MapaPlantilla mapa) {
+		var columnas = columnas(mapa);
+		var partes = delFormulario(area, hoja, mapa, columnas);
+		var afuera = textosAfuera(area, hoja);
+		var firmas = afuera.stream().filter(celda -> dice(celda, FIRMA)).toList();
+		var certificacion = afuera.stream().filter(celda -> dice(celda, CERTIFICACION)).toList();
+		if (!firmas.isEmpty()) {
+			partes.add("las firmas");
+		}
+		if (!certificacion.isEmpty()) {
+			partes.add("la certificación médica");
+		}
+		// Con lo anterior ya alcanza para corregirla: nombrar también cada rótulo solo agregaría ruido.
+		var otros = partes.isEmpty() ? otrosTextos(afuera, hoja, mapa, columnas) : List.<Cell>of();
+		if (!otros.isEmpty()) {
+			partes.add("otros textos oficiales");
+		}
+		// En el orden de la hoja, y una sola vez si nombra las dos cosas.
+		var textos = afuera.stream().filter(celda -> firmas.contains(celda) || certificacion.contains(celda) || otros.contains(celda))
+				.map(celda -> celda.getAddress().formatAsString()).toList();
+		return new Faltantes(partes, textos);
+	}
+
+	/** Las columnas que ocupa la tabla. */
+	private static IntSummaryStatistics columnas(MapaPlantilla mapa) {
 		var c = mapa.columnas();
-		var columnas = Stream.of(c.orden(), c.licencia(), c.numero(), c.funcion(), c.nombre(), c.nacimiento(), c.documento(), c.categoria())
+		return Stream.of(c.orden(), c.licencia(), c.numero(), c.funcion(), c.nombre(), c.nacimiento(), c.documento(), c.categoria())
 				.mapToInt(columna -> FormulaXlsx.columna(columna) - 1).summaryStatistics();
+	}
+
+	/** Las partes que ubica el mapa. */
+	private static List<String> delFormulario(CellRangeAddress area, XSSFSheet hoja, MapaPlantilla mapa, IntSummaryStatistics columnas) {
 		List<String> faltan = new ArrayList<>();
 		if (!DetectorMapa.titulo(hoja).stream().allMatch(celda -> contiene(area, entera(hoja, celda.getRow(), celda.getColumn())))) {
 			faltan.add("el título");
@@ -82,24 +115,21 @@ final class AreaDeImpresion {
 		if (combinadaCortada || area.getFirstColumn() > columnas.getMin() || area.getLastColumn() < columnas.getMax()) {
 			faltan.add("columnas de la tabla");
 		}
-		var afuera = textosAfuera(area, hoja);
-		if (afuera.stream().anyMatch(celda -> dice(celda, FIRMA))) {
-			faltan.add("las firmas");
-		}
-		if (afuera.stream().anyMatch(celda -> dice(celda, CERTIFICACION))) {
-			faltan.add("la certificación médica");
-		}
-		// Con lo anterior ya alcanza para corregirla: nombrar también cada rótulo solo agregaría ruido.
-		int pie = finDelPie(hoja, mapa.finDeTabla(), columnas.getMin(), columnas.getMax());
-		if (faltan.isEmpty() && afuera.stream().anyMatch(celda -> oficial(celda)
-				|| celda.getRowIndex() >= mapa.finDeTabla() && celda.getRowIndex() < pie && celda.getColumnIndex() >= columnas.getMin()
-						&& celda.getColumnIndex() <= columnas.getMax())) {
-			faltan.add("otros textos oficiales");
-		}
 		return faltan;
 	}
 
-	/** El pie son los textos que siguen a la tabla, aunque el sistema no los conozca. Una anotación más abajo no es parte del formulario. */
+	/** Los rótulos de las plantillas aprobadas, en cualquier lugar, y todo lo que dice el pie. */
+	private static List<Cell> otrosTextos(List<Cell> afuera, XSSFSheet hoja, MapaPlantilla mapa, IntSummaryStatistics columnas) {
+		int finDelPie = finDelPie(hoja, mapa.finDeTabla(), columnas.getMin(), columnas.getMax());
+		Predicate<Cell> delPie = celda -> celda.getRowIndex() >= mapa.finDeTabla() && celda.getRowIndex() < finDelPie
+				&& celda.getColumnIndex() >= columnas.getMin() && celda.getColumnIndex() <= columnas.getMax();
+		return afuera.stream().filter(delPie.or(AreaDeImpresion::oficial)).toList();
+	}
+
+	/**
+	 * La fila que sigue al pie. El pie son los textos que siguen a la tabla, aunque el sistema no los conozca. Una anotación más abajo
+	 * no es parte del formulario.
+	 */
 	private static int finDelPie(XSSFSheet hoja, int finDeTabla, int desde, int hasta) {
 		int fin = finDeTabla;
 		for (int fila = finDeTabla; fila <= hoja.getLastRowNum() && fila - fin <= SEPARACION; fila++) {
@@ -136,10 +166,17 @@ final class AreaDeImpresion {
 
 	/** Lo que muestra una celda. De una fórmula, su resultado guardado y lo que escribe entre comillas: el resultado puede faltar o ser viejo. */
 	private static List<String> textos(Cell celda) {
+		List<String> textos = new ArrayList<>();
 		boolean formula = celda.getCellType() == CellType.FORMULA;
-		var mostrado = (formula ? celda.getCachedFormulaResultType() : celda.getCellType()) == CellType.STRING ? Stream.of(celda.getStringCellValue()) : Stream.<String>empty();
-		var escrito = formula ? ENTRE_COMILLAS.matcher(celda.getCellFormula()).results().map(m -> m.group(1)) : Stream.<String>empty();
-		return Stream.concat(mostrado, escrito).filter(texto -> !texto.isBlank()).toList();
+		var tipo = formula ? celda.getCachedFormulaResultType() : celda.getCellType();
+		if (tipo == CellType.STRING) {
+			textos.add(celda.getStringCellValue());
+		}
+		if (formula) {
+			ENTRE_COMILLAS.matcher(celda.getCellFormula()).results().map(m -> m.group(1)).forEach(textos::add);
+		}
+		textos.removeIf(String::isBlank);
+		return textos;
 	}
 
 	/** Una imagen que llega justo al borde de una celda termina, con desplazamiento cero, en la siguiente. */

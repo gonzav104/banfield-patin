@@ -46,12 +46,26 @@ const NEXT_STEP: Partial<Record<RevisionState, string>> = {
   PROBADA: 'Antes de activarla, abrí la prueba en Excel y comprobá los datos, las imágenes y la impresión.',
 };
 
-function RevisionItem({ revision: r, state, stressed, expanded, downloaded, disabled, onTrial, onOriginal, onActivate }: {
+/** What can be done with a revision. */
+interface RevisionActions {
+  disabled: boolean;
+  onTrial: (revision: Revision) => void;
+  onOriginal: (revision: Revision) => void;
+  onActivate: (revision: Revision, trigger: HTMLElement) => void;
+}
+
+interface RevisionItemProps extends RevisionActions {
   revision: Revision;
   state: RevisionState;
   /** Its next step is the main action of the screen. */
   stressed: boolean;
-} & Omit<RevisionListProps, 'templates' | 'stressed' | 'expanded' | 'downloaded'> & { expanded: boolean; downloaded: boolean }) {
+  /** Its detected fields start open. */
+  expanded: boolean;
+  /** Its trial was just downloaded. */
+  downloaded: boolean;
+}
+
+function RevisionItem({ revision: r, state, stressed, expanded, downloaded, disabled, onTrial, onOriginal, onActivate }: RevisionItemProps) {
   const { tone, icon, label } = STATES[state];
   const step = NEXT_STEP[state];
   return (
@@ -82,7 +96,7 @@ function RevisionItem({ revision: r, state, stressed, expanded, downloaded, disa
   );
 }
 
-interface RevisionListProps {
+interface RevisionListProps extends RevisionActions {
   templates: Templates;
   /** Not while a file waits to be sent: then that is the main action. */
   stressed: boolean;
@@ -90,18 +104,14 @@ interface RevisionListProps {
   expanded: string | null;
   /** The revision whose trial was just downloaded says it next to the button. */
   downloaded: string | null;
-  disabled: boolean;
-  onTrial: (revision: Revision) => void;
-  onOriginal: (revision: Revision) => void;
-  onActivate: (revision: Revision, trigger: HTMLElement) => void;
 }
 
-export function RevisionList({ templates, stressed, expanded, downloaded, ...rest }: RevisionListProps) {
+export function RevisionList({ templates, stressed, expanded, downloaded, ...actions }: RevisionListProps) {
   const pending = templates.revisiones.find((r) => NEXT_STEP[stateOf(r, templates)]); // newest first
   return (
     <ul aria-label="Revisiones" className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
       {templates.revisiones.map((r) => (
-        <RevisionItem key={r.id} revision={r} state={stateOf(r, templates)} stressed={stressed && r === pending} expanded={expanded === r.id} downloaded={downloaded === r.id} {...rest} />
+        <RevisionItem key={r.id} revision={r} state={stateOf(r, templates)} stressed={stressed && r === pending} expanded={expanded === r.id} downloaded={downloaded === r.id} {...actions} />
       ))}
     </ul>
   );

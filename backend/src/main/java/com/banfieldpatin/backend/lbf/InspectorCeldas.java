@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -36,6 +37,8 @@ final class InspectorCeldas {
 	/** Excel redondea el ancho a píxeles enteros al guardar. */
 	private static final double TOLERANCIA = 0.06;
 	private static final String ARREGLO_DEL_AREA = "Ampliala o quitala en Diseño de página, Área de impresión.";
+	/** Una nota que nombra una firma o un certificado se trata como si lo fuera. */
+	private static final String SI_ES_UNA_ANOTACION = " Si es una anotación que no es parte del modelo oficial, borrala.";
 	private static final String LETRA = "Arial";
 	private static final int PUNTOS = 12;
 	/** La letra de base define cuántos píxeles mide cada carácter de ancho de columna. */
@@ -126,10 +129,10 @@ final class InspectorCeldas {
 		}
 		var area = areas.getFirst();
 		var faltan = AreaDeImpresion.faltantes(area, hoja, mapa);
-		if (!faltan.isEmpty()) {
-			String ultimo = faltan.removeLast();
-			rechazar(Motivo.ESTRUCTURA, lugar + ": el área de impresión deja afuera " + (faltan.isEmpty() ? ultimo : String.join(", ", faltan) + " y " + ultimo)
-					+ ". " + ARREGLO_DEL_AREA);
+		if (!faltan.partes().isEmpty()) {
+			rechazar(Motivo.ESTRUCTURA, lugar + ": el área de impresión deja afuera " + enumerar(faltan.partes()) + ". " + ARREGLO_DEL_AREA
+					+ (faltan.textos().isEmpty() ? "" : SI_ES_UNA_ANOTACION));
+			informar(faltan.textos(), c -> rechazar(Motivo.ESTRUCTURA, lugar + ": lo que quedó fuera del área de impresión está en " + c + "."));
 			return;
 		}
 		List<String> afuera = new ArrayList<>();
@@ -171,7 +174,7 @@ final class InspectorCeldas {
 	private void hoja(XSSFSheet hoja, int indice) {
 		String lugar = lugar(hoja);
 		if (!Conocido.hoja(hoja.getSheetName())) {
-			clasificarTexto(hoja.getSheetName(), "El nombre de la hoja " + (indice + 1), null);
+			clasificarTexto(hoja.getSheetName(), "El nombre de la hoja " + (indice + 1), Optional.empty());
 		}
 		switch (libro.getSheetVisibility(indice)) {
 			case VERY_HIDDEN -> rechazar(Motivo.CONTENIDO_OCULTO, lugar + " está oculta y Excel no permite mostrarla.");
@@ -236,15 +239,16 @@ final class InspectorCeldas {
 				.map(t -> LETRA_DE_PAGINA.matcher(t).replaceAll(m -> Conocido.interno(m.group(1)) ? " " : Matcher.quoteReplacement(" " + m.group(1) + " ")))
 				.map(t -> t.replaceAll("&K[0-9A-Fa-f]{6}|&[0-9]{1,3}(?![0-9])|&[A-Za-z]", " "))
 				.filter(t -> !Set.of("", "PAGINA", "PAGINA DE", "DE").contains(Conocido.normalizar(t)))
-				.forEach(t -> clasificarTexto(t, "El encabezado o pie de página", lugar));
+				.forEach(t -> clasificarTexto(t, "El encabezado o pie de página", Optional.of(lugar)));
 	}
 
-	private void clasificarTexto(String texto, String que, String lugar) {
+	/** {@code que} nombra el texto. {@code lugar} es la hoja donde está, si {@code que} no la dice. */
+	private void clasificarTexto(String texto, String que, Optional<String> lugar) {
 		if (DatoPersonal.enTexto(texto)) {
-			rechazar(Motivo.DATOS_PERSONALES, (lugar == null ? "" : lugar + ": ") + que + " parece tener un documento, un teléfono, un correo o una carpeta. Cambialo.");
+			rechazar(Motivo.DATOS_PERSONALES, lugar.map(hoja -> hoja + ": ").orElse("") + que + " parece tener un documento, un teléfono, un correo o una carpeta. Cambialo.");
 		}
 		else {
-			avisar(Motivo.DATOS_PERSONALES, que + " no está en las plantillas aprobadas. Comprobá que no nombre a una persona.", lugar);
+			avisar(Motivo.DATOS_PERSONALES, que + " no está en las plantillas aprobadas. Comprobá que no nombre a una persona.", lugar.orElse(null));
 		}
 	}
 
@@ -295,6 +299,12 @@ final class InspectorCeldas {
 
 	private String lugar(XSSFSheet hoja) {
 		return InspectorPaquete.lugar(libro.getSheetIndex(hoja) + 1, hoja.getSheetName());
+	}
+
+	/** «a, b y c». */
+	private static String enumerar(List<String> partes) {
+		String ultima = partes.getLast();
+		return partes.size() == 1 ? ultima : String.join(", ", partes.subList(0, partes.size() - 1)) + " y " + ultima;
 	}
 
 	private static void informar(List<String> celdas, java.util.function.Consumer<String> mensaje) {

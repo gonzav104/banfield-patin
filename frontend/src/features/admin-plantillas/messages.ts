@@ -71,11 +71,15 @@ export function rejectionGroups(details: ApiFieldDetail[]): Rejection[] {
   ];
 }
 
-/** The same warning about several sheets is said once, with every place to look at. */
+/** The same warning about several sheets is said once, with every place to look at, and each place once. */
 export function groupWarnings(warnings: Warning[]): { text: string; places: string[] }[] {
-  const groups = new Map<string, string[]>();
-  for (const { mensaje, detalle } of warnings) groups.set(mensaje, [...(groups.get(mensaje) ?? []), ...(detalle ? [detalle] : [])]);
-  return [...groups].map(([text, places]) => ({ text, places }));
+  const groups = new Map<string, Set<string>>();
+  for (const { mensaje, detalle } of warnings) {
+    const places = groups.get(mensaje) ?? new Set<string>();
+    if (detalle) places.add(detalle);
+    groups.set(mensaje, places);
+  }
+  return [...groups].map(([text, places]) => ({ text, places: [...places] }));
 }
 
 export function readErrorMessage(error: ApiError): string {

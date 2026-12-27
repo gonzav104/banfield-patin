@@ -190,7 +190,8 @@ class PlantillasListaHttpDbTest {
 	void sinLaFirmaNoSeCargaYUnAvisoDiceQueMirarYDonde() throws Exception {
 		var sinFirma = cargar("", partes(PlantillasDePrueba.conAnotacion(false)));
 		assertThat(codigo(sinFirma)).isEqualTo("422 PLANTILLA_RECHAZADA");
-		assertThat(JsonPath.<List<String>>read(texto(sinFirma), "$.detalles[*].mensaje")).singleElement().asString().contains("deja afuera las firmas");
+		assertThat(JsonPath.<List<String>>read(texto(sinFirma), "$.detalles[*].mensaje")).satisfiesExactly(
+				motivo -> assertThat(motivo).contains("deja afuera las firmas"), lugar -> assertThat(lugar).containsPattern("está en [A-Z]+25"));
 		assertThat(OBJETOS).isEmpty();
 		assertThat(cargar("", partes(PlantillasDePrueba.conAnotacion(true))).statusCode()).isEqualTo(201);
 		var avisos = JsonPath.<List<Map<String, String>>>read(texto(enviar("GET", "?temporadaId=" + temporada, null)), "$[?(@.tipo=='NACIONAL')].revisiones[0].avisos[*]");
