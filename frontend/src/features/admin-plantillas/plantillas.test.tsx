@@ -409,6 +409,15 @@ describe('good-faith list templates', () => {
     expect(within(note).getByText('Hoja «Lugares»')).not.toBeVisible();
   });
 
+  it('names once a place that comes repeated, and drops a warning that is the same as another', async () => {
+    const errors = vi.spyOn(console, 'error');
+    list({ ...none, revisiones: [rev(1, { probada: true, avisos: [unknown('A4'), unknown('A4'), unknown('B7'), hidden, hidden] })] });
+    open();
+    const note = within(await revisionItem(1)).getByRole('note');
+    expect(within(note).getAllByText(/^Hoja/).map((place) => place.textContent)).toEqual(['Hoja «Lista»: A4', 'Hoja «Lista»: B7', 'Hoja «Lugares»']);
+    expect(errors).not.toHaveBeenCalled();
+  });
+
   it('gives every state its own text, icon and color, and stresses only the next step', async () => {
     list({ version: '4', enUso: 'CARGADA', historial: [{ evento: 'ACTIVADA', revision: 3 }, { evento: 'RETIRADA', revision: 2 }, { evento: 'ACTIVADA', revision: 2 }, { evento: 'ACTIVADA', revision: 1 }],
       revisiones: [rev(5), rev(4, { probada: true }), rev(3, { probada: true, vigente: true }), rev(2, { probada: true }), rev(1, { probada: true })] });

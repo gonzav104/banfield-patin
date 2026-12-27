@@ -4,6 +4,7 @@ import { TYPE_LABELS } from '@/features/admin-competencias/messages';
 import { useDialog } from '@/features/admin-competencias/ui';
 import { ApiError } from '@/lib/api-error';
 import { saveFile } from '@/lib/save-file';
+import { cn } from '@/lib/utils';
 import { changeTemplateInForce, downloadOriginal, downloadTrial, type Revision, type Templates } from './api';
 import { ActivateDialog, WithdrawDialog } from './ChangeDialogs';
 import { InForce } from './InForce';
@@ -19,10 +20,13 @@ import { UploadTemplate } from './UploadTemplate';
  * over the history. The second row takes what the upload is taller than the template in force.
  */
 const GRID = `grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:grid-rows-[auto_auto_1fr] xl:items-start
-  xl:[&>:nth-child(1)]:col-start-1 xl:[&>:nth-child(1)]:row-start-1
-  xl:[&>:nth-child(2)]:col-start-2 xl:[&>:nth-child(2)]:row-span-2 xl:[&>:nth-child(2)]:row-start-1
-  xl:[&>:nth-child(3)]:col-start-1 xl:[&>:nth-child(3)]:row-span-2 xl:[&>:nth-child(3)]:row-start-2
-  xl:[&>:nth-child(4)]:col-start-2 xl:[&>:nth-child(4)]:row-start-3`;
+  xl:[grid-template-areas:'in-force_upload'_'revisions_upload'_'revisions_history']`;
+const AREAS = {
+  inForce: 'xl:[grid-area:in-force]',
+  upload: 'xl:[grid-area:upload]',
+  revisions: 'xl:[grid-area:revisions]',
+  history: 'xl:[grid-area:history]',
+};
 
 /** With the templates as the dialog shows them: if they change meanwhile, the server refuses instead of doing something nobody read. */
 type Change = { action: 'activacion' | 'retiro'; revision: Revision; seen: Templates };
@@ -71,13 +75,17 @@ export function TemplatePanel({ seasonId, year, templates, outdated }: {
     <div className="space-y-5">
       {outcome ? <Notice outcome={outcome} /> : null}
       <div className={GRID}>
-        <InForce templates={templates} year={year} scope={scope} disabled={disabled} onWithdraw={(revision, trigger) => dialog.show({ action: 'retiro', revision, seen: templates }, trigger)} />
-        {type === 'APM' ? <Alert icon="circle-alert">Todavía no se pueden cargar plantillas APM: falta preparar el sistema para completar su modelo.</Alert> : (
-          <UploadTemplate seasonId={seasonId} type={type} known={templates.revisiones.map((r) => r.id)} file={file} disabled={disabled} onFile={setFile} onStart={start} onOutcome={setOutcome} onUploaded={(revision) => setUploaded(revision.id)} />
-        )}
+        <div className={AREAS.inForce}>
+          <InForce templates={templates} year={year} scope={scope} disabled={disabled} onWithdraw={(revision, trigger) => dialog.show({ action: 'retiro', revision, seen: templates }, trigger)} />
+        </div>
+        <div className={AREAS.upload}>
+          {type === 'APM' ? <Alert icon="circle-alert">Todavía no se pueden cargar plantillas APM: falta preparar el sistema para completar su modelo.</Alert> : (
+            <UploadTemplate seasonId={seasonId} type={type} known={templates.revisiones.map((r) => r.id)} file={file} disabled={disabled} onFile={setFile} onStart={start} onOutcome={setOutcome} onUploaded={(revision) => setUploaded(revision.id)} />
+          )}
+        </div>
         {type === 'APM' && templates.revisiones.length === 0 ? null : (
           <>
-            <section aria-labelledby="revisions-title" className="space-y-3">
+            <section aria-labelledby="revisions-title" className={cn(AREAS.revisions, 'space-y-3')}>
               <div>
                 <h2 id="revisions-title" className="text-xl font-bold">Revisiones</h2>
                 <p className="text-sm text-muted">Cada archivo cargado queda guardado y no se modifica ni se borra.</p>
@@ -89,7 +97,7 @@ export function TemplatePanel({ seasonId, year, templates, outdated }: {
                   onActivate={(revision, trigger) => dialog.show({ action: 'activacion', revision, seen: templates }, trigger)} />
               )}
             </section>
-            <Timeline events={templates.historial} />
+            <div className={AREAS.history}><Timeline events={templates.historial} /></div>
           </>
         )}
       </div>
