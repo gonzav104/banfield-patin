@@ -509,3 +509,5 @@ Textual:
 - Aceptado sin cambio: la gramática cerrada admite `hiddenFill` y `hiddenLine` en las imágenes de los dos tipos, porque Excel los escribe al convertir la oficial. Los nombres en otra hoja o en una hoja oculta avisan, no rechazan: lo decide ADMIN, como en Nacional.
 - **C1b, reverificación** de `be12c18`, limitada a los bloqueantes: todos resueltos. Se precisó en el diseño el límite de las filas de punta sin ninguna línea.
 - Una prueba de base de datos comparaba la huella de dos copias de un Excel generado, que guarda la hora: fallaba si pasaba un segundo entre ambas. Ahora se genera una sola vez.
+- **C1b, comprobaciones finales locales**: backend 2385, frontend 2575, base de datos 21 y E2E reales 10, sin fallas; tipos y lint limpios. Demo navegable con el validador y el generador reales, 13 estados en cuatro anchos y dos temas, sin desbordes ni problemas de accesibilidad automáticos.
+- Pendiente: consentimiento de RDD, PR, CI y aprobación visual. No se integra sin esa aprobación.
