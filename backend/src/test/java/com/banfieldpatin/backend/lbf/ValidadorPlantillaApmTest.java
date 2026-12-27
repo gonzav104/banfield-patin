@@ -9,7 +9,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 
+import org.apache.poi.ss.usermodel.BorderStyle;
+import org.apache.poi.ss.usermodel.PageMargin;
 import org.apache.poi.ss.usermodel.PrintSetup;
 import org.apache.poi.ss.usermodel.SheetVisibility;
 import org.apache.poi.ss.util.CellRangeAddress;
@@ -110,6 +113,10 @@ class ValidadorPlantillaApmTest {
 	@Test
 	void rechazaUnaTablaCortada() {
 		rechaza(apm(CORRIDA.bytes((hoja, libro) -> sinRecuadro(libro, hoja, 18))), Motivo.ESTRUCTURA, "la tabla se corta en la fila 18");
+		rechaza(apm(CORRIDA.bytes((hoja, libro) -> {
+			sinRecuadro(libro, hoja, 18);
+			sinRecuadro(libro, hoja, 19);
+		})), Motivo.ESTRUCTURA, "la tabla se corta en la fila 18");
 	}
 
 	/** Con una línea de menos en una punta, la tabla quedaría más corta sin que nadie lo note. */
@@ -119,6 +126,59 @@ class ValidadorPlantillaApmTest {
 			rechaza(apm(CORRIDA.bytes((hoja, libro) -> celda(hoja, "F" + fila).setCellStyle(libro.getCellStyleAt(0)))), Motivo.ESTRUCTURA,
 					"el recuadro de la fila " + fila + " está incompleto");
 		}
+	}
+
+	/** Con una línea de menos en toda la fila, la tabla también quedaría más corta. */
+	@ParameterizedTest(name = "{0}")
+	@CsvSource({ "sin la línea de abajo en la última,22,22,ABAJO,22", "sin las verticales en la última,22,22,VERTICALES,22", "sin las verticales en las dos últimas,21,22,VERTICALES,21",
+			"sin la línea de arriba en la primera,13,13,ARRIBA,13", "sin las verticales en la primera,13,13,VERTICALES,13" })
+	void rechazaUnaFilaSinUnaDeSusLineas(String caso, int desde, int hasta, String linea, int fila) {
+		rechaza(apm(CORRIDA.bytes((hoja, libro) -> IntStream.rangeClosed(desde, hasta).forEach(f -> sinLinea(libro, hoja, f, linea)))), Motivo.ESTRUCTURA,
+				"el recuadro de la fila " + fila + " está incompleto");
+	}
+
+	@Test
+	void rechazaUnaFilaDelMedioSinSuLineaDeAbajo() {
+		rechaza(apm(CORRIDA.bytes((hoja, libro) -> sinLinea(libro, hoja, 17, "ABAJO"))), Motivo.ESTRUCTURA, "la tabla se corta en la fila 17");
+	}
+
+	/** Entre dos filas la línea es una sola: también se quita de la de al lado. */
+	private static void sinLinea(XSSFWorkbook libro, XSSFSheet hoja, int fila, String linea) {
+		quitar(libro, hoja, fila, linea);
+		if (linea.equals("ABAJO")) {
+			quitar(libro, hoja, fila + 1, "ARRIBA");
+		}
+	}
+
+	private static void quitar(XSSFWorkbook libro, XSSFSheet hoja, int fila, String linea) {
+		if (hoja.getRow(fila - 1) == null) {
+			return;
+		}
+		hoja.getRow(fila - 1).forEach(c -> {
+			var estilo = libro.createCellStyle();
+			estilo.cloneStyleFrom(c.getCellStyle());
+			switch (linea) {
+				case "ABAJO" -> estilo.setBorderBottom(BorderStyle.NONE);
+				case "ARRIBA" -> estilo.setBorderTop(BorderStyle.NONE);
+				default -> {
+					estilo.setBorderLeft(BorderStyle.NONE);
+					estilo.setBorderRight(BorderStyle.NONE);
+				}
+			}
+			c.setCellStyle(estilo);
+		});
+	}
+
+	/** Lo que sigue a la tabla puede tener su propia línea, como la de una firma. */
+	@Test
+	void admiteUnaLineaSueltaDespuesDeLaTabla() {
+		var revision = apm(CORRIDA.bytes((hoja, libro) -> {
+			var firma = libro.createCellStyle();
+			firma.setBorderBottom(BorderStyle.THIN);
+			celda(hoja, "E23").setCellStyle(firma);
+		}));
+		assertThat(revision.rechazos()).isEmpty();
+		assertThat(revision.mapa().capacidad()).isEqualTo(7);
 	}
 
 	private static void sinRecuadro(XSSFWorkbook libro, XSSFSheet hoja, int fila) {
@@ -171,6 +231,7 @@ class ValidadorPlantillaApmTest {
 	void admiteFilasNumeradasSoloEnLosDeportistas() {
 		assertThat(apm(CORRIDA.bytes((hoja, libro) -> numerar(hoja, 7))).rechazos()).isEmpty();
 		rechaza(apm(CORRIDA.bytes((hoja, libro) -> numerar(hoja, 8))), Motivo.DATOS_PERSONALES, "vaciá B20");
+		rechaza(apm(CORRIDA.bytes((hoja, libro) -> celda(hoja, "B15").setCellValue(30123456))), Motivo.DATOS_PERSONALES, "vaciá B15");
 	}
 
 	private static void numerar(XSSFSheet hoja, int hasta) {
@@ -229,6 +290,12 @@ class ValidadorPlantillaApmTest {
 		var partes = partes();
 		PlantillaAlterada.propiedades(partes, "<dc:creator>" + PERSONA + "</dc:creator>", "");
 		rechaza(apm(LibroSintetico.zip(partes)), Motivo.DATOS_PERSONALES, advertencia);
+		// Con comentarios no se llega a mirar las hojas: la advertencia no puede depender de eso.
+		rechaza(apm(CORRIDA.bytes((hoja, libro) -> {
+			var ancla = libro.getCreationHelper().createClientAnchor();
+			celda(hoja, "E15").setCellComment(hoja.createDrawingPatriarch().createCellComment(ancla));
+		})), Motivo.CONTENIDO_NO_ADMITIDO, advertencia);
+		rechaza(apm(CORRIDA.bytes((hoja, libro) -> libro.getProperties().getCustomProperties().addProperty("Clave", PERSONA))), Motivo.CONTENIDO_NO_ADMITIDO, advertencia);
 		var nacional = PlantillaAlterada.oficial();
 		PlantillaAlterada.propiedades(nacional, "<dc:creator>" + PERSONA + "</dc:creator>", "");
 		assertThat(ValidadorPlantilla.revisar(LibroSintetico.zip(nacional), TipoCompetencia.NACIONAL).toString()).contains("Inspeccionar documento").doesNotContain(advertencia);
@@ -244,11 +311,34 @@ class ValidadorPlantillaApmTest {
 	@Test
 	void reconoceUnaPlantillaDelOtroTipo() throws Exception {
 		var nacional = apm(PlantillaAnual.NACIONAL_2026.abrir());
-		assertThat(nacional.rechazos()).singleElement().extracting(Hallazgo::mensaje).asString().contains("es la plantilla Nacional", "Elegí Nacional");
+		soloDice(nacional, "Este archivo es la plantilla Nacional. Elegí Nacional en el tipo de lista y volvé a cargarlo.");
 		var apm = ValidadorPlantilla.revisar(PlantillaAnual.APM_2026.abrir(), TipoCompetencia.NACIONAL);
-		assertThat(apm.rechazos()).singleElement().extracting(Hallazgo::mensaje).asString().contains("es la plantilla APM", "Elegí APM");
-		assertThat(apm.mapa()).isNull();
-		assertThat(nacional.mapa()).isNull();
+		soloDice(apm, "Este archivo es la plantilla APM. Elegí APM en el tipo de lista y volvé a cargarlo.");
+	}
+
+	/** Lo que tenga mal se explica al cargarla en su tipo: acá solo confundiría. */
+	@Test
+	void reconoceLaDelOtroTipoAunqueTengaProblemas() throws Exception {
+		soloDice(ValidadorPlantilla.revisar(CORRIDA.bytes((hoja, libro) -> sinRecuadro(libro, hoja, 18)), TipoCompetencia.NACIONAL), "es la plantilla APM");
+		soloDice(apm(PlantillasDePrueba.conDatos()), "es la plantilla Nacional");
+	}
+
+	/** Con el título de las dos, manda la que se puede completar. */
+	@Test
+	void unaNacionalConElTituloDeTodasSigueSiendoNacional() throws Exception {
+		var partes = LibroSintetico.abrir(new PlantillaSintetica(0, 0, 5).bytes());
+		cambiar(partes, TEXTOS, "FE - INTERMEDIA", "FE ESCUELA-TRANSICION-INTERMEDIA-FEDERADOS");
+		var revision = ValidadorPlantilla.revisar(LibroSintetico.zip(partes), TipoCompetencia.NACIONAL);
+		assertThat(revision.rechazos()).isEmpty();
+		assertThat(revision.mapa()).isNotNull();
+	}
+
+	private static void soloDice(RevisionPlantilla revision, String mensaje) {
+		assertThat(revision.mapa()).isNull();
+		assertThat(revision.rechazos()).singleElement().satisfies(h -> {
+			assertThat(h.motivo()).isEqualTo(Motivo.OTRO_TIPO);
+			assertThat(h.mensaje()).contains(mensaje);
+		});
 	}
 
 	@Test
@@ -259,6 +349,17 @@ class ValidadorPlantillaApmTest {
 	}
 
 	// Medidas e impresión
+
+	/** ADMIN no puede medir nada: se le dice qué dejar como estaba, y a quién avisar si la LBF cambió el modelo. */
+	@Test
+	void unaMedidaDistintaDiceQueHacer() {
+		for (PlantillaSintetica.Cambio cambio : List.<PlantillaSintetica.Cambio>of((hoja, libro) -> hoja.setColumnWidth(4, 30 * 256),
+				(hoja, libro) -> letra(libro, hoja, "E16", "Verdana"), (hoja, libro) -> hoja.setColumnWidth(6, 30 * 256),
+				(hoja, libro) -> letra(libro, hoja, "G16", "Verdana"), (hoja, libro) -> libro.getFontAt(0).setFontHeightInPoints((short) 11))) {
+			assertThat(apm(CORRIDA.bytes(cambio)).rechazos()).extracting(Hallazgo::mensaje)
+					.anySatisfy(m -> assertThat(m).contains("de la plantilla oficial.", "Si la LBF cambió el modelo, avisá a quien administra el sistema."));
+		}
+	}
 
 	@ParameterizedTest(name = "columna {0}")
 	@CsvSource({ "4,nombres", "6,del club" })
@@ -292,6 +393,8 @@ class ValidadorPlantillaApmTest {
 		rechaza(apm(CORRIDA.bytes((hoja, libro) -> hoja.setFitToPage(true))), Motivo.ESTRUCTURA, "ajusta la hoja a una cantidad de páginas");
 		rechaza(apm(CORRIDA.bytes((hoja, libro) -> hoja.getPrintSetup().setLandscape(false))), Motivo.ESTRUCTURA, "no entra a lo ancho");
 		rechaza(apm(CORRIDA.bytes((hoja, libro) -> hoja.getPrintSetup().setPaperSize(PrintSetup.A5_PAPERSIZE))), Motivo.ESTRUCTURA, "no entra a lo ancho");
+		rechaza(apm(CORRIDA.bytes((hoja, libro) -> hoja.getPrintSetup().setScale((short) 150))), Motivo.ESTRUCTURA, "no entra a lo ancho");
+		rechaza(apm(CORRIDA.bytes((hoja, libro) -> hoja.setMargin(PageMargin.LEFT, 4))), Motivo.ESTRUCTURA, "no entra a lo ancho");
 		rechaza(apm(CORRIDA.bytes((hoja, libro) -> hoja.setColumnBreak(5))), Motivo.ESTRUCTURA, "saltos de página");
 		rechaza(apm(CORRIDA.bytes((hoja, libro) -> hoja.setRowBreak(15))), Motivo.ESTRUCTURA, "saltos de página");
 		rechaza(apm(CORRIDA.bytes((hoja, libro) -> hoja.setRepeatingRows(CellRangeAddress.valueOf("11:11")))), Motivo.ESTRUCTURA, "ya repite títulos");

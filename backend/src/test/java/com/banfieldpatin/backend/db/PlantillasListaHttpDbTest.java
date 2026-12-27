@@ -263,6 +263,7 @@ class PlantillasListaHttpDbTest {
 		var equivocada = cargar("", partes("APM", PlantillasDePrueba.oficial()));
 		assertThat(codigo(equivocada)).isEqualTo("422 PLANTILLA_RECHAZADA");
 		assertThat(JsonPath.<List<String>>read(texto(equivocada), "$.detalles[*].mensaje")).singleElement().asString().contains("es la plantilla Nacional");
+		assertThat(JsonPath.<List<String>>read(texto(equivocada), "$.detalles[*].campo")).containsExactly("OTRO_TIPO");
 		assertThat(OBJETOS).isEmpty();
 
 		var alta = cargar("", partes("APM", PlantillasDePrueba.apmOficial()));

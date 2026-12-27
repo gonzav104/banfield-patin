@@ -186,9 +186,9 @@ El recorrido es el de Nacional: cargar, revisar, probar, activar y retirar. Cada
 ### Qué se rechaza
 | Motivo | Por qué |
 | --- | --- |
-| Es la plantilla del otro tipo | Es el único motivo que se muestra: los demás confundirían |
+| Es la plantilla del otro tipo (`OTRO_TIPO`) | No hay nada que corregir: la pantalla dice qué tipo elegir y no muestra otros motivos |
 | Tabla cortada, o una fila con el recuadro incompleto | Quedaría más corta sin que nadie lo note |
-| Otro ancho u otra letra en nombres o club | Los renglones de un nombre largo se calculan con esas medidas |
+| Otro ancho u otra letra en nombres o club | Los renglones de un nombre largo se calculan con esas medidas. El mensaje pide volver a los de la oficial; si la LBF cambió el modelo, hay que medirlo de nuevo |
 | Saltos de página, títulos repetidos o ajuste a una cantidad de páginas | El sistema calcula los cortes para cada lista, con la escala oficial |
 | La lista no entra a lo ancho | Saldría repartida en dos hojas |
 | Datos de personas, en cualquier hoja | Igual que en Nacional |
@@ -203,7 +203,7 @@ No impide cargar: lo decide una persona, que lo vuelve a leer antes de activar.
 - Con la oficial cargada por ADMIN, la lista es idéntica byte a byte a la de la copia del sistema.
 - La plantilla guardada por Excel 16 y la convertida desde `.xls` se admiten. Si conserva el autor o la carpeta, se rechaza y se explica cómo quitarlos sin perder la hoja oculta.
 - 2500 variantes alteradas de la oficial: toda la que se admite se puede completar con 1, 12, 25, 26 y 45 deportistas. La excepción fue una que declara mal su cantidad de combinaciones, algo que Excel no escribe: no se entrega el archivo y se informa.
-- 2500 variantes de Nacional: mismo resultado, mismos mensajes y misma prueba que antes de C1b.
+- 2500 variantes de Nacional: mismo resultado, mismos mensajes y misma prueba que antes de C1b. Cambió a propósito el texto de los rechazos por ancho o letra, que ahora dicen qué hacer.
 
 ## Deuda técnica
 Observaciones menores de legibilidad de la revisión de C1a. No cambian el resultado. Se corrigen cuando se toque ese código, sin un PR propio (decisión del responsable, 27/12/2026).
@@ -217,6 +217,8 @@ Observaciones menores de legibilidad de la revisión de C1a. No cambian el resul
 | Enumeración `Letra` | El nombre es ambiguo y el factor 10/12 está poco explicado |
 
 Límites conocidos, sin corregir:
+- Una fila final sin ninguna línea no se distingue del espacio que sigue a la tabla: la plantilla se admite con una fila menos, y se ve en los campos detectados y en la prueba.
+- «Categoría del encabezado» se puede completar en una lista APM, que no tiene ese dato: se guarda y no se escribe en el Excel.
 - Un nombre con más de 20 caracteres chinos, japoneses, coreanos o emojis seguidos puede no agrandar su fila.
 - El control de rama y divisional desconocidas se prueba con PostgreSQL, sin una prueba unitaria propia.
 

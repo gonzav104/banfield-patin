@@ -214,15 +214,18 @@ test('a replacement takes over without a gap, and a withdrawal stops new lists b
 });
 
 test('an APM template follows the same steps on its own, and keeps the hidden sheet, the formulas and the logo', async () => {
-  await admin.goto(`/admin/competencias/plantillas?temporada=${seasonId}&tipo=APM`);
+  await admin.goto(`/admin/competencias/${apmCompetitionId}?pestana=lista`);
+  await admin.getByRole('link', { name: TITLE }).click(); // to its own season and type
+  await expect(admin.getByRole('tab', { name: 'APM' })).toHaveAttribute('aria-selected', 'true');
   // What happened with the National templates does not show here.
   await expect(admin.getByText(`Todavía no hay plantillas APM de ${YEAR} cargadas.`)).toBeVisible();
   await expect(inUse()).toContainText(`No se pueden generar listas APM de ${YEAR} hasta que actives una plantilla`);
   await expectUsable('APM templates, empty season');
 
   await upload('Nacional.xlsx', BLANK);
-  await expect(admin.getByRole('alert')).toContainText('Este archivo es la plantilla Nacional. Elegí Nacional en el tipo de lista');
-  await expect(admin.getByRole('alert').getByRole('listitem')).toHaveCount(1); // no other reason that would mislead
+  await expect(admin.getByRole('alert')).toContainText('«Nacional.xlsx» es de otro tipo de lista');
+  await expect(admin.getByRole('alert')).toContainText('Elegí Nacional en el tipo de lista y volvé a cargarlo.');
+  await expect(admin.getByRole('alert').getByRole('listitem')).toHaveCount(0); // no other reason that would mislead
   await expectUsable('APM templates, rejected file');
 
   await upload('Modelo APM.xlsx', BLANK_APM);

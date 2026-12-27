@@ -23,7 +23,7 @@ afterAll(() => {
 });
 
 interface Notice { motivo: string; mensaje: string; detalle: string | null }
-interface Rev { id: string; revision: number; probada: boolean; vigente: boolean; avisos: Notice[] }
+interface Rev { id: string; revision: number; probada: boolean; vigente: boolean; avisos: Notice[]; mapa?: typeof mapa }
 interface State { version: string; revisiones: Rev[]; enUso: 'CARGADA' | 'SISTEMA' | 'NINGUNA'; historial: { evento: 'ACTIVADA' | 'RETIRADA'; revision: number }[] }
 
 const mapa = {
@@ -38,7 +38,7 @@ const mapaApm = {
   columnas: { orden: 'A', licencia: 'B', numero: 'C', funcion: 'E', nombre: 'D', nacimiento: 'G', documento: 'H', categoria: 'E', club: 'F' },
 };
 const rev = (revision: number, over: Partial<Rev> = {}): Rev => ({ id: `t-${revision}`, revision, probada: false, vigente: false, avisos: [], ...over });
-const full = (r: Rev, seasonId: string, tipo = 'NACIONAL') => ({ ...r, temporadaId: seasonId, tipo, tamanioBytes: 145_408, sha256: 'a'.repeat(64), cargadaEn: '2027-02-10T15:00:00Z', mapa: tipo === 'APM' ? mapaApm : mapa });
+const full = (r: Rev, seasonId: string, tipo = 'NACIONAL') => ({ ...r, temporadaId: seasonId, tipo, tamanioBytes: 145_408, sha256: 'a'.repeat(64), cargadaEn: '2027-02-10T15:00:00Z', mapa: r.mapa ?? (tipo === 'APM' ? mapaApm : mapa) });
 const hidden: Notice = { motivo: 'CONTENIDO_OCULTO', mensaje: 'El archivo tiene una hoja oculta.', detalle: 'Hoja «Lugares»' };
 const unknown = (cells: string, sheet = 'Lista'): Notice => ({ motivo: 'DATOS_PERSONALES', mensaje: 'Hay contenido que no está en las plantillas aprobadas.', detalle: `Hoja «${sheet}»: ${cells}` });
 const none: State = { version: '0', revisiones: [], enUso: 'NINGUNA', historial: [] };
@@ -131,6 +131,15 @@ describe('good-faith list templates', () => {
     await userEvent.click(screen.getByRole('tab', { name: 'Nacional' }));
     expect(await inUse()).toHaveTextContent('Vigente');
     expect(screen.queryByText(/Conservá la hoja oculta/)).not.toBeInTheDocument();
+  });
+
+  it('follows the order of the sheet, and only names a deputy in an APM list', async () => {
+    list({ ...none, revisiones: [rev(1, { mapa: { ...mapa, filaDelegado: 21, filaTecnico: 22, columnas: { ...mapa.columnas, licencia: 'C', numero: 'B' } } })] });
+    open();
+    const terms = within(await revisionItem(1)).getAllByRole('term').map((term) => `${term.textContent}: ${term.nextElementSibling?.textContent}`);
+    expect(terms.slice(terms.indexOf('Delegado: Fila 21'))).toEqual([
+      'Delegado: Fila 21', 'Técnico: Fila 22', 'Orden: A', 'Número: B', 'Licencia: C', 'Función: D', 'Apellido y nombre: E', 'Nacimiento: F', 'Documento: G', 'Categoría: H',
+    ]);
   });
 
   it('activates and withdraws an APM template without touching the National one', async () => {
@@ -257,6 +266,21 @@ describe('good-faith list templates', () => {
     expect(within(alert).getByText('Hoja 2: vaciá G13.')).toBeVisible();
     expect(screen.queryByText('interno')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Cargar y validar' })).toBeDisabled(); // the same file would be rejected again
+  });
+
+  it('does not send anyone to correct in Excel a file that only belongs to the other type', async () => {
+    list(none);
+    open('?tipo=APM');
+    await inUse();
+    await pick(xlsx());
+    backend.override('post', BASE, { status: 422, body: { codigo: 'PLANTILLA_RECHAZADA', mensaje: 'interno', detalles: [{ campo: 'OTRO_TIPO', mensaje: 'Este archivo es la plantilla Nacional. Elegí Nacional en el tipo de lista y volvé a cargarlo.' }] } });
+    await userEvent.click(screen.getByRole('button', { name: 'Cargar y validar' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('«Modelo Nacional 2027.xlsx» es de otro tipo de lista');
+    expect(alert).toHaveTextContent('No se guardó nada.');
+    expect(alert).toHaveTextContent('Elegí Nacional en el tipo de lista y volvé a cargarlo.');
+    expect(alert).not.toHaveTextContent('Corregilo en Excel');
+    expect(alert).not.toHaveTextContent('saldrían incompletas');
   });
 
   it('keeps the file for a retry when the answer never arrives, and recognises a file already uploaded', async () => {

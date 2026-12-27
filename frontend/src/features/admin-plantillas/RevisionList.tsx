@@ -25,20 +25,24 @@ function Fields({ title, rows }: { title: string; rows: [string, string][] }) {
 /** A row of the table, or none when the list of this type has no such field. */
 const field = (name: string, value: string | null | undefined): [string, string][] => (value ? [[name, value]] : []);
 
-/** In the order of the sheet, left to right: an APM list has the club and says the function of each responsible person in the category. */
-function columnRows({ columnas: c }: FieldMap): [string, string][] {
-  const start: [string, string][] = [['Orden', c.orden], ['Licencia', c.licencia], ['Número', c.numero]];
-  const end: [string, string][] = [['Nacimiento', c.nacimiento], ['Documento', c.documento]];
-  return c.club
-    ? [...start, ['Apellido y nombre', c.nombre], ['Categoría o función', c.categoria], ['Club', c.club], ...end]
-    : [...start, ['Función', c.funcion], ['Apellido y nombre', c.nombre], ...end, ['Categoría', c.categoria]];
+/** Only an APM list has the club of each person. */
+const isApm = (map: FieldMap) => Boolean(map.columnas.club);
+
+/** In the order of the sheet, left to right. An APM list says the function of each responsible person in the category. */
+function columnRows(map: FieldMap): [string, string][] {
+  const { orden, licencia, numero, funcion, nombre, categoria, club, nacimiento, documento } = map.columnas;
+  const rows: [string, string][] = [
+    ['Orden', orden], ['Licencia', licencia], ['Número', numero], ['Apellido y nombre', nombre], ...field('Club', club), ['Nacimiento', nacimiento], ['Documento', documento],
+    ...(isApm(map) ? field('Categoría o función', categoria) : [...field('Función', funcion), ...field('Categoría', categoria)]),
+  ];
+  return rows.sort(([, a], [, b]) => a.length - b.length || a.localeCompare(b));
 }
 
-/** The rows of the staff also follow the sheet. Between the delegate and the coach an APM list keeps one more, which the club leaves empty. */
+/** The rows of the staff also follow the sheet. An APM list keeps one more between them, which the club leaves empty. */
 function staffRows(map: FieldMap): [string, string][] {
-  const coach: [string, string] = ['Técnico', `Fila ${map.filaTecnico}`];
-  const delegate: [string, string] = ['Delegado', `Fila ${map.filaDelegado}`];
-  return map.filaTecnico < map.filaDelegado ? [coach, delegate] : [delegate, ['Subdelegado', `Fila ${map.filaDelegado + 1}, sin datos`], coach];
+  const rows: [string, number, string?][] = [['Delegado', map.filaDelegado], ['Técnico', map.filaTecnico]];
+  if (isApm(map)) rows.push(['Subdelegado', map.filaDelegado + 1, ', sin datos']);
+  return rows.sort(([, a], [, b]) => a - b).map(([name, row, note = '']) => [name, `Fila ${row}${note}`]);
 }
 
 /** Where the system will write each piece of data. It is read from the labels of the file and nobody edits it by hand. */

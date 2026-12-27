@@ -51,12 +51,12 @@ final class DetectorApm extends DetectorMapa {
 		while (conRecuadro(ultima + 1)) {
 			ultima++;
 		}
-		var incompletas = IntStream.concat(IntStream.range(titulos + 1, primera), IntStream.of(ultima + 1)).filter(this::conAlgunRecuadro).boxed().toList();
-		if (!incompletas.isEmpty()) {
-			problemas.add("el recuadro de la fila " + incompletas.getFirst() + " está incompleto. Tiene que ser igual al de las demás");
-		}
-		else if (IntStream.rangeClosed(ultima + 2, ultima + 2 + SEPARACION).anyMatch(this::conRecuadro)) {
+		var incompletas = IntStream.concat(IntStream.range(titulos + 1, primera), IntStream.of(ultima + 1)).filter(this::conRecuadroIncompleto).boxed().toList();
+		if (IntStream.rangeClosed(ultima + 2, ultima + 2 + SEPARACION).anyMatch(this::conRecuadro)) {
 			problemas.add("la tabla se corta en la fila " + (ultima + 1) + ". Tiene que tener el mismo recuadro que las demás");
+		}
+		else if (!incompletas.isEmpty()) {
+			problemas.add("el recuadro de la fila " + incompletas.getFirst() + " está incompleto. Tiene que ser igual al de las demás");
 		}
 		int capacidad = ultima - primera + 1 - RESPONSABLES.size();
 		if (capacidad < MINIMO_DE_FILAS) {
@@ -125,16 +125,31 @@ final class DetectorApm extends DetectorMapa {
 		return columnas.values().stream().allMatch(c -> conRecuadro(fila, c));
 	}
 
-	private boolean conAlgunRecuadro(int fila) {
-		return columnas.values().stream().anyMatch(c -> conRecuadro(fila, c));
+	/**
+	 * Una fila pegada a la tabla que parece de la tabla: con alguna línea vertical, o con la de su lado de afuera de punta a punta. La de adentro
+	 * es también la de la tabla y no dice nada; una suelta puede ser la de una firma.
+	 */
+	private boolean conRecuadroIncompleto(int fila) {
+		int afuera = fila < primera ? fila - 1 : fila;
+		return columnas.values().stream().anyMatch(c -> lineaIzquierda(fila, c) || lineaDerecha(fila, c))
+				|| afuera > titulos && columnas.values().stream().allMatch(c -> lineaDebajo(afuera, c));
 	}
 
 	/** Con sus cuatro líneas. */
 	private boolean conRecuadro(int fila, int columna) {
-		return (linea(fila, columna, CellStyle::getBorderTop) || linea(fila - 1, columna, CellStyle::getBorderBottom))
-				&& (linea(fila, columna, CellStyle::getBorderBottom) || linea(fila + 1, columna, CellStyle::getBorderTop))
-				&& (linea(fila, columna, CellStyle::getBorderLeft) || linea(fila, columna - 1, CellStyle::getBorderRight))
-				&& (linea(fila, columna, CellStyle::getBorderRight) || linea(fila, columna + 1, CellStyle::getBorderLeft));
+		return lineaDebajo(fila - 1, columna) && lineaDebajo(fila, columna) && lineaIzquierda(fila, columna) && lineaDerecha(fila, columna);
+	}
+
+	private boolean lineaDebajo(int fila, int columna) {
+		return linea(fila, columna, CellStyle::getBorderBottom) || linea(fila + 1, columna, CellStyle::getBorderTop);
+	}
+
+	private boolean lineaIzquierda(int fila, int columna) {
+		return linea(fila, columna, CellStyle::getBorderLeft) || linea(fila, columna - 1, CellStyle::getBorderRight);
+	}
+
+	private boolean lineaDerecha(int fila, int columna) {
+		return linea(fila, columna, CellStyle::getBorderRight) || linea(fila, columna + 1, CellStyle::getBorderLeft);
 	}
 
 	/** Entre dos celdas la línea es una sola, y puede haberla guardado cualquiera de las dos. */

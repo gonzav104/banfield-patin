@@ -131,7 +131,6 @@ final class InspectorPaquete {
 	private final Set<String> hojas = new HashSet<>();
 	private int estilos;
 	private boolean abrible = true;
-	private boolean conHojasOcultas;
 
 	private InspectorPaquete(PaqueteXlsx paquete) {
 		this.paquete = paquete;
@@ -150,7 +149,22 @@ final class InspectorPaquete {
 			ValidadorPlantilla.registrar(e);
 			inspector.daniado();
 		}
-		return new Resultado(inspector.abrible, inspector.conHojasOcultas ? inspector.advertidos() : inspector.rechazos, inspector.avisos);
+		return new Resultado(inspector.abrible, inspector.conHojasOcultas() ? inspector.advertidos() : inspector.rechazos, inspector.avisos);
+	}
+
+	/** Se mira aparte: un rechazo puede cortar la revisión antes de llegar a las hojas. */
+	private boolean conHojasOcultas() {
+		if (rechazos.stream().noneMatch(h -> h.mensaje().endsWith(INSPECCIONAR))) {
+			return false;
+		}
+		try {
+			return partes.entrySet().stream().filter(p -> p.getValue().equals("officeDocument")).map(p -> paquete.xml(p.getKey()))
+					.anyMatch(libro -> libro != null && !GramaticaXlsx.desmedido(libro)
+							&& elementos(libro, "sheet").stream().anyMatch(hoja -> hoja.getAttribute("state").equals("hidden")));
+		} catch (PlantillaNoCompatibleException e) {
+			ValidadorPlantilla.registrar(e);
+			return false;
+		}
 	}
 
 	private Set<Hallazgo> advertidos() {
@@ -306,7 +320,6 @@ final class InspectorPaquete {
 		for (Element hoja : elementos(documentos.get(libro), "sheet")) {
 			numero++;
 			hojas.add(hoja.getAttribute("name"));
-			conHojasOcultas |= hoja.getAttribute("state").equals("hidden");
 			String parte = destinos.get(hoja.getAttributeNS(RELACION, "id"));
 			if (!"worksheet".equals(partes.get(parte)) || lugares.put(parte, lugar(numero, hoja.getAttribute("name"))) != null) {
 				daniado();

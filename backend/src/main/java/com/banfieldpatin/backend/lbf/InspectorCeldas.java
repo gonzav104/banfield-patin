@@ -40,6 +40,8 @@ final class InspectorCeldas {
 	private static final String ARREGLO_DEL_AREA = "Ampliala o quitala en Diseño de página, Área de impresión.";
 	/** Una nota que nombra una firma o un certificado se trata como si lo fuera. */
 	private static final String SI_ES_UNA_ANOTACION = " Si es una anotación que no es parte del modelo oficial, borrala.";
+	/** Si el modelo es otro hay que medirlo de nuevo, y eso no lo puede hacer ADMIN. */
+	private static final String COMO_LA_OFICIAL = " de la plantilla oficial. Si la LBF cambió el modelo, avisá a quien administra el sistema.";
 	private static final String ARIAL = "Arial";
 	private static final String CALIBRI = "Calibri";
 	private static final Pattern LETRA_DE_PAGINA = Pattern.compile("&\"([^\",]*)(?:,(?:Regular|Bold|Italic|Bold Italic|Normal|Negrita|Cursiva|Negrita Cursiva))?\"");
@@ -96,20 +98,20 @@ final class InspectorCeldas {
 
 	// Hoja de carga
 
-	/** Con el título de las dos, manda la que se puede completar. */
+	/** Por el título, aunque tenga otros problemas. El de APM también nombra a Intermedia: ante la duda, manda la que se puede completar. */
 	private boolean esDelOtroTipo(List<XSSFSheet> visibles) {
 		var otro = tipo == TipoCompetencia.APM ? TipoCompetencia.NACIONAL : TipoCompetencia.APM;
-		if (visibles.stream().anyMatch(h -> esDeCarga(h, tipo) && DetectorMapa.leer(h, tipo).mapa() != null)
-				|| visibles.stream().noneMatch(h -> esDeCarga(h, otro) && DetectorMapa.leer(h, otro).mapa() != null)) {
+		if (visibles.stream().noneMatch(h -> esDeCarga(h, otro)) || visibles.stream().anyMatch(h -> esDeCarga(h, tipo))
+				|| tipo == TipoCompetencia.NACIONAL && visibles.stream().anyMatch(h -> DetectorMapa.esIntermedia(h) && DetectorMapa.leer(h, tipo).mapa() != null)) {
 			return false;
 		}
 		String nombre = otro == TipoCompetencia.APM ? "APM" : "Nacional";
-		rechazar(Motivo.ESTRUCTURA, "Este archivo es la plantilla " + nombre + ". Elegí " + nombre + " en el tipo de lista y volvé a cargarlo.");
+		rechazar(Motivo.OTRO_TIPO, "Este archivo es la plantilla " + nombre + ". Elegí " + nombre + " en el tipo de lista y volvé a cargarlo.");
 		return true;
 	}
 
 	private static boolean esDeCarga(XSSFSheet hoja, TipoCompetencia tipo) {
-		return tipo == TipoCompetencia.APM ? DetectorMapa.esApm(hoja) : DetectorMapa.esIntermedia(hoja);
+		return DetectorMapa.esApm(hoja) ? tipo == TipoCompetencia.APM : tipo == TipoCompetencia.NACIONAL && DetectorMapa.esIntermedia(hoja);
 	}
 
 	private void nacional(List<XSSFSheet> visibles) {
@@ -219,16 +221,16 @@ final class InspectorCeldas {
 	private void nombres(XSSFSheet hoja, String lugar) {
 		int columna = FormulaXlsx.columna(mapa.columnas().nombre()) - 1;
 		if (otroAncho(hoja, columna, medidas.anchoNombre())) {
-			rechazar(Motivo.ESTRUCTURA, lugar + ": la columna de nombres tiene otro ancho. Los nombres largos podrían salir cortados: hay que medirla de nuevo.");
+			rechazar(Motivo.ESTRUCTURA, lugar + ": la columna de nombres tiene otro ancho, y los nombres largos podrían salir cortados. Volvé al ancho" + COMO_LA_OFICIAL);
 		}
 		var base = libro.getFontAt((int) libro.getStylesSource().getCellStyleXfAt(0).getFontId());
 		if (!ARIAL.equals(base.getFontName()) || base.getFontHeightInPoints() != medidas.base()) {
-			rechazar(Motivo.ESTRUCTURA, "El libro usa otra letra de base, que cambia el ancho de las columnas. Los nombres largos podrían salir cortados: hay que medirla de nuevo.");
+			rechazar(Motivo.ESTRUCTURA, "El libro usa otra letra de base, que cambia el ancho de las columnas, y los nombres largos podrían salir cortados. Volvé al estilo Normal" + COMO_LA_OFICIAL);
 		}
 		// Los de los responsables de APM se miden como si estuvieran en Arial, que es más ancha: sirve también para Calibri.
 		if (IntStream.rangeClosed(mapa.primeraFila(), mapa.finDeTabla())
 				.anyMatch(fila -> !conLetra(hoja, fila, columna, medidas.letraNombre()) && !(fila > mapa.ultimaFila() && conLetra(hoja, fila, columna, ARIAL)))) {
-			rechazar(Motivo.ESTRUCTURA, lugar + ": la columna de nombres usa otra letra. Los nombres largos podrían salir cortados: hay que medirla de nuevo.");
+			rechazar(Motivo.ESTRUCTURA, lugar + ": la columna de nombres usa otra letra, y los nombres largos podrían salir cortados. Volvé a la letra" + COMO_LA_OFICIAL);
 		}
 		if (tipo == TipoCompetencia.APM) {
 			club(hoja, lugar);
@@ -239,10 +241,10 @@ final class InspectorCeldas {
 	private void club(XSSFSheet hoja, String lugar) {
 		int columna = FormulaXlsx.columna(mapa.columnas().club()) - 1;
 		if (otroAncho(hoja, columna, ANCHO_CLUB_APM)) {
-			rechazar(Motivo.ESTRUCTURA, lugar + ": la columna del club tiene otro ancho. Un nombre largo podría salir cortado: hay que medirla de nuevo.");
+			rechazar(Motivo.ESTRUCTURA, lugar + ": la columna del club tiene otro ancho, y un nombre largo podría salir cortado. Volvé al ancho" + COMO_LA_OFICIAL);
 		}
 		if (IntStream.rangeClosed(mapa.primeraFila(), mapa.ultimaFila()).anyMatch(fila -> !conLetra(hoja, fila, columna, CALIBRI) && !conLetra(hoja, fila, columna, ARIAL))) {
-			rechazar(Motivo.ESTRUCTURA, lugar + ": la columna del club usa otra letra. Un nombre largo podría salir cortado: hay que medirla de nuevo.");
+			rechazar(Motivo.ESTRUCTURA, lugar + ": la columna del club usa otra letra, y un nombre largo podría salir cortado. Volvé a la letra" + COMO_LA_OFICIAL);
 		}
 	}
 
