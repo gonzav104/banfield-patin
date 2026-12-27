@@ -46,9 +46,11 @@ const NEXT_STEP: Partial<Record<RevisionState, string>> = {
   PROBADA: 'Antes de activarla, abrí la prueba en Excel y comprobá los datos, las imágenes y la impresión.',
 };
 
-function RevisionItem({ revision: r, state, expanded, downloaded, disabled, onTrial, onOriginal, onActivate }: {
+function RevisionItem({ revision: r, state, stressed, expanded, downloaded, disabled, onTrial, onOriginal, onActivate }: {
   revision: Revision;
   state: RevisionState;
+  /** Its next step is the main action of the screen. */
+  stressed: boolean;
 } & Omit<RevisionListProps, 'templates' | 'expanded' | 'downloaded'> & { expanded: boolean; downloaded: boolean }) {
   const { tone, icon, label } = STATES[state];
   const step = NEXT_STEP[state];
@@ -63,11 +65,11 @@ function RevisionItem({ revision: r, state, expanded, downloaded, disabled, onTr
       {step ? <p className="max-w-prose text-sm">{step}</p> : null}
       <div className="flex flex-wrap gap-2">
         {r.probada && !r.vigente ? (
-          <Button variant={state === 'PROBADA' ? 'primary' : 'outline'} disabled={disabled} aria-label={`Activar la revisión ${r.revision}`} onClick={(event) => onActivate(r, event.currentTarget)}>
+          <Button variant={stressed && state === 'PROBADA' ? 'primary' : 'outline'} disabled={disabled} aria-label={`Activar la revisión ${r.revision}`} onClick={(event) => onActivate(r, event.currentTarget)}>
             <Icon name="circle-check" />Activar
           </Button>
         ) : null}
-        <Button variant={state === 'SIN_PROBAR' ? 'primary' : 'outline'} disabled={disabled} aria-label={`Descargar la prueba de la revisión ${r.revision}`} onClick={() => onTrial(r)}>
+        <Button variant={stressed && state === 'SIN_PROBAR' ? 'primary' : 'outline'} disabled={disabled} aria-label={`Descargar la prueba de la revisión ${r.revision}`} onClick={() => onTrial(r)}>
           <Icon name="download" />Descargar la prueba
         </Button>
         <Button variant="outline" disabled={disabled} aria-label={`Descargar el original de la revisión ${r.revision}`} onClick={() => onOriginal(r)}>
@@ -93,10 +95,11 @@ interface RevisionListProps {
 }
 
 export function RevisionList({ templates, expanded, downloaded, ...rest }: RevisionListProps) {
+  const pending = templates.revisiones.find((r) => NEXT_STEP[stateOf(r, templates)]); // newest first
   return (
     <ul aria-label="Revisiones" className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
       {templates.revisiones.map((r) => (
-        <RevisionItem key={r.id} revision={r} state={stateOf(r, templates)} expanded={expanded === r.id} downloaded={downloaded === r.id} {...rest} />
+        <RevisionItem key={r.id} revision={r} state={stateOf(r, templates)} stressed={r === pending} expanded={expanded === r.id} downloaded={downloaded === r.id} {...rest} />
       ))}
     </ul>
   );

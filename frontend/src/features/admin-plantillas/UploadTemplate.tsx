@@ -1,6 +1,5 @@
 import { useId, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { ErrorNotice } from '@/components/ui/error-notice';
 import { Icon } from '@/components/ui/icon';
 import type { CompetitionType } from '@/features/admin-competencias/schemas';
 import { ApiError } from '@/lib/api-error';
@@ -52,7 +51,6 @@ export function UploadTemplate({ seasonId, type, known, disabled, onStart, onOut
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
   const [progress, setProgress] = useState(0);
   const upload = useTemplateWrite(uploadTemplate);
   const busy = disabled || upload.isPending;
@@ -62,9 +60,10 @@ export function UploadTemplate({ seasonId, type, known, disabled, onStart, onOut
     if (!selected) return; // the picker was cancelled: what was chosen stays
     onStart();
     const found = localProblem(selected);
-    setProblem(found);
-    if (found) drop();
-    else setFile(selected);
+    if (found) {
+      drop();
+      onOutcome({ tone: 'error', content: found });
+    } else setFile(selected);
   };
   const send = () => {
     if (!file) return;
@@ -93,12 +92,11 @@ export function UploadTemplate({ seasonId, type, known, disabled, onStart, onOut
         <h2 id={`${id}-title`} className="text-xl font-bold">Cargar una plantilla</h2>
         <p className="max-w-prose text-sm text-muted">El Excel oficial en blanco, sin deportistas ni datos de personas. El sistema lo comprueba antes de guardarlo.</p>
       </div>
-      {problem ? <ErrorNotice>{problem}</ErrorNotice> : null}
       <div className="flex flex-wrap items-center gap-3">
         <input id={`${id}-file`} ref={input} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={busy}
           aria-describedby={`${id}-help`} onChange={(event) => choose(event.target.files?.[0])} className="peer sr-only" />
         <label htmlFor={`${id}-file`} className={cn(PICKER, busy ? 'opacity-60' : 'cursor-pointer hover:bg-accent-soft')}><Icon name="files" />{file ? 'Elegir otro archivo' : 'Elegir el archivo'}</label>
-        <Button disabled={!file || busy} loading={upload.isPending} onClick={send}>{upload.isPending ? null : <Icon name="upload" />}Cargar y validar</Button>
+        <Button variant={file ? 'primary' : 'outline'} disabled={!file || busy} loading={upload.isPending} onClick={send}>{upload.isPending ? null : <Icon name="upload" />}Cargar y validar</Button>
       </div>
       <p id={`${id}-help`} className="break-words text-sm text-muted">{file ? `Archivo elegido: ${file.name}` : `Un archivo .xlsx de hasta ${MAX_SIZE}.`}</p>
       {upload.isPending ? <p role="status" className="text-sm text-muted">{progress < 1 ? 'Enviando el archivo…' : 'Comprobando la plantilla. Puede tardar unos segundos…'}</p> : null}

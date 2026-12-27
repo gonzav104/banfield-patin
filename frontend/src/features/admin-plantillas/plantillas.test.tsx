@@ -160,6 +160,26 @@ describe('good-faith list templates', () => {
     expect(writes()).toHaveLength(0);
   });
 
+  it('says one thing at a time: whatever begins clears how the last action ended', async () => {
+    list({ ...none, revisiones: [rev(1)] });
+    open();
+    const trial = async () => userEvent.click(within(await revisionItem(1)).getByRole('button', { name: 'Descargar la prueba de la revisión 1' }));
+    await revisionItem(1);
+    await pick(xlsx('Modelo.xls'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('guardalo como .xlsx');
+    backend.override('post', `${BASE}/t-1/prueba`, { status: 200, body: new Blob(['x']) });
+    await trial();
+    expect(await screen.findByText('Descargaste la prueba de la revisión 1.')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+    await pick(xlsx());
+    expect(screen.queryByText('Descargaste la prueba de la revisión 1.')).toBeNull();
+    backend.override('post', `${BASE}/t-1/prueba`, { status: 429, body: { codigo: 'CARGA_OCUPADA', mensaje: 'interno', detalles: [] } });
+    await trial();
+    expect(await screen.findByRole('alert')).toHaveTextContent('procesando otros archivos');
+    await pick(xlsx('Otro.xlsx'));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('groups the reasons of a rejection and says that nothing was saved', async () => {
     list(none);
     open();
@@ -167,6 +187,7 @@ describe('good-faith list templates', () => {
     await pick(xlsx());
     backend.override('post', BASE, { status: 422, body: { codigo: 'PLANTILLA_RECHAZADA', mensaje: 'interno', detalles: [
       { campo: 'ESTRUCTURA', mensaje: 'Hoja «R1»: el área de impresión deja afuera las firmas y la certificación médica. Ampliala o quitala.' }, { campo: 'DATOS_PERSONALES', mensaje: 'Hoja 2: vaciá E13.' },
+      { campo: 'ESTRUCTURA', mensaje: 'Hoja «R1»: La hoja usa un tamaño de papel que el sistema no conoce. Elegí A4 en Excel.' },
       { campo: 'DATOS_PERSONALES', mensaje: 'Hoja 2: vaciá G13.' }, { campo: 'NUEVO', mensaje: 'Otra cosa.' }] } });
     await userEvent.click(screen.getByRole('button', { name: 'Cargar y validar' }));
     const alert = await screen.findByRole('alert');
@@ -176,6 +197,7 @@ describe('good-faith list templates', () => {
     expect(alert.parentElement).toHaveFocus();
     // What to do is in sight; the cells wait folded.
     expect(within(alert).getByText(/deja afuera las firmas y la certificación médica. Ampliala o quitala/)).toBeVisible();
+    expect(within(alert).getByText(/Elegí A4 en Excel/)).toBeVisible(); // a paper size, not a cell
     expect(within(alert).getByText('Hoja 2: vaciá E13.')).not.toBeVisible();
     await userEvent.click(within(alert).getByText('Ver las celdas'));
     expect(within(alert).getByText('Hoja 2: vaciá E13.')).toBeVisible();
@@ -397,7 +419,10 @@ describe('good-faith list templates', () => {
     expect(new Set(badges.map((badge) => badge.dataset.tone)).size).toBe(5);
     expect(new Set(badges.map((badge) => badge.querySelector('svg')!.innerHTML)).size).toBe(5);
     const stressed = within(screen.getByRole('list', { name: 'Revisiones' })).getAllByRole('button').filter((button) => button.classList.contains('bg-accent'));
-    expect(stressed.map((button) => button.getAttribute('aria-label'))).toEqual(['Descargar la prueba de la revisión 5', 'Activar la revisión 4']);
+    expect(stressed.map((button) => button.getAttribute('aria-label'))).toEqual(['Descargar la prueba de la revisión 5']); // the newest one with something left to do
+    expect(screen.getByRole('button', { name: 'Cargar y validar' })).not.toHaveClass('bg-accent');
+    await pick(xlsx());
+    expect(screen.getByRole('button', { name: 'Cargar y validar' })).toHaveClass('bg-accent');
   });
 
   it('forgets that a revision was just uploaded once it is activated', async () => {

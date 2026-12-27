@@ -47,8 +47,8 @@ const REASON_GROUPS: Record<string, ReasonGroup> = {
 };
 const OTHER_REASONS: ReasonGroup = { title: 'Otros motivos', explanation: 'El sistema encontró algo más para corregir.' };
 
-/** Names a cell, as «E13»: it helps whoever has the Excel open, not whoever wants to know what happened. The names of the sheets go between «». */
-const namesCells = (reason: string) => /\b[A-Z]{1,3}[1-9]\d*\b/.test(reason.replace(/«[^»]*»/g, ''));
+/** Names a cell, as «E13»: it helps whoever has the Excel open, not whoever wants to know what happened. The names of the sheets go between «», and A4 is also a paper. */
+const namesCells = (reason: string) => /\b[A-Z]{1,3}[1-9]\d*\b/.test(reason.replace(/«[^»]*»|Elegí A4/g, ''));
 
 export interface Rejection extends ReasonGroup {
   reasons: string[];

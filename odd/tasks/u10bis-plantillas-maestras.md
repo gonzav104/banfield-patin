@@ -328,3 +328,7 @@ RDD aprobó #186 (`fc5f354`) y #187 (`49c27d1`), sin bloqueantes y con observaci
 - Los diálogos de confirmación no dejaban llegar con el teclado a un desplegable: corregido.
 - GREEN: suite del frontend, 2567; E2E real de plantillas y competencias, 9 de 9. Capturas de 12 estados en 320, 390, 820 y 1280 px y en ambos temas: sin desborde, objetivos menores de 44 px ni observaciones de axe.
 - Risk B4a: item 3 (cambia la forma de `avisos` y rechaza archivos que antes se admitían). Risk B4b: item 3 (menú, insignia, aviso y diálogo compartidos).
+- **Verificación independiente** de `94f7389` y `62305bb`: tres casos límite, corregidos con pruebas que antes fallaban. (1) Firmas o certificación escritas con una fórmula no se reconocían y el archivo se admitía. (2) Un signo suelto al costado se tomaba por texto oficial y se rechazaba. (3) «Elegí A4» se leía como una celda y la solución quedaba dentro del desplegable.
+- También se corrigió: un error del archivo elegido que seguía a la vista después de otra acción, el grupo sin destacar en el menú compacto y más de una acción principal a la vez. Se agregaron pruebas del menú que se desplaza al abrir un grupo o cambiar de forma.
+- GREEN: backend 2257, frontend 2570, E2E real 9 de 9.
+- **Queda igual que antes:** después de una descarga el foco vuelve al documento; la tecla Tab sigue desde el mismo lugar.
