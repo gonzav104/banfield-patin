@@ -217,7 +217,7 @@ Observaciones menores de legibilidad de la revisión de C1a. No cambian el resul
 | Enumeración `Letra` | El nombre es ambiguo y el factor 10/12 está poco explicado |
 
 Límites conocidos, sin corregir:
-- Una fila final sin ninguna línea no se distingue del espacio que sigue a la tabla: la plantilla se admite con una fila menos, y se ve en los campos detectados y en la prueba.
+- Las filas del principio o del final de la tabla que no tienen ninguna línea propia no se distinguen del espacio que la rodea: la plantilla se admite con menos filas, y se ve en los campos detectados y en la prueba.
 - «Categoría del encabezado» se puede completar en una lista APM, que no tiene ese dato: se guarda y no se escribe en el Excel.
 - Un nombre con más de 20 caracteres chinos, japoneses, coreanos o emojis seguidos puede no agrandar su fila.
 - El control de rama y divisional desconocidas se prueba con PostgreSQL, sin una prueba unitaria propia.

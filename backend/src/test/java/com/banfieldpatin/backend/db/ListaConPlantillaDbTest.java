@@ -327,14 +327,15 @@ class ListaConPlantillaDbTest {
 			byte[] primera = servicio.descargar(admin, competencia, 1, SIN_DATOS).bytes();
 
 			// Con lugar para cinco: se agregan dos filas.
-			UUID id = entorno.activar(admin, temporada, APM, PlantillasDePrueba.apm(5));
+			byte[] nueva = PlantillasDePrueba.apm(5); // una sola vez: el archivo guarda la hora en que se armó
+			UUID id = entorno.activar(admin, temporada, APM, nueva);
 			String conLaNueva = entorno.revision(admin, competencia);
 			falla("EDICION_DESACTUALIZADA", () -> servicio.confirmar(admin, competencia, conLaCopia, SIN_DATOS));
 			servicio.confirmar(admin, competencia, conLaNueva, SIN_DATOS);
 			byte[] segunda = servicio.descargar(admin, competencia, 2, SIN_DATOS).bytes();
 			assertThat(List.of(celda(segunda, "E10"), celda(segunda, "E19"), celda(segunda, "F20"), celda(segunda, "F21"), celda(segunda, "F22")))
 					.containsExactly("Liga de Prueba", "Apellido7 Nombre", "DELEG", "SUB DELEG", "TECN");
-			assertThat(entorno.huellas(competencia)).containsExactly(sha(PlantillasDePrueba.apmOficial()), sha(PlantillasDePrueba.apm(5)));
+			assertThat(entorno.huellas(competencia)).containsExactly(sha(PlantillasDePrueba.apmOficial()), sha(nueva));
 
 			entorno.plantillas.retirar(admin, id, 1, SIN_DATOS);
 			falla("LISTA_INCOMPLETA", () -> servicio.borrador(admin, competencia, SIN_DATOS));
