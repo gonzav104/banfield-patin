@@ -62,16 +62,20 @@ function NavGroupSection({ group, config, compact, open, onToggle, onNavigate }:
   group: NavGroup; config: ShellConfig; compact: boolean; open: boolean; onToggle: () => void; onNavigate: () => void;
 }) {
   const single = group.items.length === 1; // «Principal» and «Sistema»: one entry, no accordion to open
+  const { pathname } = useLocation();
+  const current = group.items.some((item) => config.isCurrent(item, pathname));
   const listId = `nav-group-${group.id}`;
   // What a closed group hides still has to be seen from outside.
   const hidden = open ? 0 : group.items.reduce((total, item) => total + (item.badge ?? 0), 0);
-  const title = 'flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-3 text-left text-xs font-extrabold uppercase tracking-wider text-muted';
+  const title = 'flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-3 text-left text-xs font-extrabold uppercase tracking-wider';
+  const tone = current ? 'text-accent-strong' : 'text-muted';
+  const marked = current ? { 'data-current-group': true } : {};
   return (
-    <div className={cn(compact && 'mt-2 border-t border-line pt-2 first:mt-0 first:border-t-0 first:pt-0')}>
+    <div data-nav-group {...(compact ? marked : {})} className={cn(compact && 'mt-2 border-t border-line pt-2 first:mt-0 first:border-t-0 first:pt-0')}>
       {compact ? null : single ? (
-        <p className={title}>{group.title}</p>
+        <p {...marked} className={cn(title, tone)}>{group.title}</p>
       ) : (
-        <button type="button" aria-expanded={open} aria-controls={listId} onClick={onToggle} className={cn(title, 'hover:bg-surface-2 hover:text-ink')}>
+        <button type="button" aria-expanded={open} aria-controls={listId} onClick={onToggle} {...marked} className={cn(title, tone, 'hover:bg-surface-2', !current && 'hover:text-ink')}>
           <span className="min-w-0 flex-1">{group.title}</span>
           {hidden ? (
             <>
@@ -82,7 +86,7 @@ function NavGroupSection({ group, config, compact, open, onToggle, onNavigate }:
           <Icon name="chevron-down" className={cn('size-4 transition-transform', !open && '-rotate-90')} />
         </button>
       )}
-      <div id={listId} className={cn('grid transition-[grid-template-rows] duration-200 motion-reduce:transition-none', open || compact || single ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]')}>
+      <div id={listId} className={cn('grid transition-[grid-template-rows] duration-200 motion-reduce:transition-none', open || compact || single ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]', compact && current && 'rounded-lg ring-1 ring-accent-fg')}>
         <div className={cn('-m-0.5 grid min-h-0 gap-0.5 overflow-hidden p-0.5', !(open || compact || single) && 'invisible')}>
           {group.items.map((item) => <NavLinkItem key={item.to} item={item} config={config} compact={compact} onNavigate={onNavigate} />)}
         </div>

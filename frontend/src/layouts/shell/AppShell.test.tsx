@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -91,6 +91,52 @@ describe('AppShell · desktop', () => {
     expect(JSON.parse(localStorage.getItem('bp-nav-grupos') ?? '{}')).toMatchObject({ docs: false });
     await user.click(screen.getByRole('button', { name: 'Gestión de personas' }));
     expect(screen.getByRole('button', { name: 'Gestión de personas' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('marks the title of the group of the current page, and only that one', () => {
+    renderShell('/x/docs');
+    expect(document.querySelectorAll('[data-current-group]')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Documentación' })).toHaveAttribute('data-current-group');
+  });
+
+  it('marks the group of the current page in the compact menu too, where no title fits', () => {
+    localStorage.setItem('bp-nav', 'compacto');
+    renderShell('/x/docs');
+    expect(document.querySelectorAll('[data-current-group]')).toHaveLength(1);
+    expect(document.querySelector('[data-current-group]')).toContainElement(screen.getByRole('link', { name: 'Documentos' }));
+  });
+
+  it('shows the entry again when its group finishes opening and when the menu changes shape', async () => {
+    const rect = (from: number, to: number) => ({ top: from, bottom: to, left: 0, right: 0, width: 0, height: to - from, x: 0, y: from, toJSON: () => ({}) });
+    const spy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      if (this.hasAttribute('data-menu-scroll')) return rect(60, 500);
+      if (this.hasAttribute('data-nav-group')) return rect(660, 744);
+      return this.getAttribute('aria-current') === 'page' ? rect(700, 744) : rect(0, 0);
+    });
+    renderShell('/x/docs');
+    const menu = document.querySelector('[data-menu-scroll]')!;
+    const ended = (group: string) => fireEvent(document.getElementById(`nav-group-${group}`)!, new TransitionEvent('transitionend', { bubbles: true, propertyName: 'grid-template-rows' }));
+    menu.scrollTop = 0;
+    ended('people'); // another group: the menu stays where the person left it
+    expect(menu.scrollTop).toBe(0);
+    ended('docs');
+    expect(menu.scrollTop).toBe(252);
+    menu.scrollTop = 0;
+    await userEvent.click(screen.getByRole('button', { name: 'Contraer el menú' }));
+    expect(menu.scrollTop).toBe(252);
+    spy.mockRestore();
+  });
+
+  it.each([['below the fold', 700, 744, 252], ['above it', -60, -16, -168]])('brings the entry of the current page into view when it is %s, moving only the menu', (_, top, bottom, moved) => {
+    const rect = (from: number, to: number) => ({ top: from, bottom: to, left: 0, right: 0, width: 0, height: to - from, x: 0, y: from, toJSON: () => ({}) });
+    const spy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      if (this.hasAttribute('data-menu-scroll')) return rect(60, 500);
+      if (this.hasAttribute('data-nav-group')) return rect(top - 40, bottom);
+      return this.getAttribute('aria-current') === 'page' ? rect(top, bottom) : rect(0, 0);
+    });
+    renderShell('/x/docs');
+    expect(document.querySelector('[data-menu-scroll]')!.scrollTop).toBe(moved);
+    spy.mockRestore();
   });
 
   it('ignores unknown or malformed stored preferences and starts expanded with every group open', () => {

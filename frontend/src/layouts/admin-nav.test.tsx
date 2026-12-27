@@ -37,6 +37,7 @@ describe('administration menu highlight', () => {
     ['/admin/temporadas', 'Temporadas'],
     ['/admin/deportistas', 'Deportistas'],
     ['/admin/familias', 'Familias'],
+    ['/admin/competencias/plantillas', 'Competencias'],
     ['/admin', 'Inicio'],
   ])('%s keeps highlighting «%s»', async (path, entry) => {
     expect(await currentEntries(path)).toEqual([entry]);

@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { FilterPanel, FilterSelect } from '@/components/ui/filter-panel';
 import { Status, Tag } from '@/components/ui/status';
 import { useAllSeasons } from '@/features/admin-datos-deportivos/hooks';
+import { TEMPLATES_PATH, TEMPLATES_TITLE } from '@/features/admin-plantillas/location';
 import { cn } from '@/lib/utils';
 import { formatDayParts, formatInstant } from './datetime';
 import { useCompetitions } from './hooks';
@@ -87,9 +88,14 @@ export function CompetenciasPage() {
           <h1 tabIndex={-1} className="mt-1 text-3xl font-extrabold tracking-tight">Competencias</h1>
           <p className="mt-2 text-muted">Creá competencias, convocá deportistas y seguí las confirmaciones.</p>
         </div>
-        <Button asChild>
-          <Link to="/admin/competencias/nueva">Nueva competencia</Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <Link to={TEMPLATES_PATH}>{TEMPLATES_TITLE}</Link>
+          </Button>
+          <Button asChild>
+            <Link to="/admin/competencias/nueva">Nueva competencia</Link>
+          </Button>
+        </div>
       </header>
 
       <FilterPanel active={active} columns="md:grid-cols-4">

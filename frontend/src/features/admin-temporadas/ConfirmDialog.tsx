@@ -33,9 +33,9 @@ export function ConfirmDialog({ title, busy, onCancel, returnFocus, description,
       className="m-auto w-[calc(100%_-_2rem)] max-w-lg rounded-xl border border-line bg-surface p-6 text-ink shadow-lg backdrop:bg-black/50"
       onKeyDown={(event) => {
         if (event.key !== 'Tab') return;
-        const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled)'));
-        const first = buttons[0];
-        const last = buttons.at(-1);
+        const stops = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary'));
+        const first = stops[0];
+        const last = stops.at(-1);
         if (!first || !last) { event.preventDefault(); return; }
         if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
         else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }

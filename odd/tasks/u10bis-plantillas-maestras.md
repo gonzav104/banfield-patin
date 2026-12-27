@@ -16,6 +16,7 @@ Rama del diseño: `docs/9bis-u10bis-plantillas-maestras` · entrega: un PR por u
 - S10 · Generador (B3): «Generación mediante la plantilla activa correspondiente.» «Respeto del aislamiento por escuela, temporada y tipo de competencia.» «Conservación de todas las versiones históricas confirmadas.» «Compatibilidad con el funcionamiento actual cuando la bandera esté apagada.» «Manejo explícito de plantillas inexistentes, incompatibles, dañadas o inaccesibles.» «Verificación de integridad y pruebas de regresión.»
 - S11 · Interfaz (B4): «Primero corregí el validador para rechazar plantillas cuya área de impresión excluya participantes o contenido obligatorio. Incorporá pruebas de regresión.» «Después implementá la interfaz ADMIN de gestión de plantillas:» «Carga y validación de archivos.» «Selección de temporada y tipo de competencia.» «Visualización de los campos detectados.» «Descarga de prueba con datos sintéticos.» «Activación mediante confirmación explícita.» «Historial de revisiones y estados.» «Retirada con advertencia clara sobre sus consecuencias.» «Posibilidad de activar un reemplazo sin dejar la temporada sin plantilla.» «Mensajes comprensibles ante errores.» «Diseño coherente con Fase 9-BIS, responsive, accesible y compatible con ambos temas.» «Prepará una demo navegable y comparativas visuales para mi revisión.»
 - S12 · Retiro y Fase 10: «retirar una plantilla sin reemplazo debe impedir nuevas exportaciones para esa escuela, temporada y tipo de competencia, incluso en 2026. Las versiones históricas confirmadas deben permanecer disponibles.» «Documentá para Fase 10 los límites de procesamiento concurrente y los casos menores pendientes del PR #185. Mantené R1 como requisito previo a producción.»
+- S13 · Revisión visual de B4 (L25): «Renombrar la pantalla a «Plantillas de listas de buena fe».» «Reemplazar «Con qué salen las listas» por «Plantilla vigente».» «Mostrar claramente revisión, temporada, tipo, estado y fecha de activación.» «Diferenciar claramente los estados mediante texto, iconos y colores.» «Dejar las referencias técnicas de celdas dentro de un desplegable.» «Si se excluye contenido obligatorio, impedir la activación y explicar cómo solucionarlo.» «Mejorar «Activaciones y retiros» mediante una línea temporal compacta con iconos, revisión y fecha.» «Asegurar que el módulo y grupo correspondiente estén visibles y destacados en el menú lateral al ingresar.» «Resolver todas las observaciones anteriores de RDD.» El pedido completo está en L25.
 
 ## Tasks
 - [x] T0 · Diseño funcional, técnico, riesgos y unidades (S8) · inline
@@ -34,6 +35,7 @@ Rama del diseño: `docs/9bis-u10bis-plantillas-maestras` · entrega: un PR por u
 - [x] B3 · S1, S4, S5, S10, S12 · inline · El generador usa la plantilla vigente; se quita la restricción fija a 2026; prueba de que las versiones confirmadas no cambian. Evidencia en L20. Integrada (L21, #185, `d7cf68a`).
 - [ ] B4a · S11, S12 · inline · Validador del área de impresión, `enUso` e `historial` en la API y documentación para Fase 10. PR sobre `main`.
 - [ ] B4b · S4, S11 · inline · Pantalla ADMIN: cargar, revisar, probar, activar, reemplazar y retirar. Responsive, accesible, ambos temas, E2E, demo y comparativas. PR apilado sobre B4a.
+- [ ] B4c · S13 · inline · Mejoras de la revisión visual y observaciones de RDD, sobre los dos PR: el validador en B4a y la pantalla en B4b. Evidencia en L25.
 
 **Antes de producción** (sin empezar; requiere autorización)
 - [ ] R1 · S9 · Restaurar archivos perdidos del almacenamiento. Diseño en `docs/9bis/05-plantillas-maestras-lbf.md`, «Unidad pendiente». Riesgo alto previsto: datos, permisos y concurrencia.
@@ -250,3 +252,86 @@ Textual: «Apruebo la alternativa C para U10-BIS.» con las siete decisiones, lo
 - Decisión: la API dice con qué plantilla salen las listas, con la misma regla que usa el generador. La pantalla no necesita saber que 2026 es especial.
 - Los dos campos se agregan; nada existente cambia.
 - Risk: item 3 (archivo oficial y contrato de la API). Una plantilla mal admitida imprime listas incompletas sin que nadie lo note.
+
+### L23 — 2026-12-26 — B4b: pantalla de plantillas
+- RED: 28 pruebas de la pantalla fallaron sin la ruta. GREEN: suite del frontend, 2552 pruebas; tipos y lint sin observaciones.
+- E2E real nuevo (`plantillas.real.spec.ts`, shard 2) en local, con PostgreSQL 17 y roles reales: temporada sin plantilla, rechazo por área de impresión, carga, prueba, activación, lista confirmada, reemplazo y retiro. 4 de 4. También `competencias.real.spec.ts`, 5 de 5, con la bandera encendida.
+- La bandera se enciende solo en el backend descartable de los E2E. El shard 3 la prueba apagada, como en producción.
+- Capturas de 11 estados en 320, 390, 820 y 1280 px y en ambos temas: sin desborde ni observaciones de axe. Demo y comparativas en la carpeta de evidencias.
+- Decisión: activar un reemplazo es una sola operación; el diálogo de retiro la ofrece cuando hay otra revisión probada.
+- Decisión: en APM se informa que todavía no se puede cargar (C1), en lugar de dejar que el servidor rechace el archivo.
+- Risk: none en la pantalla; el contrato que usa es el de B4a.
+
+### L24 — 2026-12-26 — Verificación independiente de B4 y correcciones
+- PR #186 (B4a) y #187 (B4b, apilado). Verificación independiente de `f73cb53`: sin bloqueantes, nueve observaciones. Se corrigieron en una sola tanda, cada una con su prueba en RED antes.
+- B4a (`fc5f354`): un área que señala otra hoja o corta una columna combinada se rechaza; una que llega a la última fila de la hoja se admite y no se corre. `docs/FASE-10-AUDITORIA.md` decía que una plantilla guardada antes de una regla nueva se detecta al generar: no es así, y se corrigió.
+- B4b: el foco ya no vuelve al aviso de rechazo; mientras se escribe o se descarga no se cambia de temporada ni de tipo; un diálogo confirma el estado que mostró al abrirse, y si cambió, el servidor lo rechaza; en APM no se ofrece cargar ni el enlace desde la lista.
+- GREEN: paquete de listas, 553 pruebas; suite del frontend, 2556.
+- Verificación focalizada de `fc5f354` y `1ab183c`: sin bloqueantes ni regresiones. Queda un caso menor: «Atrás» del navegador durante una escritura saltea el bloqueo, y un error de esa escritura no se ve. El estado que se muestra al volver es el real.
+
+### L25 — 2026-12-26 — Revisión visual de B4 y observaciones de RDD
+RDD aprobó #186 (`fc5f354`) y #187 (`49c27d1`), sin bloqueantes y con observaciones menores. Pedido textual del responsable:
+
+> Revisé visualmente B4. Autorizo realizar las siguientes mejoras junto con todas las observaciones pendientes de RDD.
+>
+> 1. Encabezado y distribución
+> - Renombrar la pantalla a «Plantillas de listas de buena fe».
+> - Reducir espacios verticales innecesarios.
+> - Optimizar la distribución de temporada y tipo de competencia.
+> - Aprovechar mejor el espacio disponible en escritorio.
+>
+> 2. Plantilla vigente
+> - Reemplazar «Con qué salen las listas» por «Plantilla vigente».
+> - Mostrar claramente revisión, temporada, tipo, estado y fecha de activación.
+> - Evitar mensajes redundantes o contradictorios.
+>
+> 3. Revisiones
+> - Mejorar la jerarquía visual y compactar las revisiones.
+> - Mantener desplegables los detalles técnicos.
+> - Diferenciar claramente los estados mediante texto, iconos y colores.
+> - Destacar la acción principal y agregar iconos a las descargas.
+>
+> 4. Advertencias
+> - Utilizar alertas visuales diferenciadas.
+> - Mostrar primero una explicación comprensible para el administrador.
+> - Dejar las referencias técnicas de celdas dentro de un desplegable.
+> - Investigar la advertencia de la revisión 2 sobre las celdas fuera del área de impresión.
+> - Verificar especialmente firmas, responsables y certificaciones.
+> - Si se excluye contenido obligatorio, impedir la activación y explicar cómo solucionarlo.
+>
+> 5. Historial
+> - Mejorar «Activaciones y retiros» mediante una línea temporal compacta con iconos, revisión y fecha.
+>
+> 6. Navegación
+> - Asegurar que el módulo y grupo correspondiente estén visibles y destacados en el menú lateral al ingresar.
+> - Evitar que la barra flotante de la demo tape controles.
+>
+> 7. Calidad
+> - Resolver todas las observaciones anteriores de RDD.
+> - Mantener el sistema de diseño y componentes compartidos.
+> - Verificar accesibilidad, ambos temas, celular, tablet y escritorio.
+> - Preparar comparativas antes/después y actualizar la demo.
+>
+> No incorporar funcionalidades nuevas fuera del alcance aprobado.
+>
+> Repetir verificación independiente, evaluación RDD y CI sobre los cambios definitivos.
+>
+> No integrar #186 ni #187 hasta mi aprobación visual.
+> No avanzar con C1, U11 o Fase 10.
+> No activar banderas ni desplegar.
+
+- **Hallazgo.** Las celdas de la advertencia de la revisión 2 eran las cuatro firmas y la certificación médica. Ese archivo se podía activar y las listas habrían salido sin ellas. Ahora se rechaza al cargarlo: no se guarda y no hay nada que activar.
+- **B4a** (`94f7389`). También se rechaza dejar afuera otro texto oficial o cortar el pie. Un aviso separa la explicación (`mensaje`) del lugar (`detalle`). Una imagen que llega justo al borde ya no da un aviso falso. RED: 18 casos. GREEN: suite del backend, 2251; con PostgreSQL 17, 21 de 21.
+- **Contrato.** `avisos` pasa de textos a objetos. Nadie lo usa todavía: la pantalla está en el PR siguiente y la bandera nunca se encendió, así que no hay revisiones guardadas con la forma anterior.
+- **B4b.** Resultado de la última acción en un solo lugar, que se limpia al empezar otra: así desaparece «Todavía no se usa» después de activar. Nombre y ruta de la pantalla en un solo archivo.
+- **Observaciones de RDD.** Resueltas: aviso de carga que quedaba, imagen al borde, pruebas de lecturas fallidas, límite de 5 MB en un solo lugar, identificadores validados al leer, nombres, ruta duplicada, partes del ZIP con nombre y área `#REF!`. Se documentó que salir por cualquier enlace durante una escritura también oculta su resultado.
+- Los diálogos de confirmación no dejaban llegar con el teclado a un desplegable: corregido.
+- GREEN: suite del frontend, 2567; E2E real de plantillas y competencias, 9 de 9. Capturas de 12 estados en 320, 390, 820 y 1280 px y en ambos temas: sin desborde, objetivos menores de 44 px ni observaciones de axe.
+- Risk B4a: item 3 (cambia la forma de `avisos` y rechaza archivos que antes se admitían). Risk B4b: item 3 (menú, insignia, aviso y diálogo compartidos).
+- **Verificación independiente** de `94f7389` y `62305bb`: tres casos límite, corregidos con pruebas que antes fallaban. (1) Firmas o certificación escritas con una fórmula no se reconocían y el archivo se admitía. (2) Un signo suelto al costado se tomaba por texto oficial y se rechazaba. (3) «Elegí A4» se leía como una celda y la solución quedaba dentro del desplegable.
+- También se corrigió: un error del archivo elegido que seguía a la vista después de otra acción, el grupo sin destacar en el menú compacto y más de una acción principal a la vez. Se agregaron pruebas del menú que se desplaza al abrir un grupo o cambiar de forma.
+- GREEN: backend 2257, frontend 2570, E2E real 9 de 9.
+- **Segunda verificación**, focalizada en las correcciones: resueltas. Señaló que el fondo del grupo compacto casi no se distinguía del módulo actual, y que con un archivo elegido había dos acciones principales. Ahora el grupo lleva un contorno y la acción principal pasa a ser la carga.
+- **Queda igual que antes:** después de una descarga el foco vuelve al documento; la tecla Tab sigue desde el mismo lugar.
+- **RDD, con el consentimiento del responsable para los dos cambios.** #186 (`fc5f354`..`da7e829`): las dos lentes señalaron que una revisión guardada con los avisos como texto no se podría leer. La bandera nunca se encendió, así que no se esperan filas así, pero no hacía falta depender de ese supuesto. Corregido en `d2d9d15`: se leen los dos formatos. RED y GREEN por la API con PostgreSQL 17; suite del backend, 2257. La corrección se validó y la revisión quedó aprobada. #187 (`49c27d1`..`47e84f6`): aprobada sin correcciones.
+- **Observaciones que no bloquean, pendientes de decisión:** una nota al costado que diga «certificado», «médico» o «secretaria» rechaza el archivo si queda fuera del área de impresión; falta probar el límite de tres filas en blanco del pie; dos advertencias idénticas repetirían el mismo lugar; seis sugerencias de legibilidad (`AreaDeImpresion`, `InspectorCeldas`, `TemplatePanel`, `RevisionList`).

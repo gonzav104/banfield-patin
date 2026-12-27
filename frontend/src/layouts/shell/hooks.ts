@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject, type TransitionEvent } from 'react';
+import { useLocation } from 'react-router-dom';
 
 export type ShellMode = 'mobile' | 'tablet' | 'desktop';
 
@@ -87,6 +88,35 @@ export function useScrollLock(active: boolean) {
       document.body.style.paddingRight = '';
     };
   }, [active]);
+}
+
+/** Space left around what is brought into view, in pixels. */
+const MARGIN = 8;
+
+/** Scrolls the menu, and nothing else, just enough to show the entry of the current page with the title of its group. */
+function showCurrentEntry(menu: HTMLElement | null) {
+  const entry = menu?.querySelector<HTMLElement>('[aria-current="page"]');
+  const group = entry?.closest<HTMLElement>('[data-nav-group]');
+  if (!menu || !entry || !group) return;
+  const box = menu.getBoundingClientRect();
+  const toEntry = entry.getBoundingClientRect().bottom + MARGIN - box.bottom;
+  const toTitle = group.getBoundingClientRect().top - MARGIN - box.top;
+  menu.scrollTop += Math.max(toEntry, Math.min(0, toTitle));
+}
+
+/**
+ * On a low window the menu scrolls and the current entry could be out of sight. It is shown on every page and every time the menu
+ * changes shape (`shape`); also when a folded group finishes opening, because until then the entry is not in its place.
+ */
+export function useCurrentEntryInView(shape: string) {
+  const { pathname } = useLocation();
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => showCurrentEntry(ref.current), [pathname, shape]);
+  const onTransitionEnd = (event: TransitionEvent<HTMLElement>) => {
+    const target = event.target as HTMLElement;
+    if (event.propertyName === 'grid-template-rows' && target.querySelector('[aria-current="page"]')) showCurrentEntry(ref.current);
+  };
+  return { ref, onTransitionEnd };
 }
 
 /** Folded groups (visibility hidden) and hidden controls are not stops. */

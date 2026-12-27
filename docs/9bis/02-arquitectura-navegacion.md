@@ -8,7 +8,7 @@ Regla: solo rutas que ya existen en `frontend/src/app/routes.tsx`. No se inventa
 | Principal | Inicio (`/admin`) |
 | Gestión de personas | Deportistas (`/admin/deportistas`) · Familias (`/admin/familias`) · Solicitudes familiares (`/admin/solicitudes-familiares`) · Tutores por verificar (`/admin/tutores/por-verificar`) · Invitaciones (`/admin/invitaciones`) |
 | Documentación | Documentos pendientes (`/admin/documentos/pendientes`) · **Aptos físicos** (`/admin/aptos/pendientes`, hoy sin entrada en el menú) |
-| Gestión deportiva | Temporadas (`/admin/temporadas`) · Empadronamiento (`/admin/empadronamiento`) · Competencias (`/admin/competencias`) |
+| Gestión deportiva | Temporadas (`/admin/temporadas`) · Empadronamiento (`/admin/empadronamiento`) · Competencias (`/admin/competencias`; desde ahí, Plantillas de listas de buena fe en `/admin/competencias/plantillas`) |
 | Sistema | Auditoría (`/admin/auditoria`) |
 | Cuenta | menú de usuario (no es una sección del menú lateral en escritorio) |
 

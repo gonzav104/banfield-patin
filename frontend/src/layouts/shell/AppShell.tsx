@@ -10,7 +10,7 @@ import { useLogout } from '@/features/auth/session';
 import { cn } from '@/lib/utils';
 import { AccountMenu, Identity, type ShellAccount } from './AccountMenu';
 import { Breadcrumbs } from './Breadcrumbs';
-import { useModalFocus, usePersistedChoice, usePersistedFlags, useScrollLock, useShellMode } from './hooks';
+import { useCurrentEntryInView, useModalFocus, usePersistedChoice, usePersistedFlags, useScrollLock, useShellMode } from './hooks';
 import { groupContaining, type ShellConfig } from './nav';
 import { countText, NavList, PendingCount } from './NavList';
 
@@ -145,6 +145,7 @@ interface AsideProps {
 }
 
 function ShellAside({ config, account, compact, expandedRail = false, drawer = false, drawerOpen = false, isOpen, setFlag, fold, panelRef, logout }: AsideProps) {
+  const menu = useCurrentEntryInView(`${compact}-${drawerOpen}`);
   return (
     <aside
       ref={panelRef}
@@ -172,7 +173,7 @@ function ShellAside({ config, account, compact, expandedRail = false, drawer = f
           </button>
         ) : null}
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-3 pb-4 pt-3">
+      <div {...menu} data-menu-scroll className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-3 pb-4 pt-3">
         <nav aria-label={config.navLabel}>
           <NavList config={config} compact={compact} isOpen={isOpen} onToggle={(id) => setFlag(id, !isOpen(id))} onNavigate={fold} />
         </nav>

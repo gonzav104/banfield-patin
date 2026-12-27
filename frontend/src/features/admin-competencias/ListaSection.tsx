@@ -1,15 +1,18 @@
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Status, Tag } from '@/components/ui/status';
 import { FIRST_BIRTH_DATE, isBirthDate, schoolToday } from '@/features/admin-deportistas/athlete-form';
 import { INVALID_BIRTH_DATE } from '@/features/admin-deportistas/messages';
+import { TEMPLATES_PATH, TEMPLATES_TITLE } from '@/features/admin-plantillas/location';
 import { ConfirmDialog } from '@/features/admin-temporadas/ConfirmDialog';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
 import { ApiError } from '@/lib/api-error';
+import { saveFile } from '@/lib/save-file';
 import { formatDay, formatInstant } from './datetime';
-import { competitionsKey, useListVersions, useWrite } from './hooks';
+import { competitionsKey, useCompetition, useListVersions, useWrite } from './hooks';
 import {
   CATEGORIES, confirmVersion, downloadDraft, downloadVersion, getHeading, getPreview, restoreStaff, saveHeading, saveStaff,
   setCategory, STAFF_ROLES, type Heading, type Missing, type Participant, type Preview, type Staff, type StaffRole,
@@ -68,20 +71,17 @@ function draftErrorText(error: ApiError): string {
   return error.code === 'ALMACEN_NO_DISPONIBLE' ? 'La plantilla vigente no está disponible en este momento. Intentá de nuevo más tarde.' : downloadErrorText(error);
 }
 
-/** Hands the file to the browser and forgets it. */
-function save(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  link.click();
-  URL.revokeObjectURL(url);
-}
-
 const missingText = (m: Missing) => FIELD_NAMES[m.campo] ?? m.campo;
 
+/** The template belongs to the season and the type of this competition, already read by the page. */
+function TemplateLink({ competitionId }: { competitionId: string }) {
+  const { data } = useCompetition(competitionId);
+  if (!data || data.tipo === 'APM') return null; // APM templates cannot be uploaded yet
+  return <p className="mt-2">La plantilla se activa en <Link className="font-semibold underline underline-offset-4" to={`${TEMPLATES_PATH}?${new URLSearchParams({ temporada: data.temporadaId, tipo: data.tipo }).toString()}`}>{TEMPLATES_TITLE}</Link>.</p>;
+}
+
 /** What prevents generating, said once per person: first the list itself, then each athlete. */
-function MissingList({ items, participants }: { items: Missing[]; participants: Participant[] }) {
+function MissingList({ competitionId, items, participants }: { competitionId: string; items: Missing[]; participants: Participant[] }) {
   const people = participants.map((p) => ({ p, missing: items.filter((m) => m.alcance === 'DEPORTISTA' && m.id === p.convocatoriaId) })).filter(({ missing }) => missing.length > 0);
   const known = new Set(people.flatMap(({ missing }) => missing));
   return (
@@ -92,6 +92,7 @@ function MissingList({ items, participants }: { items: Missing[]; participants: 
         {people.map(({ p, missing }) => <li key={p.convocatoriaId}>{fullName(p)}: {missing.map(missingText).join(', ')}</li>)}
       </ul>
       {people.length > 0 ? <p className="mt-2">Los datos de cada deportista se completan en su ficha.</p> : null}
+      {items.some((m) => m.alcance === 'PLANTILLA') ? <TemplateLink competitionId={competitionId} /> : null}
     </Alert>
   );
 }
@@ -273,7 +274,7 @@ function Participants({ competitionId, participants, onError, onSaved }: { compe
 function Versions({ competitionId, onError }: { competitionId: string; onError: (text: string | null) => void }) {
   const versions = useListVersions(competitionId);
   const latest = Math.max(0, ...(versions.data ?? []).map((v) => v.numero));
-  const download = useWrite(async (numero: number) => save(await downloadVersion(competitionId, numero), `lista-buena-fe-v${numero}.xlsx`));
+  const download = useWrite(async (numero: number) => saveFile(await downloadVersion(competitionId, numero), `lista-buena-fe-v${numero}.xlsx`));
   return (
     <div className="space-y-3">
       <div>
@@ -312,7 +313,7 @@ function Content({ competitionId, preview, heading, onSaved }: {
   const [failure, setFailure] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const dialog = useDialog<string>();
-  const draft = useWrite(async () => save(await downloadDraft(competitionId), 'lista-buena-fe-borrador.xlsx'));
+  const draft = useWrite(async () => saveFile(await downloadDraft(competitionId), 'lista-buena-fe-borrador.xlsx'));
   const confirm = useWrite((revision: string) => confirmVersion(competitionId, revision));
   const report = (text: string | null) => { setDone(null); setFailure(text); };
   const saved = (text: string) => { setDone(text); onSaved(); };
@@ -326,7 +327,7 @@ function Content({ competitionId, preview, heading, onSaved }: {
         <Tag>{preview.formato === 'NACIONAL' ? 'Formato Nacional · hoja Intermedia' : `Formato ${preview.formato}`}</Tag>
         <Tag>{preview.participantes.length === 1 ? '1 deportista' : `${preview.participantes.length} deportistas`}</Tag>
       </div>
-      {preview.faltantes.length > 0 ? <MissingList items={preview.faltantes} participants={preview.participantes} /> : null}
+      {preview.faltantes.length > 0 ? <MissingList competitionId={competitionId} items={preview.faltantes} participants={preview.participantes} /> : null}
       <h3 className="text-lg font-bold">Encabezado</h3>
       {/* Keyed by version: after a write the form shows what the server kept. */}
       <HeadingForm key={heading.version} competitionId={competitionId} heading={heading} onError={report} onSaved={saved} />

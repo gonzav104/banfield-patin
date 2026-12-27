@@ -9,7 +9,7 @@ El archivo exportado es la plantilla oficial con los datos escritos en sus celda
 ## Diseño funcional
 
 ### Quién y dónde
-Solo ADMIN, desde Competencias → «Plantillas de listas». Hay una plantilla vigente por temporada y tipo (APM o Nacional).
+Solo ADMIN, desde Competencias → «Plantillas de listas de buena fe». Hay una plantilla vigente por temporada y tipo (APM o Nacional).
 
 ### Recorrido
 1. **Cargar** el XLSX original para una temporada y un tipo. El sistema lo valida antes de guardarlo.
@@ -18,6 +18,27 @@ Solo ADMIN, desde Competencias → «Plantillas de listas». Hay una plantilla v
 4. **Activar** con confirmación explícita. Sin prueba previa de esa misma revisión no se puede activar.
 
 Cada carga crea una revisión nueva. Ninguna se modifica ni se borra; una revisión anterior se puede volver a activar.
+
+### Pantalla
+`/admin/competencias/plantillas?temporada=…&tipo=NACIONAL|APM`. Se llega desde Competencias y desde una lista a la que le falta la plantilla.
+
+| Parte | Qué hace |
+| --- | --- |
+| Plantilla vigente | Estado, revisión, temporada, tipo y fecha de activación. Dice si se usa la copia del sistema o si no hay ninguna. Desde ahí se retira |
+| Cargar una plantilla | En APM no aparece hasta C1 |
+| Resultado | Un solo lugar, arriba de todo, dice cómo terminó la última acción. Un rechazo explica cada grupo de motivos y cómo corregirlo |
+| Revisiones | Estado, advertencias, prueba, original y activación. Se destaca solo el paso que sigue. Los campos detectados se despliegan |
+| Activaciones y retiros | Línea de tiempo, del último cambio al primero |
+
+**Celdas.** Las advertencias y los rechazos dicen primero qué pasa y qué hacer. Las celdas están en un desplegable, para quien tiene el Excel abierto.
+
+- **Activar** pide confirmar que se comprobó la prueba en Excel y dice qué reemplaza. El reemplazo es un solo paso: la temporada nunca queda sin plantilla.
+- **Retirar** pide aceptar que no se van a poder generar listas. Si hay otra revisión probada, ofrece activarla en su lugar.
+- **Errores.** Cada código tiene un texto propio. Del servidor solo se muestran los motivos de un rechazo y las advertencias, porque dicen qué corregir y dónde, y nunca citan el contenido.
+- **Respuesta que no llega.** La pantalla lo dice y vuelve a leer el estado. Repetir una carga es seguro: el mismo archivo no se duplica.
+- **Mientras algo se guarda o se descarga** no se puede cambiar de temporada ni de tipo desde la pantalla. Sí se puede salir de ella, con «Atrás» del navegador, con el menú o con otro enlace. La operación sigue, pero su resultado no llega a verse: al volver, la pantalla muestra el estado real.
+- **Diálogos.** Confirman el estado que mostraban al abrirse. Si cambió, no se hace nada y se pide revisar.
+- **Bandera apagada.** El acceso se ve y la pantalla informa que la gestión está deshabilitada.
 
 ### Qué pasa con las listas
 | Situación | Comportamiento |
