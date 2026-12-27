@@ -71,7 +71,7 @@ function NavGroupSection({ group, config, compact, open, onToggle, onNavigate }:
   const tone = current ? 'text-accent-strong' : 'text-muted';
   const marked = current ? { 'data-current-group': true } : {};
   return (
-    <div data-nav-group className={cn(compact && 'mt-2 border-t border-line pt-2 first:mt-0 first:border-t-0 first:pt-0')}>
+    <div data-nav-group {...(compact ? marked : {})} className={cn(compact && 'mt-2 border-t border-line pt-2 first:mt-0 first:border-t-0 first:pt-0')}>
       {compact ? null : single ? (
         <p {...marked} className={cn(title, tone)}>{group.title}</p>
       ) : (
@@ -86,7 +86,7 @@ function NavGroupSection({ group, config, compact, open, onToggle, onNavigate }:
           <Icon name="chevron-down" className={cn('size-4 transition-transform', !open && '-rotate-90')} />
         </button>
       )}
-      <div id={listId} className={cn('grid transition-[grid-template-rows] duration-200 motion-reduce:transition-none', open || compact || single ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]')}>
+      <div id={listId} className={cn('grid transition-[grid-template-rows] duration-200 motion-reduce:transition-none', open || compact || single ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]', compact && current && 'rounded-lg bg-surface-2')}>
         <div className={cn('-m-0.5 grid min-h-0 gap-0.5 overflow-hidden p-0.5', !(open || compact || single) && 'invisible')}>
           {group.items.map((item) => <NavLinkItem key={item.to} item={item} config={config} compact={compact} onNavigate={onNavigate} />)}
         </div>
