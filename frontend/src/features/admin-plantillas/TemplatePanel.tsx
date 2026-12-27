@@ -38,6 +38,7 @@ export function TemplatePanel({ seasonId, year, templates, outdated }: {
   const type = templates.tipo;
   const scope = `${TYPE_LABELS[type]} de ${year}`;
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [file, setFile] = useState<File | null>(null);
   const [uploaded, setUploaded] = useState<string | null>(null);
   const [downloaded, setDownloaded] = useState<string | null>(null);
   const dialog = useDialog<Change>();
@@ -72,7 +73,7 @@ export function TemplatePanel({ seasonId, year, templates, outdated }: {
       <div className={GRID}>
         <InForce templates={templates} year={year} scope={scope} disabled={disabled} onWithdraw={(revision, trigger) => dialog.show({ action: 'retiro', revision, seen: templates }, trigger)} />
         {type === 'APM' ? <Alert icon="circle-alert">Todavía no se pueden cargar plantillas APM: falta preparar el sistema para completar su modelo.</Alert> : (
-          <UploadTemplate seasonId={seasonId} type={type} known={templates.revisiones.map((r) => r.id)} disabled={disabled} onStart={start} onOutcome={setOutcome} onUploaded={(revision) => setUploaded(revision.id)} />
+          <UploadTemplate seasonId={seasonId} type={type} known={templates.revisiones.map((r) => r.id)} file={file} disabled={disabled} onFile={setFile} onStart={start} onOutcome={setOutcome} onUploaded={(revision) => setUploaded(revision.id)} />
         )}
         {type === 'APM' && templates.revisiones.length === 0 ? null : (
           <>
@@ -82,7 +83,7 @@ export function TemplatePanel({ seasonId, year, templates, outdated }: {
                 <p className="text-sm text-muted">Cada archivo cargado queda guardado y no se modifica ni se borra.</p>
               </div>
               {templates.revisiones.length === 0 ? <p className="rounded-2xl border border-dashed border-line bg-surface p-6 text-sm text-muted">Todavía no hay plantillas {scope} cargadas.</p> : (
-                <RevisionList templates={templates} expanded={uploaded} downloaded={downloaded} disabled={disabled}
+                <RevisionList templates={templates} stressed={!file} expanded={uploaded} downloaded={downloaded} disabled={disabled}
                   onTrial={(r) => { start(); trial.mutate(r, { onSuccess: () => setDownloaded(r.id), onError: downloadFailed }); }}
                   onOriginal={(r) => { start(); original.mutate(r, { onError: downloadFailed }); }}
                   onActivate={(revision, trigger) => dialog.show({ action: 'activacion', revision, seen: templates }, trigger)} />

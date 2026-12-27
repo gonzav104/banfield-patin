@@ -422,7 +422,7 @@ describe('good-faith list templates', () => {
     expect(stressed.map((button) => button.getAttribute('aria-label'))).toEqual(['Descargar la prueba de la revisión 5']); // the newest one with something left to do
     expect(screen.getByRole('button', { name: 'Cargar y validar' })).not.toHaveClass('bg-accent');
     await pick(xlsx());
-    expect(screen.getByRole('button', { name: 'Cargar y validar' })).toHaveClass('bg-accent');
+    expect(screen.getAllByRole('button').filter((button) => button.classList.contains('bg-accent')).map((button) => button.textContent)).toEqual(['Cargar y validar']);
   });
 
   it('forgets that a revision was just uploaded once it is activated', async () => {

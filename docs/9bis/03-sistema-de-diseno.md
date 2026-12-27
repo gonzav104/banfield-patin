@@ -33,7 +33,7 @@ Lucide (ISC), 58 íconos embebidos, trazo 2, decorativos (`aria-hidden`); el nom
 Botón (primario/secundario/suave/peligro/icono/cargando) · campo + error + ayuda · estado (insignia) · aviso · tabla ⇄ filas compactas · filtros plegables · pestañas ARIA con flechas · pasos · panel · lista de tareas · menú de cuenta/tema (ARIA menu) · tooltip (portal, hover+foco, Escape) · cajón lateral (diálogo con foco atrapado) · aviso efímero (`role=status`) · esqueleto · estado vacío/error con acción.
 
 ## Navegación compartida
-`AppShell` es el único contenedor de navegación para ADMIN y FAMILIA (sidebar expandible/compacta, riel en tablet, cajón en celular, migas, tema, cuenta). Los roles solo difieren en datos de configuración. No existe barra inferior ni «Más». El módulo de la página actual y el título de su grupo van destacados; en el menú compacto, sin títulos, el grupo lleva un fondo, y el menú se desplaza solo hasta mostrarlos.
+`AppShell` es el único contenedor de navegación para ADMIN y FAMILIA (sidebar expandible/compacta, riel en tablet, cajón en celular, migas, tema, cuenta). Los roles solo difieren en datos de configuración. No existe barra inferior ni «Más». El módulo de la página actual y el título de su grupo van destacados; en el menú compacto, sin títulos, el grupo lleva un contorno, y el menú se desplaza solo hasta mostrarlos.
 
 ## Reglas de uso
 Sin tarjetas anidadas; sin métrica-héroe; una sola acción primaria por pantalla; texto de error dice qué pasó y qué hacer; tablas con `caption` y `scope`; formularios de una columna en celular.

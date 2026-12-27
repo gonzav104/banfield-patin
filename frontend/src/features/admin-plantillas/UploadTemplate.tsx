@@ -37,12 +37,15 @@ function RejectedFile({ name, groups }: { name: string; groups: Rejection[] }) {
   );
 }
 
-export function UploadTemplate({ seasonId, type, known, disabled, onStart, onOutcome, onUploaded }: {
+export function UploadTemplate({ seasonId, type, known, file, disabled, onFile, onStart, onOutcome, onUploaded }: {
   seasonId: string;
   type: CompetitionType;
   /** Ids already on screen: the server answers with the same revision when the file was already uploaded. */
   known: string[];
+  /** The chosen file, waiting to be sent. */
+  file: File | null;
   disabled: boolean;
+  onFile: (file: File | null) => void;
   /** Something else begins: what the previous action left on screen is no longer true. */
   onStart: () => void;
   onOutcome: (outcome: Outcome) => void;
@@ -50,12 +53,11 @@ export function UploadTemplate({ seasonId, type, known, disabled, onStart, onOut
 }) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
-  const [file, setFile] = useState<File | null>(null);
   const [progress, setProgress] = useState(0);
   const upload = useTemplateWrite(uploadTemplate);
   const busy = disabled || upload.isPending;
 
-  const drop = () => { setFile(null); if (input.current) input.current.value = ''; };
+  const drop = () => { onFile(null); if (input.current) input.current.value = ''; };
   const choose = (selected: File | undefined) => {
     if (!selected) return; // the picker was cancelled: what was chosen stays
     onStart();
@@ -63,7 +65,7 @@ export function UploadTemplate({ seasonId, type, known, disabled, onStart, onOut
     if (found) {
       drop();
       onOutcome({ tone: 'error', content: found });
-    } else setFile(selected);
+    } else onFile(selected);
   };
   const send = () => {
     if (!file) return;
