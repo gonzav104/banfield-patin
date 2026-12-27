@@ -1,19 +1,21 @@
 # Fase 9-BIS · 07 · U11: cierre transversal
 
-**Estado (27/12/2026):** plan para aprobar. No hay código de U11. Es la última unidad de la Fase 9-BIS.
+**Estado (27/12/2026):** plan aprobado. Es la última unidad de la Fase 9-BIS.
 
 ## Qué se busca
 Comprobar la aplicación completa, corregir lo que impida cerrarla y dejar escrito lo que queda pendiente. U1 a U10-BIS se revisaron pantalla por pantalla; falta mirarlas juntas, con el backend y PostgreSQL reales y durante una temporada entera.
 
-**Fuera de alcance:** funciones nuevas, cambios de reglas o permisos, banderas en producción, despliegue, Fase 10 y R1.
+**Fuera de alcance:** funciones nuevas, cambios de reglas o permisos, banderas en producción, despliegue, Fase 9-TER, Fase 10 y R1.
 
-## Decisiones que necesito
-| N.º | Tema | Recomendación |
-| --- | --- | --- |
-| 1 | **Pruebas que vencen el 1 de enero.** Una prueba de aptos falla desde esa fecha y deja la CI en rojo para cualquier PR (§8, E1) | Autorizar U11.0 antes del 31/12. Solo cambia pruebas |
-| 2 | **Landing pública.** RF-01 la pide y hoy no existe en la aplicación: `/` lleva al ingreso familiar. Solo hay prototipos sin publicar | No incluirla en U11. Es una unidad propia, con su diseño, obligatoria antes de producción |
-| 3 | **Navegadores.** RNF-17 pide Chrome, Edge, Firefox y Safari. Todo se probó solo con Chromium | Sumar Firefox y WebKit (el motor de Safari) a U11. No agrega dependencias a la aplicación |
-| 4 | **Defectos del backend** que aparezcan en los circuitos | Corregir en U11 los bloqueantes y altos, en su propio PR. Si cambian un contrato o una regla, te los presento antes |
+## Decisiones aprobadas (27/12/2026)
+| Tema | Decisión |
+| --- | --- |
+| Pruebas que dependen del año | U11.0 con prioridad inmediata: revisar toda la suite, con relojes controlados y datos deterministas, sin debilitar la cobertura ni cambiar reglas |
+| Landing pública (RF-01) | Fase propia, **9-TER**, después de U11 y antes de la Fase 10, con su diseño, prototipo y aprobación visual (`ROADMAP.md`) |
+| Navegadores | Chromium, Firefox y WebKit, con las diferencias entre motores y los límites frente a dispositivos físicos y Safari real por escrito |
+| Defectos bloqueantes y altos | Se corrigen en U11, de frontend y de backend, en PR independientes |
+| Contratos, permisos, migraciones y reglas | Requieren aprobación previa |
+| Defectos medios y bajos | Se clasifican y documentan; el responsable decide |
 
 ## 1. Inventario de pantallas y funcionalidades
 54 pantallas: 34 de ADMIN, 12 de FAMILIA, 4 de acceso y 4 de estado general. La API tiene 184 operaciones.
@@ -70,7 +72,8 @@ Se recorre cada pantalla con el backend real, todos los módulos encendidos en u
 | Estados | Cargando, vacío, error, sin permiso, módulo apagado, guardando, éxito y resultado incierto |
 | Consistencia | Mismo nombre, color, ícono y ubicación para lo mismo |
 | Textos | Claros, sin códigos internos; el error dice qué pasó y qué hacer |
-| Formularios | Validación, foco en el error, datos conservados al fallar, aviso de cambios sin guardar |
+| Formularios y filtros | Validación, foco en el error, datos conservados al fallar, aviso de cambios sin guardar; los filtros se conservan al volver, cuando corresponda |
+| Recuperación | Después de un error se puede reintentar o volver sin recargar ni perder lo hecho |
 | Confirmaciones | Toda acción sensible explica su efecto y no se envía dos veces |
 | Fidelidad | Coincide con el prototipo y el sistema de diseño aprobados |
 
@@ -89,7 +92,8 @@ Se recorre cada pantalla con el backend real, todos los módulos encendidos en u
 | Tamaños | 320×568, 360×800, 375×812, 390×844, 412×915, 430×932, 768×1024, 1024×768, 1280×720, 1366×768, 1440×900, 1920×1080 y 2560×1440 |
 | Intermedios | 600, 820, 1023, 1100 y 1200 de ancho, y celular apaisado (844×390 y 667×375) |
 | Temas | Claro y oscuro |
-| Navegadores | Chromium en toda la matriz; Firefox y WebKit en 360, 768 y 1440 |
+| Orientación | Vertical y horizontal en celular y tablet, también al girar con un formulario empezado |
+| Navegadores | Chromium en toda la matriz; Firefox y WebKit en 360, 768 y 1440. Se documentan las diferencias |
 | Se comprueba | Sin desborde horizontal, textos cortados ni superposiciones; objetivos de 44 px; nada fijo tapa el foco; diálogos utilizables con poca altura |
 
 Son 2.160 combinaciones por estado: 54 pantallas, 20 tamaños y 2 temas. Se corren en la computadora, repartidas. A la CI va un conjunto reducido: 360 y 1280 en cada pantalla.
@@ -122,7 +126,7 @@ Cada uno se hace desde la interfaz, sin atajos por la API, y se comprueba tambi�
 | C9 | Plantillas: cargar, probar, activar, reemplazar y retirar, para los dos tipos | ADMIN |
 | C10 | Segundo ADMIN trabajando a la vez: cambio concurrente, doble envío y auditoría | ADMIN |
 
-En todos se prueba además: otra familia no ve ni adivina nada ajeno, un módulo apagado no aparece ni responde, y un corte de red no pierde lo escrito ni duplica.
+En todos se prueba además: otra familia no ve ni adivina nada ajeno, un módulo apagado no aparece ni responde (en un entorno aparte, con cada bandera apagada), y un corte de red no pierde lo escrito ni duplica.
 
 ## 6. Pruebas integrales
 | Pieza | Cómo es |
@@ -185,7 +189,7 @@ Consolidado de todos los documentos de la fase. U11.1 vuelve a comprobar los mar
 | RF-13: nombres del ZIP sin deportista ni temporada, y tiempo sin medir. RF-10: `VENCIDO` no se asigna a mano | Decisión tuya (`ROADMAP.md` §1.2) |
 
 ### Antes de producción, fuera de U11
-R1 (restaurar archivos perdidos) · landing · logs del hosting sin datos sensibles · almacenamiento y antivirus reales, con XLSX admitido · permisos de base por etapa · MFA de ADMIN · correo federativo del servidor · retención de datos · formularios 2027 · respaldo y restauración probados · rendimiento. El detalle sigue en `ROADMAP.md` §1.3 y `FASE-10-AUDITORIA.md`.
+R1 (restaurar archivos perdidos) · landing (Fase 9-TER) · logs del hosting sin datos sensibles · almacenamiento y antivirus reales, con XLSX admitido · permisos de base por etapa · MFA de ADMIN · correo federativo del servidor · retención de datos · formularios 2027 · respaldo y restauración probados · rendimiento. El detalle sigue en `ROADMAP.md` §1.3 y `FASE-10-AUDITORIA.md`.
 
 ## 9. Criterios de aceptación y cierre
 ### De U11
@@ -208,12 +212,12 @@ R1 (restaurar archivos perdidos) · landing · logs del hosting sin datos sensib
 5. Banderas apagadas y nada desplegado.
 6. **Tu aprobación visual final.**
 
-El cierre no autoriza producción ni inicia la Fase 10.
+El cierre no autoriza producción ni inicia la Fase 9-TER o la Fase 10.
 
 ## 10. Entregas
 | Unidad | Contenido | Riesgo | Depende de |
 | --- | --- | --- | --- |
-| U11.0 | E1, E2 y suite completa con fecha de 2027 | Bajo: solo pruebas | Tu aprobación, antes del 31/12 |
+| U11.0 | E1, E2, dependencias de fecha en toda la suite, cambio de temporada y las dos pruebas trabadas en 2027 | Bajo: solo pruebas | — |
 | U11.1 | Entorno, datos sintéticos, auditoría completa y lista de hallazgos. **Revisión tuya** | Bajo: no cambia la aplicación | U11.0 |
 | U11.2 | Estados comunes, títulos de pestaña y error inesperado | Medio: piezas compartidas, con verificador independiente | U11.1 |
 | U11.3 | Correcciones de responsive y accesibilidad. **Revisión visual** | Medio | U11.2 |
@@ -221,4 +225,4 @@ El cierre no autoriza producción ni inicia la Fase 10.
 | U11.5 | Simulación de la temporada y corrección de lo que aparezca | Medio | U11.4 |
 | U11.6 | Repetición de la matriz, verificación final, documentación y demo. **Aprobación final** | Bajo | Todas |
 
-Cada unidad es un PR (o más, si supera unas 400 líneas), con pruebas, CI y RDD según la evaluación. Ninguna se integra sin tu autorización.
+Cada unidad es un PR (o más, si supera unas 400 líneas), con pruebas, CI y RDD según la evaluación. U11.0 está autorizada; las demás se integran con tu autorización.

@@ -1,6 +1,6 @@
 # U11 · Cierre transversal de la Fase 9-BIS
 Rama del plan `docs/9bis-u11-plan`, desde `origin/main` `bdc979d` · entrega `ask-on-risk`, un PR por unidad · pruebas: `./mvnw test`, `-Pdb-tests`, `npm test`, E2E reales con `.github/scripts/frontend-e2e.sh` y CI.
-**Solo plan: no se implementa hasta que el responsable lo apruebe.** Diseño en `docs/9bis/07-u11-cierre-transversal.md`.
+Plan aprobado (L3). Diseño en `docs/9bis/07-u11-cierre-transversal.md`.
 
 ## Specs
 - S1 · «Inventario completo de pantallas y funcionalidades.»
@@ -12,12 +12,17 @@ Rama del plan `docs/9bis-u11-plan`, desde `origin/main` `bdc979d` · entrega `as
 - S7 · «Simulación completa de una temporada deportiva.»
 - S8 · «Inventario consolidado de errores y deuda técnica pendiente.»
 - S9 · «Criterios definitivos de aceptación y cierre de Fase 9-BIS.»
+- S11 · U11.0: «Corregir las pruebas dependientes del cambio de año.» «Revisar toda la suite buscando dependencias de fechas que puedan provocar fallos futuros.» «Utilizar relojes controlados y datos de prueba deterministas.» «Investigar la prueba que falló con febrero de 2027 y la clase de carga documental que no terminó.» «Comprobar el funcionamiento durante cambios de temporada.» «No debilitar la cobertura ni modificar reglas de negocio para hacer pasar las pruebas.»
+- S12 · Navegadores: «Incorporar Chromium, Firefox y WebKit en la validación. Documentar las diferencias entre motores y las limitaciones respecto de dispositivos físicos y Safari real.»
+- S13 · Defectos: «Autorizo corregir defectos bloqueantes y de severidad alta, tanto de frontend como de backend, mediante PR independientes.» «Los cambios de contratos, permisos, migraciones o reglas de negocio requieren mi aprobación previa.» «Clasificar y documentar los defectos medios y bajos para decidir su tratamiento.»
+- S14 · Validación integral: la lista textual de L3, punto 5.
+- S15 · Integración: «implementar e integrar U11.0 mediante merge commit cuando todos los controles obligatorios estén aprobados.» «Verificá la CI de main después de cada integración.» «Posteriormente, avanzá hasta el primer punto de revisión previsto en el plan de U11, respetando las autorizaciones de integración correspondientes.» «No actives banderas en producción, no despliegues ni comiences Fase 9-TER o Fase 10.»
 - S10 · Límites: «Presentame el plan de U11 antes de implementarlo.» «No actives banderas en producción, no despliegues ni inicies Fase 10.»
 
 ## Tasks
 - [x] P0 · S1 a S10 · inline · Diseño y plan. Evidencia en L2
-- [ ] U11.0 · S6, S8 · inline · Pruebas que dependen del año. Espera aprobación
-- [ ] U11.1 · S1, S2, S3, S4, S8 · Entorno, datos y auditoría. Revisión del responsable
+- [ ] U11.0 · S11, S15 · inline · Pruebas que dependen de la fecha
+- [ ] U11.1 · S1, S2, S3, S4, S8, S12, S14 · Entorno, datos y auditoría. Revisión del responsable
 - [ ] U11.2 · S2, S4 · Estados comunes, títulos de pestaña y error inesperado
 - [ ] U11.3 · S2, S3, S4 · Correcciones de responsive y accesibilidad. Revisión visual
 - [ ] U11.4 · S5, S6 · Circuitos C1 a C10 en la CI, Firefox y WebKit
@@ -50,3 +55,63 @@ Solo lectura del código y pruebas en copias descartables.
 - **Reloj:** `libfaketimeMT` con `FAKETIME="+36d"` y `FAKETIME_DONT_FAKE_MONOTONIC=1` adelanta Java 21 y PostgreSQL a la vez, sin instalar nada en el sistema. Con fecha de febrero de 2027 pasan 84 de 85 pruebas de diez clases de base de datos. Falla `RevisionDocumentoDbTest.esperaDeBloqueoAcotadaNoCambiaNada`, y `CargaDocumentalHttpDbTest` no terminó en 17 minutos. Causa sin confirmar.
 - **E1:** `documentos-apto-fisico.real.spec.ts:155` compara el año con 2026, pero `ReglaVigenciaApto` confirma 2026 y 2027.
 - **Decisiones pendientes:** las cuatro del diseño.
+
+### L3 — 2026-12-27 — Aprobación del plan
+Textual:
+> Apruebo el plan de U11 y las cuatro recomendaciones, con las siguientes condiciones.
+>
+> 1. U11.0 — Prioridad inmediata
+>
+> Autorizo comenzar inmediatamente.
+>
+> - Corregir las pruebas dependientes del cambio de año.
+> - Revisar toda la suite buscando dependencias de fechas que puedan provocar fallos futuros.
+> - Utilizar relojes controlados y datos de prueba deterministas.
+> - Investigar la prueba que falló con febrero de 2027 y la clase de carga documental que no terminó.
+> - Comprobar el funcionamiento durante cambios de temporada.
+> - No debilitar la cobertura ni modificar reglas de negocio para hacer pasar las pruebas.
+>
+> 2. Landing pública
+>
+> Crear una fase independiente denominada Fase 9-TER, posterior a U11 y anterior a Fase 10.
+>
+> Registrar su alcance preliminar en el ROADMAP, sin implementarla todavía. Tendrá su propio proceso de diseño, prototipado y aprobación visual.
+>
+> 3. Navegadores
+>
+> Incorporar Chromium, Firefox y WebKit en la validación.
+> Documentar las diferencias entre motores y las limitaciones respecto de dispositivos físicos y Safari real.
+>
+> 4. Defectos
+>
+> Autorizo corregir defectos bloqueantes y de severidad alta, tanto de frontend como de backend, mediante PR independientes.
+>
+> Los cambios de contratos, permisos, migraciones o reglas de negocio requieren mi aprobación previa.
+>
+> Clasificar y documentar los defectos medios y bajos para decidir su tratamiento.
+>
+> 5. Validación integral
+>
+> Asegurar que U11 contemple:
+>
+> - Títulos individuales por pantalla.
+> - Manejo global de errores inesperados.
+> - Estados de carga, vacío, error y recuperación.
+> - Accesibilidad, navegación por teclado y lector de pantalla.
+> - Zoom real al 200 %.
+> - Responsive y orientación horizontal y vertical.
+> - Conservación de formularios y filtros cuando corresponda.
+> - Circuitos completos de ADMIN y FAMILIA.
+> - Simulación de una temporada deportiva completa con datos sintéticos.
+> - Validación de módulos habilitados y deshabilitados en entornos aislados.
+> - Consolidación de deuda técnica y pendientes de producción, incluyendo R1.
+>
+> Autorizo publicar el plan documental e implementar e integrar U11.0 mediante merge commit cuando todos los controles obligatorios estén aprobados.
+>
+> Verificá la CI de main después de cada integración.
+>
+> Posteriormente, avanzá hasta el primer punto de revisión previsto en el plan de U11, respetando las autorizaciones de integración correspondientes.
+>
+> Cumplí ODD, verificación independiente, RDD y CI.
+>
+> No actives banderas en producción, no despliegues ni comiences Fase 9-TER o Fase 10.

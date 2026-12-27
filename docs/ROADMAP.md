@@ -23,7 +23,8 @@ Dos ejes separados:
 | **7** | ✅ | LBF APM/Nacional | Plantillas oficiales, mapeo, Apache POI, validación previa | 6 + plantillas | F7-1 a F7-6, PR #136–#141 (`docs/F7-LISTAS-DE-BUENA-FE.md`); sin desplegar; apertura e impresión verificadas en Excel 16 |
 | **8** | ➖ | Rifas — retirada del alcance (17/12/2026) | El club continúa con su método manual; RF-21 a RF-23 fuera de alcance | — | `odd/tasks/retiro-fase-8.md` |
 | **9** | ✅ | Ficha, dashboards y auditoría | RF-08, RF-24, consulta de auditoría y retención 12 meses | 1–7 | F9-1 a F9-6 (`odd/tasks/f9-ficha-dashboards.md`); sin desplegar; mediciones solo locales |
-| **9-BIS** | 🔄 | Rediseño de la interfaz y plantillas maestras de listas | Aplicación completa rediseñada (U1–U10), circuito documental federativo (U9-BIS) y plantillas oficiales de la lista de buena fe (U10-BIS), con el desarrollo terminado; falta el cierre transversal (U11), con el plan a la espera de aprobación (`docs/9bis/07-u11-cierre-transversal.md`) | 9 | `docs/9bis/04-plan-de-implementacion-odd.md`. U1–U10 integradas hasta PR #177. U10-BIS: A1 (#180), A2 (#181), B1 (#183), B2 (#184), B3 (#185) y B4 (#186 a #188) y APM (C1a #190 y C1b #191, `docs/9bis/06-apm-c1-diseno.md`): desarrollo cerrado. R1 (restaurar archivos perdidos) es obligatoria antes de producción |
+| **9-BIS** | 🔄 | Rediseño de la interfaz y plantillas maestras de listas | Aplicación completa rediseñada (U1–U10), circuito documental federativo (U9-BIS) y plantillas oficiales de la lista de buena fe (U10-BIS), con el desarrollo terminado; falta el cierre transversal (U11), con el plan aprobado (`docs/9bis/07-u11-cierre-transversal.md`) | 9 | `docs/9bis/04-plan-de-implementacion-odd.md`. U1–U10 integradas hasta PR #177. U10-BIS: A1 (#180), A2 (#181), B1 (#183), B2 (#184), B3 (#185) y B4 (#186 a #188) y APM (C1a #190 y C1b #191, `docs/9bis/06-apm-c1-diseno.md`): desarrollo cerrado. R1 (restaurar archivos perdidos) es obligatoria antes de producción |
+| **9-TER** | ⬜ | Landing pública (RF-01) | Alcance preliminar: información institucional, horarios y lugar de entrenamiento, contacto y acceso al portal de familias, sin mostrar la administración (RF-01, RF-03); carga principal en ≤ 2,5 s con 4G; responsive y accesibilidad con el sistema de diseño de 9-BIS. Tiene su propio diseño, prototipo y aprobación visual | 9-BIS (U11) | Sin iniciar. Anterior a la Fase 10 |
 | **10** | ⬜ | Hardening y auditoría integral | Carga, backup/restore, monitoreo, seguridad, OpenAPI, dependencias y los once puntos de la auditoría integral | Todas | Planificada, sin iniciar (`docs/FASE-10-AUDITORIA.md`) |
 
 ### 1.1 Bloqueos vigentes
@@ -38,7 +39,7 @@ No bloquea la Fase 6. Se retoma solo si el responsable lo pide.
 
 | Origen | Pendiente | Situación actual |
 | --- | --- | --- |
-| RF-01 | Landing pública | No existe en la aplicación: `/` lleva al ingreso familiar. Hay prototipos sin publicar. Es criterio de salida del MVP |
+| RF-01 | Landing pública | No existe en la aplicación: `/` lleva al ingreso familiar. Hay prototipos sin publicar. Es criterio de salida del MVP. Fase 9-TER |
 | RF-13 | ZIP con nombres «identificables por deportista, tipo de documento y temporada» | **Cumplimiento parcial.** El ZIP privado de U22 reúne los documentos aprobados de un trámite (empadronamiento o apto) y la descarga individual existe. Las entradas son `NN-tipo.ext` y el archivo `documentos-<trámite>.zip`: identifican el tipo, no el deportista ni la temporada |
 | RF-13 | ZIP en ≤ 5 s hasta 10 archivos | Sin medición registrada |
 | RF-10 | ADMIN asigna `VENCIDO` | La revisión solo admite `APROBADO` u `OBSERVADO`. El vencimiento del apto se deriva de la fecha |
