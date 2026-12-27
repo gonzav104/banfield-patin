@@ -250,8 +250,9 @@ Vaciar una lista usada no alcanza: en la prueba de viabilidad los textos borrado
 | Área de Intermedia | Resultado |
 | --- | --- |
 | Ninguna, o por columnas o filas enteras que cubren todo | Se admite |
-| Deja afuera el título, el encabezado, los títulos de las columnas, un deportista, un responsable, una columna de la tabla, las firmas, la certificación médica u otro texto oficial | Se rechaza y se nombra lo que falta |
+| Deja afuera el título, el encabezado, los títulos de las columnas, un deportista, un responsable, una columna de la tabla, las firmas, la certificación médica u otro texto oficial | Se rechaza, se nombra lo que falta y se dice cómo corregirlo. Si es un texto, también en qué celda está |
 | Más de una, o la que señala otra hoja | Se rechaza: cada una se imprime en hojas separadas, y la otra no dice nada de Intermedia |
+| Deja afuera una anotación que nombra una firma, un certificado, un médico o una secretaría | Se rechaza igual: el sistema no distingue la nota de la firma o la certificación. Se borra la nota o se amplía el área |
 | Deja afuera otro contenido, como una anotación al costado o parte de una imagen | Se avisa: lo decide ADMIN |
 
 Las firmas y la certificación se reconocen por sus palabras, también si las escribe una fórmula. Un signo suelto, como un guion, no cuenta como texto oficial. También es obligatorio todo texto de las plantillas aprobadas y el pie: lo que sigue a la tabla con hasta tres filas en blanco de por medio, aunque sea nuevo.

@@ -215,7 +215,7 @@ class ValidadorPlantillaTest {
 	void rechazaUnAreaDeImpresionQueDejaAlgoAfuera(String area, String afuera) {
 		var revision = nacional(conArea(area));
 		rechaza(revision, Motivo.ESTRUCTURA, "el área de impresión deja afuera");
-		assertThat(revision.rechazos()).singleElement().extracting(Hallazgo::mensaje).asString().contains(afuera).contains("Ampliala o quitala");
+		assertThat(revision.rechazos()).first().extracting(Hallazgo::mensaje).asString().contains(afuera).contains("Ampliala o quitala");
 	}
 
 	@Test
@@ -274,6 +274,46 @@ class ValidadorPlantillaTest {
 			celda(hoja, "C27").setCellValue("Declaración de la institución");
 			libro.setPrintArea(libro.getSheetIndex(hoja), "$B$7:$I$25");
 		})), Motivo.ESTRUCTURA, "deja afuera otros textos oficiales");
+	}
+
+	/** Las firmas de la plantilla están en la fila 24: entre ellas y la 28 hay tres filas en blanco. Con una más ya es una anotación. */
+	@ParameterizedTest
+	@CsvSource({ "C28, true", "C29, false" })
+	void elPieLlegaHastaTresFilasEnBlanco(String referencia, boolean obligatorio) {
+		var revision = nacional(CORRIDA.bytes((hoja, libro) -> {
+			celda(hoja, referencia).setCellValue("Declaración de la institución");
+			libro.setPrintArea(libro.getSheetIndex(hoja), "$B$7:$I$24");
+		}));
+		if (obligatorio) {
+			rechaza(revision, Motivo.ESTRUCTURA, "deja afuera otros textos oficiales");
+		}
+		else {
+			assertThat(revision.rechazos()).isEmpty();
+			assertThat(revision.avisos()).extracting(Hallazgo::mensaje).anyMatch(m -> m.contains("no se va a imprimir"));
+		}
+	}
+
+	/** Al costado también se rechaza: el sistema no distingue una nota de la firma o la certificación, y perderlas invalida la lista. */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = {
+			"Pedir el certificado | la certificación médica",
+			"Avisar a la secretaria | las firmas" })
+	void rechazaUnaAnotacionAlCostadoQueNombraFirmasOCertificadosYDiceComoResolverlo(String nota, String afuera) {
+		var revision = nacional(CORRIDA.bytes((hoja, libro) -> {
+			celda(hoja, "L9").setCellValue(nota);
+			libro.setPrintArea(libro.getSheetIndex(hoja), "$B$7:$I$24");
+		}));
+		assertThat(revision.rechazos()).extracting(Hallazgo::mensaje).containsExactly(
+				"Hoja «LBF_Modelo_Intermedia»: el área de impresión deja afuera " + afuera + ". Ampliala o quitala en Diseño de página, Área de impresión. "
+						+ "Si es una anotación que no hace falta en la lista, borrala.",
+				"Hoja «LBF_Modelo_Intermedia»: el texto que quedó fuera del área de impresión está en L9.");
+	}
+
+	/** Cuando falta otra cosa, borrar no es una solución. */
+	@Test
+	void noProponeBorrarLoQueFaltaDeLaTabla() {
+		assertThat(nacional(conArea("$B$7:$H$24")).rechazos()).singleElement().extracting(Hallazgo::mensaje).asString()
+				.contains("columnas de la tabla").doesNotContain("borrala");
 	}
 
 	/** El texto puede salir de una fórmula, con su resultado guardado o sin él. */
