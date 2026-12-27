@@ -36,16 +36,20 @@ public class SelectorPlantilla {
 		this.propiedades = propiedades;
 	}
 
+	/** Solo mientras no hubo ninguna activación: si después se retiró, no se vuelve a la copia. */
+	static boolean usaLaCopia(long versionDeVigencia, int anio) {
+		return versionDeVigencia == 0 && anio == TEMPORADA_DE_LA_COPIA;
+	}
+
 	/** Vacío si no hay plantilla con qué exportar. */
 	Optional<Elegida> elegir(UUID escuela, UUID temporada, int anio, TipoCompetencia tipo) {
 		if (propiedades.habilitado()) {
 			var vigencia = guardadas.vigencia(escuela, temporada, tipo);
-			// Ya hubo una activación: si se retiró, no se vuelve a la copia.
 			if (vigencia.version() > 0) {
 				return Optional.ofNullable(vigencia.plantilla()).map(id -> guardadas.registro(escuela, id).orElseThrow())
 						.map(r -> new Elegida(r.sha(), r));
 			}
 		}
-		return anio == TEMPORADA_DE_LA_COPIA ? Optional.of(new Elegida(PlantillaAnual.para(anio, tipo).huella, null)) : Optional.empty();
+		return usaLaCopia(0, anio) ? Optional.of(new Elegida(PlantillaAnual.para(anio, tipo).huella, null)) : Optional.empty();
 	}
 }

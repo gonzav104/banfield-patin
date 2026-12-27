@@ -17,6 +17,7 @@ import org.apache.poi.ss.usermodel.SheetVisibility;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.ss.util.CellReference;
 import org.apache.poi.xssf.usermodel.XSSFCell;
+import org.apache.poi.xssf.usermodel.XSSFClientAnchor;
 import org.apache.poi.xssf.usermodel.XSSFSheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 
@@ -34,6 +35,7 @@ final class InspectorCeldas {
 	private static final double ANCHO_NOMBRE = 37.38;
 	/** Excel redondea el ancho a píxeles enteros al guardar. */
 	private static final double TOLERANCIA = 0.06;
+	private static final String ARREGLO_DEL_AREA = "Ampliala o quitala en Diseño de página, Área de impresión.";
 	private static final String LETRA = "Arial";
 	private static final int PUNTOS = 12;
 	/** La letra de base define cuántos píxeles mide cada carácter de ancho de columna. */
@@ -99,12 +101,48 @@ final class InspectorCeldas {
 		mapa = detector.mapa();
 		if (mapa != null) {
 			nombres(hoja, lugar);
+			impresion(hoja, lugar);
 			var emision = new CellReference(mapa.emision());
 			var fila = hoja.getRow(emision.getRow());
 			var celda = fila == null ? null : fila.getCell(emision.getCol());
 			if (celda == null || !DateUtil.isADateFormat(celda.getCellStyle().getDataFormat(), celda.getCellStyle().getDataFormatString())) {
 				rechazar(Motivo.ESTRUCTURA, lugar + ": la celda " + mapa.emision() + " no tiene formato de fecha y mostraría un número.");
 			}
+		}
+	}
+
+	private void impresion(XSSFSheet hoja, String lugar) {
+		var areas = AreaDeImpresion.de(hoja);
+		if (areas.isEmpty()) {
+			return;
+		}
+		if (areas.size() > 1) {
+			rechazar(Motivo.ESTRUCTURA, lugar + ": tiene más de un área de impresión y cada una sale en hojas separadas. " + ARREGLO_DEL_AREA);
+			return;
+		}
+		if (AreaDeImpresion.esDeOtraHoja(hoja)) {
+			rechazar(Motivo.ESTRUCTURA, lugar + ": el área de impresión señala otra hoja. " + ARREGLO_DEL_AREA);
+			return;
+		}
+		var area = areas.getFirst();
+		var faltan = AreaDeImpresion.faltantes(area, hoja, mapa);
+		if (!faltan.isEmpty()) {
+			String ultimo = faltan.removeLast();
+			rechazar(Motivo.ESTRUCTURA, lugar + ": el área de impresión deja afuera " + (faltan.isEmpty() ? ultimo : String.join(", ", faltan) + " y " + ultimo)
+					+ ". " + ARREGLO_DEL_AREA);
+			return;
+		}
+		List<String> afuera = new ArrayList<>();
+		hoja.forEach(fila -> fila.forEach(c -> {
+			if (!vacia((XSSFCell) c) && !area.isInRange(c)) {
+				afuera.add(((XSSFCell) c).getReference());
+			}
+		}));
+		informar(afuera, c -> avisar(Motivo.ESTRUCTURA, "Hay contenido que no se va a imprimir, porque está fuera del área de impresión. Comprobá que no haga falta en la lista.",
+				lugar + ": " + c));
+		var dibujos = hoja.getDrawingPatriarch();
+		if (dibujos != null && dibujos.getShapes().stream().anyMatch(d -> d.getAnchor() instanceof XSSFClientAnchor a && !AreaDeImpresion.contiene(area, a))) {
+			avisar(Motivo.ESTRUCTURA, "Una imagen no se imprime entera, porque una parte está fuera del área de impresión. Comprobá que no haga falta en la lista.", lugar);
 		}
 	}
 
@@ -133,11 +171,11 @@ final class InspectorCeldas {
 	private void hoja(XSSFSheet hoja, int indice) {
 		String lugar = lugar(hoja);
 		if (!Conocido.hoja(hoja.getSheetName())) {
-			clasificarTexto(hoja.getSheetName(), "El nombre de la hoja " + (indice + 1));
+			clasificarTexto(hoja.getSheetName(), "El nombre de la hoja " + (indice + 1), null);
 		}
 		switch (libro.getSheetVisibility(indice)) {
 			case VERY_HIDDEN -> rechazar(Motivo.CONTENIDO_OCULTO, lugar + " está oculta y Excel no permite mostrarla.");
-			case HIDDEN -> avisar(Motivo.CONTENIDO_OCULTO, lugar + " está oculta. Mostrala en Excel y comprobá que no tenga datos de personas.");
+			case HIDDEN -> avisar(Motivo.CONTENIDO_OCULTO, "El archivo tiene una hoja oculta. Mostrala en Excel y comprobá que no tenga datos de personas.", lugar);
 			default -> { }
 		}
 		pagina(hoja, lugar);
@@ -184,7 +222,7 @@ final class InspectorCeldas {
 				+ InspectorPaquete.REMEDIO));
 		informar(formulas, c -> rechazar(Motivo.ESTRUCTURA, lugar + ": la fórmula de la celda " + c + " no copia el documento de su fila."));
 		informar(personales, c -> rechazar(Motivo.DATOS_PERSONALES, lugar + ": " + "parece haber un documento, un teléfono, un correo o una carpeta en " + c + ". Borralo."));
-		informar(desconocidas, c -> avisar(Motivo.DATOS_PERSONALES, lugar + ": hay contenido que no está en las plantillas aprobadas en " + c + ". Comprobá que no sean datos de una persona."));
+		informar(desconocidas, c -> avisar(Motivo.DATOS_PERSONALES, "Hay contenido que no está en las plantillas aprobadas. Comprobá que no sean datos de una persona.", lugar + ": " + c));
 	}
 
 	private void pagina(XSSFSheet hoja, String lugar) {
@@ -198,15 +236,15 @@ final class InspectorCeldas {
 				.map(t -> LETRA_DE_PAGINA.matcher(t).replaceAll(m -> Conocido.interno(m.group(1)) ? " " : Matcher.quoteReplacement(" " + m.group(1) + " ")))
 				.map(t -> t.replaceAll("&K[0-9A-Fa-f]{6}|&[0-9]{1,3}(?![0-9])|&[A-Za-z]", " "))
 				.filter(t -> !Set.of("", "PAGINA", "PAGINA DE", "DE").contains(Conocido.normalizar(t)))
-				.forEach(t -> clasificarTexto(t, lugar + ": el encabezado o pie de página"));
+				.forEach(t -> clasificarTexto(t, "El encabezado o pie de página", lugar));
 	}
 
-	private void clasificarTexto(String texto, String donde) {
+	private void clasificarTexto(String texto, String que, String lugar) {
 		if (DatoPersonal.enTexto(texto)) {
-			rechazar(Motivo.DATOS_PERSONALES, donde + " parece tener un documento, un teléfono, un correo o una carpeta. Cambialo.");
+			rechazar(Motivo.DATOS_PERSONALES, (lugar == null ? "" : lugar + ": ") + que + " parece tener un documento, un teléfono, un correo o una carpeta. Cambialo.");
 		}
 		else {
-			avisar(Motivo.DATOS_PERSONALES, donde + " no está en las plantillas aprobadas. Comprobá que no nombre a una persona.");
+			avisar(Motivo.DATOS_PERSONALES, que + " no está en las plantillas aprobadas. Comprobá que no nombre a una persona.", lugar);
 		}
 	}
 
@@ -270,7 +308,7 @@ final class InspectorCeldas {
 		rechazos.add(new Hallazgo(motivo, mensaje));
 	}
 
-	private void avisar(Motivo motivo, String mensaje) {
-		avisos.add(new Hallazgo(motivo, mensaje));
+	private void avisar(Motivo motivo, String mensaje, String detalle) {
+		avisos.add(new Hallazgo(motivo, mensaje, detalle));
 	}
 }

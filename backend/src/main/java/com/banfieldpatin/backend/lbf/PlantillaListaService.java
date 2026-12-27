@@ -36,7 +36,9 @@ import com.banfieldpatin.backend.documentos.carga.CargaDocumentalService;
 import com.banfieldpatin.backend.familias.FamiliaAdminService;
 import com.banfieldpatin.backend.lbf.PlantillasGuardadas.Registro;
 import com.banfieldpatin.backend.lbf.PlantillasGuardadas.Vigencia;
-import com.banfieldpatin.backend.lbf.RevisionPlantilla.Hallazgo;
+import com.banfieldpatin.backend.lbf.dto.AvisoPlantilla;
+import com.banfieldpatin.backend.lbf.dto.EventoPlantilla;
+import com.banfieldpatin.backend.lbf.dto.PlantillaEnUso;
 import com.banfieldpatin.backend.lbf.dto.PlantillaRespuesta;
 import com.banfieldpatin.backend.lbf.dto.PlantillasPorTipo;
 import com.banfieldpatin.backend.seguridad.UsuarioAutenticado;
@@ -106,8 +108,8 @@ public class PlantillaListaService {
 
 	public List<PlantillasPorTipo> listar(UsuarioAutenticado admin, UUID temporada) {
 		exigir(admin);
-		exigirTemporada(admin.escuelaId(), temporada, "");
-		return Arrays.stream(TipoCompetencia.values()).map(tipo -> porTipo(admin.escuelaId(), temporada, tipo)).toList();
+		int anio = exigirTemporada(admin.escuelaId(), temporada, "");
+		return Arrays.stream(TipoCompetencia.values()).map(tipo -> porTipo(admin.escuelaId(), temporada, anio, tipo)).toList();
 	}
 
 	public Carga cargar(UsuarioAutenticado admin, UUID temporada, TipoCompetencia tipo, byte[] contenido, DatosSolicitud solicitud) {
@@ -145,7 +147,7 @@ public class PlantillaListaService {
 					""").param("id", id).param("escuela", escuela).param("temporada", temporada).param("tipo", tipo.name())
 					.param("revision", numero).param("bucket", destino.bucketInterno()).param("objeto", destino.objetoIdInterno())
 					.param("tamanio", contenido.length).param("sha", huella).param("mapa", json.writeValueAsString(revision.mapa()))
-					.param("avisos", json.writeValueAsString(revision.avisos().stream().map(Hallazgo::mensaje).toList()))
+					.param("avisos", json.writeValueAsString(revision.avisos().stream().map(a -> new AvisoPlantilla(a.motivo().name(), a.mensaje(), a.detalle())).toList()))
 					.param("actor", admin.id()).update();
 			auditar(admin, AccionAuditoria.LISTA_PLANTILLA_CARGADA, id, temporada, tipo, Map.of("revision", numero), solicitud);
 			return new Carga(conHuella(escuela, temporada, tipo, huella).orElseThrow(), false);
@@ -194,14 +196,14 @@ public class PlantillaListaService {
 		UUID escuela = admin.escuelaId();
 		Registro r = registro(escuela, id);
 		return transaccion.execute(t -> {
-			bloquear(escuela, r.temporada());
+			int anio = bloquear(escuela, r.temporada());
 			Vigencia actual = guardadas.vigencia(escuela, r.temporada(), r.tipo());
 			if (actual.version() != versionEsperada) {
 				throw FamiliaAdminService.edicionDesactualizada();
 			}
 			boolean vigente = id.equals(actual.plantilla());
 			if (activar && vigente) {
-				return porTipo(escuela, r.temporada(), r.tipo());
+				return porTipo(escuela, r.temporada(), anio, r.tipo());
 			}
 			if (!activar && !vigente) {
 				throw conflicto("PLANTILLA_NO_VIGENTE", "Esa plantilla no es la vigente.");
@@ -212,7 +214,7 @@ public class PlantillaListaService {
 			registrar(admin, r, activar ? "ACTIVADA" : "RETIRADA", actual.version() + 1);
 			auditar(admin, activar ? AccionAuditoria.LISTA_PLANTILLA_ACTIVADA : AccionAuditoria.LISTA_PLANTILLA_RETIRADA, r,
 					Map.of("vigencia", actual.version() + 1), solicitud);
-			return porTipo(escuela, r.temporada(), r.tipo());
+			return porTipo(escuela, r.temporada(), anio, r.tipo());
 		});
 	}
 
@@ -225,14 +227,15 @@ public class PlantillaListaService {
 	}
 
 	/** Ordena las escrituras de la temporada. Va primero en la transacción. */
-	private void bloquear(UUID escuela, UUID temporada) {
+	private int bloquear(UUID escuela, UUID temporada) {
 		lockTimeout.aplicar(competencias.lockTimeout());
-		exigirTemporada(escuela, temporada, " FOR NO KEY UPDATE");
+		return exigirTemporada(escuela, temporada, " FOR NO KEY UPDATE");
 	}
 
-	private void exigirTemporada(UUID escuela, UUID temporada, String bloqueo) {
-		jdbc.sql("SELECT id FROM gestion_patin.temporada WHERE id = :id AND escuela_id = :escuela" + bloqueo).param("id", temporada)
-				.param("escuela", escuela).query(UUID.class).optional().orElseThrow(TemporadaAdminService::temporadaNoEncontrada);
+	/** Devuelve su año. */
+	private int exigirTemporada(UUID escuela, UUID temporada, String bloqueo) {
+		return jdbc.sql("SELECT anio FROM gestion_patin.temporada WHERE id = :id AND escuela_id = :escuela" + bloqueo).param("id", temporada)
+				.param("escuela", escuela).query(Integer.class).optional().orElseThrow(TemporadaAdminService::temporadaNoEncontrada);
 	}
 
 	private boolean probada(UUID plantilla) {
@@ -241,10 +244,22 @@ public class PlantillaListaService {
 				""").param("id", plantilla).query(Boolean.class).single();
 	}
 
-	private PlantillasPorTipo porTipo(UUID escuela, UUID temporada, TipoCompetencia tipo) {
+	private PlantillasPorTipo porTipo(UUID escuela, UUID temporada, int anio, TipoCompetencia tipo) {
 		Vigencia vigencia = guardadas.vigencia(escuela, temporada, tipo);
 		return new PlantillasPorTipo(tipo, Long.toString(vigencia.version()),
-				consulta(escuela, temporada, tipo, vigencia, "ORDER BY p.revision DESC", null));
+				consulta(escuela, temporada, tipo, vigencia, "ORDER BY p.revision DESC", null),
+				vigencia.plantilla() != null ? PlantillaEnUso.CARGADA
+						: SelectorPlantilla.usaLaCopia(vigencia.version(), anio) ? PlantillaEnUso.SISTEMA : PlantillaEnUso.NINGUNA,
+				historial(escuela, temporada, tipo));
+	}
+
+	private List<EventoPlantilla> historial(UUID escuela, UUID temporada, TipoCompetencia tipo) {
+		return jdbc.sql("""
+				SELECT e.evento, p.revision, e.creado_en
+				FROM gestion_patin.lista_plantilla p JOIN gestion_patin.lista_plantilla_evento e ON e.plantilla_id = p.id
+				""" + CLAVE + "AND e.vigencia IS NOT NULL ORDER BY e.vigencia DESC").param("escuela", escuela).param("temporada", temporada)
+				.param("tipo", tipo.name()).query((rs, n) -> new EventoPlantilla(EventoPlantilla.Tipo.valueOf(rs.getString(1)), rs.getInt(2),
+						rs.getObject(3, OffsetDateTime.class))).list();
 	}
 
 	private Optional<PlantillaRespuesta> conHuella(UUID escuela, UUID temporada, TipoCompetencia tipo, String huella) {
@@ -257,7 +272,7 @@ public class PlantillaListaService {
 			UUID id = rs.getObject(1, UUID.class);
 			return new PlantillaRespuesta(id, rs.getObject(2, UUID.class), TipoCompetencia.valueOf(rs.getString(3)), rs.getInt(4), rs.getLong(5),
 					rs.getString(6), rs.getObject(7, OffsetDateTime.class), rs.getBoolean(10), id.equals(vigencia.plantilla()), guardadas.mapa(rs.getString(8)),
-					List.of(json.readValue(rs.getString(9), String[].class)));
+					List.of(json.readValue(rs.getString(9), AvisoPlantilla[].class)));
 		}).list();
 	}
 

@@ -14,6 +14,8 @@ Rama del diseño: `docs/9bis-u10bis-plantillas-maestras` · entrega: un PR por u
 - S8 · Límites: «Separá la adaptación del generador de la gestión administrativa de plantillas.» «Presentame el plan antes de escribir código.» «No integres U10 hasta mi aprobación visual definitiva.» «No inicies U11 ni Fase 10, no actives banderas ni despliegues.» «Primero resolvamos la privacidad y cerremos U10. Después avanzaremos con A1 y A2 de U10-BIS.»
 - S9 · Restauración (solo documentada): «documentá una unidad independiente para resolverla antes de producción, considerando: Restauración únicamente de archivos cuyo contenido coincida con el SHA-256 registrado. Conservación del historial y las revisiones originales. Operación exclusiva de ADMIN, con autorización y auditoría. Protección ante concurrencia y aislamiento por escuela. No implementes todavía esa recuperación.»
 - S10 · Generador (B3): «Generación mediante la plantilla activa correspondiente.» «Respeto del aislamiento por escuela, temporada y tipo de competencia.» «Conservación de todas las versiones históricas confirmadas.» «Compatibilidad con el funcionamiento actual cuando la bandera esté apagada.» «Manejo explícito de plantillas inexistentes, incompatibles, dañadas o inaccesibles.» «Verificación de integridad y pruebas de regresión.»
+- S11 · Interfaz (B4): «Primero corregí el validador para rechazar plantillas cuya área de impresión excluya participantes o contenido obligatorio. Incorporá pruebas de regresión.» «Después implementá la interfaz ADMIN de gestión de plantillas:» «Carga y validación de archivos.» «Selección de temporada y tipo de competencia.» «Visualización de los campos detectados.» «Descarga de prueba con datos sintéticos.» «Activación mediante confirmación explícita.» «Historial de revisiones y estados.» «Retirada con advertencia clara sobre sus consecuencias.» «Posibilidad de activar un reemplazo sin dejar la temporada sin plantilla.» «Mensajes comprensibles ante errores.» «Diseño coherente con Fase 9-BIS, responsive, accesible y compatible con ambos temas.» «Prepará una demo navegable y comparativas visuales para mi revisión.»
+- S12 · Retiro y Fase 10: «retirar una plantilla sin reemplazo debe impedir nuevas exportaciones para esa escuela, temporada y tipo de competencia, incluso en 2026. Las versiones históricas confirmadas deben permanecer disponibles.» «Documentá para Fase 10 los límites de procesamiento concurrente y los casos menores pendientes del PR #185. Mantené R1 como requisito previo a producción.»
 
 ## Tasks
 - [x] T0 · Diseño funcional, técnico, riesgos y unidades (S8) · inline
@@ -29,8 +31,9 @@ Rama del diseño: `docs/9bis-u10bis-plantillas-maestras` · entrega: un PR por u
 **Etapa B · Gestión de plantillas**
 - [x] B1 · S4, S7 · inline · Validación estructural, de seguridad y de privacidad; detección del mapa por rótulos. Verificación independiente (seguridad). Evidencia en L13 a L16. Integrada (L17, #183, `93b5d15`).
 - [x] B2 · S4, S5, S7 · inline · V46, almacenamiento, API ADMIN, permisos, auditoría y bandera apagada. Verificación independiente (datos, permisos y concurrencia). Implementada, verificada y revisada; evidencia en L18. Integrada (L19, #184, `9df3857`).
-- [ ] B3 · S1, S4, S5, S10 · inline · El generador usa la plantilla vigente; se quita la restricción fija a 2026; prueba de que las versiones confirmadas no cambian.
-- [ ] B4 · S4 · Pantalla ADMIN: cargar, revisar, probar y activar. Responsive, accesible, ambos temas, E2E y demo.
+- [x] B3 · S1, S4, S5, S10, S12 · inline · El generador usa la plantilla vigente; se quita la restricción fija a 2026; prueba de que las versiones confirmadas no cambian. Evidencia en L20. Integrada (L21, #185, `d7cf68a`).
+- [ ] B4a · S11, S12 · inline · Validador del área de impresión, `enUso` e `historial` en la API y documentación para Fase 10. PR sobre `main`.
+- [ ] B4b · S4, S11 · inline · Pantalla ADMIN: cargar, revisar, probar, activar, reemplazar y retirar. Responsive, accesible, ambos temas, E2E, demo y comparativas. PR apilado sobre B4a.
 
 **Antes de producción** (sin empezar; requiere autorización)
 - [ ] R1 · S9 · Restaurar archivos perdidos del almacenamiento. Diseño en `docs/9bis/05-plantillas-maestras-lbf.md`, «Unidad pendiente». Riesgo alto previsto: datos, permisos y concurrencia.
@@ -38,7 +41,7 @@ Rama del diseño: `docs/9bis-u10bis-plantillas-maestras` · entrega: un PR por u
 **Etapa C · APM** (sin empezar; requiere autorización)
 - [ ] C1 · S1, S3, S6 · APM con el motor y la abreviatura interna de categoría; retiro del generador anterior.
 
-Orden: A1 → A2 → B1 → B2 → B3 → B4. C1 entra cuando la autorice el responsable.
+Orden: A1 → A2 → B1 → B2 → B3 → B4a → B4b. C1 entra cuando la autorice el responsable.
 Cada unidad: RED antes de GREEN, suite completa, evaluación RDD con consentimiento si corresponde y CI en verde. Riesgo alto previsto: B1 (seguridad), B2 (migración y permisos) y B3 (contrato del archivo).
 
 ## Log
@@ -217,7 +220,7 @@ Textual: «Apruebo la alternativa C para U10-BIS.» con las siete decisiones, lo
 - **Dos casos que las constantes habrían escrito mal**, ya cubiertos: el delegado antes que el técnico, y plantillas con otros altos, papel u orientación.
 - **Validador.** Rechaza además otra letra de base: cambia el ancho real de las columnas y los nombres largos saldrían cortados.
 - **Selección** (`73d9772`). `SelectorPlantilla` elige la vigente; `ListaBuenaFeService.preparar` la lee en la misma foto que la vista previa y su revisión.
-- **Interpretación a confirmar:** «2026 conserva la copia actual hasta activar una» se aplica en forma literal. Si después se retira la vigente sin reemplazo, 2026 tampoco exporta.
+- **Interpretación a confirmar:** «2026 conserva la copia actual hasta activar una» se aplica en forma literal. Si después se retira la vigente sin reemplazo, 2026 tampoco exporta. Confirmada en L21.
 - **Errores.** `PLANTILLA_DANIADA` es nuevo y también lo usan la descarga del original y la prueba, que antes respondían `ALMACEN_NO_DISPONIBLE` con un archivo alterado. La descarga de una versión confirmada no cambia. La pantalla de la lista explica cada caso.
 - Pruebas: suite de backend, 2208 sin fallas; frontend, 2522 sin fallas. Con PostgreSQL 17 local: `ListaConPlantillaDbTest` 5, `PlantillasListaRuntimeDbTest` 6, `PlantillasListaHttpDbTest` 4 y `ListaBuenaFeRuntimeDbTest` 1.
 - Risk: item 3 (archivo oficial y códigos de la API) e item 4 (activación simultánea).
@@ -226,11 +229,24 @@ Textual: «Apruebo la alternativa C para U10-BIS.» con las siete decisiones, lo
   - Un papel desconocido, o un encabezado o pie que no entran en una página, se aceptaban y las páginas salían mal cortadas. Se rechazan al cargar.
   - Un responsable con número de orden repetía el de un deportista. Se rechaza al cargar.
   - Un archivo guardado que creció se informaba como almacenamiento caído. Ahora es `PLANTILLA_DANIADA`.
-  - Al confirmar sin poder leer la plantilla, la pantalla ofrecía descargar el borrador, que tampoco se podía generar.
+  - Al confirmar sin poder leer la plantilla, la pantalla ofrecía descargar el borrador, que tampoco se podía generar. Ese arreglo se deshizo tras la revisión RDD, ver abajo.
   - Medir una hoja con cientos de combinaciones demoraba segundos.
 - La prueba con datos inventados usa documentos de ocho cifras: una columna angosta se ve antes de activar.
 - **RDD** de `2333ab2..9a995b8`, con consentimiento del responsable: cuatro lentes, aprobada sin bloqueantes y con acuse. Observaciones tomadas después, cada una con su prueba:
-  - Al fallar el almacenamiento, la pantalla ya no ofrecía el borrador, que con la bandera apagada sigue funcionando. Era una regresión de B3.
+  - El arreglo anterior quitó la oferta del borrador también con la bandera apagada, donde sí funciona. Era una regresión de B3: se restauró, con un mensaje propio cuando falla el borrador.
   - Una plantilla dañada no dejaba registro en el servidor. Ahora queda su id.
   - Lo que está fuera del área de impresión contaba como pie de página.
 - Sin tomar: un cupo para generar listas con plantillas grandes, porque agregaría un rechazo nuevo a la confirmación, y mejoras de nombres sin efecto en el comportamiento.
+
+### L21 — 2026-12-26 — B3 integrada y B4 autorizada
+- Último commit de B3, `723d950`: verificación independiente focalizada sin bloqueantes; RDD `medium`, sin revisión debida. CI 18/18.
+- #185 integrado con merge commit `d7cf68a`. CI de `main`: 9 controles, todos aprobados.
+- Textual: «Apruebo B3 y autorizo integrar el PR #185 mediante merge commit, siempre que los controles continúen en verde. Verificá posteriormente la CI de main.» «Una vez verificada la CI de main, avanzá con B4.» El detalle está en S11 y S12. «Cumplí ODD, verificación independiente, RDD y CI según corresponda.» «Autorizo commits, publicación y apertura de los PR necesarios para B4.» «No integres B4 ni avances con C1 sin mi aprobación.» «No actives banderas, no despliegues ni inicies U11 o Fase 10.»
+- Confirmada la interpretación de L20 sobre retirar la vigente de 2026.
+
+### L22 — 2026-12-26 — B4a: área de impresión y datos para la pantalla
+- RED: 12 casos del área de impresión se aceptaban; `enUso` e `historial` fallaron contra una respuesta vacía. GREEN: pruebas del paquete de listas y, con PostgreSQL 17 local, `PlantillasListaRuntimeDbTest` 7, `ListaConPlantillaDbTest` 5 y `PlantillasListaHttpDbTest` 4.
+- Decisión: lo obligatorio que queda afuera se rechaza; el resto, como la firma, se avisa, porque el sistema no sabe si hace falta.
+- Decisión: la API dice con qué plantilla salen las listas, con la misma regla que usa el generador. La pantalla no necesita saber que 2026 es especial.
+- Los dos campos se agregan; nada existente cambia.
+- Risk: item 3 (archivo oficial y contrato de la API). Una plantilla mal admitida imprime listas incompletas sin que nadie lo note.

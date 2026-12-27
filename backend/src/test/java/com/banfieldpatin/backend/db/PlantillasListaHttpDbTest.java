@@ -185,6 +185,43 @@ class PlantillasListaHttpDbTest {
 		}
 	}
 
+	/** Lo que falta para que la lista valga no se carga; lo que tiene que mirar una persona se guarda con su lugar aparte. */
+	@Test
+	void sinLaFirmaNoSeCargaYUnAvisoDiceQueMirarYDonde() throws Exception {
+		var sinFirma = cargar("", partes(PlantillasDePrueba.conAnotacion(false)));
+		assertThat(codigo(sinFirma)).isEqualTo("422 PLANTILLA_RECHAZADA");
+		assertThat(JsonPath.<List<String>>read(texto(sinFirma), "$.detalles[*].mensaje")).singleElement().asString().contains("deja afuera las firmas");
+		assertThat(OBJETOS).isEmpty();
+		assertThat(cargar("", partes(PlantillasDePrueba.conAnotacion(true))).statusCode()).isEqualTo(201);
+		var avisos = JsonPath.<List<Map<String, String>>>read(texto(enviar("GET", "?temporadaId=" + temporada, null)), "$[?(@.tipo=='NACIONAL')].revisiones[0].avisos[*]");
+		assertThat(avisos).extracting(a -> a.get("motivo")).containsExactlyInAnyOrder("DATOS_PERSONALES", "ESTRUCTURA");
+		assertThat(avisos).allSatisfy(a -> {
+			assertThat(a).containsOnlyKeys("motivo", "mensaje", "detalle");
+			assertThat(a.get("mensaje")).doesNotContain("K9");
+			assertThat(a.get("detalle")).contains("LBF_Modelo_Intermedia", "K9").doesNotContain("instructivo");
+		});
+	}
+
+	/** Antes un aviso era un solo texto, con las celdas adentro: esas revisiones se siguen leyendo. */
+	@Test
+	void leeUnaRevisionConAvisosDelFormatoAnterior() throws Exception {
+		assertThat(cargar("", partes(PlantillasDePrueba.oficial())).statusCode()).isEqualTo(201);
+		jdbc.sql("""
+				INSERT INTO gestion_patin.lista_plantilla (id, escuela_id, temporada_id, tipo, revision, storage_bucket, objeto_id, tamanio_bytes, sha256, mapa,
+				    avisos, creado_por)
+				SELECT gen_random_uuid(), escuela_id, temporada_id, tipo, 2, storage_bucket, gen_random_uuid(), tamanio_bytes, repeat('a', 64), mapa,
+				    '["Hoja 2: comprobá K9."]'::jsonb, creado_por
+				FROM gestion_patin.lista_plantilla WHERE escuela_id = :e
+				""").param("e", escuela).update();
+		var respuesta = enviar("GET", "?temporadaId=" + temporada, null);
+		assertThat(respuesta.statusCode()).isEqualTo(200);
+		assertThat(JsonPath.<List<Map<String, String>>>read(texto(respuesta), "$[?(@.tipo=='NACIONAL')].revisiones[0].avisos[*]")).singleElement().satisfies(a -> {
+			assertThat(a.get("motivo")).isEqualTo("ESTRUCTURA");
+			assertThat(a.get("mensaje")).isNotBlank().doesNotContain("K9");
+			assertThat(a.get("detalle")).isEqualTo("Hoja 2: comprobá K9.");
+		});
+	}
+
 	@Test
 	void cargaPruebaActivaYDescargaElOriginalExacto(CapturedOutput salida) throws Exception {
 		byte[] oficial = PlantillasDePrueba.oficial();

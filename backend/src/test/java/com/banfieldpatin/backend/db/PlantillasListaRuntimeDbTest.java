@@ -46,6 +46,9 @@ import com.banfieldpatin.backend.lbf.ListaVersionService;
 import com.banfieldpatin.backend.lbf.PlantillaListaService;
 import com.banfieldpatin.backend.lbf.PlantillasDePrueba;
 import com.banfieldpatin.backend.lbf.PlantillasPropiedades;
+import com.banfieldpatin.backend.lbf.dto.EventoPlantilla;
+import com.banfieldpatin.backend.lbf.dto.EventoPlantilla.Tipo;
+import com.banfieldpatin.backend.lbf.dto.PlantillaEnUso;
 import com.banfieldpatin.backend.lbf.dto.PlantillaRespuesta;
 import com.banfieldpatin.backend.lbf.dto.PlantillasPorTipo;
 import com.banfieldpatin.backend.seguridad.UsuarioAutenticado;
@@ -134,6 +137,10 @@ class PlantillasListaRuntimeDbTest {
 			assertThat(lista).extracting(PlantillasPorTipo::tipo, PlantillasPorTipo::version, p -> p.revisiones().size())
 					.containsExactly(tuple(TipoCompetencia.APM, "0", 0), tuple(NACIONAL, "4", 2));
 
+			assertThat(lista.get(1).historial()).extracting(EventoPlantilla::evento, EventoPlantilla::revision).containsExactly(
+					tuple(Tipo.ACTIVADA, 1), tuple(Tipo.RETIRADA, 2), tuple(Tipo.ACTIVADA, 2), tuple(Tipo.ACTIVADA, 1));
+			assertThat(lista.get(1).historial()).extracting(EventoPlantilla::ocurridoEn).doesNotContainNull();
+
 			// Un objeto alterado no se entrega ni se prueba.
 			entorno.objetos().values().forEach(b -> b[10] ^= 1);
 			falla("PLANTILLA_DANIADA", () -> servicio.original(admin, id, SIN_DATOS));
@@ -146,6 +153,33 @@ class PlantillasListaRuntimeDbTest {
 							"LISTA_PLANTILLA_PROBADA NACIONAL 1 -", "LISTA_PLANTILLA_ACTIVADA NACIONAL 1 1", "LISTA_PLANTILLA_CARGADA NACIONAL 2 -",
 							"LISTA_PLANTILLA_PROBADA NACIONAL 2 -", "LISTA_PLANTILLA_ACTIVADA NACIONAL 2 2", "LISTA_PLANTILLA_RETIRADA NACIONAL 2 3",
 							"LISTA_PLANTILLA_ACTIVADA NACIONAL 1 4");
+		});
+	}
+
+	/** Lo mismo que decide el generador: la copia de 2026 deja de usarse con la primera activación y un retiro no la recupera. */
+	@Test
+	void informaConQuePlantillaSalenLasListas() throws Exception {
+		enBase((url, owner, sinUso, e) -> {
+			conceder(url, "f7", "u10bis");
+			var servicio = Entorno.de(url, true).servicio();
+			var admin = new UsuarioAutenticado(e.admin(), e.escuela(), null, Rol.ADMIN);
+			UUID de2026 = owner.sql("SELECT id FROM gestion_patin.temporada WHERE escuela_id = :e AND anio = 2026").param("e", e.escuela()).query(UUID.class)
+					.optional().orElseGet(() -> new DatosDb(owner).temporada(e.escuela(), 2026, false));
+			UUID de2028 = new DatosDb(owner).temporada(e.escuela(), 2028, false);
+			assertThat(servicio.listar(admin, de2026)).extracting(PlantillasPorTipo::enUso).containsExactly(PlantillaEnUso.SISTEMA, PlantillaEnUso.SISTEMA);
+			assertThat(servicio.listar(admin, de2028)).extracting(PlantillasPorTipo::enUso).containsExactly(PlantillaEnUso.NINGUNA, PlantillaEnUso.NINGUNA);
+			assertThat(servicio.listar(admin, de2028)).allSatisfy(p -> assertThat(p.historial()).isEmpty());
+			for (UUID temporada : List.of(de2026, de2028)) {
+				UUID id = servicio.cargar(admin, temporada, NACIONAL, PlantillasDePrueba.oficial(), SIN_DATOS).plantilla().id();
+				servicio.probar(admin, id, SIN_DATOS);
+				// Cargar y probar no cambia con qué salen las listas.
+				assertThat(servicio.listar(admin, temporada).get(1).enUso()).isEqualTo(temporada.equals(de2026) ? PlantillaEnUso.SISTEMA : PlantillaEnUso.NINGUNA);
+				assertThat(servicio.listar(admin, temporada).get(1).historial()).isEmpty();
+				assertThat(servicio.activar(admin, id, 0, SIN_DATOS).enUso()).isEqualTo(PlantillaEnUso.CARGADA);
+				assertThat(servicio.retirar(admin, id, 1, SIN_DATOS).enUso()).isEqualTo(PlantillaEnUso.NINGUNA);
+			}
+			// El otro tipo de competencia no cambia.
+			assertThat(servicio.listar(admin, de2026).get(0).enUso()).isEqualTo(PlantillaEnUso.SISTEMA);
 		});
 	}
 

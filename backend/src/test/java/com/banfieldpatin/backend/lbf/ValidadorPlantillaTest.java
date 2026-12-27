@@ -32,6 +32,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 
@@ -192,6 +193,152 @@ class ValidadorPlantillaTest {
 		rechaza(nacional(CORRIDA.bytes((hoja, libro) -> celda(hoja, "C16").setCellFormula("+H17"))), Motivo.ESTRUCTURA, "celda C16");
 	}
 
+	private static byte[] conArea(String area) {
+		return CORRIDA.bytes((hoja, libro) -> libro.setPrintArea(libro.getSheetIndex(hoja), area));
+	}
+
+	/** El título está en la fila 7, los deportistas en 15 a 19, los responsables en 20 y 21 y la tabla va de B a I. */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = {
+			"$B$7:$I$18 | las filas de deportistas, los responsables y las firmas",
+			"$B$7:$I$19 | los responsables y las firmas",
+			"$B$7:$I$20 | los responsables y las firmas",
+			"$B$7:$I$21 | las firmas",
+			"$B$7:$I$23 | las firmas",
+			"$B$7:$H$24 | columnas de la tabla",
+			"$D$7:$I$24 | el encabezado y columnas de la tabla",
+			"$B$8:$I$24 | el título",
+			"$B$14:$I$24 | el título y el encabezado",
+			"$B$15:$I$24 | los títulos de las columnas",
+			"$B$16:$I$24 | las filas de deportistas",
+			"$A$1 | las filas de deportistas" })
+	void rechazaUnAreaDeImpresionQueDejaAlgoAfuera(String area, String afuera) {
+		var revision = nacional(conArea(area));
+		rechaza(revision, Motivo.ESTRUCTURA, "el área de impresión deja afuera");
+		assertThat(revision.rechazos()).singleElement().extracting(Hallazgo::mensaje).asString().contains(afuera).contains("Ampliala o quitala");
+	}
+
+	@Test
+	void rechazaUnAreaDeImpresionQueCortaUnaColumnaCombinada() {
+		rechaza(nacional(CORRIDA.bytes((hoja, libro) -> {
+			hoja.addMergedRegion(CellRangeAddress.valueOf("I14:J14"));
+			libro.setPrintArea(libro.getSheetIndex(hoja), "$B$7:$I$24");
+		})), Motivo.ESTRUCTURA, "deja afuera columnas de la tabla");
+	}
+
+	/** El área guardada para Intermedia puede nombrar otra hoja: no dice qué se imprime de esta. */
+	@Test
+	void rechazaUnAreaDeImpresionQueSenalaOtraHoja() {
+		rechaza(nacional(CORRIDA.bytes((hoja, libro) -> {
+			libro.setPrintArea(libro.getSheetIndex(hoja), "$B$7:$I$24");
+			libro.getName("_xlnm.Print_Area").setRefersToFormula("'" + libro.getSheetName(0) + "'!$B$7:$I$24");
+		})), Motivo.ESTRUCTURA, "el área de impresión señala otra hoja");
+	}
+
+	/** Cada área se imprime en hojas separadas: los deportistas quedarían sin encabezado y los cortes, mal calculados. */
+	@Test
+	void rechazaVariasAreasDeImpresion() {
+		rechaza(nacional(conArea("$B$7:$I$14,$B$15:$I$24")), Motivo.ESTRUCTURA, "más de un área de impresión");
+	}
+
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "$B$7:$I$24", "$A$1:$Z$60", "$B:$I", "$7:$24", "$1:$1048576", "$A$1:$I$1048576" })
+	void admiteUnAreaDeImpresionCompleta(String area) {
+		var revision = nacional(conArea(area));
+		assertThat(revision.rechazos()).isEmpty();
+		assertThat(revision.avisos()).isEmpty();
+	}
+
+	/** La lista no vale sin firmas ni certificación. En la oficial, las firmas están en las filas 25 a 30 y la certificación en 32 y 33. */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = {
+			"$A$1:$H$22 | las firmas y la certificación médica",
+			"$A$1:$H$24 | las firmas y la certificación médica",
+			"$A$1:$H$29 | las firmas y la certificación médica",
+			"$A$1:$H$30 | la certificación médica",
+			"$A$1:$H$32 | la certificación médica",
+			"$A$4:$H$33 | otros textos oficiales" })
+	void rechazaUnAreaDeImpresionSinFirmasNiCertificacion(String area, String afuera) throws Exception {
+		var partes = oficial();
+		cambiar(partes, LIBRO, "<definedNames/>",
+				"<definedNames><definedName name=\"_xlnm.Print_Area\" localSheetId=\"1\">LBF_Modelo_Intermedia!" + area + "</definedName></definedNames>");
+		var revision = revisar(partes);
+		rechaza(revision, Motivo.ESTRUCTURA, "el área de impresión deja afuera " + afuera + ". Ampliala o quitala");
+		assertThat(revision.avisos()).isEmpty();
+	}
+
+	/** Un texto nuevo del pie también es parte del formulario, aunque el sistema no lo conozca. */
+	@Test
+	void rechazaUnAreaDeImpresionQueCortaElPieDelFormulario() {
+		rechaza(nacional(CORRIDA.bytes((hoja, libro) -> {
+			celda(hoja, "C27").setCellValue("Declaración de la institución");
+			libro.setPrintArea(libro.getSheetIndex(hoja), "$B$7:$I$25");
+		})), Motivo.ESTRUCTURA, "deja afuera otros textos oficiales");
+	}
+
+	/** El texto puede salir de una fórmula, con su resultado guardado o sin él. */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', quoteCharacter = '`', value = {
+			"\"FIRMA Y SELLO\" | FIRMA Y SELLO | las firmas",
+			"\"FIRMA Y SELLO\" | `` | las firmas",
+			"L1 | CERTIFICACIÓN MÉDICA | la certificación médica" })
+	void rechazaUnAreaDeImpresionQueDejaAfueraUnaFormulaConTextoObligatorio(String formula, String resultado, String afuera) {
+		rechaza(nacional(CORRIDA.bytes((hoja, libro) -> {
+			var celda = celda(hoja, "C27");
+			celda.setCellFormula(formula);
+			celda.setCellValue(resultado);
+			libro.setPrintArea(libro.getSheetIndex(hoja), "$B$7:$I$25");
+		})), Motivo.ESTRUCTURA, "deja afuera " + afuera + ". Ampliala");
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "*", "-", "—", "___" })
+	void unSignoSueltoFueraDelAreaDeImpresionNoEsUnTextoOficial(String signo) {
+		var revision = nacional(CORRIDA.bytes((hoja, libro) -> {
+			celda(hoja, "L9").setCellValue(signo);
+			libro.setPrintArea(libro.getSheetIndex(hoja), "$B$7:$I$24");
+		}));
+		assertThat(revision.rechazos()).isEmpty();
+	}
+
+	/** Una anotación al costado no es parte del formulario: lo decide ADMIN. */
+	@Test
+	void avisaLoQueQuedaFueraDelAreaDeImpresion() {
+		var revision = nacional(CORRIDA.bytes((hoja, libro) -> {
+			celda(hoja, "L9").setCellValue("Ver instructivo");
+			libro.setPrintArea(libro.getSheetIndex(hoja), "$B$7:$I$24");
+		}));
+		assertThat(revision.rechazos()).isEmpty();
+		assertThat(revision.avisos()).filteredOn(a -> a.motivo() == Motivo.ESTRUCTURA).singleElement().satisfies(a -> {
+			assertThat(a.mensaje()).contains("no se va a imprimir").doesNotContain("L9");
+			assertThat(a.detalle()).contains("LBF_Modelo_Intermedia", "L9");
+		});
+	}
+
+	/** El ancla de una imagen termina en la celda siguiente, con desplazamiento cero, cuando llega justo hasta el borde. */
+	@ParameterizedTest
+	@CsvSource({ "8, 23, 5000, true", "9, 24, 0, true", "9, 24, 5000, false", "10, 23, 0, false" })
+	void avisaDeUnaImagenQueNoSeImprimeEntera(int columna, int fila, int desplazamiento, boolean entera) throws Exception {
+		byte[] imagen = new LibroSinteticoImagen().bytes;
+		var revision = nacional(CORRIDA.bytes((hoja, libro) -> {
+			libro.setPrintArea(libro.getSheetIndex(hoja), "$B$7:$I$24");
+			hoja.createDrawingPatriarch().createPicture(new org.apache.poi.xssf.usermodel.XSSFClientAnchor(0, 0, desplazamiento, desplazamiento, 7, 21, columna, fila),
+					libro.addPicture(imagen, org.apache.poi.ss.usermodel.Workbook.PICTURE_TYPE_PNG));
+		}));
+		assertThat(revision.rechazos()).isEmpty();
+		assertThat(revision.avisos()).filteredOn(a -> a.motivo() == Motivo.ESTRUCTURA).extracting(Hallazgo::mensaje)
+				.allMatch(m -> m.contains("Una imagen no se imprime entera")).hasSize(entera ? 0 : 1);
+	}
+
+	/** Excel deja «#REF!» si se borra lo que el área nombraba. */
+	@ParameterizedTest
+	@ValueSource(strings = { "#REF!", "LBF_Modelo_Intermedia!#REF!" })
+	void rechazaUnAreaDeImpresionRota(String area) throws Exception {
+		var partes = oficial();
+		cambiar(partes, LIBRO, "<definedNames/>", "<definedNames><definedName name=\"_xlnm.Print_Area\" localSheetId=\"1\">" + area + "</definedName></definedNames>");
+		assertThat(revisar(partes).admitida()).isFalse();
+	}
+
 	/** Con más deportistas que filas, ese número quedaría repetido. */
 	@Test
 	void rechazaResponsablesNumerados() {
@@ -246,7 +393,7 @@ class ValidadorPlantillaTest {
 		var revision = ValidadorPlantilla.revisar(PlantillaAnual.APM_2026.abrir(), TipoCompetencia.APM);
 		assertThat(revision.rechazos()).extracting(Hallazgo::motivo).containsExactly(Motivo.ESTRUCTURA);
 		assertThat(revision.rechazos().getFirst().mensaje()).contains("APM");
-		assertThat(revision.avisos()).extracting(Hallazgo::mensaje).singleElement().asString().contains("oculta");
+		assertThat(revision.avisos()).extracting(ValidadorPlantillaTest::completo).singleElement().asString().contains("oculta");
 	}
 
 	// Datos personales
@@ -323,19 +470,20 @@ class ValidadorPlantillaTest {
 		assertThat(revision.admitida()).isTrue();
 		assertThat(revision.avisos()).singleElement().satisfies(a -> {
 			assertThat(a.motivo()).isEqualTo(Motivo.DATOS_PERSONALES);
-			assertThat(a.mensaje()).contains("«INSTRUCTIVO»", "C3, C4, C5").doesNotContain(PERSONA);
+			assertThat(a.mensaje()).contains("Comprobá que no sean datos de una persona").doesNotContain("C3");
+			assertThat(a.detalle()).contains("«INSTRUCTIVO»", "C3, C4, C5").doesNotContain(PERSONA);
 		});
 	}
 
 	@Test
 	void avisaDeEncabezadosDePaginaNombresDeHojaEImagenesQueNoConoce() throws Exception {
-		assertThat(nacional(CORRIDA.bytes((hoja, libro) -> hoja.getHeader().setLeft("Club " + PERSONA))).avisos()).extracting(Hallazgo::mensaje)
+		assertThat(nacional(CORRIDA.bytes((hoja, libro) -> hoja.getHeader().setLeft("Club " + PERSONA))).avisos()).extracting(ValidadorPlantillaTest::completo)
 				.singleElement().asString().contains("encabezado o pie").doesNotContain(PERSONA);
-		assertThat(nacional(CORRIDA.bytes((hoja, libro) -> libro.setSheetName(2, "Datos " + PERSONA))).avisos()).extracting(Hallazgo::mensaje)
+		assertThat(nacional(CORRIDA.bytes((hoja, libro) -> libro.setSheetName(2, "Datos " + PERSONA))).avisos()).extracting(ValidadorPlantillaTest::completo)
 				.singleElement().asString().contains("nombre de la hoja 3").doesNotContain(PERSONA);
 		var partes = oficial();
 		partes.put("xl/media/image2.png", new LibroSinteticoImagen().bytes);
-		assertThat(revisar(partes).avisos()).extracting(Hallazgo::mensaje).singleElement().asString().contains("imagen");
+		assertThat(revisar(partes).avisos()).extracting(ValidadorPlantillaTest::completo).singleElement().asString().contains("imagen");
 	}
 
 	// Contenido oculto
@@ -360,7 +508,7 @@ class ValidadorPlantillaTest {
 	void unaHojaOcultaSeAvisaYUnaQueExcelNoMuestraSeRechaza() {
 		var oculta = nacional(CORRIDA.bytes((hoja, libro) -> libro.setSheetHidden(2, true)));
 		assertThat(oculta.rechazos()).isEmpty();
-		assertThat(oculta.avisos()).extracting(Hallazgo::mensaje).singleElement().asString().contains("«INSTRUCTIVO» está oculta");
+		assertThat(oculta.avisos()).extracting(ValidadorPlantillaTest::completo).singleElement().asString().contains("hoja oculta", "«INSTRUCTIVO»");
 		rechaza(nacional(CORRIDA.bytes((hoja, libro) -> libro.setSheetVisibility(2, org.apache.poi.ss.usermodel.SheetVisibility.VERY_HIDDEN))),
 				Motivo.CONTENIDO_OCULTO, "«INSTRUCTIVO»");
 		rechaza(nacional(CORRIDA.bytes((hoja, libro) -> {
@@ -377,7 +525,7 @@ class ValidadorPlantillaTest {
 			celda.setCellFormula("+G13");
 			celda.setCellValue(PERSONA);
 		}));
-		assertThat(revision.avisos()).extracting(Hallazgo::mensaje).singleElement().asString().contains("B13").doesNotContain(PERSONA);
+		assertThat(revision.avisos()).extracting(ValidadorPlantillaTest::completo).singleElement().asString().contains("B13").doesNotContain(PERSONA);
 	}
 
 	@Test
@@ -385,7 +533,7 @@ class ValidadorPlantillaTest {
 		for (String texto : new String[] { "&amp;\"Inventada,Bold\"x", "&amp;C Persona Inventada" }) {
 			var partes = oficial();
 			cambiar(partes, INTERMEDIA, "<oddHeader>", "<oddHeader>" + texto);
-			assertThat(revisar(partes).avisos()).extracting(Hallazgo::mensaje).singleElement().asString().contains("encabezado o pie").doesNotContain(PERSONA);
+			assertThat(revisar(partes).avisos()).extracting(ValidadorPlantillaTest::completo).singleElement().asString().contains("encabezado o pie").doesNotContain(PERSONA);
 		}
 		var partes = oficial();
 		cambiar(partes, INTERMEDIA, "<oddHeader>", "<oddHeader>&amp;99000001");
@@ -765,7 +913,7 @@ class ValidadorPlantillaTest {
 				filas(partes, caso[0], i -> " t=\"s\"><v>" + nuevo + "</v>");
 				var revision = assertTimeoutPreemptively(Duration.ofSeconds(8), () -> revisar(partes));
 				if (caso[0] * caso[1] < 100_000 && caso[1] <= 4_000) {
-					assertThat(revision.avisos()).extracting(Hallazgo::mensaje).singleElement().asString().contains("A2000");
+					assertThat(revision.avisos()).extracting(ValidadorPlantillaTest::completo).singleElement().asString().contains("A2000");
 				}
 				else {
 					rechaza(revision, Motivo.ARCHIVO, "supera el máximo");
@@ -878,6 +1026,11 @@ class ValidadorPlantillaTest {
 		LibroSinteticoImagen() throws Exception {
 			bytes = LibroSintetico.abrir(new LibroSintetico().bytes()).get("xl/media/image1.png");
 		}
+	}
+
+	/** La explicación y el lugar. */
+	static String completo(Hallazgo hallazgo) {
+		return hallazgo.mensaje() + " " + hallazgo.detalle();
 	}
 
 	private static RevisionPlantilla nacional(byte[] archivo) {

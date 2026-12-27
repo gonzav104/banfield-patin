@@ -86,8 +86,15 @@ final class DetectorMapa {
 
 	/** «LISTA DE BUENA FE - INTERMEDIA»: el título distingue la hoja de carga de la de Federados. */
 	static boolean esIntermedia(XSSFSheet hoja) {
-		return new DetectorMapa(hoja).textos.values().stream().flatMap(f -> f.values().stream())
-				.anyMatch(t -> t.startsWith("LISTA DE BUENA FE") && t.contains("INTERMEDIA"));
+		return !titulo(hoja).isEmpty();
+	}
+
+	/** Las celdas con ese título. */
+	static List<CellAddress> titulo(XSSFSheet hoja) {
+		return new DetectorMapa(hoja).textos.entrySet().stream()
+				.flatMap(f -> f.getValue().entrySet().stream().filter(c -> c.getValue().startsWith("LISTA DE BUENA FE") && c.getValue().contains("INTERMEDIA"))
+						.map(c -> new CellAddress(f.getKey() - 1, c.getKey() - 1)))
+				.toList();
 	}
 
 	boolean tieneTabla() {

@@ -131,7 +131,12 @@ final class FormulaXlsx {
 				return referencia;
 			}
 			int nuevaColumna = soloFila ? 0 : movimiento.columna(columna, !m.group(1).isEmpty());
-			int nuevaFila = m.group(4).isEmpty() ? 1 : movimiento.fila(fila, !(soloFila ? m.group(1) : m.group(3)).isEmpty());
+			boolean filaFija = !(soloFila ? m.group(1) : m.group(3)).isEmpty();
+			int nuevaFila = m.group(4).isEmpty() ? 1 : movimiento.fila(fila, filaFija);
+			if (i == 1 && fila == ULTIMA_FILA && filaFija) {
+				// «$A$1:$H$1048576» ya llega al final de la hoja: al agregar filas sigue ahí, como en Excel.
+				nuevaFila = fila;
+			}
 			if (!soloFila && nuevaColumna < 1 || nuevaColumna > ULTIMA_COLUMNA || nuevaFila < 1 || nuevaFila > ULTIMA_FILA) {
 				throw new PlantillaNoCompatibleException("Una fórmula quedaría fuera de la hoja.");
 			}

@@ -16,4 +16,27 @@
 | A10 | Protección de datos personales de menores | Logs del hosting sin parámetros sensibles, obligatorio antes de producción (`docs/SEGURIDAD.md` §6 y §7); plazos de retención sin definir |
 | A11 | Seguridad de infraestructura, backups y monitoreo | RNF-09 (RPO 24 h, RTO 8 h) |
 
+## Plantillas de listas (U10-BIS): casos para esta fase
+
+Registrados por pedido del responsable al aprobar B3. Ninguno bloquea hoy: la bandera de plantillas está apagada. **R1, restaurar archivos perdidos, no espera a esta fase:** es un requisito previo a producción (`docs/9bis/05-plantillas-maestras-lbf.md`).
+
+### Límites de procesamiento concurrente (A8)
+
+| Operación | Límite actual |
+| --- | --- |
+| Cargar una plantilla y descargar su prueba | Comparten el cupo de la carga documental: 2 a la vez en todo el servidor, y 8 recepciones de archivos. Sin lugar, responden `429 CARGA_OCUPADA` sin esperar |
+| Generar un borrador o confirmar una lista | Sin cupo propio. Cada una lee la plantilla (hasta 5 MB comprimidos y 20 MB expandidos), la completa y la verifica en memoria |
+
+A definir con una prueba de carga: cuántas listas simultáneas admite el servidor con una plantilla del tamaño máximo, y si hace falta un cupo. Agregarlo suma un rechazo nuevo al confirmar, que la pantalla tiene que explicar.
+
+### Casos menores
+
+| Caso | Efecto | Punto |
+| --- | --- | --- |
+| Fila de títulos muy alta, papel A5 apaisado y nombres de 200 caracteres a la vez | La página puede pasarse unos puntos y Excel agrega un corte | A4 |
+| El archivo guardado de una plantilla creció por encima de 5 MB | Se informa `ALMACEN_NO_DISPONIBLE` en lugar de `PLANTILLA_DANIADA`. No se entrega nada | A7 |
+| Una regla de validación nueva no alcanza a las plantillas ya guardadas | Probar, activar y generar no vuelven a validarlas: solo se responde `409` si el sistema no puede completarla. Un área de impresión incompleta guardada antes de B4 no se detectaría. Hoy no hay ninguna: la bandera nunca se encendió | A7 |
+| Al confirmar, falla el almacenamiento con las plantillas encendidas | El mensaje ofrece el borrador, que también puede fallar | A3 |
+| Documentos de la prueba descargable (90.000.0xx) | No existen hoy, pero la numeración podría alcanzarlos | A10 |
+
 Los pendientes de producción de cada módulo siguen en `docs/ROADMAP.md` §1.3; esta lista no los reemplaza.
