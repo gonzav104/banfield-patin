@@ -163,11 +163,11 @@ Medido con Excel 16 sobre las muestras de C1a:
 | 3, 10 y 12 | 2 | Responsables, firmas y certificación |
 | 30 | 2 | Los últimos deportistas, responsables, firmas y certificación |
 | 30, todos con nombres de dos o tres renglones | 3 | Igual que la anterior |
-| 80 | 5 | Igual que la anterior |
+| 80, uno de cada cinco con nombre largo | 5 | Igual que la anterior |
 
 - **Papel.** La plantilla no declara uno, así que los cortes se calculan para que sirvan en A4 y en Carta.
 - **Nombres.** Conservan su letra. Cada renglón reserva 14 puntos, porque al imprimir ocupa algo más que en pantalla, y la fila entera se centra.
-- **Club.** Se achica hasta unos 8 puntos si así entra en un renglón; si no, se parte.
+- **Club.** Se achica hasta unos 8 puntos si así entra en un renglón, como «Banfield San Pedro»; si no, se parte. Un nombre más largo agranda todas las filas y suma páginas.
 - **Título «Comité de carreras».** Sale recortado, igual que en la plantilla oficial.
 - **Alternativa.** Ajustar hasta 25 deportistas a una sola hoja obliga a imprimir cerca del 86 % del tamaño, y del 75 % si hay varios nombres largos. Queda a decisión del responsable; se construyó la escala oficial.
 
