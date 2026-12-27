@@ -260,6 +260,13 @@ public class ListaBuenaFeService {
 			// RF-18 exige el número de deportista en APM; RF-19 no lo pide en Nacional.
 			if (cabecera.tipo() == TipoCompetencia.APM) {
 				exigir(faltan, Alcance.DEPORTISTA, id, "numeroCorredor", p.numeroCorredor());
+				// La categoría va abreviada: un valor que no se reconoce se corrige en la ficha, no se adivina.
+				if (p.rama() != null) {
+					exigir(faltan, Alcance.DEPORTISTA, id, "rama.desconocida", AbreviaturaApm.rama(p.rama()).orElse(null));
+				}
+				if (p.divisional() != null) {
+					exigir(faltan, Alcance.DEPORTISTA, id, "divisional.desconocida", AbreviaturaApm.divisional(p.divisional()).orElse(null));
+				}
 			}
 		}
 		return faltan;
