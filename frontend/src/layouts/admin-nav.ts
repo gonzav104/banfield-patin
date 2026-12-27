@@ -1,3 +1,5 @@
+import { matchPath } from 'react-router-dom';
+import { TEMPLATES_PATH, TEMPLATES_TITLE } from '@/features/admin-plantillas/location';
 import type { NavItem, ShellConfig } from './shell/nav';
 
 /**
@@ -24,7 +26,10 @@ export const ADMIN_SHELL: ShellConfig = {
   navLabel: 'Principal',
   rootLabel: 'Administración',
   isCurrent,
-  detailLabel: (item, pathname) => (/^\/admin\/competencias\/plantillas\/?$/.test(pathname) ? 'Plantillas de listas' : item.to === '/admin/deportistas' ? 'Ficha' : 'Detalle'),
+  detailLabel: (item, pathname) => {
+    if (matchPath(TEMPLATES_PATH, pathname)) return TEMPLATES_TITLE;
+    return item.to === '/admin/deportistas' ? 'Ficha' : 'Detalle';
+  },
   groups: [
     { id: 'principal', title: 'Principal', items: [{ to: '/admin', label: 'Inicio', icon: 'layout-dashboard', end: true }] },
     {

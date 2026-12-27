@@ -93,6 +93,24 @@ describe('AppShell · desktop', () => {
     expect(screen.getByRole('button', { name: 'Gestión de personas' })).toHaveAttribute('aria-expanded', 'true');
   });
 
+  it('marks the title of the group of the current page, and only that one', () => {
+    renderShell('/x/docs');
+    expect(document.querySelectorAll('[data-current-group]')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Documentación' })).toHaveAttribute('data-current-group');
+  });
+
+  it.each([['below the fold', 700, 744, 252], ['above it', -60, -16, -168]])('brings the entry of the current page into view when it is %s, moving only the menu', (_, top, bottom, moved) => {
+    const rect = (from: number, to: number) => ({ top: from, bottom: to, left: 0, right: 0, width: 0, height: to - from, x: 0, y: from, toJSON: () => ({}) });
+    const spy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      if (this.hasAttribute('data-menu-scroll')) return rect(60, 500);
+      if (this.hasAttribute('data-nav-group')) return rect(top - 40, bottom);
+      return this.getAttribute('aria-current') === 'page' ? rect(top, bottom) : rect(0, 0);
+    });
+    renderShell('/x/docs');
+    expect(document.querySelector('[data-menu-scroll]')!.scrollTop).toBe(moved);
+    spy.mockRestore();
+  });
+
   it('ignores unknown or malformed stored preferences and starts expanded with every group open', () => {
     localStorage.setItem('bp-nav', 'gigante');
     localStorage.setItem('bp-nav-grupos', '{"docs":"no","otro":1');
