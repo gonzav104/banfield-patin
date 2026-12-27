@@ -1,6 +1,6 @@
 # C1 · Lista de buena fe APM sobre su plantilla oficial
 
-**Estado (27/12/2026):** diseño aprobado por el responsable, con las decisiones definitivas de abajo. C1a puede empezar; se integra solo con su aprobación visual. C1b no está autorizada.
+**Estado (27/12/2026):** diseño aprobado por el responsable, con las decisiones definitivas de abajo. C1a está implementada y espera la aprobación visual para integrarse. C1b no está autorizada.
 
 El responsable dejó la plantilla convertida, `LBF_APM.xlsx`, en la carpeta privada. Las mediciones de conversión y del motor se hicieron antes, con la copia sanitizada del repositorio.
 
@@ -32,6 +32,8 @@ El instructivo Nacional trae la misma tabla que el sistema: 18 en adelante, 15 a
 **Responsables.** Como no trae los rótulos, el sistema los escribe en las tres últimas filas de la tabla, en el orden que ya usaba: `DELEG`, `SUB DELEG` y `TECN`. Quedan 25 filas para deportistas. Desde el 26 se agregan.
 
 **Copia sanitizada.** Se quitan el autor, los metadatos de Google Sheets, la descripción de la imagen y los dos correos institucionales de la celda D3. El repositorio es público y la copia anterior ya los omitía. El resto conserva sus bytes.
+
+**Formatos que no servían.** El DNI de las filas 37 y 38 tenía formato de fecha y salía como `########`; en las filas 33 a 36 llevaba separador de miles. El sistema fija el formato de cada número y de cada fecha en todas las filas.
 
 ## Decisiones ya tomadas
 | Decisión | Fecha |
@@ -152,7 +154,22 @@ La lista es cerrada. Tomar la primera letra de cualquier texto parece más simpl
 | Categoría | La abreviatura entra en una línea: se eliminan el ajuste de texto y las filas más altas que hoy agrega el generador |
 
 ### Impresión
-Papel, márgenes y escala quedan como en la plantilla. Con más de una página se repiten los títulos, y el corte cae antes de los responsables: la última página los lleva junto con las firmas y la certificación. Un nombre que no entra en su columna ocupa dos renglones.
+Papel, márgenes y escala quedan como en la plantilla. Con más de una página se repiten los títulos, y el corte cae antes de los responsables: la última página los lleva junto con las firmas y la certificación. Un nombre que no entra en su columna ocupa los renglones que necesite.
+
+Medido con Excel 16 sobre las muestras de C1a:
+
+| Deportistas | Páginas | Última página |
+| --- | --- | --- |
+| 3, 10 y 12 | 2 | Responsables, firmas y certificación |
+| 30 | 2 | Los últimos deportistas, responsables, firmas y certificación |
+| 30, todos con nombres de dos o tres renglones | 3 | Igual que la anterior |
+| 80 | 5 | Igual que la anterior |
+
+- **Papel.** La plantilla no declara uno, así que los cortes se calculan para que sirvan en A4 y en Carta.
+- **Nombres.** Conservan su letra. Cada renglón reserva 14 puntos, porque al imprimir ocupa algo más que en pantalla, y la fila entera se centra.
+- **Club.** Se achica hasta unos 8 puntos si así entra en un renglón; si no, se parte.
+- **Título «Comité de carreras».** Sale recortado, igual que en la plantilla oficial.
+- **Alternativa.** Ajustar hasta 25 deportistas a una sola hoja obliga a imprimir cerca del 86 % del tamaño, y del 75 % si hay varios nombres largos. Queda a decisión del responsable; se construyó la escala oficial.
 
 ## Unidades propuestas
 | Unidad | Alcance | Riesgo previsto |

@@ -117,6 +117,19 @@ class VerificadorListaTest {
 				.isInstanceOf(PlantillaNoCompatibleException.class).hasMessageContaining(motivo).hasMessageNotContainingAny("Apellido", "4000000");
 	}
 
+	/** APM se imprime con el papel, los márgenes y la escala de su plantilla: ninguno puede cambiar. */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "<pageSetup |<pageSetup scale=\"80\" ", "left=\"0.7\"|left=\"0.25\"", "<pageSetUpPr/>|<pageSetUpPr fitToPage=\"1\"/>",
+			"<brk id=\"32\"|<brk id=\"35\"", "<rowBreaks.*</rowBreaks>|" })
+	void detieneUnCambioEnLaImpresionDeApm(String antes, String despues) throws Exception {
+		byte[] plantilla = PlantillaAnual.APM_2026.abrir();
+		var cambios = ListaApm.cambios(plantilla, PlantillaAnual.APM_2026.mapa, ListasDePrueba.lista(TipoCompetencia.APM, 25), ListasDePrueba.EMISION);
+		byte[] libro = ListaNacional.aplicar(plantilla, cambios);
+		assertThatCode(() -> VerificadorLista.comprobar(plantilla, libro, cambios)).doesNotThrowAnyException();
+		byte[] alterado = alterar(libro, "xl/worksheets/sheet1.xml", antes, despues);
+		assertThatThrownBy(() -> VerificadorLista.comprobar(plantilla, alterado, cambios)).isInstanceOf(PlantillaNoCompatibleException.class);
+	}
+
 	/** Cada corte, en su lugar y una sola vez. */
 	@ParameterizedTest
 	@CsvSource(delimiter = '|', value = { "<rowBreaks.*</rowBreaks>|", "<brk id=\"71\"|<brk id=\"70\"", "(<brk [^>]*/>)|$1$1", "man=\"1\"|man=\"0\"", "max=\"16383\"|max=\"5\"",

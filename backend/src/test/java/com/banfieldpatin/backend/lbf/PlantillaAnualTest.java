@@ -31,9 +31,13 @@ class PlantillaAnualTest {
 		var libro = abrir("apm", 1);
 		var hoja = hoja(libro, 1, 11);
 		assertThat(valor(xml(libro, "xl/workbook.xml"), "//sheet[2]/@state")).isEqualTo("hidden");
-		for (int fila = 10; fila <= 17; fila++) {
+		for (int fila = 10; fila <= 39; fila++) {
 			assertThat(valor(hoja, "count(//row[@r='" + fila + "']/c/v)")).isEqualTo("0");
 		}
+		// La línea de contacto de la asociación no se publica.
+		assertThat(valor(hoja, "count(//c[@r='D3']/v)")).isEqualTo("0");
+		assertThat(new String(libro.get("xl/sharedStrings.xml"), java.nio.charset.StandardCharsets.UTF_8)).doesNotContain("@");
+		assertThat(valor(xml(libro, "xl/drawings/drawing1.xml"), "//@descr")).isEmpty();
 		assertThat(valor(hoja(libro, 2, 5), "count(//f)")).isEqualTo("90");
 	}
 

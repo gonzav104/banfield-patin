@@ -50,7 +50,7 @@ Rama del diseño: `docs/9bis-u10bis-plantillas-maestras` · entrega: un PR por u
 
 **Etapa C · APM** (diseño aprobado)
 - [x] C0 · S6, S14 · inline · Diseño definitivo de APM: `docs/9bis/06-apm-c1-diseno.md`. Aprobado (L28).
-- [ ] C1a · S1, S3, S6 · Copia limpia, mapa, abreviaturas, generación con el motor y retiro del generador anterior. Sin integrar hasta la aprobación visual.
+- [ ] C1a · S1, S3, S6, S15 a S20 · inline · Copia limpia, mapa, abreviaturas, generación con el motor y retiro del generador anterior. Implementada; evidencia en L29. Sin integrar hasta la aprobación visual.
 - [ ] C1b · S4, S6, S7 · Validación y carga de plantillas APM desde ADMIN. No autorizada.
 
 Orden: A1 → A2 → B1 → B2 → B3 → B4a → B4b → B4d. Después C1a. C1b espera la aprobación visual de C1a.

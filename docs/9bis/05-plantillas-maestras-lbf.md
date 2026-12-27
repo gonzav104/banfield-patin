@@ -1,6 +1,6 @@
 # U10-BIS · Plantillas maestras de la lista de buena fe
 
-**Estado (27/12/2026):** alternativa C y plan aprobados, U10 integrada. El motor (A1), Nacional con su verificador (A2), la validación de plantillas (B1), su almacenamiento y API (B2), el uso de la vigente al generar (B3) y la pantalla (B4) están integrados, con la bandera apagada. APM sigue con el generador anterior; su diseño, aprobado, está en `06-apm-c1-diseno.md`. Unidades y bitácora en `odd/tasks/u10bis-plantillas-maestras.md`.
+**Estado (27/12/2026):** alternativa C y plan aprobados, U10 integrada. El motor (A1), Nacional con su verificador (A2), la validación de plantillas (B1), su almacenamiento y API (B2), el uso de la vigente al generar (B3) y la pantalla (B4) están integrados, con la bandera apagada. APM usa el mismo motor sobre su plantilla oficial (C1a, a la espera de la aprobación visual): `06-apm-c1-diseno.md`. Unidades y bitácora en `odd/tasks/u10bis-plantillas-maestras.md`.
 
 ## Resultado buscado
 
@@ -68,10 +68,10 @@ Nacional usa siempre la hoja Intermedia, con todos juntos. El orden va de Mayor 
 
 Cualquier otra excepción futura requiere aprobación.
 
-### APM: pendiente
-Diseño pendiente de C1, todavía sin implementar.
+### APM
+La generación está implementada en C1a. Cargar plantillas APM desde ADMIN es C1b, sin empezar.
 
-- **Plantilla.** El responsable ya tiene la oficial (`FORMATO LBF 2026 (1).xls`). APM acepta XLSX: en C1 se usa una copia guardada con Excel como `.xlsx`, y el original no se modifica.
+- **Plantilla.** La oficial, convertida a `.xlsx` por el responsable. APM acepta XLSX. El original no se modifica.
 - **Categoría.** Se escribe la abreviatura interna de Banfield: las iniciales de categoría, rama y divisional. Es una convención del club y no necesita un instructivo oficial.
 
 | Abreviatura | Significado |
@@ -81,7 +81,7 @@ Diseño pendiente de C1, todavía sin implementar.
 | SDT | Sexta Damas Transición |
 
 - **Definido en C1.** Matriz completa y decisiones definitivas: `06-apm-c1-diseno.md`.
-- **Mientras tanto** sigue el generador actual, con la categoría en texto completo. Nacional usa siempre el texto completo.
+- **Nacional** usa siempre el texto completo.
 
 ## Diseño técnico
 
@@ -129,7 +129,7 @@ Clases `PaqueteXlsx`, `FormulaXlsx` y `HojaXlsx`. Escribir en celdas no pisa fó
 
 Si una plantilla oficial necesita algo de la segunda columna, se agrega con sus pruebas.
 
-`ListaNacional` declara qué celdas cambian y el motor las escribe. El generador anterior (`ListaExcel`) sigue solo para APM y se retira al cerrarla.
+`ListaNacional` declara qué celdas cambian y el motor las escribe. `ListaApm` hace lo mismo con APM desde C1a; el generador anterior se retiró.
 
 ### Mapa de la plantilla
 El mapa dice dónde va cada dato. Se obtiene por los rótulos («FECHA DE EMISION», «APELLIDO Y NOMBRE», «TECNICO/A»…) y no por posiciones fijas. Se guarda con cada revisión.
@@ -308,5 +308,5 @@ Mientras tanto, la única salida es restaurar el objeto desde un respaldo del al
 | Almacenamiento privado no habilitado | Igual que hoy: responde `503`. Falta admitir XLSX en el bucket |
 
 ## Pendientes externos
-1. Plantilla APM: conseguida por el responsable. Falta la copia en XLSX para C1.
+1. Plantilla APM: recibida en XLSX el 27/12/2026. La copia sanitizada se usa desde C1a.
 2. Modelo Nacional: el responsable confirmó una plantilla nueva sin participantes y con E13 vacía. Validada y sin metadatos en la carpeta privada, es equivalente a la copia sanitizada del repositorio, que se sigue usando.

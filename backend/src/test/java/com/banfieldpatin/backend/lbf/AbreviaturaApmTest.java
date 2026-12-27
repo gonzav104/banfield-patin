@@ -37,7 +37,7 @@ class AbreviaturaApmTest {
 	}
 
 	@ParameterizedTest
-	@CsvSource({ "damas,D", "DAMA,D", "Femenino,D", "femenina,D", "Femeninas,D", "Varón,V", "VARONES,V", "Masculino,V", "masculina,V", "'  Varon  ',V" })
+	@CsvSource({ "damas,D", "DAMA,D", "Femenino,D", "femenina,D", "Femeninas,D", "Varón,V", "VARONES,V", "Masculino,V", "masculina,V", "Caballeros,V", "'  Varon  ',V" })
 	void aceptaOtrasFormasDeLasDosRamas(String rama, String letra) {
 		assertThat(AbreviaturaApm.rama(rama)).contains(letra);
 	}

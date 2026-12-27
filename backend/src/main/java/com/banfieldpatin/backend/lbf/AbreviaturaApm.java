@@ -16,7 +16,7 @@ final class AbreviaturaApm {
 			Map.entry("DAMA", "D"), Map.entry("DAMAS", "D"), Map.entry("FEMENINO", "D"), Map.entry("FEMENINA", "D"),
 			Map.entry("FEMENINOS", "D"), Map.entry("FEMENINAS", "D"),
 			Map.entry("VARON", "V"), Map.entry("VARONES", "V"), Map.entry("MASCULINO", "V"), Map.entry("MASCULINA", "V"),
-			Map.entry("MASCULINOS", "V"), Map.entry("MASCULINAS", "V"));
+			Map.entry("MASCULINOS", "V"), Map.entry("MASCULINAS", "V"), Map.entry("CABALLERO", "V"), Map.entry("CABALLEROS", "V"));
 	private static final Map<String, String> DIVISIONALES = Map.ofEntries(
 			Map.entry("ESCUELA", "E"), Map.entry("ESCUELAS", "E"), Map.entry("TRANSICION", "T"),
 			Map.entry("INTERMEDIA", "I"), Map.entry("INTERMEDIAS", "I"), Map.entry("INTERMEDIO", "I"), Map.entry("INTERMEDIOS", "I"),

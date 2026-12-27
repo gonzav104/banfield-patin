@@ -24,7 +24,7 @@ import com.banfieldpatin.backend.lbf.dto.VistaPreviaLista;
 class LibroVerificadoTest {
 
 	@ParameterizedTest
-	@CsvSource({ "APM,1", "APM,4", "APM,5", "APM,30", "NACIONAL,1", "NACIONAL,3", "NACIONAL,8", "NACIONAL,9", "NACIONAL,12", "NACIONAL,30" })
+	@CsvSource({ "APM,1", "APM,3", "APM,25", "APM,26", "APM,30", "NACIONAL,1", "NACIONAL,3", "NACIONAL,8", "NACIONAL,9", "NACIONAL,12", "NACIONAL,30" })
 	void elLibroGeneradoEsValidoYFielALaPlantilla(TipoCompetencia tipo, int deportistas) throws Exception {
 		LibroVerificado.comprobar(ListaExcel.escribir(ListasDePrueba.lista(tipo, deportistas), ListasDePrueba.EMISION), tipo,
 				deportistas);
