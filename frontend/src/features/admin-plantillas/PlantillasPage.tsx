@@ -12,7 +12,8 @@ import { useSession } from '@/features/auth/session';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
 import { ApiError, isAccessDenied } from '@/lib/api-error';
 import { useTemplateBusy, useTemplates } from './hooks';
-import { DISABLED_TEXT, readErrorMessage, TEMPLATES_TITLE } from './messages';
+import { TEMPLATES_TITLE } from './location';
+import { DISABLED_TEXT, readErrorMessage } from './messages';
 import { TemplatePanel } from './TemplatePanel';
 
 /** National first: the only type that can be uploaded for now. */
@@ -42,7 +43,7 @@ function SeasonTemplates({ season, type, onType }: { season: Season; type: Compe
     <div className="space-y-4">
       {error ? (
         <div className="space-y-3">
-          <Alert tone="warning">No pudimos actualizar las plantillas. Lo que ves puede no ser lo último: actualizá antes de hacer cambios.</Alert>
+          <Alert tone="warning" icon="triangle-alert">No pudimos actualizar las plantillas. Lo que ves puede no ser lo último: actualizá antes de hacer cambios.</Alert>
           <Button variant="outline" onClick={() => void templates.refetch()}>Actualizar</Button>
         </div>
       ) : null}
@@ -62,11 +63,21 @@ function TemplatesScreen() {
   const season = sorted.find((s) => s.id === params.get('temporada')) ?? sorted.find((s) => s.activa) ?? sorted[0];
   const go = (temporada: string, tipo: CompetitionType) => setParams({ temporada, tipo });
   return (
-    <div className="max-w-5xl space-y-6">
-      <header>
-        <Link to="/admin/competencias" className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-fg underline-offset-4 hover:underline">Volver a competencias</Link>
-        <h1 tabIndex={-1} className="mt-1 text-3xl font-extrabold tracking-tight">{TEMPLATES_TITLE}</h1>
-        <p className="mt-2 max-w-prose text-muted">Los Excel oficiales con los que se arman las listas de buena fe, por temporada y tipo de competencia.</p>
+    <div className="max-w-7xl space-y-3">
+      <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+        <div className="min-w-0">
+          {/* From the tablet on, the path above the page already leads back. */}
+          <Link to="/admin/competencias" className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-fg underline-offset-4 hover:underline md:hidden">Volver a competencias</Link>
+          <h1 tabIndex={-1} className="text-3xl font-extrabold tracking-tight">{TEMPLATES_TITLE}</h1>
+          <p className="mt-1 text-muted">Los Excel oficiales con los que se arman las listas.</p>
+        </div>
+        {season ? (
+          <div className="shrink-0 md:w-48">
+            <FilterSelect id="template-season" label="Temporada" value={season.id} disabled={busy} onChange={(value) => go(value, type)}>
+              {sorted.map((s) => <option key={s.id} value={s.id}>{s.anio}{s.activa ? ' (activa)' : ''}</option>)}
+            </FilterSelect>
+          </div>
+        ) : null}
       </header>
       {seasons.isError && !seasons.data ? <Failure error={seasons.error} onRetry={() => void seasons.refetch()} />
         : seasons.isPending ? <LoadingBlock label="Cargando temporadas…" />
@@ -74,16 +85,7 @@ function TemplatesScreen() {
             <p className="rounded-2xl border border-dashed border-line bg-surface p-6 text-sm text-muted">
               Todavía no hay temporadas. <Link to="/admin/temporadas" className="font-semibold text-accent-fg underline underline-offset-4">Creá la primera</Link> para cargar su plantilla.
             </p>
-          ) : (
-            <>
-              <div className="max-w-xs">
-                <FilterSelect id="template-season" label="Temporada" value={season.id} disabled={busy} onChange={(value) => go(value, type)}>
-                  {sorted.map((s) => <option key={s.id} value={s.id}>{s.anio}{s.activa ? ' (activa)' : ''}</option>)}
-                </FilterSelect>
-              </div>
-              <SeasonTemplates key={season.id} season={season} type={type} onType={(tipo) => go(season.id, tipo)} />
-            </>
-          )}
+          ) : <SeasonTemplates key={season.id} season={season} type={type} onType={(tipo) => go(season.id, tipo)} />}
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Status, Tag } from '@/components/ui/status';
 import { FIRST_BIRTH_DATE, isBirthDate, schoolToday } from '@/features/admin-deportistas/athlete-form';
 import { INVALID_BIRTH_DATE } from '@/features/admin-deportistas/messages';
+import { TEMPLATES_PATH, TEMPLATES_TITLE } from '@/features/admin-plantillas/location';
 import { ConfirmDialog } from '@/features/admin-temporadas/ConfirmDialog';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
 import { ApiError } from '@/lib/api-error';
@@ -76,7 +77,7 @@ const missingText = (m: Missing) => FIELD_NAMES[m.campo] ?? m.campo;
 function TemplateLink({ competitionId }: { competitionId: string }) {
   const { data } = useCompetition(competitionId);
   if (!data || data.tipo === 'APM') return null; // APM templates cannot be uploaded yet
-  return <p className="mt-2">La plantilla se activa en <Link className="font-semibold underline underline-offset-4" to={`/admin/competencias/plantillas?${new URLSearchParams({ temporada: data.temporadaId, tipo: data.tipo }).toString()}`}>Plantillas de listas</Link>.</p>;
+  return <p className="mt-2">La plantilla se activa en <Link className="font-semibold underline underline-offset-4" to={`${TEMPLATES_PATH}?${new URLSearchParams({ temporada: data.temporadaId, tipo: data.tipo }).toString()}`}>{TEMPLATES_TITLE}</Link>.</p>;
 }
 
 /** What prevents generating, said once per person: first the list itself, then each athlete. */

@@ -5,7 +5,8 @@ import { ApiError } from '@/lib/api-error';
 import { apiGet, apiGetBlob, apiPostBlob, apiWrite } from '@/lib/http';
 
 const BASE = '/admin/lista-buena-fe/plantillas';
-const SAFE_ID = /^[A-Za-z0-9-]{1,64}$/;
+/** Ids go into the address of the downloads and the changes, so one that could alter it is refused when it is read. */
+const idSchema = z.string().regex(/^[A-Za-z0-9-]{1,64}$/);
 
 /** Under the competitions key: changing the template in force changes the previews of the lists. */
 export const templatesKey = [...competitionsKey, 'templates'] as const;
@@ -29,8 +30,12 @@ const fieldMapSchema = z.object({
 });
 export type FieldMap = z.infer<typeof fieldMapSchema>;
 
+/** What the server could not decide by itself. `detalle` names the sheet and the cells, when there is a place to look at. */
+const warningSchema = z.object({ motivo: z.string(), mensaje: z.string(), detalle: z.string().nullish() });
+export type Warning = z.infer<typeof warningSchema>;
+
 const revisionSchema = z.object({
-  id: z.string(),
+  id: idSchema,
   temporadaId: z.string(),
   tipo: typeSchema,
   revision: z.number(),
@@ -39,7 +44,7 @@ const revisionSchema = z.object({
   probada: z.boolean(),
   vigente: z.boolean(),
   mapa: fieldMapSchema,
-  avisos: z.array(z.string()),
+  avisos: z.array(warningSchema),
 });
 export type Revision = z.infer<typeof revisionSchema>;
 
@@ -58,10 +63,7 @@ function parse<T>(schema: z.ZodType<T>, data: unknown): T {
   return result.data;
 }
 
-function one(id: string): string {
-  if (!SAFE_ID.test(id)) throw new ApiError('validation', 'La dirección no es válida.', { status: 404 });
-  return `${BASE}/${id}`;
-}
+const one = (id: string) => `${BASE}/${id}`;
 
 export async function getTemplates(seasonId: string): Promise<Templates[]> {
   return parse(z.array(templatesSchema), await apiGet(`${BASE}?${new URLSearchParams({ temporadaId: seasonId }).toString()}`));
@@ -77,7 +79,7 @@ export async function uploadTemplate(input: { file: File; seasonId: string; type
 }
 
 /** A list filled with made-up people. Downloading it is what allows activating the revision. */
-export async function downloadTest(id: string): Promise<Blob> {
+export async function downloadTrial(id: string): Promise<Blob> {
   return (await apiPostBlob(`${one(id)}/prueba`)).blob;
 }
 

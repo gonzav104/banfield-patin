@@ -22,7 +22,8 @@ afterAll(() => {
   Reflect.deleteProperty(URL, 'revokeObjectURL');
 });
 
-interface Rev { id: string; revision: number; probada: boolean; vigente: boolean; avisos: string[] }
+interface Notice { motivo: string; mensaje: string; detalle: string | null }
+interface Rev { id: string; revision: number; probada: boolean; vigente: boolean; avisos: Notice[] }
 interface State { version: string; revisiones: Rev[]; enUso: 'CARGADA' | 'SISTEMA' | 'NINGUNA'; historial: { evento: 'ACTIVADA' | 'RETIRADA'; revision: number }[] }
 
 const mapa = {
@@ -32,6 +33,8 @@ const mapa = {
 };
 const rev = (revision: number, over: Partial<Rev> = {}): Rev => ({ id: `t-${revision}`, revision, probada: false, vigente: false, avisos: [], ...over });
 const full = (r: Rev, seasonId: string) => ({ ...r, temporadaId: seasonId, tipo: 'NACIONAL', tamanioBytes: 145_408, sha256: 'a'.repeat(64), cargadaEn: '2027-02-10T15:00:00Z', mapa });
+const hidden: Notice = { motivo: 'CONTENIDO_OCULTO', mensaje: 'El archivo tiene una hoja oculta.', detalle: 'Hoja «Lugares»' };
+const unknown = (cells: string, sheet = 'Lista'): Notice => ({ motivo: 'DATOS_PERSONALES', mensaje: 'Hay contenido que no está en las plantillas aprobadas.', detalle: `Hoja «${sheet}»: ${cells}` });
 const none: State = { version: '0', revisiones: [], enUso: 'NINGUNA', historial: [] };
 
 let backend: FakeBackend;
@@ -63,7 +66,9 @@ function open(query = '') {
   renderApp(`/admin/competencias/plantillas${query}`);
 }
 const revisionItem = async (n: number) => (await screen.findByRole('heading', { name: `Revisión ${n}` })).closest('li')!;
-const inUse = () => screen.findByRole('region', { name: 'Con qué salen las listas' });
+/** One of the facts of the template in force, by its name. */
+const fact = async (name: string) => within(await inUse()).getByText(name, { selector: 'dt' }).nextElementSibling;
+const inUse = () => screen.findByRole('region', { name: 'Plantilla vigente' });
 const pick = (file: File) => userEvent.upload(screen.getByLabelText(/^Elegir/), file, { applyAccept: false });
 const xlsx = (name = 'Modelo Nacional 2027.xlsx', size = 10) => new File([new Uint8Array(size)], name, { type: XLSX });
 
@@ -72,9 +77,9 @@ describe('good-faith list templates', () => {
     list(none);
     backend.signIn('marcos@example.com');
     renderApp('/admin/competencias');
-    await userEvent.click(await screen.findByRole('link', { name: 'Plantillas de listas' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Plantillas de listas' })).toBeInTheDocument();
-    expect(within(screen.getByRole('navigation', { name: 'Dónde estás' })).getByText('Plantillas de listas')).toHaveAttribute('aria-current', 'page');
+    await userEvent.click(await screen.findByRole('link', { name: 'Plantillas de listas de buena fe' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Plantillas de listas de buena fe' })).toBeInTheDocument();
+    expect(within(screen.getByRole('navigation', { name: 'Dónde estás' })).getByText('Plantillas de listas de buena fe')).toHaveAttribute('aria-current', 'page');
     expect(await screen.findByRole('combobox', { name: 'Temporada' })).toHaveValue(season.id);
     expect(screen.getByRole('tab', { name: 'Nacional' })).toHaveAttribute('aria-selected', 'true');
     expect(await inUse()).toHaveTextContent('No se pueden generar listas Nacional de 2027');
@@ -83,7 +88,7 @@ describe('good-faith list templates', () => {
   it('keeps season and type in the address, and says when the lists use the copy of the system', async () => {
     list({ ...none, enUso: 'SISTEMA' }, old, { ...none, enUso: 'SISTEMA' });
     open(`?temporada=${old.id}&tipo=APM`);
-    expect(await inUse()).toHaveTextContent('Las listas APM de 2026 salen con la plantilla que trae el sistema');
+    expect(await inUse()).toHaveTextContent('Es la copia que trae el sistema');
     // APM is not accepted yet: nothing to upload, and the reason is said.
     expect(await inUse()).not.toHaveTextContent('cargada acá');
     expect(screen.getByText(/Todavía no se pueden cargar plantillas APM/)).toBeInTheDocument();
@@ -122,7 +127,7 @@ describe('good-faith list templates', () => {
     open();
     await inUse();
     await pick(xlsx());
-    const loaded = rev(1, { avisos: ['Hoja 2: está oculta.'] });
+    const loaded = rev(1, { avisos: [hidden] });
     relist({ ...none, revisiones: [loaded] });
     backend.override('post', BASE, { status: 201, body: full(loaded, season.id) });
     await userEvent.click(screen.getByRole('button', { name: 'Cargar y validar' }));
@@ -132,7 +137,7 @@ describe('good-faith list templates', () => {
     expect([body.get('temporadaId'), body.get('tipo')]).toEqual([season.id, 'NACIONAL']);
     const item = await revisionItem(1);
     expect(item).toHaveTextContent('Sin probar');
-    expect(item).toHaveTextContent('Hoja 2: está oculta.');
+    expect(item).toHaveTextContent('El archivo tiene una hoja oculta.');
     const field = (name: string) => within(item).getByText(name, { selector: 'dt' }).nextElementSibling;
     expect(field('Fecha de emisión')).toHaveTextContent('E6');
     expect(field('Deportistas')).toHaveTextContent('Filas 13 a 20');
@@ -140,7 +145,7 @@ describe('good-faith list templates', () => {
     expect(field('Apellido y nombre')).toHaveTextContent('E');
     // Without a test there is nothing to activate.
     expect(within(item).queryByRole('button', { name: 'Activar la revisión 1' })).not.toBeInTheDocument();
-    expect(item).toHaveTextContent('Para activarla, primero descargá la prueba');
+    expect(item).toHaveTextContent('Para activarla, descargá la prueba');
   });
 
   it('refuses in the browser what the server would refuse anyway', async () => {
@@ -161,13 +166,20 @@ describe('good-faith list templates', () => {
     await inUse();
     await pick(xlsx());
     backend.override('post', BASE, { status: 422, body: { codigo: 'PLANTILLA_RECHAZADA', mensaje: 'interno', detalles: [
-      { campo: 'ESTRUCTURA', mensaje: 'Hoja 2: el área de impresión deja afuera los responsables.' }, { campo: 'DATOS_PERSONALES', mensaje: 'Hoja 2: vaciá E13.' },
+      { campo: 'ESTRUCTURA', mensaje: 'Hoja «R1»: el área de impresión deja afuera las firmas y la certificación médica. Ampliala o quitala.' }, { campo: 'DATOS_PERSONALES', mensaje: 'Hoja 2: vaciá E13.' },
       { campo: 'DATOS_PERSONALES', mensaje: 'Hoja 2: vaciá G13.' }, { campo: 'NUEVO', mensaje: 'Otra cosa.' }] } });
     await userEvent.click(screen.getByRole('button', { name: 'Cargar y validar' }));
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('No se guardó nada');
-    expect(within(alert).getAllByRole('list').map((l) => [l.getAttribute('aria-label'), within(l).getAllByRole('listitem').length])).toEqual([['Datos de personas', 2], ['Estructura de la plantilla', 1], ['Otros motivos', 1]]);
+    expect(within(alert).getAllByRole('heading').map((h) => h.textContent)).toEqual(['«Modelo Nacional 2027.xlsx» no sirve como plantilla', 'Datos de personas', 'Estructura de la plantilla', 'Otros motivos']);
+    expect(alert).toHaveTextContent('La plantilla tiene que estar en blanco');
     expect(alert.parentElement).toHaveFocus();
+    // What to do is in sight; the cells wait folded.
+    expect(within(alert).getByText(/deja afuera las firmas y la certificación médica. Ampliala o quitala/)).toBeVisible();
+    expect(within(alert).getByText('Hoja 2: vaciá E13.')).not.toBeVisible();
+    await userEvent.click(within(alert).getByText('Ver las celdas'));
+    expect(within(alert).getByText('Hoja 2: vaciá E13.')).toBeVisible();
+    expect(within(alert).getByText('Hoja 2: vaciá G13.')).toBeVisible();
     expect(screen.queryByText('interno')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Cargar y validar' })).toBeDisabled(); // the same file would be rejected again
   });
@@ -209,7 +221,8 @@ describe('good-faith list templates', () => {
     await userEvent.click(within(item).getByRole('button', { name: 'Descargar la prueba de la revisión 1' }));
     expect(await within(await revisionItem(1)).findByRole('button', { name: 'Activar la revisión 1' })).toBeEnabled();
     expect(saved).toEqual(['plantilla-nacional-2027-r1-prueba.xlsx']);
-    expect(screen.getByText(/Descargaste la prueba de la revisión 1/)).toBeInTheDocument();
+    expect(screen.getByText('Descargaste la prueba de la revisión 1.')).toBeInTheDocument();
+    expect(await revisionItem(1)).toHaveTextContent('Antes de activarla, abrí la prueba en Excel');
     backend.override('get', `${BASE}/t-1/original`, { status: 200, body: new Blob(['x']) });
     await userEvent.click(within(await revisionItem(1)).getByRole('button', { name: 'Descargar el original de la revisión 1' }));
     await waitFor(() => expect(saved).toHaveLength(2));
@@ -227,16 +240,19 @@ describe('good-faith list templates', () => {
     });
 
   it('activates a replacement only after an explicit confirmation, saying what it replaces', async () => {
-    const before: State = { version: '7', enUso: 'CARGADA', historial: [{ evento: 'ACTIVADA', revision: 1 }], revisiones: [rev(2, { probada: true, avisos: ['Hoja 2: hay contenido en B30.'] }), rev(1, { probada: true, vigente: true })] };
+    const before: State = { version: '7', enUso: 'CARGADA', historial: [{ evento: 'ACTIVADA', revision: 1 }], revisiones: [rev(2, { probada: true, avisos: [unknown('B30')] }), rev(1, { probada: true, vigente: true })] };
     list(before);
     open();
-    expect(await inUse()).toHaveTextContent('Las listas Nacional de 2027 salen con la revisión 1');
+    const facts = ['Estado', 'Revisión', 'Temporada', 'Tipo', 'Activada el'];
+    expect(within(await inUse()).getAllByRole('term').map((term) => term.textContent)).toEqual(facts);
+    expect((await Promise.all(facts.map(fact))).map((value) => value?.textContent)).toEqual(['Vigente', '1', '2027', 'Nacional', expect.stringContaining('11 feb 2027')]);
     await userEvent.click(within(await revisionItem(2)).getByRole('button', { name: 'Activar la revisión 2' }));
     const dialog = screen.getByRole('dialog', { name: 'Activar la revisión 2' });
     expect(within(dialog).getByRole('button', { name: 'Cancelar' })).toHaveFocus();
     expect(dialog).toHaveTextContent('Reemplaza a la revisión 1 en el mismo momento: la temporada no queda sin plantilla.');
     expect(dialog).toHaveTextContent('Las versiones ya confirmadas no cambian');
-    expect(dialog).toHaveTextContent('Hoja 2: hay contenido en B30.');
+    expect(within(dialog).getByText('Hay contenido que no está en las plantillas aprobadas.')).toBeVisible();
+    expect(within(dialog).getByText('Hoja «Lista»: B30')).not.toBeVisible();
     const confirm = within(dialog).getByRole('button', { name: 'Activar' });
     expect(confirm).toBeDisabled();
     await userEvent.click(within(dialog).getByRole('checkbox', { name: /Comprobé la prueba en Excel/ }));
@@ -277,7 +293,9 @@ describe('good-faith list templates', () => {
     relist(after);
     backend.override('post', `${BASE}/t-1/retiro`, { status: 200, body: answer(after, season.id) });
     await userEvent.click(confirm);
-    expect(await screen.findByText(/Se retiró la revisión 1\. No se pueden generar/)).toBeInTheDocument();
+    expect(await screen.findByText('La revisión 1 dejó de ser la vigente.')).toBeInTheDocument();
+    expect(await inUse()).toHaveTextContent('No se pueden generar listas Nacional de 2027 hasta que actives una plantilla.');
+    expect(within(await inUse()).queryByText('Activada el')).toBeNull();
     expect(writes().map((r) => [r.url, r.body])).toEqual([[`${BASE}/t-1/retiro`, { versionEsperada: '3' }]]);
     expect(await revisionItem(1)).toHaveTextContent('Retirada');
     // A withdrawn revision can come back.
@@ -354,5 +372,87 @@ describe('good-faith list templates', () => {
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Activar' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('No se cambió nada');
     expect(writes()[0]!.body).toEqual({ versionEsperada: '3' });
+  });
+
+  it('explains a warning first and keeps the cells folded, once for all the sheets', async () => {
+    list({ ...none, revisiones: [rev(1, { probada: true, avisos: [unknown('B30, C31'), hidden, unknown('A4', 'Lugares')] })] });
+    open();
+    const item = await revisionItem(1);
+    const note = within(item).getByRole('note');
+    expect(within(note).getAllByText('Hay contenido que no está en las plantillas aprobadas.')).toHaveLength(1);
+    const places = ['Hoja «Lista»: B30, C31', 'Hoja «Lugares»: A4'].map((place) => within(note).getByText(place));
+    places.forEach((place) => expect(place).not.toBeVisible());
+    await userEvent.click(within(note).getAllByText('Dónde mirar en el Excel')[0]!);
+    places.forEach((place) => expect(place).toBeVisible());
+    expect(within(note).getByText('Hoja «Lugares»')).not.toBeVisible();
+  });
+
+  it('gives every state its own text, icon and color, and stresses only the next step', async () => {
+    list({ version: '4', enUso: 'CARGADA', historial: [{ evento: 'ACTIVADA', revision: 3 }, { evento: 'RETIRADA', revision: 2 }, { evento: 'ACTIVADA', revision: 2 }, { evento: 'ACTIVADA', revision: 1 }],
+      revisiones: [rev(5), rev(4, { probada: true }), rev(3, { probada: true, vigente: true }), rev(2, { probada: true }), rev(1, { probada: true })] });
+    open();
+    await revisionItem(5);
+    const badges = ['Sin probar', 'Probada, sin activar', 'Vigente', 'Retirada', 'Reemplazada']
+      .map((label) => within(screen.getByRole('list', { name: 'Revisiones' })).getByText(label));
+    expect(new Set(badges.map((badge) => badge.dataset.tone)).size).toBe(5);
+    expect(new Set(badges.map((badge) => badge.querySelector('svg')!.innerHTML)).size).toBe(5);
+    const stressed = within(screen.getByRole('list', { name: 'Revisiones' })).getAllByRole('button').filter((button) => button.classList.contains('bg-accent'));
+    expect(stressed.map((button) => button.getAttribute('aria-label'))).toEqual(['Descargar la prueba de la revisión 5', 'Activar la revisión 4']);
+  });
+
+  it('forgets that a revision was just uploaded once it is activated', async () => {
+    list(none);
+    open();
+    await inUse();
+    await pick(xlsx());
+    relist({ ...none, revisiones: [rev(1, { probada: true })] });
+    backend.override('post', BASE, { status: 201, body: full(rev(1, { probada: true }), season.id) });
+    await userEvent.click(screen.getByRole('button', { name: 'Cargar y validar' }));
+    expect(await screen.findByText(/Todavía no se usa/)).toBeInTheDocument();
+    await userEvent.click(within(await revisionItem(1)).getByRole('button', { name: 'Activar la revisión 1' }));
+    await userEvent.click(screen.getByRole('checkbox'));
+    const after: State = { version: '1', enUso: 'CARGADA', historial: [{ evento: 'ACTIVADA', revision: 1 }], revisiones: [rev(1, { probada: true, vigente: true })] };
+    relist(after);
+    backend.override('post', `${BASE}/t-1/activacion`, { status: 200, body: answer(after, season.id) });
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Activar' }));
+    expect(await screen.findByText('La revisión 1 ya es la vigente.')).toBeInTheDocument();
+    expect(screen.queryByText(/Todavía no se usa/)).toBeNull();
+  });
+
+  it('offers to read again when the templates could not be loaded', async () => {
+    backend.override('get', `${BASE}?temporadaId=${season.id}`, { status: 500, body: { codigo: null, mensaje: 'interno', detalles: [] } }, { once: false });
+    open();
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.queryByText('interno')).toBeNull();
+    relist({ ...none, revisiones: [rev(1)] });
+    await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+    expect(await revisionItem(1)).toHaveTextContent('Sin probar');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('keeps what it had when a new reading fails, says that it may be old and lets nothing change from it', async () => {
+    const state: State = { version: '3', enUso: 'CARGADA', historial: [{ evento: 'ACTIVADA', revision: 1 }], revisiones: [rev(2, { probada: true }), rev(1, { probada: true, vigente: true })] };
+    list(state);
+    open();
+    await revisionItem(2);
+    backend.clearOverrides();
+    backend.override('get', `${BASE}?temporadaId=${season.id}`, { status: 500, body: { codigo: null, mensaje: 'interno', detalles: [] } }, { once: false });
+    window.dispatchEvent(new Event('visibilitychange'));
+    expect(await screen.findByText(/Lo que ves puede no ser lo último/)).toBeInTheDocument();
+    const item = await revisionItem(2);
+    expect(within(item).getAllByRole('button').map((button) => (button as HTMLButtonElement).disabled)).toEqual([true, true, true]);
+    expect(screen.getByRole('button', { name: 'Retirar la plantilla vigente' })).toBeDisabled();
+    expect(screen.getByLabelText(/^Elegir/)).toBeDisabled();
+    relist(state);
+    await userEvent.click(screen.getByRole('button', { name: 'Actualizar' }));
+    await waitFor(() => expect(screen.queryByText(/Lo que ves puede no ser lo último/)).toBeNull());
+    expect(within(await revisionItem(2)).getByRole('button', { name: 'Activar la revisión 2' })).toBeEnabled();
+  });
+
+  it('does not trust an identifier that would change the address of a request', async () => {
+    list({ ...none, revisiones: [rev(1, { id: '../../otra' })] });
+    open();
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Revisión 1' })).toBeNull();
   });
 });

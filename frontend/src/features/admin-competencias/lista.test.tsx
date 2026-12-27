@@ -75,14 +75,14 @@ describe('good-faith list', () => {
     open();
     const missing = await screen.findByRole('list', { name: 'Datos faltantes' });
     expect(within(missing).getByText('no hay una plantilla aprobada para la temporada')).toBeTruthy();
-    expect(await screen.findByRole('link', { name: 'Plantillas de listas' })).toHaveAttribute('href', '/admin/competencias/plantillas?temporada=s-1&tipo=NACIONAL');
+    expect(await screen.findByRole('link', { name: 'Plantillas de listas de buena fe' })).toHaveAttribute('href', '/admin/competencias/plantillas?temporada=s-1&tipo=NACIONAL');
   });
 
   it('does not lead to a screen where nothing can be done: APM templates cannot be uploaded yet', async () => {
     stub([{ alcance: 'PLANTILLA', id: null, campo: 'temporada' }]);
     open();
     expect(await screen.findByText('no hay una plantilla aprobada para la temporada')).toBeTruthy();
-    expect(screen.queryByRole('link', { name: 'Plantillas de listas' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Plantillas de listas de buena fe' })).toBeNull();
   });
 
   it('confirms the revision on screen only after the dialog', async () => {

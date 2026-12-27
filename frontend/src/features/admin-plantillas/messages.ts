@@ -1,23 +1,26 @@
+import type { IconName } from '@/components/ui/icon';
 import type { StatusTone } from '@/components/ui/status';
 import { isUncertain } from '@/features/admin-competencias/messages';
 import { commonErrorMessage } from '@/features/auth/messages';
 import type { ApiError, ApiFieldDetail } from '@/lib/api-error';
-import type { Revision, Templates } from './api';
+import type { Revision, Templates, Warning } from './api';
 
-export const TEMPLATES_TITLE = 'Plantillas de listas';
 /** The backend's own limit; the server stays the authority. */
 export const MAX_BYTES = 5_000_000;
+export const MAX_SIZE = `${MAX_BYTES / 1_000_000} MB`;
+export const TOO_BIG_TEXT = `El archivo supera los ${MAX_SIZE}. Reducí el tamaño de las imágenes en Excel y volvé a cargarlo.`;
 
 export const DISABLED_TEXT = 'La gestión de plantillas está deshabilitada en este momento. Las listas de 2026 se generan con la plantilla que trae el sistema.';
 
 export type RevisionState = 'VIGENTE' | 'REEMPLAZADA' | 'RETIRADA' | 'PROBADA' | 'SIN_PROBAR';
 
-export const STATES: Record<RevisionState, { tone: StatusTone; label: string }> = {
-  VIGENTE: { tone: 'ok', label: 'Vigente' },
-  REEMPLAZADA: { tone: 'neutral', label: 'Reemplazada' },
-  RETIRADA: { tone: 'neutral', label: 'Retirada' },
-  PROBADA: { tone: 'info', label: 'Probada, sin activar' },
-  SIN_PROBAR: { tone: 'warning', label: 'Sin probar' },
+/** Each state has its own text, icon and color: two of them never differ in the text alone. */
+export const STATES: Record<RevisionState, { tone: StatusTone; icon: IconName; label: string }> = {
+  VIGENTE: { tone: 'ok', icon: 'circle-check', label: 'Vigente' },
+  REEMPLAZADA: { tone: 'neutral', icon: 'history', label: 'Reemplazada' },
+  RETIRADA: { tone: 'error', icon: 'archive', label: 'Retirada' },
+  PROBADA: { tone: 'info', icon: 'clipboard-check', label: 'Probada, sin activar' },
+  SIN_PROBAR: { tone: 'warning', icon: 'clock', label: 'Sin probar' },
 };
 
 /** The history comes newest first: the first event of a revision is its last one. */
@@ -28,26 +31,51 @@ export function stateOf(revision: Revision, templates: Templates): RevisionState
   return revision.probada ? 'PROBADA' : 'SIN_PROBAR';
 }
 
-/** Why the server rejected a file, by the group it gives each reason. */
-const REASON_GROUPS: [string, string][] = [
-  ['ARCHIVO', 'El archivo'],
-  ['CONTENIDO_NO_ADMITIDO', 'Contenido que no se admite'],
-  ['DATOS_PERSONALES', 'Datos de personas'],
-  ['CONTENIDO_OCULTO', 'Contenido que no se ve'],
-  ['ESTRUCTURA', 'Estructura de la plantilla'],
-];
+interface ReasonGroup {
+  title: string;
+  /** What the group means for whoever has to correct the file, without naming cells. */
+  explanation: string;
+}
 
-export interface Rejection { title: string; reasons: string[] }
+/** Why the server rejected a file, by the group it gives each reason. */
+const REASON_GROUPS: Record<string, ReasonGroup> = {
+  ARCHIVO: { title: 'El archivo', explanation: 'No se puede leer como un Excel, o supera lo que el sistema admite.' },
+  CONTENIDO_NO_ADMITIDO: { title: 'Contenido que no se admite', explanation: 'Tiene elementos que una lista no necesita y que podrían fallar o traer datos de afuera.' },
+  DATOS_PERSONALES: { title: 'Datos de personas', explanation: 'La plantilla tiene que estar en blanco: sin nombres, documentos, teléfonos ni correos.' },
+  CONTENIDO_OCULTO: { title: 'Contenido que no se ve', explanation: 'Hay algo guardado que Excel no muestra. Tiene que quedar a la vista o borrarse.' },
+  ESTRUCTURA: { title: 'Estructura de la plantilla', explanation: 'Así, las listas saldrían incompletas o el sistema no podría completarlas.' },
+};
+const OTHER_REASONS: ReasonGroup = { title: 'Otros motivos', explanation: 'El sistema encontró algo más para corregir.' };
+
+/** Names a cell, as «E13»: it helps whoever has the Excel open, not whoever wants to know what happened. The names of the sheets go between «». */
+const namesCells = (reason: string) => /\b[A-Z]{1,3}[1-9]\d*\b/.test(reason.replace(/«[^»]*»/g, ''));
+
+export interface Rejection extends ReasonGroup {
+  reasons: string[];
+  /** The reasons that name cells. */
+  cells: string[];
+}
 
 /**
  * The one place where the backend's own texts are shown: each names the cell or the part to fix, which no fixed text could, and the
  * server guarantees that they never quote what is written there.
  */
 export function rejectionGroups(details: ApiFieldDetail[]): Rejection[] {
-  const known = new Set(REASON_GROUPS.map(([code]) => code));
-  const texts = (match: (campo: string) => boolean) => details.filter((d) => match(d.campo ?? '')).flatMap((d) => (typeof d.mensaje === 'string' && d.mensaje ? [d.mensaje] : []));
-  return [...REASON_GROUPS.map(([code, title]) => ({ title, reasons: texts((campo) => campo === code) })), { title: 'Otros motivos', reasons: texts((campo) => !known.has(campo)) }]
-    .filter((group) => group.reasons.length > 0);
+  const group = (info: ReasonGroup, match: (campo: string) => boolean): Rejection[] => {
+    const texts = details.filter((d) => match(d.campo ?? '')).flatMap((d) => (typeof d.mensaje === 'string' && d.mensaje ? [d.mensaje] : []));
+    return texts.length === 0 ? [] : [{ ...info, reasons: texts.filter((text) => !namesCells(text)), cells: texts.filter(namesCells) }];
+  };
+  return [
+    ...Object.entries(REASON_GROUPS).flatMap(([code, info]) => group(info, (campo) => campo === code)),
+    ...group(OTHER_REASONS, (campo) => !(campo in REASON_GROUPS)),
+  ];
+}
+
+/** The same warning about several sheets is said once, with every place to look at. */
+export function groupWarnings(warnings: Warning[]): { text: string; places: string[] }[] {
+  const groups = new Map<string, string[]>();
+  for (const { mensaje, detalle } of warnings) groups.set(mensaje, [...(groups.get(mensaje) ?? []), ...(detalle ? [detalle] : [])]);
+  return [...groups].map(([text, places]) => ({ text, places }));
 }
 
 export function readErrorMessage(error: ApiError): string {
@@ -70,7 +98,7 @@ export function uploadErrorMessage(error: ApiError): string {
     case 'ALMACEN_NO_DISPONIBLE': return 'No se puede recibir archivos en este momento: el antivirus o el almacenamiento no responden. Intentá de nuevo más tarde.';
     default: break;
   }
-  if (error.status === 413) return 'El archivo supera los 5 MB. Reducí el tamaño de las imágenes en Excel y volvé a cargarlo.';
+  if (error.status === 413) return TOO_BIG_TEXT;
   if (error.status === 415) return 'El servidor no reconoció el archivo. Elegí un Excel guardado como .xlsx.';
   if (error.kind === 'forbidden') return 'No tenés permiso para cargar plantillas.';
   if (error.kind === 'csrf') return commonErrorMessage(error)!;

@@ -21,7 +21,12 @@ const YEAR = Number(schoolToday().slice(0, 4)) + 6; // a season of its own: noth
 const suffix = randomBytes(3).toString('hex');
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const BLANK = readFileSync(fileURLToPath(new URL('../../backend/src/main/resources/lbf/2026/nacional.xlsx', import.meta.url)));
+const TITLE = 'Plantillas de listas de buena fe';
 const SHEET = 'LBF_Modelo_Intermedia';
+
+const ZIP_VERSION = 20; // 2.0
+const u16 = (value: number) => { const bytes = Buffer.alloc(2); bytes.writeUInt16LE(value); return bytes; };
+const u32 = (value: number) => { const bytes = Buffer.alloc(4); bytes.writeUInt32LE(value); return bytes; };
 
 /** The same workbook written again, as Excel does on every save, with its `xl/workbook.xml` changed when asked. */
 function savedAgain(change: (workbook: string) => string = (xml) => xml): Buffer {
@@ -32,26 +37,18 @@ function savedAgain(change: (workbook: string) => string = (xml) => xml): Buffer
   for (const [name, original] of parts) {
     const content = name === 'xl/workbook.xml' ? Buffer.from(change(original.toString('utf8'))) : original;
     const title = Buffer.from(name);
-    const common = Buffer.alloc(26); // version, flags, method (stored), time, date, crc, sizes, name length, extra length
-    common.writeUInt16LE(20, 0);
-    common.writeUInt16LE(0x21, 8);
-    common.writeUInt32LE(crc32(content), 10);
-    common.writeUInt32LE(content.length, 14);
-    common.writeUInt32LE(content.length, 18);
-    common.writeUInt16LE(title.length, 22);
-    const tail = Buffer.alloc(14);
-    tail.writeUInt32LE(at, 10);
-    bodies.push(Buffer.from('504b0304', 'hex'), common, title, content);
-    directory.push(Buffer.from('504b01021400', 'hex'), common, tail, title);
-    at += 4 + common.length + title.length + content.length;
+    // What the header of the part and its entry in the directory share. Method 0: stored, without compressing.
+    const common = Buffer.concat([
+      u16(ZIP_VERSION), u16(0), u16(0), /* time */ u16(0), /* 1980-01-01 */ u16(0x21),
+      u32(crc32(content)), /* compressed */ u32(content.length), /* real */ u32(content.length), u16(title.length), /* extra fields */ u16(0),
+    ]);
+    const body = Buffer.concat([Buffer.from('PK\x03\x04'), common, title, content]);
+    bodies.push(body);
+    directory.push(Buffer.from('PK\x01\x02'), /* made by */ u16(ZIP_VERSION), common, /* comment, disk and attributes */ Buffer.alloc(10), /* where the part starts */ u32(at), title);
+    at += body.length;
   }
   const index = Buffer.concat(directory);
-  const end = Buffer.alloc(22);
-  end.writeUInt32LE(0x06054b50, 0);
-  end.writeUInt16LE(parts.size, 8);
-  end.writeUInt16LE(parts.size, 10);
-  end.writeUInt32LE(index.length, 12);
-  end.writeUInt32LE(at, 16);
+  const end = Buffer.concat([Buffer.from('PK\x05\x06'), /* disks */ u32(0), u16(parts.size), u16(parts.size), u32(index.length), /* where the directory starts */ u32(at), /* comment */ u16(0)]);
   return Buffer.concat([...bodies, index, end]);
 }
 
@@ -84,7 +81,8 @@ test.afterAll(async () => {
 });
 
 const revision = (n: number) => admin.getByRole('list', { name: 'Revisiones' }).getByRole('listitem').filter({ has: admin.getByRole('heading', { name: `Revisión ${n}`, exact: true }) });
-const inUse = () => admin.getByRole('region', { name: 'Con qué salen las listas' });
+const fact = (name: string) => inUse().locator('dl > div').filter({ hasText: name }).locator('dd');
+const inUse = () => admin.getByRole('region', { name: 'Plantilla vigente' });
 
 async function upload(name: string, buffer: Buffer): Promise<void> {
   await admin.locator('input[type="file"]').setInputFiles({ name, mimeType: XLSX, buffer });
@@ -97,12 +95,17 @@ async function download(button: string, fileName: string): Promise<Buffer> {
   return readFileSync(await file.path());
 }
 
-async function activate(n: number): Promise<void> {
+async function activate(n: number, warned = false): Promise<void> {
   await admin.getByRole('button', { name: `Activar la revisión ${n}` }).click();
   const dialog = admin.getByRole('dialog', { name: `Activar la revisión ${n}` });
   await expect(dialog.getByRole('button', { name: 'Cancelar' })).toBeFocused();
   await expect(dialog.getByRole('button', { name: 'Activar', exact: true })).toBeDisabled();
   await expectNoAxeViolations(admin, 'activation dialog');
+  if (warned) {
+    // From the last control the keyboard goes round to the first one, which is where the cells are.
+    await admin.keyboard.press('Tab');
+    await expect(dialog.getByText('Dónde mirar en el Excel')).toBeFocused();
+  }
   await dialog.getByRole('checkbox').check();
   await dialog.getByRole('button', { name: 'Activar', exact: true }).click();
   await expect(dialog).toBeHidden();
@@ -121,19 +124,21 @@ test('a season without a template says it in the competition, and leads to the s
   await admin.goto(`/admin/competencias/${competitionId}?pestana=lista`);
   await expect(admin.getByRole('list', { name: 'Datos faltantes' })).toContainText('no hay una plantilla aprobada para la temporada');
   await expect(admin.getByRole('button', { name: 'Descargar borrador' })).toBeDisabled();
-  await admin.getByRole('link', { name: 'Plantillas de listas' }).click();
-  await expect(admin.getByRole('heading', { level: 1, name: 'Plantillas de listas' })).toBeVisible();
+  await admin.getByRole('link', { name: TITLE }).click();
+  await expect(admin.getByRole('heading', { level: 1, name: TITLE })).toBeVisible();
   await expect(admin.getByLabel('Temporada', { exact: true })).toHaveValue(seasonId);
   await expect(admin.getByRole('tab', { name: 'Nacional' })).toHaveAttribute('aria-selected', 'true');
   await expect(inUse()).toContainText(`No se pueden generar listas Nacional de ${YEAR}`);
   await expectUsable('templates, empty season');
 });
 
-test('a file whose print area leaves people out is rejected with the reason, and nothing is saved', async () => {
-  await upload('Sin responsables.xlsx', savedAgain((xml) => xml.replace('<definedNames/>', `<definedNames><definedName name="_xlnm.Print_Area" localSheetId="1">${SHEET}!$A$1:$H$20</definedName></definedNames>`)));
+test('a file whose print area leaves out people or signatures is rejected with the reason, and nothing is saved', async () => {
+  const printing = (area: string) => savedAgain((xml) => xml.replace('<definedNames/>', `<definedNames><definedName name="_xlnm.Print_Area" localSheetId="1">${SHEET}!${area}</definedName></definedNames>`));
+  await upload('Sin firmas.xlsx', printing('$A$1:$H$22'));
+  await expect(admin.getByRole('alert')).toContainText('deja afuera las firmas y la certificación médica. Ampliala o quitala');
+  await upload('Sin responsables.xlsx', printing('$A$1:$H$20'));
   await expect(admin.getByRole('alert')).toContainText('No se guardó nada');
-  await expect(admin.getByRole('alert')).toContainText('el área de impresión deja afuera');
-  await expect(admin.getByRole('alert')).toContainText('los responsables');
+  await expect(admin.getByRole('alert')).toContainText('el área de impresión deja afuera los responsables');
   await expect(admin.getByText(`Todavía no hay plantillas Nacional de ${YEAR} cargadas.`)).toBeVisible();
   await expectUsable('templates, rejected file');
 });
@@ -151,7 +156,10 @@ test('the uploaded template is tested before it can be activated, and the lists 
   await expect(revision(1)).toContainText('Probada, sin activar');
   expect((await download('Descargar el original de la revisión 1', `plantilla-nacional-${YEAR}-r1.xlsx`)).equals(BLANK)).toBe(true);
   await activate(1);
-  await expect(inUse()).toContainText(`Las listas Nacional de ${YEAR} salen con la revisión 1`);
+  await expect(fact('Estado')).toHaveText('Vigente');
+  await expect(fact('Revisión')).toHaveText('1');
+  await expect(fact('Temporada')).toHaveText(String(YEAR));
+  await expect(admin.getByText(/Todavía no se usa/)).toHaveCount(0);
 
   await admin.goto(`/admin/competencias/${competitionId}?pestana=lista`);
   await expect(admin.getByRole('list', { name: 'Datos faltantes' })).toHaveCount(0);
@@ -167,10 +175,15 @@ test('a replacement takes over without a gap, and a withdrawal stops new lists b
   await admin.goto(`/admin/competencias/plantillas?temporada=${seasonId}&tipo=NACIONAL`);
   await upload('Otra vez.xlsx', BLANK);
   await expect(admin.getByText('Ese archivo ya estaba cargado: es la revisión 1.')).toBeVisible();
-  await upload('Reemplazo.xlsx', savedAgain());
+  await upload('Reemplazo.xlsx', savedAgain((xml) => xml.replace('state="visible" name="INSTRUCTIVO"', 'state="hidden" name="INSTRUCTIVO"')));
   await expect(admin.getByText(/es la revisión 2/)).toBeVisible();
+  const warning = revision(2).getByRole('note');
+  await expect(warning).toContainText('El archivo tiene una hoja oculta.');
+  await expect(warning.getByText('Hoja «INSTRUCTIVO»')).toBeHidden();
+  await warning.getByText('Dónde mirar en el Excel').click();
+  await expect(warning.getByText('Hoja «INSTRUCTIVO»')).toBeVisible();
   await download('Descargar la prueba de la revisión 2', `plantilla-nacional-${YEAR}-r2-prueba.xlsx`);
-  await activate(2);
+  await activate(2, true);
   await expect(revision(1)).toContainText('Reemplazada');
   await expect(revision(2)).toContainText('Vigente');
 
@@ -181,7 +194,7 @@ test('a replacement takes over without a gap, and a withdrawal stops new lists b
   await expectNoAxeViolations(admin, 'withdrawal dialog');
   await dialog.getByRole('checkbox').check();
   await dialog.getByRole('button', { name: 'Retirar', exact: true }).click();
-  await expect(inUse()).toContainText('Se retiró la revisión 2.');
+  await expect(fact('Estado')).toHaveText('Sin plantilla');
   await expect(revision(2)).toContainText('Retirada');
   await expect(admin.getByRole('list', { name: 'Activaciones y retiros' }).getByRole('listitem')).toHaveText([/^Se retiró la revisión 2/, /^Se activó la revisión 2/, /^Se activó la revisión 1/]);
   await expectUsable('templates, withdrawn');

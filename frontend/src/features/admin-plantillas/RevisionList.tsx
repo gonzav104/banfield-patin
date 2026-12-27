@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
 import { Status } from '@/components/ui/status';
 import { formatInstant } from '@/features/admin-competencias/datetime';
 import type { FieldMap, Revision, Templates } from './api';
-import { stateOf, STATES } from './messages';
+import { stateOf, STATES, type RevisionState } from './messages';
+import { Warnings } from './Warnings';
 
 function Fields({ title, rows }: { title: string; rows: [string, ReactNode][] }) {
   return (
@@ -25,61 +27,77 @@ function Fields({ title, rows }: { title: string; rows: [string, ReactNode][] })
 function DetectedFields({ map, open }: { map: FieldMap; open: boolean }) {
   const c = map.columnas;
   return (
-    <details open={open} className="text-sm">
+    <details open={open} className="-mb-2 text-sm">
       <summary className="min-h-11 cursor-pointer content-center font-semibold">Campos detectados</summary>
       <p className="max-w-prose text-muted">Dónde se escribe cada dato. Si algo no coincide con tu Excel, no la actives.</p>
-      <div className="mt-3 grid gap-x-8 gap-y-5 md:grid-cols-3">
+      <div className="mt-3 grid gap-x-8 gap-y-5 @lg:grid-cols-2 @3xl:grid-cols-3">
         <Fields title="Encabezado" rows={[['Fecha de emisión', map.emision], ['Institución', map.institucion], ['Evento y fecha', map.evento], ['Organizador', map.organizador], ['Categoría de la lista', map.categoria]]} />
         <Fields title="Filas" rows={[['Hoja', map.hoja], ['Títulos de la tabla', `Fila ${map.titulos}`], ['Deportistas', `Filas ${map.primeraFila} a ${map.primeraFila + map.capacidad - 1}`], ['Técnico', `Fila ${map.filaTecnico}`], ['Delegado', `Fila ${map.filaDelegado}`]]} />
         <Fields title="Columnas" rows={[['Orden', c.orden], ['Licencia', c.licencia], ['Número', c.numero], ['Función', c.funcion], ['Apellido y nombre', c.nombre], ['Nacimiento', c.nacimiento], ['Documento', c.documento], ['Categoría', c.categoria]]} />
       </div>
-      <p className="mt-3 text-muted">Entran {map.capacidad} deportistas. Si hay más, el sistema agrega filas iguales.</p>
+      <p className="mt-3 pb-2 text-muted">Entran {map.capacidad} deportistas. Si hay más, el sistema agrega filas iguales.</p>
     </details>
   );
 }
 
-export function Notices({ items }: { items: string[] }) {
-  return <ul className="mt-1 list-disc space-y-1 break-words pl-5">{items.map((item) => <li key={item}>{item}</li>)}</ul>;
+/** What is left to do with a revision, or nothing. */
+const NEXT_STEP: Partial<Record<RevisionState, string>> = {
+  SIN_PROBAR: 'Para activarla, descargá la prueba: es una lista con personas inventadas, para mirar en Excel que todo quede en su lugar.',
+  PROBADA: 'Antes de activarla, abrí la prueba en Excel y comprobá los datos, las imágenes y la impresión.',
+};
+
+function RevisionItem({ revision: r, state, expanded, downloaded, disabled, onTrial, onOriginal, onActivate }: {
+  revision: Revision;
+  state: RevisionState;
+} & Omit<RevisionListProps, 'templates' | 'expanded' | 'downloaded'> & { expanded: boolean; downloaded: boolean }) {
+  const { tone, icon, label } = STATES[state];
+  const step = NEXT_STEP[state];
+  return (
+    <li className="@container space-y-3 px-5 py-4">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <h3 className="text-lg font-bold">Revisión {r.revision}</h3>
+        <Status tone={tone} icon={icon}>{label}</Status>
+        <p className="text-sm text-muted @lg:ml-auto">Cargada el {formatInstant(r.cargadaEn)} · {Math.max(1, Math.round(r.tamanioBytes / 1024))} KB</p>
+      </div>
+      <Warnings title="Hay algo para comprobar en este archivo" items={r.avisos} />
+      {step ? <p className="max-w-prose text-sm">{step}</p> : null}
+      <div className="flex flex-wrap gap-2">
+        {r.probada && !r.vigente ? (
+          <Button variant={state === 'PROBADA' ? 'primary' : 'outline'} disabled={disabled} aria-label={`Activar la revisión ${r.revision}`} onClick={(event) => onActivate(r, event.currentTarget)}>
+            <Icon name="circle-check" />Activar
+          </Button>
+        ) : null}
+        <Button variant={state === 'SIN_PROBAR' ? 'primary' : 'outline'} disabled={disabled} aria-label={`Descargar la prueba de la revisión ${r.revision}`} onClick={() => onTrial(r)}>
+          <Icon name="download" />Descargar la prueba
+        </Button>
+        <Button variant="outline" disabled={disabled} aria-label={`Descargar el original de la revisión ${r.revision}`} onClick={() => onOriginal(r)}>
+          <Icon name="download" />Descargar el original
+        </Button>
+      </div>
+      <p role="status" className="text-sm font-semibold text-accent-strong empty:hidden">{downloaded ? `Descargaste la prueba de la revisión ${r.revision}.` : null}</p>
+      <DetectedFields map={r.mapa} open={expanded} />
+    </li>
+  );
 }
 
-export function RevisionList({ templates, expanded, disabled, onTest, onOriginal, onActivate }: {
+interface RevisionListProps {
   templates: Templates;
   /** The revision just uploaded shows its fields right away. */
   expanded: string | null;
+  /** The revision whose trial was just downloaded says it next to the button. */
+  downloaded: string | null;
   disabled: boolean;
-  onTest: (revision: Revision) => void;
+  onTrial: (revision: Revision) => void;
   onOriginal: (revision: Revision) => void;
   onActivate: (revision: Revision, trigger: HTMLElement) => void;
-}) {
+}
+
+export function RevisionList({ templates, expanded, downloaded, ...rest }: RevisionListProps) {
   return (
     <ul aria-label="Revisiones" className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
-      {templates.revisiones.map((r) => {
-        const state = STATES[stateOf(r, templates)];
-        return (
-          <li key={r.id} className="space-y-3 p-5">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <h3 className="text-lg font-bold">Revisión {r.revision}</h3>
-              <Status tone={state.tone}>{state.label}</Status>
-              <p className="w-full text-sm text-muted">Cargada el {formatInstant(r.cargadaEn)} · {Math.max(1, Math.round(r.tamanioBytes / 1024))} KB</p>
-            </div>
-            {r.avisos.length > 0 ? (
-              <div className="text-sm">
-                <h4 className="font-bold">Para comprobar en el Excel</h4>
-                <Notices items={r.avisos} />
-              </div>
-            ) : null}
-            {r.probada ? null : <p className="text-sm">Para activarla, primero descargá la prueba: es una lista con personas inventadas, para mirar en Excel que todo quede en su lugar.</p>}
-            <div className="flex flex-wrap gap-2">
-              {r.probada && !r.vigente ? (
-                <Button variant="outline" disabled={disabled} aria-label={`Activar la revisión ${r.revision}`} onClick={(event) => onActivate(r, event.currentTarget)}>Activar</Button>
-              ) : null}
-              <Button variant="outline" disabled={disabled} aria-label={`Descargar la prueba de la revisión ${r.revision}`} onClick={() => onTest(r)}>Descargar la prueba</Button>
-              <Button variant="outline" disabled={disabled} aria-label={`Descargar el original de la revisión ${r.revision}`} onClick={() => onOriginal(r)}>Descargar el original</Button>
-            </div>
-            <DetectedFields map={r.mapa} open={expanded === r.id} />
-          </li>
-        );
-      })}
+      {templates.revisiones.map((r) => (
+        <RevisionItem key={r.id} revision={r} state={stateOf(r, templates)} expanded={expanded === r.id} downloaded={downloaded === r.id} {...rest} />
+      ))}
     </ul>
   );
 }

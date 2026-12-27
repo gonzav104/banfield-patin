@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { FilterPanel, FilterSelect } from '@/components/ui/filter-panel';
 import { Status, Tag } from '@/components/ui/status';
 import { useAllSeasons } from '@/features/admin-datos-deportivos/hooks';
+import { TEMPLATES_PATH, TEMPLATES_TITLE } from '@/features/admin-plantillas/location';
 import { cn } from '@/lib/utils';
 import { formatDayParts, formatInstant } from './datetime';
 import { useCompetitions } from './hooks';
@@ -89,7 +90,7 @@ export function CompetenciasPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline">
-            <Link to="/admin/competencias/plantillas">Plantillas de listas</Link>
+            <Link to={TEMPLATES_PATH}>{TEMPLATES_TITLE}</Link>
           </Button>
           <Button asChild>
             <Link to="/admin/competencias/nueva">Nueva competencia</Link>
