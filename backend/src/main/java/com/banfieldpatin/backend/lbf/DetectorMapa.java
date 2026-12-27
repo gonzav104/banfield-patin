@@ -3,15 +3,14 @@ package com.banfieldpatin.backend.lbf;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
-import java.util.stream.StreamSupport;
 
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellType;
@@ -21,64 +20,66 @@ import org.apache.poi.ss.util.CellReference;
 import org.apache.poi.xssf.usermodel.XSSFCell;
 import org.apache.poi.xssf.usermodel.XSSFSheet;
 
-import com.banfieldpatin.backend.lbf.MapaPlantilla.Columnas;
+import com.banfieldpatin.backend.competencias.TipoCompetencia;
 
 /**
- * Ubica cada dato de una hoja Nacional por sus rótulos. Ante un rótulo que falta, sobra o se repite no elige: lo informa. APM se agrega
- * cuando llegue su modelo oficial en blanco.
+ * Ubica cada dato de una hoja por sus rótulos. Ante un rótulo que falta, sobra o se repite no elige: lo informa. Cada tipo de lista tiene
+ * los suyos y reconoce a su manera las filas de la tabla.
  */
-final class DetectorMapa {
+abstract class DetectorMapa {
 
-	private static final String EMISION = "FECHA DE EMISION";
-	private static final String INSTITUCION = "INSTITUCION PARTICIPANTE";
-	private static final String EVENTO = "EVENTO Y FECHA REALIZACION";
-	private static final String ORGANIZADOR = "ORGANIZADOR";
-	private static final String CATEGORIA = "CATEGORIA";
+	private static final String TITULO = "LISTA DE BUENA FE";
+	private static final List<String> DIVISIONALES = List.of("ESCUELA", "TRANSICION", "INTERMEDIA", "FEDERADOS");
+	static final String EMISION = "FECHA DE EMISION";
+	static final String ORGANIZADOR = "ORGANIZADOR";
+	static final String CATEGORIA = "CATEGORIA";
 	/** Viene completa: se reconoce, pero no se escribe. */
 	private static final String DISCIPLINA = "DISCIPLINA";
-	private static final List<String> ENCABEZADO = List.of(EMISION, INSTITUCION, EVENTO, ORGANIZADOR, CATEGORIA);
-
-	private static final String LICENCIA = "LICENCIA Nº";
-	private static final String NUMERO = "Nº";
-	private static final String FUNCION = "FUNCION";
-	private static final String NOMBRE = "APELLIDO Y NOMBRE";
-	private static final String NACIMIENTO = "F. NAC.";
-	private static final String DOCUMENTO = "DNI";
-	private static final List<String> COLUMNAS = List.of(LICENCIA, NUMERO, FUNCION, NOMBRE, NACIMIENTO, DOCUMENTO, CATEGORIA);
-
-	private static final String TECNICO = "TECNICO/A";
-	private static final String DELEGADO = "DELEGADO/A";
+	static final String NOMBRE = "APELLIDO Y NOMBRE";
 	/** El motor copia una fila interior: hacen falta la primera, una del medio y la última. */
-	private static final int MINIMO_DE_FILAS = 3;
+	static final int MINIMO_DE_FILAS = 3;
 	private static final int MAXIMO_POR_MENSAJE = 12;
 
-	private final XSSFSheet hoja;
-	private final List<CellRangeAddress> combinadas;
-	private final List<String> problemas = new ArrayList<>();
+	final XSSFSheet hoja;
+	final List<CellRangeAddress> combinadas;
+	final List<String> problemas = new ArrayList<>();
 	/** Los textos de la hoja, normalizados, por fila y columna desde 1. */
-	private final TreeMap<Integer, TreeMap<Integer, String>> textos = new TreeMap<>();
-	private final Map<String, String> encabezado = new HashMap<>();
+	final TreeMap<Integer, TreeMap<Integer, String>> textos = new TreeMap<>();
+	final Map<String, String> encabezado = new HashMap<>();
 	private final Set<Integer> columnasDelEncabezado = new HashSet<>();
-	private final Map<String, Integer> columnas = new HashMap<>();
-	private final Map<String, Integer> responsables = new LinkedHashMap<>();
-	private int titulos;
+	final Map<String, Integer> columnas = new HashMap<>();
+	int titulos;
 	private int finDeTabla;
-	private MapaPlantilla mapa;
+	MapaPlantilla mapa;
 
-	private DetectorMapa(XSSFSheet hoja) {
+	private final List<String> rotulosDelEncabezado;
+	private final List<String> rotulosDeColumnas;
+
+	DetectorMapa(XSSFSheet hoja, List<String> rotulosDelEncabezado, List<String> rotulosDeColumnas) {
 		this.hoja = hoja;
 		this.combinadas = hoja.getMergedRegions();
+		this.rotulosDelEncabezado = rotulosDelEncabezado;
+		this.rotulosDeColumnas = rotulosDeColumnas;
+		textos.putAll(textos(hoja));
+	}
+
+	private static TreeMap<Integer, TreeMap<Integer, String>> textos(XSSFSheet hoja) {
+		var textos = new TreeMap<Integer, TreeMap<Integer, String>>();
 		hoja.forEach(fila -> fila.forEach(celda -> {
 			if (celda.getCellType() == CellType.STRING && !Conocido.normalizar(celda.getStringCellValue()).isEmpty()) {
 				textos.computeIfAbsent(celda.getRowIndex() + 1, f -> new TreeMap<>()).put(celda.getColumnIndex() + 1,
 						Conocido.normalizar(celda.getStringCellValue()));
 			}
 		}));
+		return textos;
 	}
 
 	/** Lee la hoja aunque no esté completa: lo que se haya ubicado alcanza para comprobar que venga vacía. */
-	static DetectorMapa leer(XSSFSheet hoja) {
-		var detector = new DetectorMapa(hoja);
+	static DetectorMapa leer(XSSFSheet hoja, TipoCompetencia tipo) {
+		DetectorMapa detector = switch (tipo) {
+			case NACIONAL -> new DetectorNacional(hoja);
+			case APM -> new DetectorApm(hoja);
+		};
 		detector.detectar();
 		detector.finDeTabla = detector.buscarFinDeTabla();
 		return detector;
@@ -89,10 +90,31 @@ final class DetectorMapa {
 		return !titulo(hoja).isEmpty();
 	}
 
-	/** Las celdas con ese título. */
+	/** «LISTA DE BUENA FE ESCUELA-TRANSICION-INTERMEDIA-FEDERADOS»: una sola hoja para todos. */
+	static boolean esApm(XSSFSheet hoja) {
+		return textos(hoja).values().stream().flatMap(f -> f.values().stream())
+				.anyMatch(t -> t.startsWith(TITULO) && DIVISIONALES.stream().allMatch(t::contains));
+	}
+
+	/** Titulada «LISTA DE BUENA FE», de cualquier tipo y aunque al título le falte una parte. */
+	static boolean esLista(XSSFSheet hoja) {
+		return textos(hoja).values().stream().flatMap(f -> f.values().stream()).anyMatch(t -> t.startsWith(TITULO));
+	}
+
+	/**
+	 * De qué tipo es una lista, por sus columnas, que son otras en cada uno; el título no alcanza, porque el de APM también nombra a
+	 * Intermedia. Vacío si se reconocen tantas de un tipo como del otro: antes que adivinar, se informa lo que le falta.
+	 */
+	static Optional<TipoCompetencia> tipoDe(XSSFSheet hoja) {
+		int deApm = leer(hoja, TipoCompetencia.APM).columnas.size();
+		int deNacional = leer(hoja, TipoCompetencia.NACIONAL).columnas.size();
+		return deApm == deNacional ? Optional.empty() : Optional.of(deApm > deNacional ? TipoCompetencia.APM : TipoCompetencia.NACIONAL);
+	}
+
+	/** Las celdas con el título de la hoja de carga, de cualquiera de los dos tipos. */
 	static List<CellAddress> titulo(XSSFSheet hoja) {
-		return new DetectorMapa(hoja).textos.entrySet().stream()
-				.flatMap(f -> f.getValue().entrySet().stream().filter(c -> c.getValue().startsWith("LISTA DE BUENA FE") && c.getValue().contains("INTERMEDIA"))
+		return textos(hoja).entrySet().stream()
+				.flatMap(f -> f.getValue().entrySet().stream().filter(c -> c.getValue().startsWith(TITULO) && c.getValue().contains("INTERMEDIA"))
 						.map(c -> new CellAddress(f.getKey() - 1, c.getKey() - 1)))
 				.toList();
 	}
@@ -124,14 +146,20 @@ final class DetectorMapa {
 		titulos = candidatas.getFirst();
 		columnas();
 		encabezado();
-		responsables();
-		if (responsables.size() == 2) {
-			filas();
-		}
+		filas();
 	}
 
+	/** Ubica las filas de la tabla y, si no hubo problemas, arma el mapa. */
+	abstract void filas();
+
+	/** La última de los responsables, o hasta donde se reconozca la tabla. */
+	abstract int buscarFinDeTabla();
+
+	/** Lo único que la tabla puede traer escrito. */
+	abstract boolean permitida(XSSFCell celda);
+
 	private void columnas() {
-		Map<String, String> rotulos = rotulos(COLUMNAS);
+		Map<String, String> rotulos = rotulos(rotulosDeColumnas);
 		List<String> desconocidas = new ArrayList<>();
 		textos.get(titulos).forEach((columna, texto) -> {
 			String rotulo = rotulos.get(texto);
@@ -143,12 +171,12 @@ final class DetectorMapa {
 			}
 		});
 		desconocidas(desconocidas, "columnas");
-		COLUMNAS.stream().filter(r -> !columnas.containsKey(r)).forEach(r -> problemas.add("Falta la columna «" + r + "»"));
+		rotulosDeColumnas.stream().filter(r -> !columnas.containsKey(r)).forEach(r -> problemas.add("Falta la columna «" + r + "»"));
 	}
 
 	/** El dato va a la derecha de su rótulo. */
 	private void encabezado() {
-		Map<String, String> rotulos = rotulos(ENCABEZADO);
+		Map<String, String> rotulos = rotulos(rotulosDelEncabezado);
 		String disciplina = Conocido.normalizar(DISCIPLINA);
 		List<String> desconocidas = new ArrayList<>();
 		int primera = 0;
@@ -179,7 +207,7 @@ final class DetectorMapa {
 			}
 		}
 		desconocidas(desconocidas, "rótulos");
-		ENCABEZADO.stream().filter(r -> !encabezado.containsKey(r)).forEach(r -> problemas.add("Falta el rótulo «" + r + "»"));
+		rotulosDelEncabezado.stream().filter(r -> !encabezado.containsKey(r)).forEach(r -> problemas.add("Falta el rótulo «" + r + "»"));
 	}
 
 	/** Escribir una celda antes o después de la que Excel muestra taparía el rótulo o dejaría el dato fuera del recuadro. */
@@ -203,56 +231,6 @@ final class DetectorMapa {
 		}
 	}
 
-	private void responsables() {
-		Map<String, String> rotulos = rotulos(List.of(TECNICO, DELEGADO));
-		Integer funcion = columnas.get(FUNCION);
-		textos.tailMap(titulos, false).forEach((fila, celdas) -> {
-			String rotulo = funcion == null ? null : rotulos.get(celdas.getOrDefault(funcion, ""));
-			if (rotulo != null && responsables.putIfAbsent(rotulo, fila) != null) {
-				problemas.add("el rótulo «" + rotulo + "» está repetido");
-			}
-		});
-		if (funcion != null) {
-			rotulos.values().stream().filter(r -> !responsables.containsKey(r)).sorted().forEach(r -> problemas.add("Falta el rótulo «" + r + "»"));
-		}
-	}
-
-	private void filas() {
-		int primera = titulos + 1;
-		int tecnico = responsables.get(TECNICO);
-		int delegado = responsables.get(DELEGADO);
-		int capacidad = Math.min(tecnico, delegado) - primera;
-		if (Math.abs(tecnico - delegado) != 1) {
-			problemas.add("el técnico y el delegado tienen que ocupar las dos filas seguidas a los deportistas");
-		}
-		if (capacidad < MINIMO_DE_FILAS) {
-			problemas.add("la tabla tiene que traer al menos tres filas de deportistas");
-			return;
-		}
-		int ultima = Math.max(hoja.getRow(primera - 1) == null ? 0 : hoja.getRow(primera - 1).getLastCellNum(), 0);
-		var numeradas = IntStream.rangeClosed(1, ultima).filter(c -> !columnas.containsValue(c))
-				.filter(c -> IntStream.range(0, capacidad).allMatch(i -> esNumero(primera + i, c, i + 1))).boxed().toList();
-		if (numeradas.size() != 1) {
-			problemas.add("las filas de deportistas no están numeradas desde el 1 en una sola columna sin rótulo");
-			return;
-		}
-		if (problemas.isEmpty()) {
-			mapa = new MapaPlantilla(hoja.getSheetName(), encabezado.get(EMISION), encabezado.get(INSTITUCION), encabezado.get(EVENTO),
-					encabezado.get(ORGANIZADOR), encabezado.get(CATEGORIA), titulos, primera, capacidad, tecnico, delegado,
-					new Columnas(letras(numeradas.getFirst()), columna(LICENCIA), columna(NUMERO), columna(FUNCION), columna(NOMBRE), columna(NACIMIENTO),
-							columna(DOCUMENTO), columna(CATEGORIA), null));
-		}
-	}
-
-	private boolean esNumero(int fila, int columna, int esperado) {
-		var celda = celda(fila, columna);
-		return celda != null && esNumero(celda, esperado);
-	}
-
-	private static boolean esNumero(Cell celda, int esperado) {
-		return celda.getCellType() == CellType.NUMERIC && celda.getNumericCellValue() == esperado;
-	}
-
 	// Lo que tiene que venir vacío
 
 	/** Si la celda es del encabezado o de una fila de la tabla. */
@@ -261,43 +239,12 @@ final class DetectorMapa {
 		return encabezado.containsValue(celda.getReference()) || fila > titulos && fila <= finDeTabla;
 	}
 
-	private int buscarFinDeTabla() {
-		int ultimo = responsables.values().stream().mapToInt(f -> f).max().orElse(titulos);
-		return responsables.size() == 2 ? ultimo : Math.max(ultimo, finDeLoNumerado());
-	}
-
-	/** Sin los dos rótulos, la tabla llega hasta donde sigue la numeración, más las dos filas de los responsables. */
-	private int finDeLoNumerado() {
-		int fila = titulos + 1;
-		while (estaNumerada(fila)) {
-			fila++;
-		}
-		return fila == titulos + 1 ? titulos : fila + 1;
-	}
-
-	private boolean estaNumerada(int fila) {
-		var contenido = hoja.getRow(fila - 1);
-		// Solo las celdas que existen: una fila puede tener una sola, en la última columna.
-		return contenido != null && StreamSupport.stream(contenido.spliterator(), false)
-				.anyMatch(c -> !columnas.containsValue(c.getColumnIndex() + 1) && esNumero(c, fila - titulos));
-	}
-
-	/** Orden, función de los responsables y licencia: lo único que la tabla trae escrito. */
-	boolean permitida(XSSFCell celda) {
-		int fila = celda.getRowIndex() + 1;
-		int columna = celda.getColumnIndex() + 1;
-		return switch (celda.getCellType()) {
-			// Un responsable numerado repetiría el orden de un deportista cuando hay más que filas.
-			case NUMERIC -> !columnas.containsValue(columna) && !responsables.containsValue(fila) && celda.getNumericCellValue() == fila - titulos;
-			case STRING -> Integer.valueOf(columna).equals(columnas.get(FUNCION)) && responsables.containsValue(fila);
-			case FORMULA -> Integer.valueOf(columna).equals(columnas.get(LICENCIA));
-			default -> false;
-		};
-	}
+	/** La columna del documento, si se encontró. */
+	abstract Integer documento();
 
 	/** La licencia copia el documento de su fila. */
 	boolean copiaElDocumento(XSSFCell celda) {
-		Integer documento = columnas.get(DOCUMENTO);
+		Integer documento = documento();
 		return documento == null || celda.getCellFormula().replaceAll("[+$ ]", "").equals(referencia(celda.getRowIndex() + 1, documento));
 	}
 
@@ -319,11 +266,11 @@ final class DetectorMapa {
 
 	// Utilidades
 
-	private String columna(String rotulo) {
+	String columna(String rotulo) {
 		return letras(columnas.get(rotulo));
 	}
 
-	private static Map<String, String> rotulos(List<String> rotulos) {
+	static Map<String, String> rotulos(List<String> rotulos) {
 		return rotulos.stream().collect(Collectors.toMap(Conocido::normalizar, r -> r));
 	}
 
@@ -331,16 +278,20 @@ final class DetectorMapa {
 		return combinadas.stream().filter(r -> r.isInRange(fila - 1, columna - 1)).mapToInt(r -> r.getLastColumn() + 1).findFirst().orElse(columna);
 	}
 
-	private XSSFCell celda(int fila, int columna) {
+	XSSFCell celda(int fila, int columna) {
 		var f = hoja.getRow(fila - 1);
 		return f == null ? null : f.getCell(columna - 1);
+	}
+
+	static boolean esNumero(Cell celda, int esperado) {
+		return celda.getCellType() == CellType.NUMERIC && celda.getNumericCellValue() == esperado;
 	}
 
 	static String letras(int columna) {
 		return CellReference.convertNumToColString(columna - 1);
 	}
 
-	private static String referencia(int fila, int columna) {
+	static String referencia(int fila, int columna) {
 		return letras(columna) + fila;
 	}
 }

@@ -254,6 +254,32 @@ class PlantillasListaHttpDbTest {
 		assertThat(salida.getAll()).doesNotContain("Inventada").doesNotContain("credencial-solo-sintetica");
 	}
 
+	/** APM no tiene institución ni categoría en el encabezado: la respuesta los trae vacíos y suma la columna del club. */
+	@Test
+	void cargaPruebaYUsaUnaPlantillaApm() throws Exception {
+		UUID competencia = ListaExportable.crear(fuente, jdbc, admin, temporada, com.banfieldpatin.backend.competencias.TipoCompetencia.APM, 2);
+		String lista = "/../../competencias/" + competencia + "/lista-buena-fe";
+		assertThat(codigo(enviar("POST", lista + "/borrador", null))).isEqualTo("409 LISTA_INCOMPLETA");
+		var equivocada = cargar("", partes("APM", PlantillasDePrueba.oficial()));
+		assertThat(codigo(equivocada)).isEqualTo("422 PLANTILLA_RECHAZADA");
+		assertThat(JsonPath.<List<String>>read(texto(equivocada), "$.detalles[*].mensaje")).singleElement().asString().contains("es la plantilla Nacional");
+		assertThat(JsonPath.<List<String>>read(texto(equivocada), "$.detalles[*].campo")).containsExactly("OTRO_TIPO");
+		assertThat(OBJETOS).isEmpty();
+
+		var alta = cargar("", partes("APM", PlantillasDePrueba.apmOficial()));
+		assertThat(alta.statusCode()).as(texto(alta)).isEqualTo(201);
+		assertThat(JsonPath.<Map<String, Object>>read(texto(alta), "$.mapa")).containsEntry("institucion", null).containsEntry("categoria", null);
+		assertThat(JsonPath.<String>read(texto(alta), "$.mapa.columnas.club")).isEqualTo("F");
+		assertThat(JsonPath.<List<String>>read(texto(alta), "$.avisos[*].detalle")).containsExactly("Hoja «Hoja1»");
+		String id = JsonPath.read(texto(alta), "$.id");
+		assertThat(enviar("POST", "/" + id + "/prueba", null).body()).startsWith('P', 'K');
+		assertThat(enviar("POST", "/" + id + "/activacion", "{\"versionEsperada\":\"0\"}").statusCode()).isEqualTo(200);
+		assertThat(enviar("POST", lista + "/borrador", null).statusCode()).isEqualTo(200);
+		assertThat(enviar("GET", "/" + id + "/original", null).body()).isEqualTo(PlantillasDePrueba.apmOficial());
+		assertThat(enviar("POST", "/" + id + "/retiro", "{\"versionEsperada\":\"1\"}").statusCode()).isEqualTo(200);
+		assertThat(codigo(enviar("POST", lista + "/borrador", null))).isEqualTo("409 LISTA_INCOMPLETA");
+	}
+
 	@Test
 	void loQueNoPasaLosControlesNoSeGuarda(CapturedOutput salida) throws Exception {
 		byte[] oficial = PlantillasDePrueba.oficial();
@@ -307,7 +333,11 @@ class PlantillasListaHttpDbTest {
 	}
 
 	private String partes(byte[] bytes) {
-		return parte("temporadaId", temporada.toString()) + parte("tipo", "NACIONAL") + archivo(bytes);
+		return partes("NACIONAL", bytes);
+	}
+
+	private String partes(String tipo, byte[] bytes) {
+		return parte("temporadaId", temporada.toString()) + parte("tipo", tipo) + archivo(bytes);
 	}
 
 	private static String parte(String nombre, String valor) {

@@ -216,13 +216,13 @@ tema,dibujo | a:srgbClr,a:schemeClr,a:sysClr,a:prstClr | a:lumOff* | val:medidas
 tema,dibujo | a:srgbClr,a:schemeClr,a:sysClr,a:prstClr | a:satMod* | val:medidas
 tema,dibujo | xdr:spPr,a:lnStyleLst | a:ln* | w:medidas cap:(rnd|sq|flat) cmpd:(sng|dbl|thickThin|thinThick|tri) algn:(ctr|in)
 tema,dibujo | a:ln | a:prstDash | val:(solid|dot|dash|lgDash|dashDot|lgDashDot|lgDashDotDot|sysDash|sysDot|sysDashDot|sysDashDotDot)
-tema,dibujo | a:ln | a:miter | lim:medidas
+tema,dibujo | a:ln,ms:hiddenLine | a:miter | lim:medidas
 tema,dibujo | a:ln | a:round |
-tema,dibujo | a:ln | a:headEnd | type:(none) w:(sm|med|lg) len:(sm|med|lg)
-tema,dibujo | a:ln | a:tailEnd | type:(none) w:(sm|med|lg) len:(sm|med|lg)
+tema,dibujo | a:ln,ms:hiddenLine | a:headEnd | type:(none) w:(sm|med|lg) len:(sm|med|lg)
+tema,dibujo | a:ln,ms:hiddenLine | a:tailEnd | type:(none) w:(sm|med|lg) len:(sm|med|lg)
 tema,dibujo | xdr:spPr,a:effectStyle | a:effectLst |
 tema,dibujo | a:effectLst | a:outerShdw | blurRad:medidas dist:medidas dir:medidas sx:medidas sy:medidas kx:medidas ky:medidas algn:(tl|t|tr|l|ctr|r|bl|b|br) rotWithShape:b
-tema,dibujo | a:theme,a:blip,xdr:cNvPr,xdr:cNvPicPr | a:extLst |
+tema,dibujo | a:theme,a:blip,xdr:cNvPr,xdr:cNvPicPr,xdr:spPr | a:extLst |
 tema,dibujo | a:extLst | a:ext* | uri:guid
 
 dibujo | - | xdr:wsDr |
@@ -262,6 +262,8 @@ dibujo | xdr:spPr | a:prstGeom | prst:(rect|roundRect|ellipse)
 dibujo | a:prstGeom | a:avLst |
 dibujo | a:ext | ms:creationId | id:guid
 dibujo | a:ext | ms:useLocalDpi | val:b
+dibujo | a:ext | ms:hiddenFill |
+dibujo | a:ext | ms:hiddenLine | w:medidas
 dibujo | a:ext | ms:decorative | val:b
 
 nucleo | - | cp:coreProperties |

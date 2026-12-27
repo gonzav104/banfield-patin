@@ -438,15 +438,6 @@ class ValidadorPlantillaTest {
 		rechaza(nacional(CORRIDA.bytes((hoja, libro) -> hoja.addMergedRegion(CellRangeAddress.valueOf("F16:F17")))), Motivo.ESTRUCTURA, "La prueba con datos sintéticos no salió bien. La celda F17 queda oculta en una combinación.");
 	}
 
-	/** Falta el modelo oficial en blanco: no se deducen sus rótulos. */
-	@Test
-	void apmTodaviaNoAdmitePlantillasNuevas() throws Exception {
-		var revision = ValidadorPlantilla.revisar(PlantillaAnual.APM_2026.abrir(), TipoCompetencia.APM);
-		assertThat(revision.rechazos()).extracting(Hallazgo::motivo).containsExactly(Motivo.ESTRUCTURA);
-		assertThat(revision.rechazos().getFirst().mensaje()).contains("APM");
-		assertThat(revision.avisos()).extracting(ValidadorPlantillaTest::completo).singleElement().asString().contains("oculta");
-	}
-
 	// Datos personales
 
 	@ParameterizedTest(name = "{0}")

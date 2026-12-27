@@ -169,7 +169,7 @@ public class PlantillaListaService {
 		byte[] original = PlantillasGuardadas.leer(archivos, r);
 		byte[] prueba;
 		try {
-			prueba = procesamiento().conCupo(() -> PruebaPlantilla.generar(original, r.mapa()));
+			prueba = procesamiento().conCupo(() -> PruebaPlantilla.generar(original, r.mapa(), r.tipo()));
 		}
 		catch (PlantillaNoCompatibleException | IllegalArgumentException e) {
 			// Se validó al cargarla: solo puede pasar si después cambiaron las reglas del sistema. El mensaje podría citar una celda.

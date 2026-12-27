@@ -8,12 +8,14 @@ import java.util.Objects;
 import java.util.function.ToDoubleFunction;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
+import java.util.stream.StreamSupport;
 
 import org.apache.poi.ss.usermodel.BorderStyle;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.ss.usermodel.PageMargin;
 import org.apache.poi.ss.usermodel.PrintSetup;
+import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.util.Units;
 import org.apache.poi.xssf.usermodel.XSSFClientAnchor;
 import org.apache.poi.xssf.usermodel.XSSFSheet;
@@ -110,6 +112,15 @@ record MedidasHoja(double encabezado, double titulos, List<Double> filas, double
 		return fin;
 	}
 
+	/** En puntos, desde la primera columna hasta la última con algo para imprimir, con la letra de base de APM: Arial 10, de 7 píxeles por carácter. */
+	private static double anchoQueSeImprime(XSSFSheet hoja) {
+		var area = AreaDeImpresion.de(hoja).stream().findFirst();
+		int ultima = StreamSupport.stream(hoja.spliterator(), false).flatMap(fila -> StreamSupport.stream(fila.spliterator(), false)).filter(MedidasHoja::seVe)
+				.mapToInt(Cell::getColumnIndex).max().orElse(0);
+		return IntStream.rangeClosed(area.map(CellRangeAddress::getFirstColumn).orElse(0), Math.min(ultima, area.map(CellRangeAddress::getLastColumn).orElse(ultima)))
+				.filter(columna -> !hoja.isColumnHidden(columna)).mapToDouble(columna -> Math.floor(hoja.getColumnWidth(columna) / 256.0 * 7 + 0.5) * 0.75).sum();
+	}
+
 	/** Sin un área de impresión se imprime todo. */
 	private static int ultimaQueSeImprime(XSSFSheet hoja) {
 		return AreaDeImpresion.de(hoja).stream().mapToInt(a -> a.getLastRow() + 1).max().orElse(Integer.MAX_VALUE);
@@ -145,10 +156,21 @@ record MedidasHoja(double encabezado, double titulos, List<Double> filas, double
 	/** Sin un papel declarado, Excel usa el de la impresora: los cortes tienen que servir en A4 y en Carta. */
 	private static double utilSinAjustar(XSSFSheet hoja) {
 		var pagina = hoja.getPrintSetup();
+		if (hoja.getFitToPage()) {
+			throw new PlantillaNoCompatibleException("La plantilla ajusta la hoja a una cantidad de páginas, y una lista larga saldría ilegible. "
+					+ "Elegí Ajustar al 100 % en Diseño de página, Configurar página.");
+		}
 		boolean declarado = hoja.getCTWorksheet().isSetPageSetup() && hoja.getCTWorksheet().getPageSetup().isSetPaperSize();
-		var papeles = declarado ? Stream.of(pagina.getPaperSize()) : Stream.of(PrintSetup.A4_PAPERSIZE, PrintSetup.LETTER_PAPERSIZE);
-		double papel = papeles.map(PAPELES::get).filter(Objects::nonNull).mapToDouble(p -> pagina.getLandscape() ? p[0] : p[1]).min()
+		var papeles = (declarado ? Stream.of(pagina.getPaperSize()) : Stream.of(PrintSetup.A4_PAPERSIZE, PrintSetup.LETTER_PAPERSIZE)).map(PAPELES::get)
+				.filter(Objects::nonNull).toList();
+		double papel = papeles.stream().mapToDouble(p -> pagina.getLandscape() ? p[0] : p[1]).min()
 				.orElseThrow(() -> new PlantillaNoCompatibleException("La hoja usa un tamaño de papel que el sistema no conoce. Elegí A4 en Excel."));
+		double ancho = papeles.stream().mapToDouble(p -> pagina.getLandscape() ? p[1] : p[0]).min().orElseThrow()
+				- (hoja.getMargin(PageMargin.LEFT) + hoja.getMargin(PageMargin.RIGHT)) * PUNTOS_POR_PULGADA;
+		if (anchoQueSeImprime(hoja) * pagina.getScale() / 100 > ancho) {
+			throw new PlantillaNoCompatibleException("La lista no entra a lo ancho de la página y saldría repartida en varias hojas. "
+					+ "Revisá la orientación, los márgenes y la escala en Diseño de página.");
+		}
 		double margenes = (hoja.getMargin(PageMargin.TOP) + hoja.getMargin(PageMargin.BOTTOM)) * PUNTOS_POR_PULGADA;
 		return Math.floor((papel - margenes) * 100 / pagina.getScale() / REDONDEO) * REDONDEO;
 	}

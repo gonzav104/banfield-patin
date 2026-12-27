@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Alert } from '@/components/ui/alert';
 import { TYPE_LABELS } from '@/features/admin-competencias/messages';
 import { useDialog } from '@/features/admin-competencias/ui';
 import { ApiError } from '@/lib/api-error';
@@ -79,27 +78,21 @@ export function TemplatePanel({ seasonId, year, templates, outdated }: {
           <InForce templates={templates} year={year} scope={scope} disabled={disabled} onWithdraw={(revision, trigger) => dialog.show({ action: 'retiro', revision, seen: templates }, trigger)} />
         </div>
         <div className={AREAS.upload}>
-          {type === 'APM' ? <Alert icon="circle-alert">Todavía no se pueden cargar plantillas APM: falta preparar el sistema para completar su modelo.</Alert> : (
-            <UploadTemplate seasonId={seasonId} type={type} known={templates.revisiones.map((r) => r.id)} file={file} disabled={disabled} onFile={setFile} onStart={start} onOutcome={setOutcome} onUploaded={(revision) => setUploaded(revision.id)} />
-          )}
+          <UploadTemplate seasonId={seasonId} type={type} known={templates.revisiones.map((r) => r.id)} file={file} disabled={disabled} onFile={setFile} onStart={start} onOutcome={setOutcome} onUploaded={(revision) => setUploaded(revision.id)} />
         </div>
-        {type === 'APM' && templates.revisiones.length === 0 ? null : (
-          <>
-            <section aria-labelledby="revisions-title" className={cn(AREAS.revisions, 'space-y-3')}>
-              <div>
-                <h2 id="revisions-title" className="text-xl font-bold">Revisiones</h2>
-                <p className="text-sm text-muted">Cada archivo cargado queda guardado y no se modifica ni se borra.</p>
-              </div>
-              {templates.revisiones.length === 0 ? <p className="rounded-2xl border border-dashed border-line bg-surface p-6 text-sm text-muted">Todavía no hay plantillas {scope} cargadas.</p> : (
-                <RevisionList templates={templates} stressed={!file} expanded={uploaded} downloaded={downloaded} disabled={disabled}
-                  onTrial={(r) => { start(); trial.mutate(r, { onSuccess: () => setDownloaded(r.id), onError: downloadFailed }); }}
-                  onOriginal={(r) => { start(); original.mutate(r, { onError: downloadFailed }); }}
-                  onActivate={(revision, trigger) => dialog.show({ action: 'activacion', revision, seen: templates }, trigger)} />
-              )}
-            </section>
-            <div className={AREAS.history}><Timeline events={templates.historial} /></div>
-          </>
-        )}
+        <section aria-labelledby="revisions-title" className={cn(AREAS.revisions, 'space-y-3')}>
+          <div>
+            <h2 id="revisions-title" className="text-xl font-bold">Revisiones</h2>
+            <p className="text-sm text-muted">Cada archivo cargado queda guardado y no se modifica ni se borra.</p>
+          </div>
+          {templates.revisiones.length === 0 ? <p className="rounded-2xl border border-dashed border-line bg-surface p-6 text-sm text-muted">Todavía no hay plantillas {scope} cargadas.</p> : (
+            <RevisionList templates={templates} stressed={!file} expanded={uploaded} downloaded={downloaded} disabled={disabled}
+              onTrial={(r) => { start(); trial.mutate(r, { onSuccess: () => setDownloaded(r.id), onError: downloadFailed }); }}
+              onOriginal={(r) => { start(); original.mutate(r, { onError: downloadFailed }); }}
+              onActivate={(revision, trigger) => dialog.show({ action: 'activacion', revision, seen: templates }, trigger)} />
+          )}
+        </section>
+        <div className={AREAS.history}><Timeline events={templates.historial} /></div>
       </div>
       {dialog.open ? changeDialog(dialog.open) : null}
     </div>

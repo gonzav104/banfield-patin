@@ -15,6 +15,8 @@ record RevisionPlantilla(MapaPlantilla mapa, List<Hallazgo> rechazos, List<Halla
 		ARCHIVO,
 		/** Macros, vínculos, objetos y todo lo que no está en la lista cerrada de contenidos. */
 		CONTENIDO_NO_ADMITIDO,
+		/** Es la plantilla del otro tipo de lista: alcanza con elegirlo. */
+		OTRO_TIPO,
 		DATOS_PERSONALES,
 		CONTENIDO_OCULTO,
 		/** El sistema no sabría completarla sin equivocarse. */

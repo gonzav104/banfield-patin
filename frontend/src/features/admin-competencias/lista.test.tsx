@@ -80,19 +80,12 @@ describe('good-faith list', () => {
     expect(screen.getByRole('button', { name: 'Descargar borrador' })).toHaveProperty('disabled', true);
   });
 
-  it('leads to the templates of its season and type when there is none in force', async () => {
-    stub([{ alcance: 'PLANTILLA', id: null, campo: 'temporada' }], { tipo: 'NACIONAL' });
+  it.each(['NACIONAL', 'APM'])('leads to the %s templates of its season when there is none in force', async (tipo) => {
+    stub([{ alcance: 'PLANTILLA', id: null, campo: 'temporada' }], { tipo });
     open();
     const missing = await screen.findByRole('list', { name: 'Datos faltantes' });
     expect(within(missing).getByText('no hay una plantilla aprobada para la temporada')).toBeTruthy();
-    expect(await screen.findByRole('link', { name: 'Plantillas de listas de buena fe' })).toHaveAttribute('href', '/admin/competencias/plantillas?temporada=s-1&tipo=NACIONAL');
-  });
-
-  it('does not lead to a screen where nothing can be done: APM templates cannot be uploaded yet', async () => {
-    stub([{ alcance: 'PLANTILLA', id: null, campo: 'temporada' }]);
-    open();
-    expect(await screen.findByText('no hay una plantilla aprobada para la temporada')).toBeTruthy();
-    expect(screen.queryByRole('link', { name: 'Plantillas de listas de buena fe' })).toBeNull();
+    expect(await screen.findByRole('link', { name: 'Plantillas de listas de buena fe' })).toHaveAttribute('href', `/admin/competencias/plantillas?temporada=s-1&tipo=${tipo}`);
   });
 
   it('confirms the revision on screen only after the dialog', async () => {

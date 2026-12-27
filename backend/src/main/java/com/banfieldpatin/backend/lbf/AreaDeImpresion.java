@@ -3,6 +3,7 @@ package com.banfieldpatin.backend.lbf;
 import java.util.ArrayList;
 import java.util.IntSummaryStatistics;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import java.util.stream.IntStream;
@@ -94,7 +95,7 @@ final class AreaDeImpresion {
 		if (!DetectorMapa.titulo(hoja).stream().allMatch(celda -> contiene(area, entera(hoja, celda.getRow(), celda.getColumn())))) {
 			faltan.add("el título");
 		}
-		boolean encabezado = Stream.of(mapa.emision(), mapa.institucion(), mapa.evento(), mapa.organizador(), mapa.categoria()).map(CellReference::new)
+		boolean encabezado = Stream.of(mapa.emision(), mapa.institucion(), mapa.evento(), mapa.organizador(), mapa.categoria()).filter(Objects::nonNull).map(CellReference::new)
 				// El rótulo termina justo a la izquierda de su dato.
 				.allMatch(dato -> IntStream.rangeClosed(dato.getCol() - 1, dato.getCol()).allMatch(columna -> contiene(area, entera(hoja, dato.getRow(), columna))));
 		if (!encabezado) {

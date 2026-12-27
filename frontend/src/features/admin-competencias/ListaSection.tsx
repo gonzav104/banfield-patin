@@ -78,7 +78,7 @@ const missingText = (m: Missing) => FIELD_NAMES[m.campo] ?? m.campo;
 /** The template belongs to the season and the type of this competition, already read by the page. */
 function TemplateLink({ competitionId }: { competitionId: string }) {
   const { data } = useCompetition(competitionId);
-  if (!data || data.tipo === 'APM') return null; // APM templates cannot be uploaded yet
+  if (!data) return null;
   return <p className="mt-2">La plantilla se activa en <Link className="font-semibold underline underline-offset-4" to={`${TEMPLATES_PATH}?${new URLSearchParams({ temporada: data.temporadaId, tipo: data.tipo }).toString()}`}>{TEMPLATES_TITLE}</Link>.</p>;
 }
 

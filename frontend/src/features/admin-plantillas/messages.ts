@@ -47,6 +47,9 @@ const REASON_GROUPS: Record<string, ReasonGroup> = {
 };
 const OTHER_REASONS: ReasonGroup = { title: 'Otros motivos', explanation: 'El sistema encontró algo más para corregir.' };
 
+/** The only reason that needs no correction: the file is good, for the other type. */
+export const OTHER_TYPE = 'OTRO_TIPO';
+
 /** Names a cell, as «E13»: it helps whoever has the Excel open, not whoever wants to know what happened. The names of the sheets go between «», and A4 is also a paper. */
 const namesCells = (reason: string) => /\b[A-Z]{1,3}[1-9]\d*\b/.test(reason.replace(/«[^»]*»|Elegí A4/g, ''));
 

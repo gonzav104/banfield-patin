@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Status } from '@/components/ui/status';
@@ -7,7 +6,7 @@ import type { FieldMap, Revision, Templates } from './api';
 import { stateOf, STATES, type RevisionState } from './messages';
 import { Warnings } from './Warnings';
 
-function Fields({ title, rows }: { title: string; rows: [string, ReactNode][] }) {
+function Fields({ title, rows }: { title: string; rows: [string, string][] }) {
   return (
     <div className="min-w-0">
       <h4 className="text-sm font-bold">{title}</h4>
@@ -23,17 +22,39 @@ function Fields({ title, rows }: { title: string; rows: [string, ReactNode][] })
   );
 }
 
+/** A row of the table, or none when the list of this type has no such field. */
+const field = (name: string, value: string | null | undefined): [string, string][] => (value ? [[name, value]] : []);
+
+/** Only an APM list has the club of each person. */
+const isApm = (map: FieldMap) => Boolean(map.columnas.club);
+
+/** In the order of the sheet, left to right. An APM list says the function of each responsible person in the category. */
+function columnRows(map: FieldMap): [string, string][] {
+  const { orden, licencia, numero, funcion, nombre, categoria, club, nacimiento, documento } = map.columnas;
+  const rows: [string, string][] = [
+    ['Orden', orden], ['Licencia', licencia], ['Número', numero], ['Apellido y nombre', nombre], ...field('Club', club), ['Nacimiento', nacimiento], ['Documento', documento],
+    ...(isApm(map) ? field('Categoría o función', categoria) : [...field('Función', funcion), ...field('Categoría', categoria)]),
+  ];
+  return rows.sort(([, a], [, b]) => a.length - b.length || a.localeCompare(b));
+}
+
+/** The rows of the staff also follow the sheet. An APM list keeps one more between them, which the club leaves empty. */
+function staffRows(map: FieldMap): [string, string][] {
+  const rows: [string, number, string?][] = [['Delegado', map.filaDelegado], ['Técnico', map.filaTecnico]];
+  if (isApm(map)) rows.push(['Subdelegado', map.filaDelegado + 1, ', sin datos']);
+  return rows.sort(([, a], [, b]) => a - b).map(([name, row, note = '']) => [name, `Fila ${row}${note}`]);
+}
+
 /** Where the system will write each piece of data. It is read from the labels of the file and nobody edits it by hand. */
 function DetectedFields({ map, open }: { map: FieldMap; open: boolean }) {
-  const c = map.columnas;
   return (
     <details open={open} className="-mb-2 text-sm">
       <summary className="min-h-11 cursor-pointer content-center font-semibold">Campos detectados</summary>
       <p className="max-w-prose text-muted">Dónde se escribe cada dato. Si algo no coincide con tu Excel, no la actives.</p>
       <div className="mt-3 grid gap-x-8 gap-y-5 @lg:grid-cols-2 @3xl:grid-cols-3">
-        <Fields title="Encabezado" rows={[['Fecha de emisión', map.emision], ['Institución', map.institucion], ['Evento y fecha', map.evento], ['Organizador', map.organizador], ['Categoría de la lista', map.categoria]]} />
-        <Fields title="Filas" rows={[['Hoja', map.hoja], ['Títulos de la tabla', `Fila ${map.titulos}`], ['Deportistas', `Filas ${map.primeraFila} a ${map.primeraFila + map.capacidad - 1}`], ['Técnico', `Fila ${map.filaTecnico}`], ['Delegado', `Fila ${map.filaDelegado}`]]} />
-        <Fields title="Columnas" rows={[['Orden', c.orden], ['Licencia', c.licencia], ['Número', c.numero], ['Función', c.funcion], ['Apellido y nombre', c.nombre], ['Nacimiento', c.nacimiento], ['Documento', c.documento], ['Categoría', c.categoria]]} />
+        <Fields title="Encabezado" rows={[['Fecha de emisión', map.emision], ...field('Institución', map.institucion), ['Evento y fecha', map.evento], ['Organizador', map.organizador], ...field('Categoría de la lista', map.categoria)]} />
+        <Fields title="Filas" rows={[['Hoja', map.hoja], ['Títulos de la tabla', `Fila ${map.titulos}`], ['Deportistas', `Filas ${map.primeraFila} a ${map.primeraFila + map.capacidad - 1}`], ...staffRows(map)]} />
+        <Fields title="Columnas" rows={columnRows(map)} />
       </div>
       <p className="mt-3 pb-2 text-muted">Entran {map.capacidad} deportistas. Si hay más, el sistema agrega filas iguales.</p>
     </details>

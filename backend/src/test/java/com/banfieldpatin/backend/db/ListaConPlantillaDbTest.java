@@ -128,16 +128,24 @@ class ListaConPlantillaDbTest {
 			return lista(true).vistaPrevia(admin, competencia).revision();
 		}
 
-		/** Carga, prueba y activa. */
 		UUID activar(UsuarioAutenticado admin, UUID temporada, byte[] plantilla) {
-			UUID id = plantillas.cargar(admin, temporada, NACIONAL, plantilla, SIN_DATOS).plantilla().id();
+			return activar(admin, temporada, NACIONAL, plantilla);
+		}
+
+		/** Carga, prueba y activa. */
+		UUID activar(UsuarioAutenticado admin, UUID temporada, TipoCompetencia tipo, byte[] plantilla) {
+			UUID id = plantillas.cargar(admin, temporada, tipo, plantilla, SIN_DATOS).plantilla().id();
 			plantillas.probar(admin, id, SIN_DATOS);
-			plantillas.activar(admin, id, vigencia(admin, temporada), SIN_DATOS);
+			plantillas.activar(admin, id, vigencia(admin, temporada, tipo), SIN_DATOS);
 			return id;
 		}
 
 		long vigencia(UsuarioAutenticado admin, UUID temporada) {
-			return Long.parseLong(plantillas.listar(admin, temporada).stream().filter(p -> p.tipo() == NACIONAL).findFirst().orElseThrow().version());
+			return vigencia(admin, temporada, NACIONAL);
+		}
+
+		long vigencia(UsuarioAutenticado admin, UUID temporada, TipoCompetencia tipo) {
+			return Long.parseLong(plantillas.listar(admin, temporada).stream().filter(p -> p.tipo() == tipo).findFirst().orElseThrow().version());
 		}
 
 		/** Todo lo que el historial guarda de cada versión. */
@@ -287,7 +295,57 @@ class ListaConPlantillaDbTest {
 			// La Nacional de 2026 no alcanza a la APM de 2026, que sigue con la copia.
 			entorno.activar(admin, temporada2026, PlantillasDePrueba.sintetica(7));
 			assertThat(celda(servicio.borrador(admin, nacional2026, SIN_DATOS).bytes(), "E22")).isEqualTo("TECNICO/A");
-			assertThat(celda(servicio.borrador(admin, apm2026, SIN_DATOS).bytes(), "D8")).isEqualTo("Liga de Prueba");
+			byte[] apmConLaCopia = servicio.borrador(admin, apm2026, SIN_DATOS).bytes();
+			assertThat(celda(apmConLaCopia, "D8")).isEqualTo("Liga de Prueba");
+
+			// Tampoco al revés: la APM de una escuela y una temporada no alcanza a otra escuela, a otra temporada ni a Nacional.
+			byte[] nacional2027Antes = servicio.borrador(admin, nacional2027, SIN_DATOS).bytes();
+			UUID apmAjena = ListaExportable.crear(entorno.origen, owner, ajeno, temporadaAjena, APM, 2);
+			entorno.activar(admin, e.temporada(), APM, PlantillasDePrueba.apm(6));
+			assertThat(celda(servicio.borrador(admin, apm2027, SIN_DATOS).bytes(), "F19")).isEqualTo("DELEG");
+			falla("LISTA_INCOMPLETA", () -> servicio.borrador(ajeno, apmAjena, SIN_DATOS));
+			assertThat(servicio.borrador(admin, apm2026, SIN_DATOS).bytes()).isEqualTo(apmConLaCopia);
+			assertThat(servicio.borrador(admin, nacional2027, SIN_DATOS).bytes()).isEqualTo(nacional2027Antes);
+			entorno.activar(ajeno, temporadaAjena, APM, PlantillasDePrueba.apm(5));
+			assertThat(celda(servicio.borrador(ajeno, apmAjena, SIN_DATOS).bytes(), "F18")).isEqualTo("DELEG");
+			assertThat(celda(servicio.borrador(admin, apm2027, SIN_DATOS).bytes(), "F19")).isEqualTo("DELEG");
+		});
+	}
+
+	/** El mismo ciclo que Nacional: copia, reemplazo, retiro que impide exportar también en 2026, y versiones que no cambian. */
+	@Test
+	void apmUsaLaVigenteYConservaCadaVersionConfirmada() throws Exception {
+		enBase((url, owner, sinUso, e) -> {
+			conceder(url, "f7", "u10bis");
+			var entorno = new Entorno(url, owner);
+			var admin = new UsuarioAutenticado(e.admin(), e.escuela(), null, Rol.ADMIN);
+			UUID temporada = new DatosDb(owner).temporada(e.escuela(), 2026, false);
+			UUID competencia = ListaExportable.crear(entorno.origen, owner, admin, temporada, APM, 7);
+			var servicio = entorno.versiones(true);
+			String conLaCopia = entorno.revision(admin, competencia);
+			servicio.confirmar(admin, competencia, conLaCopia, SIN_DATOS);
+			byte[] primera = servicio.descargar(admin, competencia, 1, SIN_DATOS).bytes();
+
+			// Con lugar para cinco: se agregan dos filas.
+			byte[] nueva = PlantillasDePrueba.apm(5); // una sola vez: el archivo guarda la hora en que se armó
+			UUID id = entorno.activar(admin, temporada, APM, nueva);
+			String conLaNueva = entorno.revision(admin, competencia);
+			falla("EDICION_DESACTUALIZADA", () -> servicio.confirmar(admin, competencia, conLaCopia, SIN_DATOS));
+			servicio.confirmar(admin, competencia, conLaNueva, SIN_DATOS);
+			byte[] segunda = servicio.descargar(admin, competencia, 2, SIN_DATOS).bytes();
+			assertThat(List.of(celda(segunda, "E10"), celda(segunda, "E19"), celda(segunda, "F20"), celda(segunda, "F21"), celda(segunda, "F22")))
+					.containsExactly("Liga de Prueba", "Apellido7 Nombre", "DELEG", "SUB DELEG", "TECN");
+			assertThat(entorno.huellas(competencia)).containsExactly(sha(PlantillasDePrueba.apmOficial()), sha(nueva));
+
+			entorno.plantillas.retirar(admin, id, 1, SIN_DATOS);
+			falla("LISTA_INCOMPLETA", () -> servicio.borrador(admin, competencia, SIN_DATOS));
+			falla("LISTA_INCOMPLETA", () -> servicio.confirmar(admin, competencia, conLaNueva, SIN_DATOS));
+
+			// La oficial cargada por ADMIN da la misma lista que la copia del sistema.
+			entorno.activar(admin, temporada, APM, PlantillasDePrueba.apmOficial());
+			assertThat(servicio.borrador(admin, competencia, SIN_DATOS).bytes()).isEqualTo(primera);
+			assertThat(servicio.descargar(admin, competencia, 1, SIN_DATOS).bytes()).isEqualTo(primera);
+			assertThat(servicio.descargar(admin, competencia, 2, SIN_DATOS).bytes()).isEqualTo(segunda);
 		});
 	}
 

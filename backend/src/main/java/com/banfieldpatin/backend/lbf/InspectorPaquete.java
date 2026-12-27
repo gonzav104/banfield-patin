@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -108,6 +109,8 @@ final class InspectorPaquete {
 	static final String DANIADO = "El archivo está dañado o incompleto. " + REMEDIO;
 	static final String NO_ES_UN_LIBRO = "El archivo no es un libro de Excel (.xlsx).";
 	private static final String DEMASIADO = "El contenido del archivo supera el máximo de una plantilla.";
+	/** Con una hoja oculta, el inspector ofrece quitarla junto con lo demás. */
+	private static final String CONSERVAR_OCULTAS = " No quites la hoja oculta si es parte de la plantilla oficial.";
 	static final String INSPECCIONAR = "En Excel: Archivo, Información, Comprobar si hay problemas, Inspeccionar documento. Quitá lo que encuentre y guardalo.";
 
 	private final PaqueteXlsx paquete;
@@ -146,7 +149,27 @@ final class InspectorPaquete {
 			ValidadorPlantilla.registrar(e);
 			inspector.daniado();
 		}
-		return new Resultado(inspector.abrible, inspector.rechazos, inspector.avisos);
+		return new Resultado(inspector.abrible, inspector.conHojasOcultas() ? inspector.advertidos() : inspector.rechazos, inspector.avisos);
+	}
+
+	/** Se mira aparte: un rechazo puede cortar la revisión antes de llegar a las hojas. */
+	private boolean conHojasOcultas() {
+		if (rechazos.stream().noneMatch(h -> h.mensaje().endsWith(INSPECCIONAR))) {
+			return false;
+		}
+		try {
+			return partes.entrySet().stream().filter(p -> p.getValue().equals("officeDocument")).map(p -> paquete.xml(p.getKey()))
+					.anyMatch(libro -> libro != null && !GramaticaXlsx.desmedido(libro)
+							&& elementos(libro, "sheet").stream().anyMatch(hoja -> hoja.getAttribute("state").equals("hidden")));
+		} catch (PlantillaNoCompatibleException e) {
+			ValidadorPlantilla.registrar(e);
+			return false;
+		}
+	}
+
+	private Set<Hallazgo> advertidos() {
+		return rechazos.stream().map(h -> h.mensaje().endsWith(INSPECCIONAR) ? new Hallazgo(h.motivo(), h.mensaje() + CONSERVAR_OCULTAS) : h)
+				.collect(Collectors.toCollection(LinkedHashSet::new));
 	}
 
 	private void revisar() {

@@ -6,7 +6,7 @@ import { ApiError } from '@/lib/api-error';
 import { cn } from '@/lib/utils';
 import { uploadTemplate, type Revision } from './api';
 import { useTemplateWrite } from './hooks';
-import { MAX_BYTES, MAX_SIZE, rejectionGroups, TOO_BIG_TEXT, uploadErrorMessage, type Rejection } from './messages';
+import { MAX_BYTES, MAX_SIZE, OTHER_TYPE, rejectionGroups, TOO_BIG_TEXT, uploadErrorMessage, type Rejection } from './messages';
 import type { Outcome } from './Notice';
 import { Places } from './Warnings';
 
@@ -33,6 +33,16 @@ function RejectedFile({ name, groups }: { name: string; groups: Rejection[] }) {
           <Places title="Ver las celdas" items={cells} />
         </div>
       ))}
+    </>
+  );
+}
+
+/** Nothing to correct: the server names the type to choose. */
+function OtherType({ name, reason }: { name: string; reason: string }) {
+  return (
+    <>
+      <h2 className="break-words text-base font-bold">«{name}» es de otro tipo de lista</h2>
+      <p>No se guardó nada. {reason}</p>
     </>
   );
 }
@@ -82,7 +92,9 @@ export function UploadTemplate({ seasonId, type, known, file, disabled, onFile, 
       onError: (raw) => {
         const error = ApiError.from(raw);
         const rejected = error.code === 'PLANTILLA_RECHAZADA';
-        onOutcome({ tone: 'error', content: rejected ? <RejectedFile name={file.name} groups={rejectionGroups(error.details)} /> : uploadErrorMessage(error) });
+        const otherType = rejected ? error.details.find((d) => d.campo === OTHER_TYPE)?.mensaje : undefined;
+        const explanation = otherType ? <OtherType name={file.name} reason={otherType} /> : <RejectedFile name={file.name} groups={rejectionGroups(error.details)} />;
+        onOutcome({ tone: 'error', content: rejected ? explanation : uploadErrorMessage(error) });
         if (rejected || error.code === 'ARCHIVO_PELIGROSO' || error.status === 413) drop(); // sending it again would give the same answer
       },
     });
@@ -93,6 +105,7 @@ export function UploadTemplate({ seasonId, type, known, file, disabled, onFile, 
       <div className="space-y-1">
         <h2 id={`${id}-title`} className="text-xl font-bold">Cargar una plantilla</h2>
         <p className="max-w-prose text-sm text-muted">El Excel oficial en blanco, sin deportistas ni datos de personas. El sistema lo comprueba antes de guardarlo.</p>
+        {type === 'APM' ? <p className="max-w-prose text-sm text-muted">Conservá la hoja oculta del archivo oficial: es parte de la plantilla.</p> : null}
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <input id={`${id}-file`} ref={input} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={busy}

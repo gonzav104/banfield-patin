@@ -46,7 +46,7 @@ final class ValidadorPlantilla {
 				avisos.addAll(celdas.avisos());
 				mapa = celdas.mapa();
 				if (rechazos.isEmpty()) {
-					ensayar(archivo, mapa);
+					ensayar(archivo, mapa, tipo);
 				}
 			}
 		} catch (NoSirve e) {
@@ -123,13 +123,14 @@ final class ValidadorPlantilla {
 	}
 
 	/** Completa todas las celdas y agrega una fila con datos inventados, y pasa el resultado por el mismo verificador que una lista real. */
-	private static void ensayar(byte[] archivo, MapaPlantilla mapa) throws NoSirve {
+	private static void ensayar(byte[] archivo, MapaPlantilla mapa, TipoCompetencia tipo) throws NoSirve {
 		try {
-			// Se fuerza un corte de página para ensayar también esa parte del motor.
-			var cambios = PruebaPlantilla.cambios(mapa, List.of(mapa.primeraFila()));
+			var cambios = PruebaPlantilla.ensayo(archivo, mapa, tipo);
 			VerificadorLista.comprobar(archivo, ListaNacional.aplicar(archivo, cambios), cambios);
-			// Con lo que mide se cortan las páginas de cada lista.
-			MedidasHoja.ajustada(archivo, mapa);
+			if (tipo == TipoCompetencia.NACIONAL) {
+				// Con lo que mide se cortan las páginas de cada lista. La prueba de APM ya la mide.
+				MedidasHoja.ajustada(archivo, mapa);
+			}
 		} catch (PlantillaNoCompatibleException | IllegalArgumentException e) {
 			String motivo = e.getMessage();
 			// El nombre de una parte también es contenido del archivo.

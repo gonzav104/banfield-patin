@@ -23,7 +23,7 @@ afterAll(() => {
 });
 
 interface Notice { motivo: string; mensaje: string; detalle: string | null }
-interface Rev { id: string; revision: number; probada: boolean; vigente: boolean; avisos: Notice[] }
+interface Rev { id: string; revision: number; probada: boolean; vigente: boolean; avisos: Notice[]; mapa?: typeof mapa }
 interface State { version: string; revisiones: Rev[]; enUso: 'CARGADA' | 'SISTEMA' | 'NINGUNA'; historial: { evento: 'ACTIVADA' | 'RETIRADA'; revision: number }[] }
 
 const mapa = {
@@ -31,8 +31,14 @@ const mapa = {
   filaTecnico: 21, filaDelegado: 22,
   columnas: { orden: 'A', licencia: 'B', numero: 'C', funcion: 'D', nombre: 'E', nacimiento: 'F', documento: 'G', categoria: 'H' },
 };
+/** An APM list has no institution or category of its own in the heading, and names the club of each person in a column. */
+const mapaApm = {
+  hoja: 'LBF APM 2026', emision: 'D6', institucion: null, evento: 'D7', organizador: 'D8', categoria: null, titulos: 9, primeraFila: 11, capacidad: 25,
+  filaTecnico: 38, filaDelegado: 36,
+  columnas: { orden: 'A', licencia: 'B', numero: 'C', funcion: 'E', nombre: 'D', nacimiento: 'G', documento: 'H', categoria: 'E', club: 'F' },
+};
 const rev = (revision: number, over: Partial<Rev> = {}): Rev => ({ id: `t-${revision}`, revision, probada: false, vigente: false, avisos: [], ...over });
-const full = (r: Rev, seasonId: string) => ({ ...r, temporadaId: seasonId, tipo: 'NACIONAL', tamanioBytes: 145_408, sha256: 'a'.repeat(64), cargadaEn: '2027-02-10T15:00:00Z', mapa });
+const full = (r: Rev, seasonId: string, tipo = 'NACIONAL') => ({ ...r, temporadaId: seasonId, tipo, tamanioBytes: 145_408, sha256: 'a'.repeat(64), cargadaEn: '2027-02-10T15:00:00Z', mapa: r.mapa ?? (tipo === 'APM' ? mapaApm : mapa) });
 const hidden: Notice = { motivo: 'CONTENIDO_OCULTO', mensaje: 'El archivo tiene una hoja oculta.', detalle: 'Hoja «Lugares»' };
 const unknown = (cells: string, sheet = 'Lista'): Notice => ({ motivo: 'DATOS_PERSONALES', mensaje: 'Hay contenido que no está en las plantillas aprobadas.', detalle: `Hoja «${sheet}»: ${cells}` });
 const none: State = { version: '0', revisiones: [], enUso: 'NINGUNA', historial: [] };
@@ -52,13 +58,13 @@ beforeEach(() => {
 afterEach(() => { document.cookie = 'XSRF-TOKEN=; Max-Age=0; path=/'; vi.restoreAllMocks(); });
 
 const answer = (state: State, seasonId: string, tipo = 'NACIONAL') => ({
-  tipo, version: state.version, enUso: state.enUso, revisiones: state.revisiones.map((r) => full(r, seasonId)),
+  tipo, version: state.version, enUso: state.enUso, revisiones: state.revisiones.map((r) => full(r, seasonId, tipo)),
   historial: state.historial.map((e) => ({ ...e, ocurridoEn: '2027-02-11T15:00:00Z' })),
 });
 const list = (state: State, of = season, apm: State = none) =>
   backend.override('get', `${BASE}?temporadaId=${of.id}`, { status: 200, body: [answer(apm, of.id, 'APM'), answer(state, of.id)] }, { once: false });
 /** The next answers of the server: overrides added later must win. */
-const relist = (state: State) => { backend.clearOverrides(); list(state); };
+const relist = (state: State, apm: State = none) => { backend.clearOverrides(); list(state, season, apm); };
 
 const writes = () => backend.requests.filter((r) => r.method !== 'get' && !r.url.startsWith('/auth'));
 function open(query = '') {
@@ -89,10 +95,8 @@ describe('good-faith list templates', () => {
     list({ ...none, enUso: 'SISTEMA' }, old, { ...none, enUso: 'SISTEMA' });
     open(`?temporada=${old.id}&tipo=APM`);
     expect(await inUse()).toHaveTextContent('Es la copia que trae el sistema');
-    // APM is not accepted yet: nothing to upload, and the reason is said.
-    expect(await inUse()).not.toHaveTextContent('cargada acá');
-    expect(screen.getByText(/Todavía no se pueden cargar plantillas APM/)).toBeInTheDocument();
-    expect(screen.queryByLabelText(/^Elegir/)).not.toBeInTheDocument();
+    expect(await inUse()).toHaveTextContent('Se usa hasta que actives una cargada acá');
+    expect(screen.getByLabelText(/^Elegir/)).toBeEnabled();
     await userEvent.click(screen.getByRole('tab', { name: 'Nacional' }));
     expect(screen.getByTestId('location')).toHaveTextContent(`temporada=${old.id}&tipo=NACIONAL`);
     list(none);
@@ -101,10 +105,68 @@ describe('good-faith list templates', () => {
     expect(screen.getByTestId('location')).toHaveTextContent(`temporada=${season.id}&tipo=NACIONAL`);
   });
 
-  it('does not ask for an APM template where none can be uploaded', async () => {
-    list(none);
+  it('uploads an APM template to its own type, and shows its fields', async () => {
+    const national: State = { version: '1', enUso: 'CARGADA', historial: [{ evento: 'ACTIVADA', revision: 1 }], revisiones: [rev(1, { id: 'n-1', probada: true, vigente: true })] };
+    list(national);
     open('?tipo=APM');
-    expect(await inUse()).toHaveTextContent('No se pueden generar listas APM de 2027. Las versiones ya confirmadas');
+    // The National template in force does not count here.
+    expect(await inUse()).toHaveTextContent('No se pueden generar listas APM de 2027 hasta que actives una plantilla');
+    expect(screen.getByText('Todavía no hay plantillas APM de 2027 cargadas.')).toBeInTheDocument();
+    expect(screen.getByText(/Conservá la hoja oculta/)).toBeInTheDocument();
+    await pick(xlsx('Modelo APM.xlsx'));
+    const loaded = rev(1);
+    relist(national, { ...none, revisiones: [loaded] });
+    backend.override('post', BASE, { status: 201, body: full(loaded, season.id, 'APM') });
+    await userEvent.click(screen.getByRole('button', { name: 'Cargar y validar' }));
+    expect(await screen.findByText(/La plantilla pasó los controles: es la revisión 1/)).toBeInTheDocument();
+    const body = writes()[0]!.body as FormData;
+    expect([body.get('temporadaId'), body.get('tipo')]).toEqual([season.id, 'APM']);
+    const item = await revisionItem(1);
+    const fields = within(item).getAllByRole('term').map((term) => [term.textContent, term.nextElementSibling?.textContent]);
+    expect(fields).toEqual([
+      ['Fecha de emisión', 'D6'], ['Evento y fecha', 'D7'], ['Organizador', 'D8'],
+      ['Hoja', 'LBF APM 2026'], ['Títulos de la tabla', 'Fila 9'], ['Deportistas', 'Filas 11 a 35'], ['Delegado', 'Fila 36'], ['Subdelegado', 'Fila 37, sin datos'], ['Técnico', 'Fila 38'],
+      ['Orden', 'A'], ['Licencia', 'B'], ['Número', 'C'], ['Apellido y nombre', 'D'], ['Categoría o función', 'E'], ['Club', 'F'], ['Nacimiento', 'G'], ['Documento', 'H'],
+    ]);
+    await userEvent.click(screen.getByRole('tab', { name: 'Nacional' }));
+    expect(await inUse()).toHaveTextContent('Vigente');
+    expect(screen.queryByText(/Conservá la hoja oculta/)).not.toBeInTheDocument();
+  });
+
+  it('follows the order of the sheet, and only names a deputy in an APM list', async () => {
+    list({ ...none, revisiones: [rev(1, { mapa: { ...mapa, filaDelegado: 21, filaTecnico: 22, columnas: { ...mapa.columnas, licencia: 'C', numero: 'B' } } })] });
+    open();
+    const terms = within(await revisionItem(1)).getAllByRole('term').map((term) => `${term.textContent}: ${term.nextElementSibling?.textContent}`);
+    expect(terms.slice(terms.indexOf('Delegado: Fila 21'))).toEqual([
+      'Delegado: Fila 21', 'Técnico: Fila 22', 'Orden: A', 'Número: B', 'Licencia: C', 'Función: D', 'Apellido y nombre: E', 'Nacimiento: F', 'Documento: G', 'Categoría: H',
+    ]);
+  });
+
+  it('activates and withdraws an APM template without touching the National one', async () => {
+    const before: State = { version: '4', enUso: 'SISTEMA', historial: [], revisiones: [rev(1, { probada: true })] };
+    list(none, old, before);
+    open(`?temporada=${old.id}&tipo=APM`);
+    await userEvent.click(within(await revisionItem(1)).getByRole('button', { name: 'Activar la revisión 1' }));
+    const dialog = screen.getByRole('dialog', { name: 'Activar la revisión 1' });
+    expect(dialog).toHaveTextContent('APM de 2026');
+    await userEvent.click(within(dialog).getByRole('checkbox'));
+    const after: State = { version: '5', enUso: 'CARGADA', historial: [{ evento: 'ACTIVADA', revision: 1 }], revisiones: [rev(1, { probada: true, vigente: true })] };
+    backend.clearOverrides();
+    list(none, old, after);
+    backend.override('post', `${BASE}/t-1/activacion`, { status: 200, body: answer(after, old.id, 'APM') });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Activar' }));
+    expect(await screen.findByText('La revisión 1 ya es la vigente.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Retirar la plantilla vigente' }));
+    const withdrawal = screen.getByRole('dialog', { name: 'Retirar la plantilla vigente' });
+    expect(withdrawal).toHaveTextContent('APM de 2026');
+    await userEvent.click(within(withdrawal).getByRole('checkbox'));
+    const withdrawn: State = { version: '6', enUso: 'NINGUNA', historial: [{ evento: 'RETIRADA', revision: 1 }, ...after.historial], revisiones: [rev(1, { probada: true })] };
+    backend.clearOverrides();
+    list(none, old, withdrawn);
+    backend.override('post', `${BASE}/t-1/retiro`, { status: 200, body: answer(withdrawn, old.id, 'APM') });
+    await userEvent.click(within(withdrawal).getByRole('button', { name: 'Retirar' }));
+    expect(await screen.findByText(/No se pueden generar listas APM de 2026/)).toBeInTheDocument();
+    expect(writes().map((r) => [r.url, r.body])).toEqual([[`${BASE}/t-1/activacion`, { versionEsperada: '4' }], [`${BASE}/t-1/retiro`, { versionEsperada: '5' }]]);
   });
 
   it('ignores an address that names no season or type', async () => {
@@ -204,6 +266,21 @@ describe('good-faith list templates', () => {
     expect(within(alert).getByText('Hoja 2: vaciá G13.')).toBeVisible();
     expect(screen.queryByText('interno')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Cargar y validar' })).toBeDisabled(); // the same file would be rejected again
+  });
+
+  it('does not send anyone to correct in Excel a file that only belongs to the other type', async () => {
+    list(none);
+    open('?tipo=APM');
+    await inUse();
+    await pick(xlsx());
+    backend.override('post', BASE, { status: 422, body: { codigo: 'PLANTILLA_RECHAZADA', mensaje: 'interno', detalles: [{ campo: 'OTRO_TIPO', mensaje: 'Este archivo es la plantilla Nacional. Elegí Nacional en el tipo de lista y volvé a cargarlo.' }] } });
+    await userEvent.click(screen.getByRole('button', { name: 'Cargar y validar' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('«Modelo Nacional 2027.xlsx» es de otro tipo de lista');
+    expect(alert).toHaveTextContent('No se guardó nada.');
+    expect(alert).toHaveTextContent('Elegí Nacional en el tipo de lista y volvé a cargarlo.');
+    expect(alert).not.toHaveTextContent('Corregilo en Excel');
+    expect(alert).not.toHaveTextContent('saldrían incompletas');
   });
 
   it('keeps the file for a retry when the answer never arrives, and recognises a file already uploaded', async () => {
