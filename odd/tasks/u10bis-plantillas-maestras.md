@@ -18,6 +18,12 @@ Rama del diseño: `docs/9bis-u10bis-plantillas-maestras` · entrega: un PR por u
 - S12 · Retiro y Fase 10: «retirar una plantilla sin reemplazo debe impedir nuevas exportaciones para esa escuela, temporada y tipo de competencia, incluso en 2026. Las versiones históricas confirmadas deben permanecer disponibles.» «Documentá para Fase 10 los límites de procesamiento concurrente y los casos menores pendientes del PR #185. Mantené R1 como requisito previo a producción.»
 - S13 · Revisión visual de B4 (L25): «Renombrar la pantalla a «Plantillas de listas de buena fe».» «Reemplazar «Con qué salen las listas» por «Plantilla vigente».» «Mostrar claramente revisión, temporada, tipo, estado y fecha de activación.» «Diferenciar claramente los estados mediante texto, iconos y colores.» «Dejar las referencias técnicas de celdas dentro de un desplegable.» «Si se excluye contenido obligatorio, impedir la activación y explicar cómo solucionarlo.» «Mejorar «Activaciones y retiros» mediante una línea temporal compacta con iconos, revisión y fecha.» «Asegurar que el módulo y grupo correspondiente estén visibles y destacados en el menú lateral al ingresar.» «Resolver todas las observaciones anteriores de RDD.» El pedido completo está en L25.
 - S14 · Cierre de B4 y preparación de C1 (L26): «Mantener el criterio conservador para certificaciones y firmas, con mensajes claros que expliquen cómo corregir la plantilla.» «Resolver en un PR independiente las advertencias duplicadas, la prueba faltante de las tres filas en blanco y las mejoras de legibilidad.» «Presentame la matriz completa de abreviaturas y sus posibles ambigüedades.» «Analizá la conservación de las 90 fórmulas, la hoja oculta, los responsables, las imágenes y la impresión.» «Antes de implementar C1, presentame el diseño definitivo y las decisiones pendientes.»
+- S15 · C1a (L28). «De Cuarta se pasa directamente a Juvenil. No existe Prejuvenil para nuestro circuito.» «Respetá las excepciones reglamentarias ya contempladas por el sistema.» «No utilizar las edades desactualizadas de la hoja oculta de APM.»
+- S16 · «Apruebo las 48 combinaciones propuestas.» «Aceptar equivalencias inequívocas, como Femenino/Damas y Masculino/Varones.» «Ante valores desconocidos, impedir la exportación e indicar qué corregir.»
+- S17 · «Repetir encabezados.» «Mantener juntos responsables, firmas y certificación.» «Evitar nombres cortados.» «Conservar el diseño oficial y priorizar la legibilidad.» Fechas: «Utilizar dd/mm/aaaa.»
+- S18 · «Únicamente entrenador y delegado.» «Conservar el rótulo SUB DELEG y dejar sus datos vacíos.»
+- S19 · «Autorizo leer exclusivamente el XLSX oficial convertido y generar una copia sanitizada.» «Preservar la hoja oculta, las 90 fórmulas y el logo.» «No modificar los originales.»
+- S20 · «Prepará muestras con 3, 10, 12 y 30 deportistas sintéticos, incluyendo nombres largos.»
 
 ## Tasks
 - [x] T0 · Diseño funcional, técnico, riesgos y unidades (S8) · inline
@@ -42,12 +48,12 @@ Rama del diseño: `docs/9bis-u10bis-plantillas-maestras` · entrega: un PR por u
 **Antes de producción** (sin empezar; requiere autorización)
 - [ ] R1 · S9 · Restaurar archivos perdidos del almacenamiento. Diseño en `docs/9bis/05-plantillas-maestras-lbf.md`, «Unidad pendiente». Riesgo alto previsto: datos, permisos y concurrencia.
 
-**Etapa C · APM** (diseño por aprobar; sin implementar)
-- [x] C0 · S6, S14 · inline · Diseño definitivo de APM: `docs/9bis/06-apm-c1-diseno.md`. Espera aprobación. Evidencia en L27.
-- [ ] C1a · S1, S3, S6 · Copia limpia, mapa, abreviaturas, generación con el motor y retiro del generador anterior. Requiere el archivo y seis decisiones.
-- [ ] C1b · S4, S6, S7 · Validación y carga de plantillas APM desde ADMIN.
+**Etapa C · APM** (diseño aprobado)
+- [x] C0 · S6, S14 · inline · Diseño definitivo de APM: `docs/9bis/06-apm-c1-diseno.md`. Aprobado (L28).
+- [ ] C1a · S1, S3, S6 · Copia limpia, mapa, abreviaturas, generación con el motor y retiro del generador anterior. Sin integrar hasta la aprobación visual.
+- [ ] C1b · S4, S6, S7 · Validación y carga de plantillas APM desde ADMIN. No autorizada.
 
-Orden: A1 → A2 → B1 → B2 → B3 → B4a → B4b → B4d. C1a y C1b entran cuando el responsable apruebe el diseño.
+Orden: A1 → A2 → B1 → B2 → B3 → B4a → B4b → B4d. Después C1a. C1b espera la aprobación visual de C1a.
 Cada unidad: RED antes de GREEN, suite completa, evaluación RDD con consentimiento si corresponde y CI en verde. Riesgo alto previsto: B1 (seguridad), B2 (migración y permisos) y B3 (contrato del archivo).
 
 ## Log
@@ -387,3 +393,57 @@ Textual:
 - «Inspeccionar documento» ofrece quitar las hojas ocultas: con todas sus opciones borraría las 90 fórmulas.
 - La hoja oculta trae Prejuveniles de 15 y 16 años, que el sistema no tiene y que compartirían inicial con Promocional.
 - Siguiente paso: las seis decisiones del diseño.
+
+### L28 — 2026-12-27 — Diseño de C1 aprobado
+Textual:
+
+> Apruebo el diseño de C1 con las siguientes decisiones definitivas.
+>
+> 1. Categorías
+> - Mayor, Juvenil, Cuarta, Quinta, Sexta y Promocional.
+> - De Cuarta se pasa directamente a Juvenil.
+> - No existe Prejuvenil para nuestro circuito.
+> - Consultá el instructivo de la LBF Nacional como referencia.
+> - Respetá las excepciones reglamentarias ya contempladas por el sistema.
+> - No utilizar las edades desactualizadas de la hoja oculta de APM.
+>
+> 2. Abreviaturas
+> - Apruebo las 48 combinaciones propuestas.
+> - Ramas: Damas y Varones.
+> - Divisionales: Escuela, Transición, Intermedia y Federados.
+> - Aceptar equivalencias inequívocas, como Femenino/Damas y Masculino/Varones.
+> - Ante valores desconocidos, impedir la exportación e indicar qué corregir.
+>
+> 3. Impresión
+> - Repetir encabezados.
+> - Mantener juntos responsables, firmas y certificación.
+> - Evitar nombres cortados.
+> - Conservar el diseño oficial y priorizar la legibilidad.
+>
+> 4. Fechas
+> - Utilizar dd/mm/aaaa.
+>
+> 5. Responsables
+> - Únicamente entrenador y delegado.
+> - Conservar el rótulo SUB DELEG y dejar sus datos vacíos.
+>
+> 6. Plantilla
+> - Autorizo leer exclusivamente el XLSX oficial convertido y generar una copia sanitizada.
+> - Preservar la hoja oculta, las 90 fórmulas y el logo.
+> - No modificar los originales.
+>
+> Autorizo actualizar e integrar el PR #189 cuando todos los controles estén en verde y verificar posteriormente la CI de main.
+>
+> Después avanzá con C1a, cuando esté disponible el archivo convertido.
+>
+> Prepará muestras con 3, 10, 12 y 30 deportistas sintéticos, incluyendo nombres largos.
+>
+> Cumplí ODD, verificación independiente, RDD y CI.
+>
+> Autorizo commits, publicación y apertura del PR de C1a.
+>
+> No integres C1a ni avances con C1b sin mi aprobación visual.
+> No actives banderas, no despliegues ni inicies U11 o Fase 10.
+
+- El archivo convertido llegó como `LBF_APM.xlsx`. Se inspeccionó informando cantidades y ubicaciones: sin personas, con sus 90 fórmulas y el mismo logo. No trae los rótulos de responsables y su tabla tiene 28 filas.
+- El instructivo Nacional coincide con las edades del sistema.

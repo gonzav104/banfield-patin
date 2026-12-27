@@ -1,8 +1,37 @@
 # C1 · Lista de buena fe APM sobre su plantilla oficial
 
-**Estado (27/12/2026):** diseño para aprobar. Nada de esto está implementado: APM sigue con el generador anterior.
+**Estado (27/12/2026):** diseño aprobado por el responsable, con las decisiones definitivas de abajo. C1a puede empezar; se integra solo con su aprobación visual. C1b no está autorizada.
 
-Medido sobre la copia sanitizada de APM que ya está en el repositorio. La plantilla que consiguió el responsable, `FORMATO LBF 2026 (1).xls`, todavía no está en la carpeta privada: lo que depende de ella se marca con 🔎.
+El responsable dejó la plantilla convertida, `LBF_APM.xlsx`, en la carpeta privada. Las mediciones de conversión y del motor se hicieron antes, con la copia sanitizada del repositorio.
+
+## Decisiones definitivas (27/12/2026)
+| | Decisión |
+| --- | --- |
+| Categorías | Mayor, Juvenil, Cuarta, Quinta, Sexta y Promocional. De Cuarta se pasa a Juvenil: **no existe Prejuvenil**. La referencia es el instructivo Nacional de la LBF. Se respetan las excepciones que el sistema ya contempla. Las edades de la hoja oculta no se usan |
+| Abreviaturas | Las 48 combinaciones. Ramas: Damas y Varones. Divisionales: Escuela, Transición, Intermedia y Federados. Se aceptan equivalencias inequívocas, como Femenino y Masculino. Un valor desconocido impide exportar y dice qué corregir |
+| Impresión | Repetir encabezados; mantener juntos responsables, firmas y certificación; evitar nombres cortados; conservar el diseño oficial y priorizar la legibilidad |
+| Fechas | `dd/mm/aaaa` |
+| Responsables | Solo entrenador y delegado. Se conserva el rótulo `SUB DELEG`, con sus datos vacíos |
+| Plantilla | Lectura autorizada solo del XLSX oficial convertido, para generar una copia sanitizada. Se preservan la hoja oculta, las 90 fórmulas y el logo. Los originales no se modifican |
+
+El instructivo Nacional trae la misma tabla que el sistema: 18 en adelante, 15 a 17, 13 y 14, 11 y 12, 9 y 10, 7 y 8, con la edad al 31 de diciembre. Aclara que Cuarta y Juveniles federados siguen el reglamento nacional; eso se resuelve con el ajuste de categoría que ya hace ADMIN.
+
+## La plantilla oficial
+| Qué | Resultado |
+| --- | --- |
+| Personas cargadas | Ninguna, en ninguna de las dos hojas |
+| Encabezado, títulos, firmas y certificación | Los mismos textos que la copia del repositorio |
+| Logo | Los mismos bytes |
+| `Hoja1` | Oculta, con sus 90 fórmulas |
+| Tabla | Fila 10 de separación y **28 filas** con recuadro, 11 a 38. La copia del repositorio tenía ocho |
+| Letra | Calibri 10 en la tabla |
+| Rótulos `DELEG`, `SUB DELEG` y `TECN` | **No los trae** |
+| Impresión | Apaisada, sin papel definido ni ajuste de escala. En blanco ya ocupa dos páginas, con las firmas en la segunda |
+| Listas desplegables | Ninguna |
+
+**Responsables.** Como no trae los rótulos, el sistema los escribe en las tres últimas filas de la tabla, en el orden que ya usaba: `DELEG`, `SUB DELEG` y `TECN`. Quedan 25 filas para deportistas. Desde el 26 se agregan.
+
+**Copia sanitizada.** Se quitan el autor, los metadatos de Google Sheets, la descripción de la imagen y los dos correos institucionales de la celda D3. El repositorio es público y la copia anterior ya los omitía. El resto conserva sus bytes.
 
 ## Decisiones ya tomadas
 | Decisión | Fecha |
@@ -19,16 +48,13 @@ Medido sobre la copia sanitizada de APM que ya está en el repositorio. La plant
 
 ## Dónde va el archivo
 ```text
-~/banfield-plantillas/2026/originales/     FORMATO LBF 2026 (1).xls    intacto
-                                           FORMATO LBF 2026 (1).xlsx   guardado desde Excel
-~/banfield-plantillas/2026/sanitizadas/    apm-2026.xlsx               la genera la herramienta de limpieza
+~/banfield-plantillas/2026/originales/     LBF_APM.xlsx     convertida por el responsable; no se modifica
+~/banfield-plantillas/2026/sanitizadas/    apm-2026.xlsx    la genera la herramienta de limpieza
 ```
 
-1. Abrir el `.xls` en Excel y comprobar que no tenga personas cargadas. También en `Hoja1`, que está oculta.
-2. Volver a ocultarla y usar «Guardar como» → «Libro de Excel (.xlsx)», en la misma carpeta.
-3. **No usar «Inspeccionar documento» con todas sus opciones.** Entre ellas está quitar las hojas ocultas, y borraría `Hoja1` con sus 90 fórmulas. El autor y las propiedades los quita la herramienta de limpieza en una copia.
+Para reemplazarla: comprobar que no tenga personas, tampoco en `Hoja1`; volver a ocultarla y guardar como `.xlsx`. **No usar «Inspeccionar documento» con todas sus opciones:** quitaría la hoja oculta con las 90 fórmulas.
 
-La limpieza informa cantidades, tipos y ubicaciones, nunca valores, igual que con Nacional. Leer esa carpeta requiere autorización.
+La limpieza informa cantidades, tipos y ubicaciones, nunca valores, igual que con Nacional.
 
 ## Conversión única a XLSX
 Medida con Excel 16: la copia sanitizada se guardó como `.xls` y se volvió a guardar como `.xlsx`.
@@ -48,15 +74,13 @@ Conviene convertir una sola vez, con Excel, y conservar los dos archivos. Conver
 
 Las celdas vacías sin letra propia toman la de base del libro. No se ve.
 
-🔎 `Hoja1` parece el origen de listas desplegables («Deportista», «Entrenador», «Delegado»). Un `.xls` las guarda solo si usan un nombre definido, y ese nombre sobrevive a la conversión. La copia sanitizada no trae ninguna. Si el original las trae, hoy el validador rechazaría el archivo: habría que admitirlas y enseñar al motor a correrlas, o quitarlas de la copia.
-
 ## Compatibilidad con lo ya construido
 | Pieza | Estado |
 | --- | --- |
 | Motor | Compatible. Con 3, 4, 12 y 30 deportistas cambia la hoja visible y, si se agregan filas, el orden de cálculo y el área de impresión. Excel 16 abre los cuatro sin reparar |
 | Gramática | Falta admitir dos elementos inofensivos que Excel agrega a una imagen al convertir (`hiddenFill` y `hiddenLine`) |
 | Detección del mapa | Hay que escribirla: los rótulos son otros |
-| Validador | Hay que quitar el rechazo de APM y medir la columna de nombres con su letra, Arial 10 |
+| Validador | Hay que quitar el rechazo de APM y medir la columna de nombres con su letra, Calibri 10 |
 | Verificador | Se reutiliza. Hay que admitir sus excepciones |
 | Mensaje de «Inspeccionar documento» | Con una hoja oculta tiene que avisar que no se la quite |
 | Pantalla | Ya informa el tipo. Hay que habilitar la carga y mostrar los campos de APM |
@@ -70,7 +94,7 @@ Las celdas vacías sin letra propia toman la de base del libro. No se ve.
 | Categoría de la lista y disciplina | En el encabezado | No existen |
 | Licencia | Fórmula que copia el documento | LIC / SEG, vacía |
 | Número, nacimiento y documento | Nº · F. NAC. · DNI | Nº DEP · FECHA NAC · NUM DNI |
-| Función | Columna propia | 🔎 En la columna de categoría, solo para los responsables |
+| Función | Columna propia | En la columna de categoría, solo para los responsables |
 
 El mapa guardado admite campos ausentes. Los mapas de Nacional ya guardados se siguen leyendo igual.
 
@@ -103,19 +127,18 @@ Son 48 combinaciones y 48 códigos distintos. En negrita, los tres ejemplos del 
 ### Ambigüedades
 Dentro de esas listas no hay ninguna. Aparecen con lo que quede fuera, porque rama y divisional son texto libre:
 
-| Caso | Problema | Propuesta |
+| Caso | Problema | Qué hace el sistema |
 | --- | --- | --- |
 | Rama o divisional vacía | El código quedaría de dos letras | Ya resuelto: hoy impide exportar |
-| «Femenino», «Masculino» | Darían F y M, y no D y V | Impedir la exportación y pedir «Damas» o «Varones» |
+| «Femenino», «Masculino» | La primera letra daría F y M | Se aceptan como Damas y Varones |
 | «Mixta» | No tiene letra | Impedir la exportación |
 | «Iniciación», «Formativa», «Elite» | Comparten inicial con Intermedia, Federados y Escuela | Impedir la exportación y nombrar las cuatro admitidas |
 | Mayúsculas, tildes, singular y plural | «transicion», «Dama», «Varón», «Federada» | Se aceptan como equivalentes |
 | Varias palabras | «Damas Transición» en un solo campo | Impedir la exportación: no se adivina cuál es cuál |
-| **Prejuvenil** | Compartiría la P con Promocional | Requiere una decisión: ver abajo |
 
-Se recomienda la lista cerrada. Tomar la primera letra de cualquier texto parece más simple, pero escribiría códigos equivocados sin que nadie lo note. El aviso aparece en la vista previa, junto al deportista, y el dato se corrige en sus datos deportivos de la temporada. Solo afecta a APM.
+La lista es cerrada. Tomar la primera letra de cualquier texto parece más simple, pero escribiría códigos equivocados sin que nadie lo note. El aviso aparece en la vista previa, junto al deportista, y el dato se corrige en sus datos deportivos de la temporada. Solo afecta a APM.
 
-**Prejuvenil.** La hoja oculta trae una tabla con otras categorías: Mayores de 19 en adelante, Juveniles de 17 y 18, **Prejuveniles de 15 y 16**, y después las mismas cuatro que usa el sistema. Sus años de nacimiento corresponden a 2021, así que puede ser un resto. El sistema usa una sola tabla, aprobada el 16/12/2026, con Juvenil de 15 a 17 y Mayor desde 18.
+**Edades de la hoja oculta.** Trae otra tabla, con Prejuveniles y años que corresponden a 2021. No se usa.
 
 ## Qué se conserva y qué cambia
 | Parte | Tratamiento |
@@ -125,35 +148,16 @@ Se recomienda la lista cerrada. Tomar la primera letra de cualquier texto parece
 | Imágenes | El logo no se mueve: está arriba de la tabla. Los mismos bytes |
 | Hoja activa | Ya abre en la visible: no hace falta la excepción de Nacional |
 | Textos, estilos, combinaciones, anchos | Iguales |
-| Filas agregadas | Copian una interior. Hoy se copia la última, que tiene otra alineación |
+| Filas agregadas | Copian una interior |
 | Categoría | La abreviatura entra en una línea: se eliminan el ajuste de texto y las filas más altas que hoy agrega el generador |
 
-### Responsables
-Hoy el delegado va en la fila 15 con «DELEG», el entrenador en la 17 con «TECN» y la 16 queda vacía. 🔎 La copia sanitizada no conserva los rótulos originales: con la plantilla oficial se usan los que traiga, y solo se escriben si faltan. La fila 14 vacía tiene el formato de un deportista: con el original se confirma si es un quinto lugar o un separador.
-
 ### Impresión
-La copia no define papel y Excel la toma como Carta; es apaisada, sin ajuste de escala. Medido con Excel 16:
-
-| Deportistas | Páginas | Qué pasa |
-| --- | --- | --- |
-| 3 y 4 | 1 | Entra completa |
-| 12 | 2 | El corte cae en medio de los responsables, y las firmas quedan en otra página |
-| 30 | 3 | Las firmas y la certificación quedan solas en la tercera, y las páginas siguientes no repiten los títulos de las columnas |
-
-## Decisiones pendientes
-| | Decisión | Recomendación |
-| --- | --- | --- |
-| D1 | ¿APM usa las seis categorías del sistema, o tiene Prejuvenil? | Las seis. Si existe Prejuvenil, hacen falta sus edades y otra letra |
-| D2 | ¿Lista cerrada de ramas y divisionales, que impide exportar lo que no conoce? | Sí |
-| D3 | Impresión con más de una página | Conservar papel, márgenes y escala oficiales. Repetir los títulos y cortar sin separar las firmas de los responsables |
-| D4 | Fechas | `dd/mm/aaaa` en las tres (emisión, deportistas y responsables), como en Nacional: el formato convertido depende de la computadora |
-| D5 | Segunda fila de delegación | Vacía, como hoy |
-| D6 | Autorización para leer el `.xlsx` convertido y generar su copia limpia | Necesaria antes de empezar C1a |
+Papel, márgenes y escala quedan como en la plantilla. Con más de una página se repiten los títulos, y el corte cae antes de los responsables: la última página los lleva junto con las firmas y la certificación. Un nombre que no entra en su columna ocupa dos renglones.
 
 ## Unidades propuestas
 | Unidad | Alcance | Riesgo previsto |
 | --- | --- | --- |
-| C1a | Limpieza y copia versionada nueva; mapa de APM; abreviaturas y su control en la vista previa; generación con motor y verificador; retiro del generador anterior. Muestras de 3, 4, 12 y 30 para revisar en Excel | Contrato del archivo y un motivo nuevo que impide exportar |
+| C1a | Limpieza y copia versionada nueva; mapa de APM; abreviaturas y su control en la vista previa; generación con motor y verificador; retiro del generador anterior. Muestras de 3, 10, 12 y 30, con nombres largos, para revisar en Excel | Contrato del archivo y un motivo nuevo que impide exportar |
 | C1b | Validación y carga de plantillas APM desde ADMIN; pantalla, demo y E2E | Seguridad: amplía lo que se admite |
 
 Cada una con RED y GREEN, verificación independiente, RDD, Excel 16 y revisión visual. La copia versionada nueva cambia la revisión de las vistas previas de APM; las versiones confirmadas conservan su archivo.

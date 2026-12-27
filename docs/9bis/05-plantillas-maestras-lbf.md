@@ -1,6 +1,6 @@
 # U10-BIS · Plantillas maestras de la lista de buena fe
 
-**Estado (27/12/2026):** alternativa C y plan aprobados, U10 integrada. El motor (A1), Nacional con su verificador (A2), la validación de plantillas (B1), su almacenamiento y API (B2), el uso de la vigente al generar (B3) y la pantalla (B4) están integrados, con la bandera apagada. APM sigue con el generador anterior; su diseño, por aprobar, está en `06-apm-c1-diseno.md`. Unidades y bitácora en `odd/tasks/u10bis-plantillas-maestras.md`.
+**Estado (27/12/2026):** alternativa C y plan aprobados, U10 integrada. El motor (A1), Nacional con su verificador (A2), la validación de plantillas (B1), su almacenamiento y API (B2), el uso de la vigente al generar (B3) y la pantalla (B4) están integrados, con la bandera apagada. APM sigue con el generador anterior; su diseño, aprobado, está en `06-apm-c1-diseno.md`. Unidades y bitácora en `odd/tasks/u10bis-plantillas-maestras.md`.
 
 ## Resultado buscado
 
@@ -80,7 +80,7 @@ Diseño pendiente de C1, todavía sin implementar.
 | CVT | Cuarta Varones Transición |
 | SDT | Sexta Damas Transición |
 
-- **A definir en C1.** Matriz completa, ambigüedades y decisiones pendientes: `06-apm-c1-diseno.md`.
+- **Definido en C1.** Matriz completa y decisiones definitivas: `06-apm-c1-diseno.md`.
 - **Mientras tanto** sigue el generador actual, con la categoría en texto completo. Nacional usa siempre el texto completo.
 
 ## Diseño técnico
