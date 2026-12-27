@@ -17,6 +17,7 @@ Rama del diseño: `docs/9bis-u10bis-plantillas-maestras` · entrega: un PR por u
 - S11 · Interfaz (B4): «Primero corregí el validador para rechazar plantillas cuya área de impresión excluya participantes o contenido obligatorio. Incorporá pruebas de regresión.» «Después implementá la interfaz ADMIN de gestión de plantillas:» «Carga y validación de archivos.» «Selección de temporada y tipo de competencia.» «Visualización de los campos detectados.» «Descarga de prueba con datos sintéticos.» «Activación mediante confirmación explícita.» «Historial de revisiones y estados.» «Retirada con advertencia clara sobre sus consecuencias.» «Posibilidad de activar un reemplazo sin dejar la temporada sin plantilla.» «Mensajes comprensibles ante errores.» «Diseño coherente con Fase 9-BIS, responsive, accesible y compatible con ambos temas.» «Prepará una demo navegable y comparativas visuales para mi revisión.»
 - S12 · Retiro y Fase 10: «retirar una plantilla sin reemplazo debe impedir nuevas exportaciones para esa escuela, temporada y tipo de competencia, incluso en 2026. Las versiones históricas confirmadas deben permanecer disponibles.» «Documentá para Fase 10 los límites de procesamiento concurrente y los casos menores pendientes del PR #185. Mantené R1 como requisito previo a producción.»
 - S13 · Revisión visual de B4 (L25): «Renombrar la pantalla a «Plantillas de listas de buena fe».» «Reemplazar «Con qué salen las listas» por «Plantilla vigente».» «Mostrar claramente revisión, temporada, tipo, estado y fecha de activación.» «Diferenciar claramente los estados mediante texto, iconos y colores.» «Dejar las referencias técnicas de celdas dentro de un desplegable.» «Si se excluye contenido obligatorio, impedir la activación y explicar cómo solucionarlo.» «Mejorar «Activaciones y retiros» mediante una línea temporal compacta con iconos, revisión y fecha.» «Asegurar que el módulo y grupo correspondiente estén visibles y destacados en el menú lateral al ingresar.» «Resolver todas las observaciones anteriores de RDD.» El pedido completo está en L25.
+- S14 · Cierre de B4 y preparación de C1 (L26): «Mantener el criterio conservador para certificaciones y firmas, con mensajes claros que expliquen cómo corregir la plantilla.» «Resolver en un PR independiente las advertencias duplicadas, la prueba faltante de las tres filas en blanco y las mejoras de legibilidad.» «Presentame la matriz completa de abreviaturas y sus posibles ambigüedades.» «Analizá la conservación de las 90 fórmulas, la hoja oculta, los responsables, las imágenes y la impresión.» «Antes de implementar C1, presentame el diseño definitivo y las decisiones pendientes.»
 
 ## Tasks
 - [x] T0 · Diseño funcional, técnico, riesgos y unidades (S8) · inline
@@ -33,17 +34,20 @@ Rama del diseño: `docs/9bis-u10bis-plantillas-maestras` · entrega: un PR por u
 - [x] B1 · S4, S7 · inline · Validación estructural, de seguridad y de privacidad; detección del mapa por rótulos. Verificación independiente (seguridad). Evidencia en L13 a L16. Integrada (L17, #183, `93b5d15`).
 - [x] B2 · S4, S5, S7 · inline · V46, almacenamiento, API ADMIN, permisos, auditoría y bandera apagada. Verificación independiente (datos, permisos y concurrencia). Implementada, verificada y revisada; evidencia en L18. Integrada (L19, #184, `9df3857`).
 - [x] B3 · S1, S4, S5, S10, S12 · inline · El generador usa la plantilla vigente; se quita la restricción fija a 2026; prueba de que las versiones confirmadas no cambian. Evidencia en L20. Integrada (L21, #185, `d7cf68a`).
-- [ ] B4a · S11, S12 · inline · Validador del área de impresión, `enUso` e `historial` en la API y documentación para Fase 10. PR sobre `main`.
-- [ ] B4b · S4, S11 · inline · Pantalla ADMIN: cargar, revisar, probar, activar, reemplazar y retirar. Responsive, accesible, ambos temas, E2E, demo y comparativas. PR apilado sobre B4a.
-- [ ] B4c · S13 · inline · Mejoras de la revisión visual y observaciones de RDD, sobre los dos PR: el validador en B4a y la pantalla en B4b. Evidencia en L25.
+- [x] B4a · S11, S12 · inline · Validador del área de impresión, `enUso` e `historial` en la API y documentación para Fase 10. PR sobre `main`. Integrada (L26, #186, `680e619`).
+- [x] B4b · S4, S11 · inline · Pantalla ADMIN: cargar, revisar, probar, activar, reemplazar y retirar. Responsive, accesible, ambos temas, E2E, demo y comparativas. PR apilado sobre B4a. Integrada (L26, #187, `8426530`).
+- [x] B4c · S13 · inline · Mejoras de la revisión visual y observaciones de RDD, sobre los dos PR: el validador en B4a y la pantalla en B4b. Evidencia en L25. Aprobada por el responsable (L26).
+- [x] B4d · S11, S14 · inline · Observaciones de RDD que no bloqueaban: mensajes, advertencias duplicadas, límite del pie y legibilidad. Evidencia en L26. Integrada (#188, `a95e86e`).
 
 **Antes de producción** (sin empezar; requiere autorización)
 - [ ] R1 · S9 · Restaurar archivos perdidos del almacenamiento. Diseño en `docs/9bis/05-plantillas-maestras-lbf.md`, «Unidad pendiente». Riesgo alto previsto: datos, permisos y concurrencia.
 
-**Etapa C · APM** (sin empezar; requiere autorización)
-- [ ] C1 · S1, S3, S6 · APM con el motor y la abreviatura interna de categoría; retiro del generador anterior.
+**Etapa C · APM** (diseño por aprobar; sin implementar)
+- [x] C0 · S6, S14 · inline · Diseño definitivo de APM: `docs/9bis/06-apm-c1-diseno.md`. Espera aprobación. Evidencia en L27.
+- [ ] C1a · S1, S3, S6 · Copia limpia, mapa, abreviaturas, generación con el motor y retiro del generador anterior. Requiere el archivo y seis decisiones.
+- [ ] C1b · S4, S6, S7 · Validación y carga de plantillas APM desde ADMIN.
 
-Orden: A1 → A2 → B1 → B2 → B3 → B4a → B4b. C1 entra cuando la autorice el responsable.
+Orden: A1 → A2 → B1 → B2 → B3 → B4a → B4b → B4d. C1a y C1b entran cuando el responsable apruebe el diseño.
 Cada unidad: RED antes de GREEN, suite completa, evaluación RDD con consentimiento si corresponde y CI en verde. Riesgo alto previsto: B1 (seguridad), B2 (migración y permisos) y B3 (contrato del archivo).
 
 ## Log
@@ -335,3 +339,51 @@ RDD aprobó #186 (`fc5f354`) y #187 (`49c27d1`), sin bloqueantes y con observaci
 - **Queda igual que antes:** después de una descarga el foco vuelve al documento; la tecla Tab sigue desde el mismo lugar.
 - **RDD, con el consentimiento del responsable para los dos cambios.** #186 (`fc5f354`..`da7e829`): las dos lentes señalaron que una revisión guardada con los avisos como texto no se podría leer. La bandera nunca se encendió, así que no se esperan filas así, pero no hacía falta depender de ese supuesto. Corregido en `d2d9d15`: se leen los dos formatos. RED y GREEN por la API con PostgreSQL 17; suite del backend, 2257. La corrección se validó y la revisión quedó aprobada. #187 (`49c27d1`..`47e84f6`): aprobada sin correcciones.
 - **Observaciones que no bloquean, pendientes de decisión:** una nota al costado que diga «certificado», «médico» o «secretaria» rechaza el archivo si queda fuera del área de impresión; falta probar el límite de tres filas en blanco del pie; dos advertencias idénticas repetirían el mismo lugar; seis sugerencias de legibilidad (`AreaDeImpresion`, `InspectorCeldas`, `TemplatePanel`, `RevisionList`).
+
+### L26 — 2026-12-27 — B4 aprobada e integrada, observaciones y preparación de C1
+Textual:
+
+> Apruebo visualmente B4.
+>
+> Autorizo integrar #186 y después #187 mediante merge commit, verificando la CI completa de main después de cada integración.
+>
+> Respecto de las observaciones de RDD:
+>
+> - Mantener el criterio conservador para certificaciones y firmas, con mensajes claros que expliquen cómo corregir la plantilla.
+> - Resolver en un PR independiente las advertencias duplicadas, la prueba faltante de las tres filas en blanco y las mejoras de legibilidad.
+>
+> Autorizo integrar ese PR adicional cuando todos los controles correspondientes estén aprobados.
+>
+> Después, avanzá con la preparación de C1 (APM):
+>
+> - Recuperá todas las decisiones funcionales registradas.
+> - Indicame dónde colocar FORMATO LBF 2026 (1).xls.
+> - Evaluá la conversión única a XLSX y la compatibilidad con el motor actual.
+> - Presentame la matriz completa de abreviaturas y sus posibles ambigüedades.
+> - Analizá la conservación de las 90 fórmulas, la hoja oculta, los responsables, las imágenes y la impresión.
+>
+> Antes de implementar C1, presentame el diseño definitivo y las decisiones pendientes.
+>
+> Actualizá ROADMAP, ODD y Engram.
+>
+> Mantené verificación independiente, RDD y CI según corresponda.
+>
+> No actives banderas, no despliegues ni inicies U11 o Fase 10.
+
+- **Integraciones.** #186 en `680e619`, #187 en `8426530` y #188 en `a95e86e`. `main` quedó con sus nueve controles en verde después de #186 y de #187; #188 se integró con sus 18 controles aprobados.
+- **B4d** (`aab9574`, `ed54980`, `0674e32`). Una anotación que nombra una firma o un certificado sigue rechazando el archivo; ahora el mensaje dice cómo resolverlo y otro motivo indica las celdas. Cada advertencia y cada lugar aparecen una vez.
+- RED: tres pruebas fallaron antes de implementar. La de las tres filas en blanco pasó de entrada: la regla se cumplía y faltaba cubrirla. GREEN: backend 2263, frontend 2571.
+- Verificación independiente: 2512 archivos sintéticos con la misma decisión antes y después, salvo los textos agregados. Sin bloqueantes. Sus cuatro notas menores se corrigieron y se volvieron a comprobar.
+- Capturas en cuatro anchos y dos temas: la distribución no cambió.
+- RDD: `medium`, `review_due: false` (`under_budget`).
+- Risk: none. Cambian textos; qué se admite y qué se rechaza queda igual.
+
+### L27 — 2026-12-27 — C1: preparación
+- Diseño en `docs/9bis/06-apm-c1-diseno.md`. No se escribió código del producto.
+- Todo se midió con la copia sanitizada del repositorio. La plantilla del responsable todavía no está en la carpeta privada, y no se leyó esa carpeta.
+- Conversión con Excel 16, ida y vuelta por `.xls`: conserva contenido, estilos visibles, altos, combinaciones, 90 fórmulas con su resultado, hoja oculta e imagen. Cambia el formato de fecha `D/M/YYYY` por el regional.
+- El motor actual completó 3, 4, 12 y 30 deportistas sin cambios de código. Excel los abre sin reparar.
+- El validador rechaza un archivo convertido por dos elementos de imagen que no conoce, además del rechazo previsto de APM.
+- «Inspeccionar documento» ofrece quitar las hojas ocultas: con todas sus opciones borraría las 90 fórmulas.
+- La hoja oculta trae Prejuveniles de 15 y 16 años, que el sistema no tiene y que compartirían inicial con Promocional.
+- Siguiente paso: las seis decisiones del diseño.
