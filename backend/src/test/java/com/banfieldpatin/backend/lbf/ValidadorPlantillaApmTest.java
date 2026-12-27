@@ -35,6 +35,7 @@ class ValidadorPlantillaApmTest {
 	private static final PlantillaApmSintetica CORRIDA = new PlantillaApmSintetica(2, 1, 7);
 	private static final String DIBUJO = "xl/drawings/drawing1.xml";
 	private static final String TEXTOS = "xl/sharedStrings.xml";
+	private static final String TITULO = "LISTA DE BUENA FE  ESCUELA-TRANSICION-INTERMEDIA-FEDERADOS";
 
 	private static RevisionPlantilla apm(byte[] archivo) {
 		return ValidadorPlantilla.revisar(archivo, TipoCompetencia.APM);
@@ -331,6 +332,39 @@ class ValidadorPlantillaApmTest {
 		var revision = ValidadorPlantilla.revisar(LibroSintetico.zip(partes), TipoCompetencia.NACIONAL);
 		assertThat(revision.rechazos()).isEmpty();
 		assertThat(revision.mapa()).isNotNull();
+	}
+
+	/** «INTERMEDIA» está en el título de los dos tipos: si a la de APM le falta una parte, hay que corregir el título, no elegir Nacional. */
+	@ParameterizedTest(name = "{0}")
+	@ValueSource(strings = { "LISTA DE BUENA FE TRANSICION-INTERMEDIA-FEDERADOS", "LISTA DE BUENA FE ESCUELA-INTERMEDIA-FEDERADOS",
+			"LISTA DE BUENA FE ESCUELA-TRANSICION-INTERMEDIA", "LISTA DE BUENA FE ESCUELA-TRANSICION-FEDERADOS", "LISTA DE BUENA FE - INTERMEDIA", "LISTA DE BUENA FE" })
+	void unaApmConElTituloIncompletoNoEsNacional(String titulo) throws Exception {
+		var partes = LibroSintetico.abrir(CORRIDA.bytes());
+		cambiar(partes, TEXTOS, TITULO, titulo);
+		byte[] archivo = LibroSintetico.zip(partes);
+		var revision = apm(archivo);
+		rechaza(revision, Motivo.ESTRUCTURA, "titulada «LISTA DE BUENA FE ESCUELA-TRANSICION-INTERMEDIA-FEDERADOS»");
+		assertThat(revision.rechazos()).extracting(Hallazgo::motivo).doesNotContain(Motivo.OTRO_TIPO);
+		soloDice(ValidadorPlantilla.revisar(archivo, TipoCompetencia.NACIONAL), "es la plantilla APM");
+	}
+
+	/** Sin los títulos de la tabla solo queda el de la hoja: nombrar más de una divisional ya es de APM. */
+	@Test
+	void unaApmSinLosTitulosDeLaTablaTampocoEsNacional() throws Exception {
+		var partes = LibroSintetico.abrir(CORRIDA.bytes());
+		cambiar(partes, TEXTOS, TITULO, "LISTA DE BUENA FE ESCUELA-INTERMEDIA-FEDERADOS");
+		cambiar(partes, TEXTOS, "APELLIDO Y NOMBRE", "NOMBRES");
+		byte[] archivo = LibroSintetico.zip(partes);
+		assertThat(apm(archivo).rechazos()).extracting(Hallazgo::motivo).isNotEmpty().doesNotContain(Motivo.OTRO_TIPO);
+		soloDice(ValidadorPlantilla.revisar(archivo, TipoCompetencia.NACIONAL), "es la plantilla APM");
+	}
+
+	/** Al revés: una Nacional no pasa por APM aunque su título nombre a todas. */
+	@Test
+	void unaNacionalConElTituloDeTodasSeReconoceAlCargarlaComoApm() throws Exception {
+		var partes = LibroSintetico.abrir(new PlantillaSintetica(0, 0, 5).bytes());
+		cambiar(partes, TEXTOS, "FE - INTERMEDIA", "FE ESCUELA-TRANSICION-INTERMEDIA-FEDERADOS");
+		soloDice(apm(LibroSintetico.zip(partes)), "es la plantilla Nacional");
 	}
 
 	private static void soloDice(RevisionPlantilla revision, String mensaje) {

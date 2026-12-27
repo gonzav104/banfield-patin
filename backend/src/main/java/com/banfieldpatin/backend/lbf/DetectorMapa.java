@@ -5,12 +5,12 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
-import java.util.stream.Stream;
 
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellType;
@@ -28,6 +28,8 @@ import com.banfieldpatin.backend.competencias.TipoCompetencia;
  */
 abstract class DetectorMapa {
 
+	private static final String TITULO = "LISTA DE BUENA FE";
+	private static final List<String> DIVISIONALES = List.of("ESCUELA", "TRANSICION", "INTERMEDIA", "FEDERADOS");
 	static final String EMISION = "FECHA DE EMISION";
 	static final String ORGANIZADOR = "ORGANIZADOR";
 	static final String CATEGORIA = "CATEGORIA";
@@ -91,13 +93,28 @@ abstract class DetectorMapa {
 	/** «LISTA DE BUENA FE ESCUELA-TRANSICION-INTERMEDIA-FEDERADOS»: una sola hoja para todos. */
 	static boolean esApm(XSSFSheet hoja) {
 		return textos(hoja).values().stream().flatMap(f -> f.values().stream())
-				.anyMatch(t -> t.startsWith("LISTA DE BUENA FE") && Stream.of("ESCUELA", "TRANSICION", "INTERMEDIA", "FEDERADOS").allMatch(t::contains));
+				.anyMatch(t -> t.startsWith(TITULO) && DIVISIONALES.stream().allMatch(t::contains));
+	}
+
+	/**
+	 * De qué tipo es una hoja titulada «LISTA DE BUENA FE», aunque le falte algo; vacío si no es una lista. Deciden las columnas, que son
+	 * otras en cada tipo: el título de APM también nombra a Intermedia. Sin columnas que reconocer, nombrar a más de una divisional es de APM.
+	 */
+	static Optional<TipoCompetencia> tipoDe(XSSFSheet hoja) {
+		var titulos = textos(hoja).values().stream().flatMap(f -> f.values().stream()).filter(t -> t.startsWith(TITULO)).toList();
+		if (titulos.isEmpty()) {
+			return Optional.empty();
+		}
+		int deApm = leer(hoja, TipoCompetencia.APM).columnas.size();
+		int deNacional = leer(hoja, TipoCompetencia.NACIONAL).columnas.size();
+		boolean apm = deApm == deNacional ? titulos.stream().anyMatch(t -> DIVISIONALES.stream().filter(t::contains).count() > 1) : deApm > deNacional;
+		return Optional.of(apm ? TipoCompetencia.APM : TipoCompetencia.NACIONAL);
 	}
 
 	/** Las celdas con el título de la hoja de carga, de cualquiera de los dos tipos. */
 	static List<CellAddress> titulo(XSSFSheet hoja) {
 		return textos(hoja).entrySet().stream()
-				.flatMap(f -> f.getValue().entrySet().stream().filter(c -> c.getValue().startsWith("LISTA DE BUENA FE") && c.getValue().contains("INTERMEDIA"))
+				.flatMap(f -> f.getValue().entrySet().stream().filter(c -> c.getValue().startsWith(TITULO) && c.getValue().contains("INTERMEDIA"))
 						.map(c -> new CellAddress(f.getKey() - 1, c.getKey() - 1)))
 				.toList();
 	}

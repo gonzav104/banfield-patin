@@ -98,20 +98,15 @@ final class InspectorCeldas {
 
 	// Hoja de carga
 
-	/** Por el título, aunque tenga otros problemas. El de APM también nombra a Intermedia: ante la duda, manda la que se puede completar. */
+	/** Tiene listas, y ninguna es de este tipo. Lo que además tenga mal se explica al cargarla en el suyo. */
 	private boolean esDelOtroTipo(List<XSSFSheet> visibles) {
-		var otro = tipo == TipoCompetencia.APM ? TipoCompetencia.NACIONAL : TipoCompetencia.APM;
-		if (visibles.stream().noneMatch(h -> esDeCarga(h, otro)) || visibles.stream().anyMatch(h -> esDeCarga(h, tipo))
-				|| tipo == TipoCompetencia.NACIONAL && visibles.stream().anyMatch(h -> DetectorMapa.esIntermedia(h) && DetectorMapa.leer(h, tipo).mapa() != null)) {
+		var tipos = visibles.stream().map(DetectorMapa::tipoDe).flatMap(Optional::stream).toList();
+		if (tipos.isEmpty() || tipos.contains(tipo)) {
 			return false;
 		}
-		String nombre = otro == TipoCompetencia.APM ? "APM" : "Nacional";
+		String nombre = tipos.getFirst() == TipoCompetencia.APM ? "APM" : "Nacional";
 		rechazar(Motivo.OTRO_TIPO, "Este archivo es la plantilla " + nombre + ". Elegí " + nombre + " en el tipo de lista y volvé a cargarlo.");
 		return true;
-	}
-
-	private static boolean esDeCarga(XSSFSheet hoja, TipoCompetencia tipo) {
-		return DetectorMapa.esApm(hoja) ? tipo == TipoCompetencia.APM : tipo == TipoCompetencia.NACIONAL && DetectorMapa.esIntermedia(hoja);
 	}
 
 	private void nacional(List<XSSFSheet> visibles) {
