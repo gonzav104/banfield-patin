@@ -156,6 +156,36 @@ class PlantillasListaRuntimeDbTest {
 		});
 	}
 
+	/** Las dos numeran sus revisiones y su vigencia por separado. */
+	@Test
+	void apmTieneSusPropiasRevisionesYSuVigencia() throws Exception {
+		enBase((url, owner, sinUso, e) -> {
+			conceder(url, "f7", "u10bis");
+			var servicio = Entorno.de(url, true).servicio();
+			var admin = new UsuarioAutenticado(e.admin(), e.escuela(), null, Rol.ADMIN);
+			UUID nacional = servicio.cargar(admin, e.temporada(), NACIONAL, PlantillasDePrueba.oficial(), SIN_DATOS).plantilla().id();
+			servicio.probar(admin, nacional, SIN_DATOS);
+			servicio.activar(admin, nacional, 0, SIN_DATOS);
+
+			var primera = servicio.cargar(admin, e.temporada(), TipoCompetencia.APM, PlantillasDePrueba.apmOficial(), SIN_DATOS);
+			assertThat(primera.plantilla()).extracting(PlantillaRespuesta::tipo, PlantillaRespuesta::revision, p -> p.mapa().institucion(), p -> p.mapa().categoria(),
+					p -> p.mapa().columnas().club()).containsExactly(TipoCompetencia.APM, 1, null, null, "F");
+			assertThat(servicio.cargar(admin, e.temporada(), TipoCompetencia.APM, PlantillasDePrueba.apmOficial(), SIN_DATOS).repetida()).isTrue();
+			UUID id = primera.plantilla().id();
+			falla("PLANTILLA_SIN_PRUEBA", () -> servicio.activar(admin, id, 0, SIN_DATOS));
+			assertThat(servicio.probar(admin, id, SIN_DATOS).nombre()).isEqualTo("plantilla-apm-r1-prueba.xlsx");
+			servicio.activar(admin, id, 0, SIN_DATOS);
+			UUID otra = servicio.cargar(admin, e.temporada(), TipoCompetencia.APM, PlantillasDePrueba.apm(12), SIN_DATOS).plantilla().id();
+			servicio.probar(admin, otra, SIN_DATOS);
+			falla("EDICION_DESACTUALIZADA", () -> servicio.activar(admin, otra, 0, SIN_DATOS));
+			servicio.activar(admin, otra, 1, SIN_DATOS);
+			servicio.retirar(admin, otra, 2, SIN_DATOS);
+
+			assertThat(servicio.listar(admin, e.temporada())).extracting(PlantillasPorTipo::tipo, PlantillasPorTipo::version, p -> p.revisiones().size(),
+					PlantillasPorTipo::enUso).containsExactly(tuple(TipoCompetencia.APM, "3", 2, PlantillaEnUso.NINGUNA), tuple(NACIONAL, "1", 1, PlantillaEnUso.CARGADA));
+		});
+	}
+
 	/** Lo mismo que decide el generador: la copia de 2026 deja de usarse con la primera activación y un retiro no la recupera. */
 	@Test
 	void informaConQuePlantillaSalenLasListas() throws Exception {
@@ -190,6 +220,7 @@ class PlantillasListaRuntimeDbTest {
 			var entorno = Entorno.de(url, true);
 			var admin = new UsuarioAutenticado(e.admin(), e.escuela(), null, Rol.ADMIN);
 			for (var caso : List.of(Map.entry(NACIONAL, PlantillasDePrueba.conDatos()), Map.entry(TipoCompetencia.APM, PlantillasDePrueba.oficial()),
+					Map.entry(NACIONAL, PlantillasDePrueba.apmOficial()),
 					Map.entry(NACIONAL, new byte[0]))) {
 				assertThatThrownBy(() -> entorno.servicio().cargar(admin, e.temporada(), caso.getKey(), caso.getValue(), SIN_DATOS))
 						.isInstanceOfSatisfying(ExcepcionNegocio.class, x -> {
@@ -201,7 +232,7 @@ class PlantillasListaRuntimeDbTest {
 			assertThat(entorno.objetos()).isEmpty();
 			assertThat(owner.sql("SELECT count(*) FROM gestion_patin.lista_plantilla").query(Integer.class).single()).isZero();
 			assertThat(owner.sql("SELECT accion || detalle::text FROM gestion_patin.auditoria WHERE accion LIKE 'LISTA_PLANTILLA%' ORDER BY id")
-					.query(String.class).list()).hasSize(3).allMatch(t -> t.startsWith("LISTA_PLANTILLA_RECHAZADA") && !t.contains("Inventada"))
+					.query(String.class).list()).hasSize(4).allMatch(t -> t.startsWith("LISTA_PLANTILLA_RECHAZADA") && !t.contains("Inventada"))
 					.first().asString().contains("DATOS_PERSONALES");
 		});
 	}

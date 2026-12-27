@@ -37,8 +37,7 @@ final class ListaExcel {
 			throw new IllegalArgumentException("La lista tiene datos faltantes.");
 		}
 		return switch (lista.formato()) {
-			// La carga de plantillas APM todavía no está habilitada.
-			case APM -> throw new PlantillaNoCompatibleException("El sistema todavía no completa plantillas APM.");
+			case APM -> ListaApm.escribir(plantilla, mapa, lista, emision);
 			case NACIONAL -> ListaNacional.escribir(plantilla, mapa, lista, emision);
 		};
 	}

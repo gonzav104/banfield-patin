@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -108,6 +109,8 @@ final class InspectorPaquete {
 	static final String DANIADO = "El archivo está dañado o incompleto. " + REMEDIO;
 	static final String NO_ES_UN_LIBRO = "El archivo no es un libro de Excel (.xlsx).";
 	private static final String DEMASIADO = "El contenido del archivo supera el máximo de una plantilla.";
+	/** Con una hoja oculta, el inspector ofrece quitarla junto con lo demás. */
+	private static final String CONSERVAR_OCULTAS = " No quites la hoja oculta si es parte de la plantilla oficial.";
 	static final String INSPECCIONAR = "En Excel: Archivo, Información, Comprobar si hay problemas, Inspeccionar documento. Quitá lo que encuentre y guardalo.";
 
 	private final PaqueteXlsx paquete;
@@ -128,6 +131,7 @@ final class InspectorPaquete {
 	private final Set<String> hojas = new HashSet<>();
 	private int estilos;
 	private boolean abrible = true;
+	private boolean conHojasOcultas;
 
 	private InspectorPaquete(PaqueteXlsx paquete) {
 		this.paquete = paquete;
@@ -146,7 +150,12 @@ final class InspectorPaquete {
 			ValidadorPlantilla.registrar(e);
 			inspector.daniado();
 		}
-		return new Resultado(inspector.abrible, inspector.rechazos, inspector.avisos);
+		return new Resultado(inspector.abrible, inspector.conHojasOcultas ? inspector.advertidos() : inspector.rechazos, inspector.avisos);
+	}
+
+	private Set<Hallazgo> advertidos() {
+		return rechazos.stream().map(h -> h.mensaje().endsWith(INSPECCIONAR) ? new Hallazgo(h.motivo(), h.mensaje() + CONSERVAR_OCULTAS) : h)
+				.collect(Collectors.toCollection(LinkedHashSet::new));
 	}
 
 	private void revisar() {
@@ -297,6 +306,7 @@ final class InspectorPaquete {
 		for (Element hoja : elementos(documentos.get(libro), "sheet")) {
 			numero++;
 			hojas.add(hoja.getAttribute("name"));
+			conHojasOcultas |= hoja.getAttribute("state").equals("hidden");
 			String parte = destinos.get(hoja.getAttributeNS(RELACION, "id"));
 			if (!"worksheet".equals(partes.get(parte)) || lugares.put(parte, lugar(numero, hoja.getAttribute("name"))) != null) {
 				daniado();

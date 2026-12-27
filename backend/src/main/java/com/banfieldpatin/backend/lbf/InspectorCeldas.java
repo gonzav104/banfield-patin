@@ -9,7 +9,9 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
+import java.util.stream.StreamSupport;
 
 import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.ss.usermodel.DateUtil;
@@ -33,20 +35,32 @@ import com.banfieldpatin.backend.lbf.RevisionPlantilla.Motivo;
 final class InspectorCeldas {
 
 	private static final int CELDAS_POR_MENSAJE = 12;
-	private static final double ANCHO_NOMBRE = 37.38;
 	/** Excel redondea el ancho a píxeles enteros al guardar. */
 	private static final double TOLERANCIA = 0.06;
 	private static final String ARREGLO_DEL_AREA = "Ampliala o quitala en Diseño de página, Área de impresión.";
 	/** Una nota que nombra una firma o un certificado se trata como si lo fuera. */
 	private static final String SI_ES_UNA_ANOTACION = " Si es una anotación que no es parte del modelo oficial, borrala.";
-	private static final String LETRA = "Arial";
-	private static final int PUNTOS = 12;
-	/** La letra de base define cuántos píxeles mide cada carácter de ancho de columna. */
-	private static final int PUNTOS_DE_BASE = 11;
+	private static final String ARIAL = "Arial";
+	private static final String CALIBRI = "Calibri";
 	private static final Pattern LETRA_DE_PAGINA = Pattern.compile("&\"([^\",]*)(?:,(?:Regular|Bold|Italic|Bold Italic|Normal|Negrita|Cursiva|Negrita Cursiva))?\"");
+
+	/**
+	 * Lo que se midió con la plantilla oficial de cada tipo, y con lo que se calculan los renglones de un nombre largo.
+	 *
+	 * @param base puntos de la letra de base, Arial: define cuántos píxeles mide cada carácter de ancho de columna
+	 * @param puntos los de la letra de la tabla
+	 */
+	private record Medidas(int base, int puntos, double anchoNombre, String letraNombre) {
+	}
+
+	private static final Medidas NACIONAL = new Medidas(11, 12, 37.38, ARIAL);
+	/** El entrenador puede venir en Arial, como en la oficial. */
+	private static final Medidas APM = new Medidas(10, 10, 38.63, CALIBRI);
+	private static final double ANCHO_CLUB_APM = 14;
 
 	private final XSSFWorkbook libro;
 	private final TipoCompetencia tipo;
+	private final Medidas medidas;
 	private final Set<Hallazgo> rechazos = new LinkedHashSet<>();
 	private final Set<Hallazgo> avisos = new LinkedHashSet<>();
 	private MapaPlantilla mapa;
@@ -54,6 +68,7 @@ final class InspectorCeldas {
 	private InspectorCeldas(XSSFWorkbook libro, TipoCompetencia tipo) {
 		this.libro = libro;
 		this.tipo = tipo;
+		this.medidas = tipo == TipoCompetencia.APM ? APM : NACIONAL;
 	}
 
 	record Resultado(MapaPlantilla mapa, Set<Hallazgo> rechazos, Set<Hallazgo> avisos) {
@@ -61,35 +76,85 @@ final class InspectorCeldas {
 
 	static Resultado revisar(XSSFWorkbook libro, TipoCompetencia tipo) {
 		var inspector = new InspectorCeldas(libro, tipo);
-		if (tipo == TipoCompetencia.APM) {
-			inspector.rechazar(Motivo.ESTRUCTURA, "Todavía no se admiten plantillas APM: falta el modelo oficial en blanco para reconocer sus datos.");
+		var visibles = IntStream.range(0, libro.getNumberOfSheets()).filter(i -> libro.getSheetVisibility(i) == SheetVisibility.VISIBLE)
+				.mapToObj(libro::getSheetAt).toList();
+		if (inspector.esDelOtroTipo(visibles)) {
+			// Mirarla con los rótulos del tipo equivocado solo agregaría motivos que no lo son.
+			return new Resultado(null, inspector.rechazos, inspector.avisos);
 		}
-		List<XSSFSheet> intermedias = new ArrayList<>();
 		for (int i = 0; i < libro.getNumberOfSheets(); i++) {
-			var hoja = libro.getSheetAt(i);
-			inspector.hoja(hoja, i);
-			if (libro.getSheetVisibility(i) == SheetVisibility.VISIBLE && DetectorMapa.esIntermedia(hoja)) {
-				intermedias.add(hoja);
-			}
+			inspector.hoja(libro.getSheetAt(i), i);
 		}
-		if (tipo == TipoCompetencia.NACIONAL) {
-			inspector.intermedia(intermedias);
+		if (tipo == TipoCompetencia.APM) {
+			inspector.apm(visibles);
+		}
+		else {
+			inspector.nacional(visibles);
 		}
 		return new Resultado(inspector.mapa, inspector.rechazos, inspector.avisos);
 	}
 
 	// Hoja de carga
 
-	private void intermedia(List<XSSFSheet> intermedias) {
-		if (intermedias.size() != 1) {
+	/** Con el título de las dos, manda la que se puede completar. */
+	private boolean esDelOtroTipo(List<XSSFSheet> visibles) {
+		var otro = tipo == TipoCompetencia.APM ? TipoCompetencia.NACIONAL : TipoCompetencia.APM;
+		if (visibles.stream().anyMatch(h -> esDeCarga(h, tipo) && DetectorMapa.leer(h, tipo).mapa() != null)
+				|| visibles.stream().noneMatch(h -> esDeCarga(h, otro) && DetectorMapa.leer(h, otro).mapa() != null)) {
+			return false;
+		}
+		String nombre = otro == TipoCompetencia.APM ? "APM" : "Nacional";
+		rechazar(Motivo.ESTRUCTURA, "Este archivo es la plantilla " + nombre + ". Elegí " + nombre + " en el tipo de lista y volvé a cargarlo.");
+		return true;
+	}
+
+	private static boolean esDeCarga(XSSFSheet hoja, TipoCompetencia tipo) {
+		return tipo == TipoCompetencia.APM ? DetectorMapa.esApm(hoja) : DetectorMapa.esIntermedia(hoja);
+	}
+
+	private void nacional(List<XSSFSheet> visibles) {
+		var intermedias = visibles.stream().filter(DetectorMapa::esIntermedia).toList();
+		if (intermedias.size() == 1) {
+			hojaDeCarga(intermedias.getFirst());
+		}
+		else {
 			rechazar(Motivo.ESTRUCTURA, intermedias.isEmpty()
 					? "No se encontró la hoja Intermedia. Tiene que estar visible y titulada «LISTA DE BUENA FE - INTERMEDIA»."
 					: "Hay más de una hoja Intermedia: no se sabe cuál completar.");
-			return;
 		}
-		var hoja = intermedias.getFirst();
+	}
+
+	private void apm(List<XSSFSheet> visibles) {
+		var candidatas = visibles.stream().filter(DetectorMapa::esApm).toList();
+		if (candidatas.size() == 1) {
+			hojaDeCarga(candidatas.getFirst());
+			partesOficiales(candidatas.getFirst());
+		}
+		else if (candidatas.size() > 1) {
+			rechazar(Motivo.ESTRUCTURA, "Hay más de una hoja de carga: no se sabe cuál completar.");
+		}
+		else {
+			rechazar(Motivo.ESTRUCTURA, "No se encontró la hoja de carga. Tiene que estar visible y titulada «LISTA DE BUENA FE ESCUELA-TRANSICION-INTERMEDIA-FEDERADOS».");
+		}
+	}
+
+	/** Lo que trae la plantilla APM oficial y es fácil perder al prepararla. Una nueva podría no traerlo: lo decide una persona. */
+	private void partesOficiales(XSSFSheet hoja) {
+		boolean conFormulas = IntStream.range(0, libro.getNumberOfSheets()).filter(i -> libro.getSheetVisibility(i) != SheetVisibility.VISIBLE)
+				.mapToObj(libro::getSheetAt).flatMap(oculta -> StreamSupport.stream(oculta.spliterator(), false))
+				.flatMap(fila -> StreamSupport.stream(fila.spliterator(), false)).anyMatch(celda -> celda.getCellType() == CellType.FORMULA);
+		if (!conFormulas) {
+			avisar(Motivo.ESTRUCTURA, "El archivo no tiene la hoja oculta con fórmulas que trae la plantilla oficial de 2026. Si la mostraste para revisarla, volvé a ocultarla. "
+					+ "Si la quitaste con Inspeccionar documento, cargá una copia que la conserve.", null);
+		}
+		if (hoja.getDrawingPatriarch() == null || hoja.getDrawingPatriarch().getShapes().isEmpty()) {
+			avisar(Motivo.ESTRUCTURA, "La lista no tiene ninguna imagen, y la plantilla oficial de 2026 trae el logo. Comprobá que no falte.", lugar(hoja));
+		}
+	}
+
+	private void hojaDeCarga(XSSFSheet hoja) {
 		String lugar = lugar(hoja);
-		var detector = DetectorMapa.leer(hoja);
+		var detector = DetectorMapa.leer(hoja, tipo);
 		detector.problemas().forEach(p -> rechazar(Motivo.ESTRUCTURA, lugar + ": " + p + "."));
 		informar(detector.columnasDeDatos().stream().filter(c -> columnaOculta(hoja, c - 1)).map(DetectorMapa::letras).toList(),
 				c -> rechazar(Motivo.ESTRUCTURA, lugar + ": tiene ocultas columnas que se completan: " + c + ". Mostralas."));
@@ -98,7 +163,8 @@ final class InspectorCeldas {
 		if (hoja.getRepeatingRows() != null || hoja.getRepeatingColumns() != null) {
 			rechazar(Motivo.ESTRUCTURA, lugar + ": ya repite títulos al imprimir. Quitalos en Diseño de página, Imprimir títulos: el sistema agrega los suyos.");
 		}
-		if (hoja.getRowBreaks().length > 0) {
+		// Nacional se ajusta a una página de ancho y Excel ignora los de columna; APM se imprime como la plantilla.
+		if (hoja.getRowBreaks().length > 0 || tipo == TipoCompetencia.APM && hoja.getColumnBreaks().length > 0) {
 			rechazar(Motivo.ESTRUCTURA, lugar + ": ya tiene saltos de página. Quitalos en Diseño de página: el sistema los calcula para cada lista.");
 		}
 		mapa = detector.mapa();
@@ -152,21 +218,42 @@ final class InspectorCeldas {
 	/** Las líneas de un nombre largo se calculan con ese ancho y esa letra. */
 	private void nombres(XSSFSheet hoja, String lugar) {
 		int columna = FormulaXlsx.columna(mapa.columnas().nombre()) - 1;
-		if (Math.abs(hoja.getColumnWidth(columna) / 256.0 - ANCHO_NOMBRE) > TOLERANCIA) {
+		if (otroAncho(hoja, columna, medidas.anchoNombre())) {
 			rechazar(Motivo.ESTRUCTURA, lugar + ": la columna de nombres tiene otro ancho. Los nombres largos podrían salir cortados: hay que medirla de nuevo.");
 		}
 		var base = libro.getFontAt((int) libro.getStylesSource().getCellStyleXfAt(0).getFontId());
-		if (!LETRA.equals(base.getFontName()) || base.getFontHeightInPoints() != PUNTOS_DE_BASE) {
+		if (!ARIAL.equals(base.getFontName()) || base.getFontHeightInPoints() != medidas.base()) {
 			rechazar(Motivo.ESTRUCTURA, "El libro usa otra letra de base, que cambia el ancho de las columnas. Los nombres largos podrían salir cortados: hay que medirla de nuevo.");
 		}
-		for (int fila = mapa.primeraFila(); fila <= mapa.finDeTabla(); fila++) {
-			var celda = hoja.getRow(fila - 1) == null ? null : hoja.getRow(fila - 1).getCell(columna);
-			var letra = celda == null ? null : celda.getCellStyle().getFont();
-			if (letra == null || !LETRA.equals(letra.getFontName()) || letra.getFontHeightInPoints() != PUNTOS || letra.getBold() || letra.getItalic()) {
-				rechazar(Motivo.ESTRUCTURA, lugar + ": la columna de nombres usa otra letra. Los nombres largos podrían salir cortados: hay que medirla de nuevo.");
-				return;
-			}
+		// Los de los responsables de APM se miden como si estuvieran en Arial, que es más ancha: sirve también para Calibri.
+		if (IntStream.rangeClosed(mapa.primeraFila(), mapa.finDeTabla())
+				.anyMatch(fila -> !conLetra(hoja, fila, columna, medidas.letraNombre()) && !(fila > mapa.ultimaFila() && conLetra(hoja, fila, columna, ARIAL)))) {
+			rechazar(Motivo.ESTRUCTURA, lugar + ": la columna de nombres usa otra letra. Los nombres largos podrían salir cortados: hay que medirla de nuevo.");
 		}
+		if (tipo == TipoCompetencia.APM) {
+			club(hoja, lugar);
+		}
+	}
+
+	/** El club también se parte en renglones si no entra. Se mide en Arial. */
+	private void club(XSSFSheet hoja, String lugar) {
+		int columna = FormulaXlsx.columna(mapa.columnas().club()) - 1;
+		if (otroAncho(hoja, columna, ANCHO_CLUB_APM)) {
+			rechazar(Motivo.ESTRUCTURA, lugar + ": la columna del club tiene otro ancho. Un nombre largo podría salir cortado: hay que medirla de nuevo.");
+		}
+		if (IntStream.rangeClosed(mapa.primeraFila(), mapa.ultimaFila()).anyMatch(fila -> !conLetra(hoja, fila, columna, CALIBRI) && !conLetra(hoja, fila, columna, ARIAL))) {
+			rechazar(Motivo.ESTRUCTURA, lugar + ": la columna del club usa otra letra. Un nombre largo podría salir cortado: hay que medirla de nuevo.");
+		}
+	}
+
+	private static boolean otroAncho(XSSFSheet hoja, int columna, double medido) {
+		return Math.abs(hoja.getColumnWidth(columna) / 256.0 - medido) > TOLERANCIA;
+	}
+
+	private boolean conLetra(XSSFSheet hoja, int fila, int columna, String nombre) {
+		var celda = hoja.getRow(fila - 1) == null ? null : hoja.getRow(fila - 1).getCell(columna);
+		var letra = celda == null ? null : celda.getCellStyle().getFont();
+		return letra != null && nombre.equals(letra.getFontName()) && letra.getFontHeightInPoints() == medidas.puntos() && !letra.getBold() && !letra.getItalic();
 	}
 
 	// Todas las hojas
@@ -178,12 +265,14 @@ final class InspectorCeldas {
 		}
 		switch (libro.getSheetVisibility(indice)) {
 			case VERY_HIDDEN -> rechazar(Motivo.CONTENIDO_OCULTO, lugar + " está oculta y Excel no permite mostrarla.");
-			case HIDDEN -> avisar(Motivo.CONTENIDO_OCULTO, "El archivo tiene una hoja oculta. Mostrala en Excel y comprobá que no tenga datos de personas.", lugar);
+			case HIDDEN -> avisar(Motivo.CONTENIDO_OCULTO, tipo == TipoCompetencia.APM
+					? "El archivo tiene una hoja oculta. La plantilla oficial trae una con fórmulas: no la borres. Mostrala en Excel, comprobá que no tenga datos de personas y volvé a ocultarla."
+					: "El archivo tiene una hoja oculta. Mostrala en Excel y comprobá que no tenga datos de personas.", lugar);
 			default -> { }
 		}
 		pagina(hoja, lugar);
-		var detector = DetectorMapa.leer(hoja);
-		boolean conTabla = tipo == TipoCompetencia.NACIONAL && detector.tieneTabla();
+		var detector = DetectorMapa.leer(hoja, tipo);
+		boolean conTabla = detector.tieneTabla();
 		List<String> cubiertas = new ArrayList<>();
 		List<String> llenas = new ArrayList<>();
 		List<String> resultados = new ArrayList<>();

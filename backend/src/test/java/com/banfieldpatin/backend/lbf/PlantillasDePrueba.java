@@ -2,7 +2,7 @@ package com.banfieldpatin.backend.lbf;
 
 import java.io.IOException;
 
-/** Plantillas Nacional distintas y sin datos de personas, para las pruebas de otros paquetes. */
+/** Plantillas distintas y sin datos de personas, para las pruebas de otros paquetes. */
 public final class PlantillasDePrueba {
 
 	private PlantillasDePrueba() {
@@ -15,6 +15,15 @@ public final class PlantillasDePrueba {
 	/** Los mismos rótulos en otro lugar y con {@code capacidad} filas: cada capacidad da un archivo distinto. */
 	public static byte[] sintetica(int capacidad) {
 		return new PlantillaSintetica(2, 1, capacidad).bytes();
+	}
+
+	public static byte[] apmOficial() throws IOException {
+		return PlantillaAnual.APM_2026.abrir();
+	}
+
+	/** Como {@link #sintetica}, para APM. */
+	public static byte[] apm(int capacidad) {
+		return new PlantillaApmSintetica(2, 1, capacidad).bytes();
 	}
 
 	/** Una anotación al costado, fuera del área de impresión ({@code completa}), o un área que además corta la firma. */
