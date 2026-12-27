@@ -12,17 +12,20 @@ import { readWorkbook, unzip } from './support/xlsx';
 /**
  * REAL flow of the good-faith list templates (U10-BIS): browser -> Vite proxy -> Spring backend -> PostgreSQL and the Storage double. A season
  * without a template cannot generate lists; ADMIN uploads, tests, activates, replaces and withdraws one, and what was confirmed stays.
- * The disposable E2E backend enables LISTA_PLANTILLAS_HABILITADAS (the product default stays disabled). The file is the blank template of
- * the repository and everything else is synthetic. Requires an enrolled administrator.
+ * The disposable E2E backend enables LISTA_PLANTILLAS_HABILITADAS (the product default stays disabled). National and APM go through the
+ * same steps, each on its own. The files are the blank templates of the repository and everything else is synthetic. Requires an enrolled administrator.
  */
 test.describe.configure({ mode: 'serial' });
 
 const YEAR = Number(schoolToday().slice(0, 4)) + 6; // a season of its own: nothing is activated
 const suffix = randomBytes(3).toString('hex');
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-const BLANK = readFileSync(fileURLToPath(new URL('../../backend/src/main/resources/lbf/2026/nacional.xlsx', import.meta.url)));
+const official = (name: string) => readFileSync(fileURLToPath(new URL(`../../backend/src/main/resources/lbf/2026/${name}.xlsx`, import.meta.url)));
+const BLANK = official('nacional');
+const BLANK_APM = official('apm');
 const TITLE = 'Plantillas de listas de buena fe';
 const SHEET = 'LBF_Modelo_Intermedia';
+const APM_SHEET = 'LBF APM 2026';
 
 const ZIP_VERSION = 20; // 2.0
 const u16 = (value: number) => { const bytes = Buffer.alloc(2); bytes.writeUInt16LE(value); return bytes; };
@@ -56,6 +59,7 @@ let context: BrowserContext;
 let admin: Page;
 let seasonId = '';
 let competitionId = '';
+let apmCompetitionId = '';
 
 test.beforeAll(async ({ browser }) => {
   context = await browser.newContext({ baseURL: 'http://127.0.0.1:5173', viewport: { width: 1280, height: 800 } });
@@ -65,15 +69,19 @@ test.beforeAll(async ({ browser }) => {
   seasonId = (await seed.season(YEAR)).id;
   const athlete = await seed.createAthlete({ nombre: 'Alma', apellido: `Plantilla${suffix}`, fechaNacimiento: `${YEAR - 11}-05-01` });
   await seed.addSportsRow(athlete.id, seasonId, { categoria: 'Sub-11', rama: 'Damas', divisional: 'Intermedia', numeroCorredor: String(100_000 + (randomBytes(4).readUInt32BE() % 800_000)), estadoDeportivo: 'ACTIVO' });
-  competitionId = (await seed.closedCompetition(
-    { temporadaId: seasonId, nombre: `Nacional Plantilla ${suffix}`, tipo: 'NACIONAL', fecha: `${YEAR}-06-20`, fechaLimiteConfirmacion: `${YEAR}-06-10T20:00:00-03:00` }, [athlete.id])).id;
+  const competition = async (tipo: 'NACIONAL' | 'APM', nombre: string) => (await seed.closedCompetition(
+    { temporadaId: seasonId, nombre: `${nombre} Plantilla ${suffix}`, tipo, fecha: `${YEAR}-06-20`, fechaLimiteConfirmacion: `${YEAR}-06-10T20:00:00-03:00` }, [athlete.id])).id;
+  competitionId = await competition('NACIONAL', 'Nacional');
+  apmCompetitionId = await competition('APM', 'Metropolitano');
   dbQuery("UPDATE gestion_patin.escuela SET nombre_federativo = 'Club E2E' WHERE id = (SELECT escuela_id FROM gestion_patin.competencia WHERE id = :'id')", { id: competitionId });
-  const put = async (path: string, data: unknown) => {
-    const answer = await context.request.put(`/api/admin/competencias/${competitionId}/lista-buena-fe/${path}`, { data, headers: await csrfHeaders(context.request) });
+  const put = async (id: string, path: string, data: unknown) => {
+    const answer = await context.request.put(`/api/admin/competencias/${id}/lista-buena-fe/${path}`, { data, headers: await csrfHeaders(context.request) });
     expect(answer.ok(), `${path}: ${answer.status()}`).toBe(true);
   };
-  await put('cabecera', { organizador: 'Liga Sintetica', categoriaEncabezado: null, versionEsperada: '0' });
-  for (const role of ['ENTRENADOR', 'DELEGADO']) await put(`responsables/${role}`, { apellido: 'Staff', nombre: role, dni: '20111222', fechaNacimiento: '1990-01-01', versionEsperada: '0' });
+  for (const id of [competitionId, apmCompetitionId]) {
+    await put(id, 'cabecera', { organizador: 'Liga Sintetica', categoriaEncabezado: null, versionEsperada: '0' });
+    for (const role of ['ENTRENADOR', 'DELEGADO']) await put(id, `responsables/${role}`, { apellido: 'Staff', nombre: role, dni: '20111222', fechaNacimiento: '1990-01-01', versionEsperada: '0' });
+  }
 });
 
 test.afterAll(async () => {
@@ -203,4 +211,64 @@ test('a replacement takes over without a gap, and a withdrawal stops new lists b
   await expect(admin.getByRole('list', { name: 'Datos faltantes' })).toContainText('no hay una plantilla aprobada para la temporada');
   await expect(admin.getByRole('button', { name: 'Descargar borrador' })).toBeDisabled();
   expect(readWorkbook(await download('Descargar versión 1', 'lista-buena-fe-v1.xlsx')).cell(SHEET, 'E13')).toBe(`Plantilla${suffix} Alma`);
+});
+
+test('an APM template follows the same steps on its own, and keeps the hidden sheet, the formulas and the logo', async () => {
+  await admin.goto(`/admin/competencias/plantillas?temporada=${seasonId}&tipo=APM`);
+  // What happened with the National templates does not show here.
+  await expect(admin.getByText(`Todavía no hay plantillas APM de ${YEAR} cargadas.`)).toBeVisible();
+  await expect(inUse()).toContainText(`No se pueden generar listas APM de ${YEAR} hasta que actives una plantilla`);
+  await expectUsable('APM templates, empty season');
+
+  await upload('Nacional.xlsx', BLANK);
+  await expect(admin.getByRole('alert')).toContainText('Este archivo es la plantilla Nacional. Elegí Nacional en el tipo de lista');
+  await expect(admin.getByRole('alert').getByRole('listitem')).toHaveCount(1); // no other reason that would mislead
+  await expectUsable('APM templates, rejected file');
+
+  await upload('Modelo APM.xlsx', BLANK_APM);
+  await expect(admin.getByText(/La plantilla pasó los controles: es la revisión 1/)).toBeVisible();
+  const field = (name: string) => revision(1).locator('dl > div').filter({ has: admin.getByText(name, { exact: true }) }).locator('dd');
+  await expect(field('Deportistas')).toHaveText('Filas 11 a 35');
+  await expect(field('Subdelegado')).toHaveText('Fila 37, sin datos');
+  await expect(field('Club')).toHaveText('F');
+  await expect(revision(1).getByRole('note')).toContainText('no la borres');
+  await expectUsable('APM templates, uploaded revision');
+
+  const trialBytes = await download('Descargar la prueba de la revisión 1', `plantilla-apm-${YEAR}-r1-prueba.xlsx`);
+  const trial = readWorkbook(trialBytes);
+  expect(trial.sheets).toEqual([APM_SHEET, 'Hoja1']);
+  expect(Object.keys(trial.images)).toEqual(['xl/media/image1.jpg']);
+  expect([trial.cell(APM_SHEET, 'D11'), trial.cell(APM_SHEET, 'F11'), trial.cell(APM_SHEET, 'H11')]).toEqual(['Persona de prueba', 'Club de prueba', '90000001']);
+  // The hidden sheet goes out byte for byte: it is a part of its own in the file.
+  const hidden = (file: Buffer) => [...unzip(file)].filter(([name, content]) => /worksheets\/sheet\d+\.xml$/.test(name) && content.includes('<f')).map(([, content]) => content.toString('utf8'));
+  expect(hidden(BLANK_APM)).toHaveLength(1);
+  expect(hidden(trialBytes)).toEqual(hidden(BLANK_APM));
+  expect((await download('Descargar el original de la revisión 1', `plantilla-apm-${YEAR}-r1.xlsx`)).equals(BLANK_APM)).toBe(true);
+  await activate(1, true);
+  await expect(fact('Estado')).toHaveText('Vigente');
+  await expect(fact('Tipo')).toHaveText('APM');
+
+  // The other type stays as it was: withdrawn.
+  await admin.getByRole('tab', { name: 'Nacional' }).click();
+  await expect(fact('Estado')).toHaveText('Sin plantilla');
+
+  await admin.goto(`/admin/competencias/${apmCompetitionId}?pestana=lista`);
+  await admin.getByRole('button', { name: 'Confirmar versión definitiva' }).click();
+  await admin.getByRole('dialog').getByRole('button', { name: 'Confirmar', exact: true }).click();
+  await expect(admin.getByText('Versión 1 confirmada.')).toBeVisible();
+  const confirmed = () => download('Descargar versión 1', 'lista-buena-fe-v1.xlsx').then((bytes) => { const book = readWorkbook(bytes); return ['D8', 'D11', 'E11', 'F11'].map((cell) => book.cell(APM_SHEET, cell)); });
+  const listed = ['Liga Sintetica', `Plantilla${suffix} Alma`, expect.stringMatching(/^[MJCQSP]DI$/), 'Club E2E'];
+  expect(await confirmed()).toEqual(listed);
+
+  await admin.goto(`/admin/competencias/plantillas?temporada=${seasonId}&tipo=APM`);
+  await admin.getByRole('button', { name: 'Retirar la plantilla vigente' }).click();
+  const dialog = admin.getByRole('dialog', { name: 'Retirar la plantilla vigente' });
+  await expect(dialog).toContainText(`listas APM de ${YEAR}`);
+  await dialog.getByRole('checkbox').check();
+  await dialog.getByRole('button', { name: 'Retirar', exact: true }).click();
+  await expect(fact('Estado')).toHaveText('Sin plantilla');
+  await admin.goto(`/admin/competencias/${apmCompetitionId}?pestana=lista`);
+  await expect(admin.getByRole('list', { name: 'Datos faltantes' })).toContainText('no hay una plantilla aprobada para la temporada');
+  await expect(admin.getByRole('button', { name: 'Descargar borrador' })).toBeDisabled();
+  expect(await confirmed()).toEqual(listed);
 });

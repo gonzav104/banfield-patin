@@ -11,13 +11,14 @@ const idSchema = z.string().regex(/^[A-Za-z0-9-]{1,64}$/);
 /** Under the competitions key: changing the template in force changes the previews of the lists. */
 export const templatesKey = [...competitionsKey, 'templates'] as const;
 
+/** An APM list has no institution or category of its own in the heading: both come empty, and the club of each person has a column. */
 const fieldMapSchema = z.object({
   hoja: z.string(),
   emision: z.string(),
-  institucion: z.string(),
+  institucion: z.string().nullish(),
   evento: z.string(),
   organizador: z.string(),
-  categoria: z.string(),
+  categoria: z.string().nullish(),
   titulos: z.number(),
   primeraFila: z.number(),
   capacidad: z.number(),
@@ -25,7 +26,7 @@ const fieldMapSchema = z.object({
   filaDelegado: z.number(),
   columnas: z.object({
     orden: z.string(), licencia: z.string(), numero: z.string(), funcion: z.string(),
-    nombre: z.string(), nacimiento: z.string(), documento: z.string(), categoria: z.string(),
+    nombre: z.string(), nacimiento: z.string(), documento: z.string(), categoria: z.string(), club: z.string().nullish(),
   }),
 });
 export type FieldMap = z.infer<typeof fieldMapSchema>;

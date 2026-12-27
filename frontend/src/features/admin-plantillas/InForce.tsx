@@ -33,7 +33,6 @@ export function InForce({ templates, year, scope, disabled, onWithdraw }: {
 }) {
   const current = templates.revisiones.find((r) => r.vigente);
   const activated = templates.historial[0]; // newest first: with a template in force, it is its activation
-  const canUpload = templates.tipo !== 'APM';
   return (
     <section aria-labelledby="in-force-title" className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5">
       <div className="flex min-h-11 items-center justify-between gap-3">
@@ -47,10 +46,10 @@ export function InForce({ templates, year, scope, disabled, onWithdraw }: {
         <Fact name="Tipo">{TYPE_LABELS[templates.tipo]}</Fact>
         {current && activated ? <Fact name="Activada el" className="col-span-2">{formatInstant(activated.ocurridoEn)}</Fact> : null}
       </dl>
-      {templates.enUso === 'SISTEMA' ? <p className="max-w-prose text-sm text-muted">Es la copia que trae el sistema.{canUpload ? ' Se usa hasta que actives una cargada acá.' : ''}</p> : null}
+      {templates.enUso === 'SISTEMA' ? <p className="max-w-prose text-sm text-muted">Es la copia que trae el sistema. Se usa hasta que actives una cargada acá.</p> : null}
       {templates.enUso === 'NINGUNA' ? (
         <Alert tone="error" icon="circle-alert" role="note">
-          No se pueden generar listas {scope}{canUpload ? ' hasta que actives una plantilla' : ''}. Las versiones ya confirmadas se siguen descargando desde cada competencia.
+          No se pueden generar listas {scope} hasta que actives una plantilla. Las versiones ya confirmadas se siguen descargando desde cada competencia.
         </Alert>
       ) : null}
     </section>

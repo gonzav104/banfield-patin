@@ -93,6 +93,7 @@ export function UploadTemplate({ seasonId, type, known, file, disabled, onFile, 
       <div className="space-y-1">
         <h2 id={`${id}-title`} className="text-xl font-bold">Cargar una plantilla</h2>
         <p className="max-w-prose text-sm text-muted">El Excel oficial en blanco, sin deportistas ni datos de personas. El sistema lo comprueba antes de guardarlo.</p>
+        {type === 'APM' ? <p className="max-w-prose text-sm text-muted">Conservá la hoja oculta del archivo oficial: es parte de la plantilla.</p> : null}
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <input id={`${id}-file`} ref={input} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={busy}
