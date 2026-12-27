@@ -276,6 +276,31 @@ class ValidadorPlantillaTest {
 		})), Motivo.ESTRUCTURA, "deja afuera otros textos oficiales");
 	}
 
+	/** El texto puede salir de una fórmula, con su resultado guardado o sin él. */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', quoteCharacter = '`', value = {
+			"\"FIRMA Y SELLO\" | FIRMA Y SELLO | las firmas",
+			"\"FIRMA Y SELLO\" | `` | las firmas",
+			"L1 | CERTIFICACIÓN MÉDICA | la certificación médica" })
+	void rechazaUnAreaDeImpresionQueDejaAfueraUnaFormulaConTextoObligatorio(String formula, String resultado, String afuera) {
+		rechaza(nacional(CORRIDA.bytes((hoja, libro) -> {
+			var celda = celda(hoja, "C27");
+			celda.setCellFormula(formula);
+			celda.setCellValue(resultado);
+			libro.setPrintArea(libro.getSheetIndex(hoja), "$B$7:$I$25");
+		})), Motivo.ESTRUCTURA, "deja afuera " + afuera + ". Ampliala");
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "*", "-", "—", "___" })
+	void unSignoSueltoFueraDelAreaDeImpresionNoEsUnTextoOficial(String signo) {
+		var revision = nacional(CORRIDA.bytes((hoja, libro) -> {
+			celda(hoja, "L9").setCellValue(signo);
+			libro.setPrintArea(libro.getSheetIndex(hoja), "$B$7:$I$24");
+		}));
+		assertThat(revision.rechazos()).isEmpty();
+	}
+
 	/** Una anotación al costado no es parte del formulario: lo decide ADMIN. */
 	@Test
 	void avisaLoQueQuedaFueraDelAreaDeImpresion() {

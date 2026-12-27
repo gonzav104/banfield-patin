@@ -21,6 +21,7 @@ final class AreaDeImpresion {
 	private static final SpreadsheetVersion EXCEL = SpreadsheetVersion.EXCEL2007;
 	/** Filas en blanco que puede haber entre dos partes del pie. En la de 2026 son dos. */
 	private static final int SEPARACION = 3;
+	private static final Pattern ENTRE_COMILLAS = Pattern.compile("\"([^\"]*)\"");
 	private static final Pattern FIRMA = Pattern.compile("\\b(FIRMAS?|SECRETARI[OA]|PRESIDENT[EA])\\b");
 	private static final Pattern CERTIFICACION = Pattern.compile("\\b(CERTIFIC\\p{L}+|MEDIC[OA]S?|POLIZA)\\b");
 
@@ -90,7 +91,7 @@ final class AreaDeImpresion {
 		}
 		// Con lo anterior ya alcanza para corregirla: nombrar también cada rótulo solo agregaría ruido.
 		int pie = finDelPie(hoja, mapa.finDeTabla(), columnas.getMin(), columnas.getMax());
-		if (faltan.isEmpty() && afuera.stream().anyMatch(celda -> Conocido.texto(celda.getStringCellValue())
+		if (faltan.isEmpty() && afuera.stream().anyMatch(celda -> oficial(celda)
 				|| celda.getRowIndex() >= mapa.finDeTabla() && celda.getRowIndex() < pie && celda.getColumnIndex() >= columnas.getMin()
 						&& celda.getColumnIndex() <= columnas.getMax())) {
 			faltan.add("otros textos oficiales");
@@ -111,7 +112,7 @@ final class AreaDeImpresion {
 	}
 
 	private static boolean conTexto(Cell celda) {
-		return celda != null && celda.getCellType() == CellType.STRING && !celda.getStringCellValue().isBlank();
+		return celda != null && !textos(celda).isEmpty();
 	}
 
 	private static List<Cell> textosAfuera(CellRangeAddress area, XSSFSheet hoja) {
@@ -125,7 +126,20 @@ final class AreaDeImpresion {
 	}
 
 	private static boolean dice(Cell celda, Pattern palabras) {
-		return palabras.matcher(Conocido.normalizar(celda.getStringCellValue())).find();
+		return textos(celda).stream().anyMatch(texto -> palabras.matcher(Conocido.normalizar(texto)).find());
+	}
+
+	/** Un signo suelto no dice nada: no es un texto del formulario. */
+	private static boolean oficial(Cell celda) {
+		return textos(celda).stream().anyMatch(texto -> !Conocido.normalizar(texto).isEmpty() && Conocido.texto(texto));
+	}
+
+	/** Lo que muestra una celda. De una fórmula, su resultado guardado y lo que escribe entre comillas: el resultado puede faltar o ser viejo. */
+	private static List<String> textos(Cell celda) {
+		boolean formula = celda.getCellType() == CellType.FORMULA;
+		var mostrado = (formula ? celda.getCachedFormulaResultType() : celda.getCellType()) == CellType.STRING ? Stream.of(celda.getStringCellValue()) : Stream.<String>empty();
+		var escrito = formula ? ENTRE_COMILLAS.matcher(celda.getCellFormula()).results().map(m -> m.group(1)) : Stream.<String>empty();
+		return Stream.concat(mostrado, escrito).filter(texto -> !texto.isBlank()).toList();
 	}
 
 	/** Una imagen que llega justo al borde de una celda termina, con desplazamiento cero, en la siguiente. */

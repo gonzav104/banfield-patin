@@ -254,7 +254,7 @@ Vaciar una lista usada no alcanza: en la prueba de viabilidad los textos borrado
 | Más de una, o la que señala otra hoja | Se rechaza: cada una se imprime en hojas separadas, y la otra no dice nada de Intermedia |
 | Deja afuera otro contenido, como una anotación al costado o parte de una imagen | Se avisa: lo decide ADMIN |
 
-Las firmas y la certificación se reconocen por sus palabras. También es obligatorio todo texto de las plantillas aprobadas y el pie: lo que sigue a la tabla con hasta tres filas en blanco de por medio, aunque sea nuevo.
+Las firmas y la certificación se reconocen por sus palabras, también si las escribe una fórmula. Un signo suelto, como un guion, no cuenta como texto oficial. También es obligatorio todo texto de las plantillas aprobadas y el pie: lo que sigue a la tabla con hasta tres filas en blanco de por medio, aunque sea nuevo.
 
 Al agregar filas, el área crece con la tabla.
 
