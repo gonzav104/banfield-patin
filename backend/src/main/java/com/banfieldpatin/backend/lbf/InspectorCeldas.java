@@ -38,7 +38,7 @@ final class InspectorCeldas {
 	private static final double TOLERANCIA = 0.06;
 	private static final String ARREGLO_DEL_AREA = "Ampliala o quitala en Diseño de página, Área de impresión.";
 	/** Una nota que nombra una firma o un certificado se trata como si lo fuera. */
-	private static final String SI_ES_UNA_ANOTACION = " Si es una anotación que no hace falta en la lista, borrala.";
+	private static final String SI_ES_UNA_ANOTACION = " Si es una anotación que no es parte del modelo oficial, borrala.";
 	private static final String LETRA = "Arial";
 	private static final int PUNTOS = 12;
 	/** La letra de base define cuántos píxeles mide cada carácter de ancho de columna. */
@@ -132,7 +132,7 @@ final class InspectorCeldas {
 		if (!faltan.partes().isEmpty()) {
 			rechazar(Motivo.ESTRUCTURA, lugar + ": el área de impresión deja afuera " + enumerar(faltan.partes()) + ". " + ARREGLO_DEL_AREA
 					+ (faltan.textos().isEmpty() ? "" : SI_ES_UNA_ANOTACION));
-			informar(faltan.textos(), c -> rechazar(Motivo.ESTRUCTURA, lugar + ": el texto que quedó fuera del área de impresión está en " + c + "."));
+			informar(faltan.textos(), c -> rechazar(Motivo.ESTRUCTURA, lugar + ": lo que quedó fuera del área de impresión está en " + c + "."));
 			return;
 		}
 		List<String> afuera = new ArrayList<>();

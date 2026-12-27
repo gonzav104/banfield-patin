@@ -75,7 +75,9 @@ final class AreaDeImpresion {
 		if (!otros.isEmpty()) {
 			partes.add("otros textos oficiales");
 		}
-		var textos = Stream.of(firmas, certificacion, otros).flatMap(List::stream).map(celda -> celda.getAddress().formatAsString()).distinct().toList();
+		// En el orden de la hoja, y una sola vez si nombra las dos cosas.
+		var textos = afuera.stream().filter(celda -> firmas.contains(celda) || certificacion.contains(celda) || otros.contains(celda))
+				.map(celda -> celda.getAddress().formatAsString()).toList();
 		return new Faltantes(partes, textos);
 	}
 

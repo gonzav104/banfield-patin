@@ -305,8 +305,19 @@ class ValidadorPlantillaTest {
 		}));
 		assertThat(revision.rechazos()).extracting(Hallazgo::mensaje).containsExactly(
 				"Hoja «LBF_Modelo_Intermedia»: el área de impresión deja afuera " + afuera + ". Ampliala o quitala en Diseño de página, Área de impresión. "
-						+ "Si es una anotación que no hace falta en la lista, borrala.",
-				"Hoja «LBF_Modelo_Intermedia»: el texto que quedó fuera del área de impresión está en L9.");
+						+ "Si es una anotación que no es parte del modelo oficial, borrala.",
+				"Hoja «LBF_Modelo_Intermedia»: lo que quedó fuera del área de impresión está en L9.");
+	}
+
+	@Test
+	void ubicaLosTextosQueFaltanEnElOrdenDeLaHojaYUnaSolaVez() {
+		var revision = nacional(CORRIDA.bytes((hoja, libro) -> {
+			celda(hoja, "L9").setCellValue("Pedir el certificado");
+			celda(hoja, "L10").setCellValue("Firma del médico");
+			celda(hoja, "L11").setCellValue("Firma");
+			libro.setPrintArea(libro.getSheetIndex(hoja), "$B$7:$I$24");
+		}));
+		assertThat(revision.rechazos()).last().extracting(Hallazgo::mensaje).asString().endsWith("está en L9, L10, L11.");
 	}
 
 	/** Cuando falta otra cosa, borrar no es una solución. */
