@@ -535,3 +535,7 @@ El mismo mensaje pide el plan de U11, que tiene su propio documento, y mantiene:
 - **Comprobaciones:** backend 2401 sin fallas. 2562 archivos del corpus de Nacional y 2500 variantes de APM: misma admisión y mismo mapa que antes de esta corrección. E2E de plantillas con backend y PostgreSQL: 5 de 5.
 - **Deuda técnica:** las cuatro observaciones de legibilidad, en `docs/9bis/06-apm-c1-diseno.md`.
 - **U10-BIS, cierre del desarrollo:** etapas A, B y C terminadas. Queda fuera de este cierre lo que ya estaba separado: R1, obligatoria antes de producción, y P2, a cargo del responsable. La bandera sigue apagada y nada está desplegado.
+- **Recheck:** 0 de 160 combinaciones nombran el tipo equivocado y la admisión no cambió. Queda una observación menor, registrada en `docs/9bis/06-apm-c1-diseno.md`.
+- **RDD:** la corrección (`dd95360..a5202b7`) da riesgo medio y no pide revisión (`under_budget`).
+- **CI de #191:** 18 de 18 en `a5202b7`. Una corrida de la suite normal falló por `SupabaseAlmacenLecturaTest`, una prueba intermitente ajena a este cambio: la otra corrida del mismo commit pasó, y la repetida también.
+- **Integrado:** #191 con merge commit, `main` en `bdc979d`. CI de `main`: 9 de 9.
