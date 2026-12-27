@@ -138,11 +138,11 @@ final class InspectorCeldas {
 				afuera.add(((XSSFCell) c).getReference());
 			}
 		}));
-		informar(afuera, c -> avisar(Motivo.ESTRUCTURA, lugar + ": el contenido de " + c + " no se imprime, porque queda fuera del área de impresión. Comprobá que no haga falta."));
+		informar(afuera, c -> avisar(Motivo.ESTRUCTURA, "Hay contenido que no se va a imprimir, porque está fuera del área de impresión. Comprobá que no haga falta en la lista.",
+				lugar + ": " + c));
 		var dibujos = hoja.getDrawingPatriarch();
-		if (dibujos != null && dibujos.getShapes().stream().anyMatch(d -> d.getAnchor() instanceof XSSFClientAnchor a
-				&& !(area.isInRange(a.getRow1(), a.getCol1()) && area.isInRange(a.getRow2(), a.getCol2())))) {
-			avisar(Motivo.ESTRUCTURA, lugar + ": una imagen no se imprime entera, porque queda fuera del área de impresión. Comprobá que no haga falta.");
+		if (dibujos != null && dibujos.getShapes().stream().anyMatch(d -> d.getAnchor() instanceof XSSFClientAnchor a && !AreaDeImpresion.contiene(area, a))) {
+			avisar(Motivo.ESTRUCTURA, "Una imagen no se imprime entera, porque una parte está fuera del área de impresión. Comprobá que no haga falta en la lista.", lugar);
 		}
 	}
 
@@ -171,11 +171,11 @@ final class InspectorCeldas {
 	private void hoja(XSSFSheet hoja, int indice) {
 		String lugar = lugar(hoja);
 		if (!Conocido.hoja(hoja.getSheetName())) {
-			clasificarTexto(hoja.getSheetName(), "El nombre de la hoja " + (indice + 1));
+			clasificarTexto(hoja.getSheetName(), "El nombre de la hoja " + (indice + 1), null);
 		}
 		switch (libro.getSheetVisibility(indice)) {
 			case VERY_HIDDEN -> rechazar(Motivo.CONTENIDO_OCULTO, lugar + " está oculta y Excel no permite mostrarla.");
-			case HIDDEN -> avisar(Motivo.CONTENIDO_OCULTO, lugar + " está oculta. Mostrala en Excel y comprobá que no tenga datos de personas.");
+			case HIDDEN -> avisar(Motivo.CONTENIDO_OCULTO, "El archivo tiene una hoja oculta. Mostrala en Excel y comprobá que no tenga datos de personas.", lugar);
 			default -> { }
 		}
 		pagina(hoja, lugar);
@@ -222,7 +222,7 @@ final class InspectorCeldas {
 				+ InspectorPaquete.REMEDIO));
 		informar(formulas, c -> rechazar(Motivo.ESTRUCTURA, lugar + ": la fórmula de la celda " + c + " no copia el documento de su fila."));
 		informar(personales, c -> rechazar(Motivo.DATOS_PERSONALES, lugar + ": " + "parece haber un documento, un teléfono, un correo o una carpeta en " + c + ". Borralo."));
-		informar(desconocidas, c -> avisar(Motivo.DATOS_PERSONALES, lugar + ": hay contenido que no está en las plantillas aprobadas en " + c + ". Comprobá que no sean datos de una persona."));
+		informar(desconocidas, c -> avisar(Motivo.DATOS_PERSONALES, "Hay contenido que no está en las plantillas aprobadas. Comprobá que no sean datos de una persona.", lugar + ": " + c));
 	}
 
 	private void pagina(XSSFSheet hoja, String lugar) {
@@ -236,15 +236,15 @@ final class InspectorCeldas {
 				.map(t -> LETRA_DE_PAGINA.matcher(t).replaceAll(m -> Conocido.interno(m.group(1)) ? " " : Matcher.quoteReplacement(" " + m.group(1) + " ")))
 				.map(t -> t.replaceAll("&K[0-9A-Fa-f]{6}|&[0-9]{1,3}(?![0-9])|&[A-Za-z]", " "))
 				.filter(t -> !Set.of("", "PAGINA", "PAGINA DE", "DE").contains(Conocido.normalizar(t)))
-				.forEach(t -> clasificarTexto(t, lugar + ": el encabezado o pie de página"));
+				.forEach(t -> clasificarTexto(t, "El encabezado o pie de página", lugar));
 	}
 
-	private void clasificarTexto(String texto, String donde) {
+	private void clasificarTexto(String texto, String que, String lugar) {
 		if (DatoPersonal.enTexto(texto)) {
-			rechazar(Motivo.DATOS_PERSONALES, donde + " parece tener un documento, un teléfono, un correo o una carpeta. Cambialo.");
+			rechazar(Motivo.DATOS_PERSONALES, (lugar == null ? "" : lugar + ": ") + que + " parece tener un documento, un teléfono, un correo o una carpeta. Cambialo.");
 		}
 		else {
-			avisar(Motivo.DATOS_PERSONALES, donde + " no está en las plantillas aprobadas. Comprobá que no nombre a una persona.");
+			avisar(Motivo.DATOS_PERSONALES, que + " no está en las plantillas aprobadas. Comprobá que no nombre a una persona.", lugar);
 		}
 	}
 
@@ -308,7 +308,7 @@ final class InspectorCeldas {
 		rechazos.add(new Hallazgo(motivo, mensaje));
 	}
 
-	private void avisar(Motivo motivo, String mensaje) {
-		avisos.add(new Hallazgo(motivo, mensaje));
+	private void avisar(Motivo motivo, String mensaje, String detalle) {
+		avisos.add(new Hallazgo(motivo, mensaje, detalle));
 	}
 }

@@ -185,6 +185,23 @@ class PlantillasListaHttpDbTest {
 		}
 	}
 
+	/** Lo que falta para que la lista valga no se carga; lo que tiene que mirar una persona se guarda con su lugar aparte. */
+	@Test
+	void sinLaFirmaNoSeCargaYUnAvisoDiceQueMirarYDonde() throws Exception {
+		var sinFirma = cargar("", partes(PlantillasDePrueba.conAnotacion(false)));
+		assertThat(codigo(sinFirma)).isEqualTo("422 PLANTILLA_RECHAZADA");
+		assertThat(JsonPath.<List<String>>read(texto(sinFirma), "$.detalles[*].mensaje")).singleElement().asString().contains("deja afuera las firmas");
+		assertThat(OBJETOS).isEmpty();
+		assertThat(cargar("", partes(PlantillasDePrueba.conAnotacion(true))).statusCode()).isEqualTo(201);
+		var avisos = JsonPath.<List<Map<String, String>>>read(texto(enviar("GET", "?temporadaId=" + temporada, null)), "$[?(@.tipo=='NACIONAL')].revisiones[0].avisos[*]");
+		assertThat(avisos).extracting(a -> a.get("motivo")).containsExactlyInAnyOrder("DATOS_PERSONALES", "ESTRUCTURA");
+		assertThat(avisos).allSatisfy(a -> {
+			assertThat(a).containsOnlyKeys("motivo", "mensaje", "detalle");
+			assertThat(a.get("mensaje")).doesNotContain("K9");
+			assertThat(a.get("detalle")).contains("LBF_Modelo_Intermedia", "K9").doesNotContain("instructivo");
+		});
+	}
+
 	@Test
 	void cargaPruebaActivaYDescargaElOriginalExacto(CapturedOutput salida) throws Exception {
 		byte[] oficial = PlantillasDePrueba.oficial();

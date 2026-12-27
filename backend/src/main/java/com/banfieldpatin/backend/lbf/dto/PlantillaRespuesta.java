@@ -20,5 +20,5 @@ public record PlantillaRespuesta(@Schema(requiredMode = Schema.RequiredMode.REQU
 		@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Se generó al menos una prueba de esta revisión") boolean probada,
 		@Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean vigente,
 		@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Dónde se escribe cada dato") MapaPlantilla mapa,
-		@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Lo que ADMIN debe mirar antes de activar") List<String> avisos) {
+		@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Lo que ADMIN debe mirar antes de activar") List<AvisoPlantilla> avisos) {
 }

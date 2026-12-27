@@ -17,6 +17,14 @@ public final class PlantillasDePrueba {
 		return new PlantillaSintetica(2, 1, capacidad).bytes();
 	}
 
+	/** Una anotación al costado, fuera del área de impresión ({@code completa}), o un área que además corta la firma. */
+	public static byte[] conAnotacion(boolean completa) {
+		return new PlantillaSintetica(0, 0, 8).bytes((hoja, libro) -> {
+			PlantillaSintetica.celda(hoja, "K9").setCellValue("Ver instructivo");
+			libro.setPrintArea(libro.getSheetIndex(hoja), completa ? "$A$1:$H$25" : "$A$1:$H$22");
+		});
+	}
+
 	/** Con el nombre de una persona inventada donde va un deportista. */
 	public static byte[] conDatos() {
 		return new PlantillaSintetica(0, 0, 8).bytes((hoja, libro) -> PlantillaSintetica.celda(hoja, "E13").setCellValue("Inventada Persona"));
