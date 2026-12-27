@@ -138,7 +138,7 @@ class InspectorPaqueteTest {
 			}
 			else {
 				assertThat(revision.rechazos()).isEmpty();
-				assertThat(revision.avisos()).extracting(Hallazgo::mensaje).singleElement().asString().contains(mensaje).doesNotContain(PERSONA);
+				assertThat(revision.avisos()).extracting(ValidadorPlantillaTest::completo).singleElement().asString().contains(mensaje).doesNotContain(PERSONA);
 			}
 		}
 	}
@@ -349,7 +349,7 @@ class InspectorPaqueteTest {
 		conImpresora(partes, "Impresora sin nombre propio");
 		var revision = revisar(partes);
 		assertThat(revision.rechazos()).isEmpty();
-		assertThat(revision.avisos()).extracting(Hallazgo::mensaje).singleElement().asString().contains("impresora");
+		assertThat(revision.avisos()).extracting(ValidadorPlantillaTest::completo).singleElement().asString().contains("impresora");
 		partes = oficial();
 		conImpresora(partes, "\\\\SERVIDOR\\Impresora");
 		assertThat(revisar(partes).rechazos()).isEmpty();

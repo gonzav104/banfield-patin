@@ -21,7 +21,15 @@ record RevisionPlantilla(MapaPlantilla mapa, List<Hallazgo> rechazos, List<Halla
 		ESTRUCTURA
 	}
 
-	record Hallazgo(Motivo motivo, String mensaje) {
+	/**
+	 * @param mensaje de un rechazo, con el lugar incluido; de un aviso, solo la explicación
+	 * @param detalle en un aviso, hoja y celdas donde mirar; nulo si no hay un lugar que nombrar
+	 */
+	record Hallazgo(Motivo motivo, String mensaje, String detalle) {
+
+		Hallazgo(Motivo motivo, String mensaje) {
+			this(motivo, mensaje, null);
+		}
 	}
 
 	boolean admitida() {

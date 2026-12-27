@@ -247,13 +247,15 @@ Vaciar una lista usada no alcanza: en la prueba de viabilidad los textos borrado
 | Área de Intermedia | Resultado |
 | --- | --- |
 | Ninguna, o por columnas o filas enteras que cubren todo | Se admite |
-| Deja afuera el título, el encabezado, los títulos de las columnas, un deportista, un responsable o una columna de la tabla | Se rechaza y se nombra lo que falta |
+| Deja afuera el título, el encabezado, los títulos de las columnas, un deportista, un responsable, una columna de la tabla, las firmas, la certificación médica u otro texto oficial | Se rechaza y se nombra lo que falta |
 | Más de una, o la que señala otra hoja | Se rechaza: cada una se imprime en hojas separadas, y la otra no dice nada de Intermedia |
-| Deja afuera otro contenido, como la firma o una imagen | Se avisa: lo decide ADMIN |
+| Deja afuera otro contenido, como una anotación al costado o parte de una imagen | Se avisa: lo decide ADMIN |
+
+Las firmas y la certificación se reconocen por sus palabras. También es obligatorio todo texto de las plantillas aprobadas y el pie: lo que sigue a la tabla con hasta tres filas en blanco de por medio, aunque sea nuevo.
 
 Al agregar filas, el área crece con la tabla.
 
-**Avisos.** Un programa no distingue un nombre de un texto de la asociación. Todo texto, número, fórmula o resultado guardado, imagen, encabezado de página y nombre de hoja, estilo, fuente, formato o tema que no esté en las plantillas aprobadas ni sea propio de Excel (`nombres-de-excel.txt`) se informa para que ADMIN lo mire. También se avisa de una hoja oculta y del nombre de la impresora. Un aviso no impide cargar: la pantalla los muestra antes de activar.
+**Avisos.** Un programa no distingue un nombre de un texto de la asociación. Todo texto, número, fórmula o resultado guardado, imagen, encabezado de página y nombre de hoja, estilo, fuente, formato o tema que no esté en las plantillas aprobadas ni sea propio de Excel (`nombres-de-excel.txt`) se informa para que ADMIN lo mire. También se avisa de una hoja oculta y del nombre de la impresora. Un aviso no impide cargar: la pantalla los muestra antes de activar. Cada uno lleva `motivo`, `mensaje`, que explica qué comprobar, y `detalle`, con la hoja y las celdas; puede ser nulo.
 
 **Remedio comprobado con Excel 16.** Al guardar, Excel anota la carpeta del usuario y su nombre. «Inspeccionar documento» quita ambos, los comentarios y el autor, y el mensaje lo indica. No quita los datos de la impresora: por eso son un aviso y no un rechazo.
 

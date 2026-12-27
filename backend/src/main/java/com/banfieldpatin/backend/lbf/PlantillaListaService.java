@@ -36,7 +36,7 @@ import com.banfieldpatin.backend.documentos.carga.CargaDocumentalService;
 import com.banfieldpatin.backend.familias.FamiliaAdminService;
 import com.banfieldpatin.backend.lbf.PlantillasGuardadas.Registro;
 import com.banfieldpatin.backend.lbf.PlantillasGuardadas.Vigencia;
-import com.banfieldpatin.backend.lbf.RevisionPlantilla.Hallazgo;
+import com.banfieldpatin.backend.lbf.dto.AvisoPlantilla;
 import com.banfieldpatin.backend.lbf.dto.EventoPlantilla;
 import com.banfieldpatin.backend.lbf.dto.PlantillaEnUso;
 import com.banfieldpatin.backend.lbf.dto.PlantillaRespuesta;
@@ -147,7 +147,7 @@ public class PlantillaListaService {
 					""").param("id", id).param("escuela", escuela).param("temporada", temporada).param("tipo", tipo.name())
 					.param("revision", numero).param("bucket", destino.bucketInterno()).param("objeto", destino.objetoIdInterno())
 					.param("tamanio", contenido.length).param("sha", huella).param("mapa", json.writeValueAsString(revision.mapa()))
-					.param("avisos", json.writeValueAsString(revision.avisos().stream().map(Hallazgo::mensaje).toList()))
+					.param("avisos", json.writeValueAsString(revision.avisos().stream().map(a -> new AvisoPlantilla(a.motivo().name(), a.mensaje(), a.detalle())).toList()))
 					.param("actor", admin.id()).update();
 			auditar(admin, AccionAuditoria.LISTA_PLANTILLA_CARGADA, id, temporada, tipo, Map.of("revision", numero), solicitud);
 			return new Carga(conHuella(escuela, temporada, tipo, huella).orElseThrow(), false);
@@ -272,7 +272,7 @@ public class PlantillaListaService {
 			UUID id = rs.getObject(1, UUID.class);
 			return new PlantillaRespuesta(id, rs.getObject(2, UUID.class), TipoCompetencia.valueOf(rs.getString(3)), rs.getInt(4), rs.getLong(5),
 					rs.getString(6), rs.getObject(7, OffsetDateTime.class), rs.getBoolean(10), id.equals(vigencia.plantilla()), guardadas.mapa(rs.getString(8)),
-					List.of(json.readValue(rs.getString(9), String[].class)));
+					List.of(json.readValue(rs.getString(9), AvisoPlantilla[].class)));
 		}).list();
 	}
 

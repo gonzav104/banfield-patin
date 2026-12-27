@@ -22,6 +22,8 @@ class ListaNacionalTest {
 
 	private static final int FILAS = 4;
 	private static final int COLUMNAS = 2;
+	/** Filas entre el final de la tabla y la firma. */
+	private static final int FIRMA = 3;
 
 	private static MapaPlantilla mapa(byte[] plantilla) {
 		var revision = ValidadorPlantilla.revisar(plantilla, TipoCompetencia.NACIONAL);
@@ -128,13 +130,13 @@ class ListaNacionalTest {
 	@Test
 	void elAreaDeImpresionCreceConLaTabla() throws Exception {
 		byte[] plantilla = sintetica(hoja -> {
-			int ultima = mapa(sintetica(h -> { })).finDeTabla();
+			int ultima = mapa(sintetica(h -> { })).finDeTabla() + FIRMA;
 			hoja.getWorkbook().setPrintArea(hoja.getWorkbook().getSheetIndex(hoja), "$A$1:$Z$" + ultima);
 		});
 		var mapa = mapa(plantilla);
 		byte[] bytes = ListaExcel.escribir(plantilla, mapa, ListasDePrueba.lista(TipoCompetencia.NACIONAL, 40), ListasDePrueba.EMISION);
 		try (var libro = new XSSFWorkbook(new ByteArrayInputStream(bytes))) {
-			assertThat(libro.getPrintArea(libro.getSheetIndex(mapa.hoja()))).endsWith("$A$1:$Z$" + (mapa.finDeTabla() + 40 - mapa.capacidad()));
+			assertThat(libro.getPrintArea(libro.getSheetIndex(mapa.hoja()))).endsWith("$A$1:$Z$" + (mapa.finDeTabla() + FIRMA + 40 - mapa.capacidad()));
 		}
 	}
 

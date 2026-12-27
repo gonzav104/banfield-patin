@@ -2,19 +2,27 @@ package com.banfieldpatin.backend.lbf;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import org.apache.poi.ss.SpreadsheetVersion;
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.ss.util.AreaReference;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.ss.util.CellReference;
+import org.apache.poi.xssf.usermodel.XSSFClientAnchor;
 import org.apache.poi.xssf.usermodel.XSSFSheet;
 
 /** Qué parte de una hoja se imprime. Excel no avisa de lo que queda afuera: la lista saldría incompleta sin que nadie lo note. */
 final class AreaDeImpresion {
 
 	private static final SpreadsheetVersion EXCEL = SpreadsheetVersion.EXCEL2007;
+	/** Filas en blanco que puede haber entre dos partes del pie. En la de 2026 son dos. */
+	private static final int SEPARACION = 3;
+	private static final Pattern FIRMA = Pattern.compile("\\b(FIRMAS?|SECRETARI[OA]|PRESIDENT[EA])\\b");
+	private static final Pattern CERTIFICACION = Pattern.compile("\\b(CERTIFIC\\p{L}+|MEDIC[OA]S?|POLIZA)\\b");
 
 	private AreaDeImpresion() {
 	}
@@ -73,7 +81,58 @@ final class AreaDeImpresion {
 		if (combinadaCortada || area.getFirstColumn() > columnas.getMin() || area.getLastColumn() < columnas.getMax()) {
 			faltan.add("columnas de la tabla");
 		}
+		var afuera = textosAfuera(area, hoja);
+		if (afuera.stream().anyMatch(celda -> dice(celda, FIRMA))) {
+			faltan.add("las firmas");
+		}
+		if (afuera.stream().anyMatch(celda -> dice(celda, CERTIFICACION))) {
+			faltan.add("la certificación médica");
+		}
+		// Con lo anterior ya alcanza para corregirla: nombrar también cada rótulo solo agregaría ruido.
+		int pie = finDelPie(hoja, mapa.finDeTabla(), columnas.getMin(), columnas.getMax());
+		if (faltan.isEmpty() && afuera.stream().anyMatch(celda -> Conocido.texto(celda.getStringCellValue())
+				|| celda.getRowIndex() >= mapa.finDeTabla() && celda.getRowIndex() < pie && celda.getColumnIndex() >= columnas.getMin()
+						&& celda.getColumnIndex() <= columnas.getMax())) {
+			faltan.add("otros textos oficiales");
+		}
 		return faltan;
+	}
+
+	/** El pie son los textos que siguen a la tabla, aunque el sistema no los conozca. Una anotación más abajo no es parte del formulario. */
+	private static int finDelPie(XSSFSheet hoja, int finDeTabla, int desde, int hasta) {
+		int fin = finDeTabla;
+		for (int fila = finDeTabla; fila <= hoja.getLastRowNum() && fila - fin <= SEPARACION; fila++) {
+			var actual = hoja.getRow(fila);
+			if (actual != null && IntStream.rangeClosed(desde, hasta).mapToObj(actual::getCell).anyMatch(AreaDeImpresion::conTexto)) {
+				fin = fila + 1;
+			}
+		}
+		return fin;
+	}
+
+	private static boolean conTexto(Cell celda) {
+		return celda != null && celda.getCellType() == CellType.STRING && !celda.getStringCellValue().isBlank();
+	}
+
+	private static List<Cell> textosAfuera(CellRangeAddress area, XSSFSheet hoja) {
+		List<Cell> textos = new ArrayList<>();
+		hoja.forEach(fila -> fila.forEach(celda -> {
+			if (conTexto(celda) && !contiene(area, entera(hoja, celda.getRowIndex(), celda.getColumnIndex()))) {
+				textos.add(celda);
+			}
+		}));
+		return textos;
+	}
+
+	private static boolean dice(Cell celda, Pattern palabras) {
+		return palabras.matcher(Conocido.normalizar(celda.getStringCellValue())).find();
+	}
+
+	/** Una imagen que llega justo al borde de una celda termina, con desplazamiento cero, en la siguiente. */
+	static boolean contiene(CellRangeAddress area, XSSFClientAnchor imagen) {
+		int fila = imagen.getDy2() == 0 ? Math.max(imagen.getRow1(), imagen.getRow2() - 1) : imagen.getRow2();
+		int columna = imagen.getDx2() == 0 ? Math.max(imagen.getCol1(), imagen.getCol2() - 1) : imagen.getCol2();
+		return area.isInRange(imagen.getRow1(), imagen.getCol1()) && area.isInRange(fila, columna);
 	}
 
 	private static boolean filas(CellRangeAddress area, int primera, int ultima) {
