@@ -96,19 +96,19 @@ abstract class DetectorMapa {
 				.anyMatch(t -> t.startsWith(TITULO) && DIVISIONALES.stream().allMatch(t::contains));
 	}
 
+	/** Titulada «LISTA DE BUENA FE», de cualquier tipo y aunque al título le falte una parte. */
+	static boolean esLista(XSSFSheet hoja) {
+		return textos(hoja).values().stream().flatMap(f -> f.values().stream()).anyMatch(t -> t.startsWith(TITULO));
+	}
+
 	/**
-	 * De qué tipo es una hoja titulada «LISTA DE BUENA FE», aunque le falte algo; vacío si no es una lista. Deciden las columnas, que son
-	 * otras en cada tipo: el título de APM también nombra a Intermedia. Sin columnas que reconocer, nombrar a más de una divisional es de APM.
+	 * De qué tipo es una lista, por sus columnas, que son otras en cada uno; el título no alcanza, porque el de APM también nombra a
+	 * Intermedia. Vacío si se reconocen tantas de un tipo como del otro: antes que adivinar, se informa lo que le falta.
 	 */
 	static Optional<TipoCompetencia> tipoDe(XSSFSheet hoja) {
-		var titulos = textos(hoja).values().stream().flatMap(f -> f.values().stream()).filter(t -> t.startsWith(TITULO)).toList();
-		if (titulos.isEmpty()) {
-			return Optional.empty();
-		}
 		int deApm = leer(hoja, TipoCompetencia.APM).columnas.size();
 		int deNacional = leer(hoja, TipoCompetencia.NACIONAL).columnas.size();
-		boolean apm = deApm == deNacional ? titulos.stream().anyMatch(t -> DIVISIONALES.stream().filter(t::contains).count() > 1) : deApm > deNacional;
-		return Optional.of(apm ? TipoCompetencia.APM : TipoCompetencia.NACIONAL);
+		return deApm == deNacional ? Optional.empty() : Optional.of(deApm > deNacional ? TipoCompetencia.APM : TipoCompetencia.NACIONAL);
 	}
 
 	/** Las celdas con el título de la hoja de carga, de cualquiera de los dos tipos. */

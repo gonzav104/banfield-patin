@@ -98,13 +98,14 @@ final class InspectorCeldas {
 
 	// Hoja de carga
 
-	/** Tiene listas, y ninguna es de este tipo. Lo que además tenga mal se explica al cargarla en el suyo. */
+	/** Tiene listas, y todas son del otro tipo. Lo que además tenga mal se explica al cargarla en el suyo. */
 	private boolean esDelOtroTipo(List<XSSFSheet> visibles) {
-		var tipos = visibles.stream().map(DetectorMapa::tipoDe).flatMap(Optional::stream).toList();
-		if (tipos.isEmpty() || tipos.contains(tipo)) {
+		var otro = tipo == TipoCompetencia.APM ? TipoCompetencia.NACIONAL : TipoCompetencia.APM;
+		var listas = visibles.stream().filter(DetectorMapa::esLista).toList();
+		if (listas.isEmpty() || !listas.stream().allMatch(hoja -> DetectorMapa.tipoDe(hoja).filter(otro::equals).isPresent())) {
 			return false;
 		}
-		String nombre = tipos.getFirst() == TipoCompetencia.APM ? "APM" : "Nacional";
+		String nombre = otro == TipoCompetencia.APM ? "APM" : "Nacional";
 		rechazar(Motivo.OTRO_TIPO, "Este archivo es la plantilla " + nombre + ". Elegí " + nombre + " en el tipo de lista y volvé a cargarlo.");
 		return true;
 	}

@@ -187,7 +187,8 @@ El recorrido es el de Nacional: cargar, revisar, probar, activar y retirar. Cada
 | Motivo | Por qué |
 | --- | --- |
 | Es la plantilla del otro tipo (`OTRO_TIPO`) | No hay nada que corregir: la pantalla dice qué tipo elegir y no muestra otros motivos |
-| APM con el título incompleto | El tipo se reconoce por las columnas, no solo por el título, que nombra a Intermedia en los dos. El mensaje pide corregir el título |
+| APM con el título incompleto | El tipo se reconoce por las columnas, no por el título, que nombra a Intermedia en los dos. El mensaje pide corregir el título |
+| Archivo al que además le faltan las columnas que distinguen el tipo | No se sugiere ningún tipo: se informa lo que falta. Al corregirlo, si es del otro tipo, se avisa |
 | Tabla cortada, o una fila con el recuadro incompleto | Quedaría más corta sin que nadie lo note |
 | Otro ancho u otra letra en nombres o club | Los renglones de un nombre largo se calculan con esas medidas. El mensaje pide volver a los de la oficial; si la LBF cambió el modelo, hay que medirlo de nuevo |
 | Saltos de página, títulos repetidos o ajuste a una cantidad de páginas | El sistema calcula los cortes para cada lista, con la escala oficial |

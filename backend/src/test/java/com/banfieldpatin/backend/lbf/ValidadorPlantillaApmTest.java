@@ -9,8 +9,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
 
+import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.ss.usermodel.BorderStyle;
 import org.apache.poi.ss.usermodel.PageMargin;
 import org.apache.poi.ss.usermodel.PrintSetup;
@@ -348,15 +350,40 @@ class ValidadorPlantillaApmTest {
 		soloDice(ValidadorPlantilla.revisar(archivo, TipoCompetencia.NACIONAL), "es la plantilla APM");
 	}
 
-	/** Sin los títulos de la tabla solo queda el de la hoja: nombrar más de una divisional ya es de APM. */
+	/** Si además falta la columna que ubica la tabla, no hay cómo saber el tipo: se dice qué falta y no se sugiere ninguno. */
+	@ParameterizedTest(name = "{0}")
+	@ValueSource(strings = { "LISTA DE BUENA FE ESCUELA-TRANSICION-INTERMEDIA-FEDERADOS", "LISTA DE BUENA FE ESCUELA-INTERMEDIA-FEDERADOS",
+			"LISTA DE BUENA FE - INTERMEDIA", "LISTA DE BUENA FE - FEDERADOS", "LISTA DE BUENA FE ESCUELA", "LISTA DE BUENA FE" })
+	void sinLaColumnaDelNombreNoSeSugiereOtroTipo(String titulo) throws Exception {
+		var deApm = LibroSintetico.abrir(CORRIDA.bytes());
+		cambiar(deApm, TEXTOS, TITULO, titulo);
+		var deNacional = LibroSintetico.abrir(new PlantillaSintetica(0, 0, 5).bytes());
+		cambiar(deNacional, TEXTOS, "FE - INTERMEDIA", titulo.substring("LISTA DE BUENA ".length()));
+		for (var partes : List.of(deApm, deNacional)) {
+			cambiar(partes, TEXTOS, "APELLIDO Y NOMBRE", "NOMBRE Y APELLIDO");
+			noSugiereOtroTipo(LibroSintetico.zip(partes));
+		}
+	}
+
+	/** Lo mismo si solo quedan las columnas que los dos tipos comparten. */
 	@Test
-	void unaApmSinLosTitulosDeLaTablaTampocoEsNacional() throws Exception {
-		var partes = LibroSintetico.abrir(CORRIDA.bytes());
-		cambiar(partes, TEXTOS, TITULO, "LISTA DE BUENA FE ESCUELA-INTERMEDIA-FEDERADOS");
-		cambiar(partes, TEXTOS, "APELLIDO Y NOMBRE", "NOMBRES");
-		byte[] archivo = LibroSintetico.zip(partes);
-		assertThat(apm(archivo).rechazos()).extracting(Hallazgo::motivo).isNotEmpty().doesNotContain(Motivo.OTRO_TIPO);
-		soloDice(ValidadorPlantilla.revisar(archivo, TipoCompetencia.NACIONAL), "es la plantilla APM");
+	void conLasColumnasDeLosDosTiposNoSeSugiereOtro() throws Exception {
+		var propias = List.of("LIC / SEG", "Nº DEP", "CLUB", "FECHA NAC", "NUM DNI").stream().map(Conocido::normalizar).toList();
+		var renombradas = new AtomicInteger();
+		var partes = LibroSintetico.abrir(CORRIDA.bytes((hoja, libro) -> hoja.forEach(fila -> fila.forEach(celda -> {
+			if (celda.getCellType() == CellType.STRING && propias.contains(Conocido.normalizar(celda.getStringCellValue()))) {
+				celda.setCellValue("OTRA " + renombradas.incrementAndGet());
+			}
+		}))));
+		assertThat(renombradas).hasValue(5);
+		cambiar(partes, TEXTOS, TITULO, "LISTA DE BUENA FE - INTERMEDIA");
+		noSugiereOtroTipo(LibroSintetico.zip(partes));
+	}
+
+	private static void noSugiereOtroTipo(byte[] archivo) {
+		for (TipoCompetencia tipo : TipoCompetencia.values()) {
+			assertThat(ValidadorPlantilla.revisar(archivo, tipo).rechazos()).extracting(Hallazgo::motivo).isNotEmpty().doesNotContain(Motivo.OTRO_TIPO);
+		}
 	}
 
 	/** Al revés: una Nacional no pasa por APM aunque su título nombre a todas. */

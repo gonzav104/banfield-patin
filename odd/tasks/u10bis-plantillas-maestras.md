@@ -529,8 +529,9 @@ Textual:
 
 El mismo mensaje pide el plan de U11, que tiene su propio documento, y mantiene: «No actives banderas en producción, no despliegues ni inicies Fase 10.»
 
-- **Causa.** El tipo se decidía por el título, y el de APM también nombra a Intermedia: con una divisional de menos pasaba por Nacional. Ahora deciden las columnas, que son otras en cada tipo; sin columnas que reconocer, nombrar a más de una divisional es de APM.
+- **Causa.** El tipo se decidía por el título, y el de APM también nombra a Intermedia: con una divisional de menos pasaba por Nacional. Ahora deciden solo las columnas, que son otras en cada tipo.
 - **RED:** 8 pruebas de regresión fallaban antes del cambio: seis títulos incompletos, una sin los títulos de la tabla y una Nacional con el título de APM. **GREEN** con el cambio.
-- **Comprobaciones:** backend 2391 sin fallas. 2562 archivos del corpus de Nacional y 2500 variantes de APM: misma admisión, mapa y prueba que antes de esta corrección.
+- **Verificación independiente focalizada:** encontró un caso que faltaba. Con el título incompleto y además sin la columna del nombre, no quedaban columnas para comparar, se volvía a mirar el título y una APM seguía pasando por Nacional. Corregido: si las columnas no distinguen el tipo, no se sugiere ninguno y se informa lo que falta. 7 pruebas más, en rojo antes del cambio.
+- **Comprobaciones:** backend 2401 sin fallas. 2562 archivos del corpus de Nacional y 2500 variantes de APM: misma admisión y mismo mapa que antes de esta corrección. E2E de plantillas con backend y PostgreSQL: 5 de 5.
 - **Deuda técnica:** las cuatro observaciones de legibilidad, en `docs/9bis/06-apm-c1-diseno.md`.
 - **U10-BIS, cierre del desarrollo:** etapas A, B y C terminadas. Queda fuera de este cierre lo que ya estaba separado: R1, obligatoria antes de producción, y P2, a cargo del responsable. La bandera sigue apagada y nada está desplegado.
