@@ -70,6 +70,16 @@ describe('good-faith list', () => {
     expect(screen.getByRole('button', { name: 'Confirmar versión definitiva' })).toHaveProperty('disabled', true);
   });
 
+  it('names the values the APM list accepts when a branch or a division is unknown', async () => {
+    stub([{ alcance: 'DEPORTISTA', id: 'i-1', campo: 'rama.desconocida' }, { alcance: 'DEPORTISTA', id: 'i-1', campo: 'divisional.desconocida' }]);
+    open();
+    const missing = await screen.findByRole('list', { name: 'Datos faltantes' });
+    expect(within(missing).getByRole('listitem')).toHaveTextContent('Alfa, Ana: la rama tiene que ser Damas o Varones, la divisional tiene que ser Escuela, Transición, Intermedia o Federados');
+    expect(screen.getByText('Hay datos por completar o corregir. No se puede generar la lista.')).toBeTruthy();
+    expect(screen.getByText('Los datos de cada deportista se completan o corrigen en su ficha.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Descargar borrador' })).toHaveProperty('disabled', true);
+  });
+
   it('leads to the templates of its season and type when there is none in force', async () => {
     stub([{ alcance: 'PLANTILLA', id: null, campo: 'temporada' }], { tipo: 'NACIONAL' });
     open();

@@ -4,6 +4,8 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.function.ToDoubleFunction;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
@@ -20,11 +22,11 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 /**
  * Los altos de una plantilla, en puntos de la hoja, para decidir dónde se cortan sus páginas.
  *
- * @param encabezado hasta los títulos incluidos
+ * @param encabezado todo lo que va arriba de la primera fila
  * @param titulos la fila que se repite en cada página
- * @param filas cada fila de la tabla, hasta los dos responsables incluidos
+ * @param filas cada fila de la tabla, hasta los responsables incluidos
  * @param pie desde la tabla hasta lo último que se imprime
- * @param util lo que entra en una página con la tabla a todo el ancho del papel
+ * @param util lo que entra en una página
  */
 record MedidasHoja(double encabezado, double titulos, List<Double> filas, double pie, double util) {
 
@@ -39,17 +41,30 @@ record MedidasHoja(double encabezado, double titulos, List<Double> filas, double
 			PrintSetup.A3_PAPERSIZE, new double[] { 841.89, 1190.551 }, PrintSetup.A5_PAPERSIZE, new double[] { 419.528, 595.276 });
 	private static final int REDONDEO = 10;
 
-	/** @throws PlantillaNoCompatibleException si el papel es otro, o si lo que va arriba o debajo de la tabla no entra en una página */
-	static MedidasHoja de(byte[] plantilla, MapaPlantilla mapa) {
+	/**
+	 * Con la tabla a todo el ancho del papel.
+	 *
+	 * @throws PlantillaNoCompatibleException si el papel es otro, o si lo que va arriba o debajo de la tabla no entra en una página
+	 */
+	static MedidasHoja ajustada(byte[] plantilla, MapaPlantilla mapa) {
+		return de(plantilla, mapa, hoja -> util(hoja, mapa));
+	}
+
+	/** Con el papel, los márgenes y la escala de la plantilla. */
+	static MedidasHoja sinAjustar(byte[] plantilla, MapaPlantilla mapa) {
+		return de(plantilla, mapa, MedidasHoja::utilSinAjustar);
+	}
+
+	private static MedidasHoja de(byte[] plantilla, MapaPlantilla mapa, ToDoubleFunction<XSSFSheet> util) {
 		try (var libro = new XSSFWorkbook(new ByteArrayInputStream(plantilla))) {
 			var hoja = libro.getSheet(mapa.hoja());
 			if (hoja == null) {
 				throw new PlantillaNoCompatibleException("El libro no tiene la hoja esperada.");
 			}
 			double tabla = hasta(hoja, mapa.finDeTabla());
-			var medidas = new MedidasHoja(hasta(hoja, mapa.titulos()), alto(hoja, mapa.titulos()),
+			var medidas = new MedidasHoja(hasta(hoja, mapa.primeraFila() - 1), alto(hoja, mapa.titulos()),
 					IntStream.rangeClosed(mapa.primeraFila(), mapa.finDeTabla()).mapToObj(f -> alto(hoja, f)).toList(),
-					Math.max(0, fin(hoja) - tabla), util(hoja, mapa));
+					Math.max(0, fin(hoja) - tabla), util.applyAsDouble(hoja));
 			double masAlta = medidas.filas().stream().mapToDouble(Double::doubleValue).max().orElseThrow();
 			if (Math.max(medidas.encabezado(), medidas.titulos() + medidas.pie()) + masAlta > medidas.util()) {
 				throw new PlantillaNoCompatibleException("Lo que va arriba o debajo de la tabla no entra en una página.");
@@ -125,5 +140,16 @@ record MedidasHoja(double encabezado, double titulos, List<Double> filas, double
 		double anchoDeTabla = IntStream.rangeClosed(columnas.getMin(), columnas.getMax()).filter(i -> !hoja.isColumnHidden(i - 1))
 				.mapToDouble(i -> hoja.getColumnWidth(i - 1) / 256.0 * PUNTOS_POR_CARACTER).sum();
 		return Math.floor(alto * Math.max(1, anchoDeTabla / ancho) / REDONDEO) * REDONDEO;
+	}
+
+	/** Sin un papel declarado, Excel usa el de la impresora: los cortes tienen que servir en A4 y en Carta. */
+	private static double utilSinAjustar(XSSFSheet hoja) {
+		var pagina = hoja.getPrintSetup();
+		boolean declarado = hoja.getCTWorksheet().isSetPageSetup() && hoja.getCTWorksheet().getPageSetup().isSetPaperSize();
+		var papeles = declarado ? Stream.of(pagina.getPaperSize()) : Stream.of(PrintSetup.A4_PAPERSIZE, PrintSetup.LETTER_PAPERSIZE);
+		double papel = papeles.map(PAPELES::get).filter(Objects::nonNull).mapToDouble(p -> pagina.getLandscape() ? p[0] : p[1]).min()
+				.orElseThrow(() -> new PlantillaNoCompatibleException("La hoja usa un tamaño de papel que el sistema no conoce. Elegí A4 en Excel."));
+		double margenes = (hoja.getMargin(PageMargin.TOP) + hoja.getMargin(PageMargin.BOTTOM)) * PUNTOS_POR_PULGADA;
+		return Math.floor((papel - margenes) * 100 / pagina.getScale() / REDONDEO) * REDONDEO;
 	}
 }

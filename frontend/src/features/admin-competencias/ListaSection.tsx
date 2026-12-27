@@ -45,6 +45,8 @@ const FIELD_NAMES: Record<string, string> = {
   rama: 'falta la rama',
   divisional: 'falta la divisional',
   numeroCorredor: 'falta el número de deportista',
+  'rama.desconocida': 'la rama tiene que ser Damas o Varones',
+  'divisional.desconocida': 'la divisional tiene que ser Escuela, Transición, Intermedia o Federados',
 };
 
 const fullName = (p: Participant) => [p.apellido, p.nombre].filter(Boolean).join(', ') || 'Sin nombre';
@@ -84,14 +86,15 @@ function TemplateLink({ competitionId }: { competitionId: string }) {
 function MissingList({ competitionId, items, participants }: { competitionId: string; items: Missing[]; participants: Participant[] }) {
   const people = participants.map((p) => ({ p, missing: items.filter((m) => m.alcance === 'DEPORTISTA' && m.id === p.convocatoriaId) })).filter(({ missing }) => missing.length > 0);
   const known = new Set(people.flatMap(({ missing }) => missing));
+  const unknown = items.some((m) => m.campo.endsWith('.desconocida'));
   return (
     <Alert tone="error">
-      <p className="font-semibold">Faltan datos. No se puede generar la lista.</p>
+      <p className="font-semibold">{unknown ? 'Hay datos por completar o corregir. No se puede generar la lista.' : 'Faltan datos. No se puede generar la lista.'}</p>
       <ul aria-label="Datos faltantes" className="mt-1 list-disc space-y-0.5 pl-5">
         {items.filter((m) => !known.has(m)).map((m) => <li key={`${m.id}-${m.campo}`}>{missingText(m)}</li>)}
         {people.map(({ p, missing }) => <li key={p.convocatoriaId}>{fullName(p)}: {missing.map(missingText).join(', ')}</li>)}
       </ul>
-      {people.length > 0 ? <p className="mt-2">Los datos de cada deportista se completan en su ficha.</p> : null}
+      {people.length > 0 ? <p className="mt-2">{unknown ? 'Los datos de cada deportista se completan o corrigen en su ficha.' : 'Los datos de cada deportista se completan en su ficha.'}</p> : null}
       {items.some((m) => m.alcance === 'PLANTILLA') ? <TemplateLink competitionId={competitionId} /> : null}
     </Alert>
   );

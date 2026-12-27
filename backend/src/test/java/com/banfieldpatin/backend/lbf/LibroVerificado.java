@@ -48,7 +48,7 @@ public final class LibroVerificado {
 	public static void comprobar(byte[] bytes, TipoCompetencia tipo, int deportistas) throws Exception {
 		paquete(bytes);
 		var plantilla = PlantillaAnual.para(2026, tipo);
-		int extra = Math.max(0, deportistas - plantilla.capacidadInicial);
+		int extra = Math.max(0, deportistas - plantilla.mapa.capacidad());
 		try (var original = new XSSFWorkbook(new ByteArrayInputStream(plantilla.abrir()));
 				var libro = new XSSFWorkbook(new ByteArrayInputStream(bytes))) {
 			assertThat(libro.getNumberOfSheets()).isEqualTo(original.getNumberOfSheets());
@@ -59,20 +59,24 @@ public final class LibroVerificado {
 			for (int i = 0; i < original.getNumberOfSheets(); i++) {
 				XSSFSheet antes = original.getSheetAt(i);
 				XSSFSheet ahora = libro.getSheetAt(i);
-				boolean escrita = antes.getSheetName().equals(plantilla.hoja);
+				boolean escrita = antes.getSheetName().equals(plantilla.mapa.hoja());
 				assertThat(ahora.getSheetName()).isEqualTo(antes.getSheetName());
 				assertThat(libro.getSheetVisibility(i)).isEqualTo(original.getSheetVisibility(i));
 				impresion(antes, ahora, escrita && tipo == TipoCompetencia.NACIONAL);
+				// Los cortes de APM se comprueban en ListaExcelApmTest: su plantilla ya ocupa más de una página.
+				if (!escrita || tipo == TipoCompetencia.NACIONAL) {
+					assertThat(ahora.getRowBreaks()).isEqualTo(antes.getRowBreaks());
+				}
 				assertThat(imagenes(ahora)).isEqualTo(imagenes(antes));
-				int primeraDelPie = plantilla.primeraFila + plantilla.capacidadInicial - 1;
+				int primeraDelPie = plantilla.mapa.primeraFila() + plantilla.mapa.capacidad() - 1;
 				assertThat(ahora.getMergedRegions()).extracting(CellRangeAddress::formatAsString)
 						.containsExactlyInAnyOrderElementsOf(antes.getMergedRegions().stream()
 								.map(m -> desplazada(m, escrita && m.getFirstRow() >= primeraDelPie ? extra : 0)).toList());
 				formulas(antes, ahora, escrita, escrita && tipo == TipoCompetencia.NACIONAL ? extra : 0);
 				celdas(libro, ahora);
 			}
-			assertThat(libro.getSheetName(libro.getActiveSheetIndex())).isEqualTo(plantilla.hoja);
-			assertThat(libro.getSheet(plantilla.hoja).getRow(plantilla.primeraFila + deportistas - 2)
+			assertThat(libro.getSheetName(libro.getActiveSheetIndex())).isEqualTo(plantilla.mapa.hoja());
+			assertThat(libro.getSheet(plantilla.mapa.hoja()).getRow(plantilla.mapa.primeraFila() + deportistas - 2)
 					.getCell(tipo == TipoCompetencia.APM ? 3 : 4).getStringCellValue()).isNotBlank();
 		}
 	}
@@ -95,7 +99,6 @@ public final class LibroVerificado {
 		assertThat(ahora.getHorizontallyCenter()).isEqualTo(antes.getHorizontallyCenter());
 		assertThat(ahora.getHeader().getCenter()).isEqualTo(antes.getHeader().getCenter());
 		assertThat(ahora.getFooter().getCenter()).isEqualTo(antes.getFooter().getCenter());
-		assertThat(ahora.getRowBreaks()).isEqualTo(antes.getRowBreaks());
 		for (int columna = 0; columna < 26; columna++) {
 			assertThat(ahora.getColumnWidth(columna)).as("ancho de la columna %s", columna)
 					.isEqualTo(antes.getColumnWidth(columna));

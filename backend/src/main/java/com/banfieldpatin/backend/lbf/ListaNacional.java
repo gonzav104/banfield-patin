@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.IntStream;
 
+import com.banfieldpatin.backend.lbf.LineasDeTexto.Letra;
 import com.banfieldpatin.backend.lbf.MapaPlantilla.Columnas;
 import com.banfieldpatin.backend.lbf.VerificadorLista.Cambios;
 import com.banfieldpatin.backend.lbf.VerificadorLista.Impresion;
@@ -49,7 +50,7 @@ final class ListaNacional {
 
 	/** Todo lo que cambia respecto de la plantilla, y nada más. */
 	static Cambios cambios(byte[] original, MapaPlantilla mapa, VistaPreviaLista lista, LocalDate emision) {
-		var medidas = MedidasHoja.de(original, mapa);
+		var medidas = MedidasHoja.ajustada(original, mapa);
 		var c = mapa.columnas();
 		int primera = mapa.primeraFila();
 		int filas = Math.max(mapa.capacidad(), lista.participantes().size());
@@ -99,7 +100,7 @@ final class ListaNacional {
 	}
 
 	/** Las filas agregadas entran antes de la última de deportistas y copian la anterior a ella, como en {@link HojaXlsx#ampliar}. */
-	private static List<Double> altos(List<Double> originales, int capacidad, int agregadas) {
+	static List<Double> altos(List<Double> originales, int capacidad, int agregadas) {
 		List<Double> altos = new ArrayList<>(originales);
 		altos.addAll(capacidad - 1, Collections.nCopies(agregadas, originales.get(capacidad - 2)));
 		return altos;
@@ -128,8 +129,10 @@ final class ListaNacional {
 		cambios.reducidas().forEach(hoja::reducir);
 		cambios.partidas().forEach(hoja::partir);
 		cambios.centradas().forEach(hoja::centrar);
-		hoja.ajustarAlAncho();
-		hoja.margenesLaterales(cambios.impresion().lateral());
+		if (cambios.impresion().lateral() != null) {
+			hoja.ajustarAlAncho();
+			hoja.margenesLaterales(cambios.impresion().lateral());
+		}
 		hoja.repetirAlImprimir(cambios.impresion().titulos());
 		hoja.cortarDespuesDe(cambios.impresion().cortes());
 		hoja.activar();
@@ -157,9 +160,9 @@ final class ListaNacional {
 		}
 
 		void persona(int fila, String apellido, String nombre, LocalDate nacimiento, String dni) {
-			String completo = (apellido + " " + nombre).strip().replaceAll("\\s+", " ");
+			String completo = ListaExcel.nombreCompleto(apellido, nombre);
 			valores.put(columnas.nombre() + fila, completo);
-			int lineas = LineasDeTexto.contar(completo, ANCHO_NOMBRE);
+			int lineas = LineasDeTexto.contar(completo, ANCHO_NOMBRE, Letra.ARIAL_12);
 			if (lineas > 1) {
 				partidas.put(columnas.nombre() + fila, Math.max(lineas * ALTO_LINEA + AIRE, altos.get(fila - primera)));
 			}
@@ -168,10 +171,9 @@ final class ListaNacional {
 			numero(columnas.documento() + fila, dni);
 		}
 
-		/** Número cuando lo es sin perder ceros a la izquierda; si no, texto. */
 		void numero(String celda, String valor) {
 			if (valor != null) {
-				valores.put(celda, valor.matches("[1-9][0-9]{0,14}") ? (Object) Long.valueOf(valor) : valor);
+				valores.put(celda, ListaExcel.numero(valor));
 			}
 		}
 	}

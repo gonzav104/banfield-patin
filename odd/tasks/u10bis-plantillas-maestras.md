@@ -50,7 +50,7 @@ Rama del diseño: `docs/9bis-u10bis-plantillas-maestras` · entrega: un PR por u
 
 **Etapa C · APM** (diseño aprobado)
 - [x] C0 · S6, S14 · inline · Diseño definitivo de APM: `docs/9bis/06-apm-c1-diseno.md`. Aprobado (L28).
-- [ ] C1a · S1, S3, S6 · Copia limpia, mapa, abreviaturas, generación con el motor y retiro del generador anterior. Sin integrar hasta la aprobación visual.
+- [ ] C1a · S1, S3, S6, S15 a S20 · inline · Copia limpia, mapa, abreviaturas, generación con el motor y retiro del generador anterior. Implementada; evidencia en L29. Sin integrar hasta la aprobación visual.
 - [ ] C1b · S4, S6, S7 · Validación y carga de plantillas APM desde ADMIN. No autorizada.
 
 Orden: A1 → A2 → B1 → B2 → B3 → B4a → B4b → B4d. Después C1a. C1b espera la aprobación visual de C1a.
@@ -447,3 +447,15 @@ Textual:
 
 - El archivo convertido llegó como `LBF_APM.xlsx`. Se inspeccionó informando cantidades y ubicaciones: sin personas, con sus 90 fórmulas y el mismo logo. No trae los rótulos de responsables y su tabla tiene 28 filas.
 - El instructivo Nacional coincide con las edades del sistema.
+
+### L29 — 2026-12-27 — C1a implementada
+- **#189** integrado con sus 18 controles en verde (`298fd38`).
+- **Unidades.** Abreviaturas y control de exportación (`4c42c37`); plantilla oficial sanitizada, `ListaApm` y retiro del generador anterior (`ee0da01`).
+- **RED.** Abreviaturas: 18 de 31 casos, más una prueba contra PostgreSQL y una de la pantalla. Generación: 23 de 27 pruebas fallan con el generador anterior.
+- **Hallazgo en Excel.** El DNI del entrenador salía como `########`: la plantilla trae formato de fecha en esa celda. Las pruebas miraban el valor, no lo visible. Se agregó la prueba, que falló, y se fija el formato de cada número.
+- **Hallazgo al imprimir.** En los nombres de varios renglones la primera línea rozaba el borde: cada renglón reserva 14 puntos y la fila se centra.
+- **Controles.** Backend 2329, frontend 2572, tipos y lint, 19 pruebas contra PostgreSQL y 9 E2E reales, en verde. Nacional sale idéntica byte a byte en 16 archivos comparados con el código anterior.
+- **Excel 16.** Doce libros sintéticos, de 3 a 80 deportistas: abren sin reparación, sin numerales, con la hoja oculta, las 90 fórmulas y el logo.
+- **Verificación independiente.** Sin bloqueantes, sobre `4c42c37` y `ee0da01`: 372 listas APM, 56 de Nacional idénticas a las anteriores y alteraciones rechazadas en los dos formatos. De seis mutaciones, cinco las detectan las pruebas unitarias; quitar el control de rama y divisional solo la prueba contra PostgreSQL, que corre en la CI.
+- **Sin corregir.** Un nombre de más de veinte caracteres chinos o emojis seguidos, sin espacios, podría no agrandar su fila.
+- **Para decidir.** Imprimir hasta 25 deportistas en una sola hoja, más chica, en lugar de dos a escala oficial.

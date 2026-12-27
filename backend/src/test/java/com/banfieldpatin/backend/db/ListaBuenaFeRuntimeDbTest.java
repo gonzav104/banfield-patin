@@ -200,9 +200,24 @@ class ListaBuenaFeRuntimeDbTest {
 			owner.sql("UPDATE gestion_patin.competencia SET tipo = 'APM' WHERE id = :id").param("id", competencia).update();
 			assertThat(tx.execute(t -> lista.vistaPrevia(admin, competencia)).faltantes()).extracting(Faltante::campo)
 					.containsExactly("numeroCorredor");
-			// Con el número cargado, la misma competencia sale en el formato APM: borrador y versión definitiva.
-			owner.sql("UPDATE gestion_patin.deportista_temporada SET numero_corredor = '3' WHERE deportista_id = :id")
+			// En APM la categoría va abreviada: una rama o una divisional que no se conoce impide exportar, sin repetir su valor.
+			owner.sql("UPDATE gestion_patin.deportista_temporada SET numero_corredor = '3', rama = 'Mixta', divisional = 'Iniciacion' WHERE deportista_id = :id")
 					.param("id", bravo).update();
+			var desconocida = tx.execute(t -> lista.vistaPrevia(admin, competencia));
+			assertThat(desconocida.faltantes()).extracting(Faltante::campo).containsExactly("rama.desconocida", "divisional.desconocida");
+			assertThat(desconocida.faltantes()).extracting(Faltante::id).containsOnly(
+					desconocida.participantes().stream().filter(p -> "Mixta".equals(p.rama())).findFirst().orElseThrow().convocatoriaId());
+			assertThat(desconocida.exportable()).isFalse();
+			// Nacional escribe el texto como está.
+			owner.sql("UPDATE gestion_patin.competencia SET tipo = 'NACIONAL' WHERE id = :id").param("id", competencia).update();
+			assertThat(tx.execute(t -> lista.vistaPrevia(admin, competencia)).faltantes()).isEmpty();
+			owner.sql("UPDATE gestion_patin.competencia SET tipo = 'APM' WHERE id = :id").param("id", competencia).update();
+			// Un dato vacío se informa una sola vez, como faltante.
+			owner.sql("UPDATE gestion_patin.deportista_temporada SET rama = NULL, divisional = 'transición' WHERE deportista_id = :id")
+					.param("id", bravo).update();
+			assertThat(tx.execute(t -> lista.vistaPrevia(admin, competencia)).faltantes()).extracting(Faltante::campo).containsExactly("rama");
+			// Con los datos cargados, la misma competencia sale en el formato APM: borrador y versión definitiva.
+			owner.sql("UPDATE gestion_patin.deportista_temporada SET rama = 'Femenino' WHERE deportista_id = :id").param("id", bravo).update();
 			LibroVerificado.comprobar(servicio.borrador(admin, competencia, SIN_DATOS).bytes(), TipoCompetencia.APM, 3);
 			var apm = servicio.confirmar(admin, competencia, tx.execute(t -> lista.vistaPrevia(admin, competencia)).revision(),
 					SIN_DATOS);

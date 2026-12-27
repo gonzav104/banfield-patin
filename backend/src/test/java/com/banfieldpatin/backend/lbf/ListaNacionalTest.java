@@ -32,7 +32,7 @@ class ListaNacionalTest {
 	}
 
 	private static MedidasHoja medidas(byte[] plantilla) {
-		return MedidasHoja.de(plantilla, mapa(plantilla));
+		return MedidasHoja.ajustada(plantilla, mapa(plantilla));
 	}
 
 	/** La copia de 2026 y la misma plantilla cargada por ADMIN dan la misma lista. */
@@ -44,7 +44,7 @@ class ListaNacionalTest {
 	/** Comprobadas con Excel 16 al aprobar la impresión de A2. */
 	@Test
 	void lasMedidasDe2026SonLasAprobadas() throws Exception {
-		assertThat(MedidasHoja.de(PlantillaAnual.NACIONAL_2026.abrir(), PlantillaAnual.NACIONAL_2026.mapa))
+		assertThat(MedidasHoja.ajustada(PlantillaAnual.NACIONAL_2026.abrir(), PlantillaAnual.NACIONAL_2026.mapa))
 				.isEqualTo(new MedidasHoja(173.25, 17.25, Collections.nCopies(10, 16.5), 135.75, 1150));
 	}
 

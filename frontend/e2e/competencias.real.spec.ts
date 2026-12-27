@@ -303,12 +303,14 @@ function expectApmBook(bytes: Buffer, people: { full: string; nombre: string; ap
   expect(at('D7')).toBe(`${competition} - 15/05/${YEAR}`);
   expect(at('D8')).toBe('Liga Sintetica');
   people.forEach((person, i) => {
-    const row = 10 + i;
-    expect([at(`A${row}`), at(`D${row}`), at(`E${row}`), at(`F${row}`), at(`H${row}`)]).toEqual([String(i + 1), `${person.apellido} ${person.nombre}`, 'Quinta Damas Intermedia', 'Club E2E', dniOf(person)]);
+    const row = 11 + i;
+    expect([at(`A${row}`), at(`D${row}`), at(`E${row}`), at(`F${row}`), at(`H${row}`)]).toEqual([String(i + 1), `${person.apellido} ${person.nombre}`, 'QDI', 'Club E2E', dniOf(person)]);
     expect(serialToDay(at(`G${row}`))).toBe('2014-05-01');
   });
-  expect(at(`D${10 + people.length}`)).toBe('');
-  expect([at('D15'), at('E15'), at('D17'), at('E17')]).toEqual(['Staff Delegado Persona', 'DELEG', 'Staff Entrenador Persona', 'TECN']);
+  expect(at(`D${11 + people.length}`)).toBe('');
+  expect([at('D36'), at('E36'), at('D38'), at('E38')]).toEqual(['Staff Delegado Persona', 'DELEG', 'Staff Entrenador Persona', 'TECN']);
+  // The club names no deputy: the label stays and its data is empty.
+  expect([at('D37'), at('E37'), at('G37'), at('H37')]).toEqual(['', 'SUB DELEG', '', '']);
 }
 
 /** The Nacional book: always the Intermedia sheet, and the license column still is the template's formula, with its result stored. */

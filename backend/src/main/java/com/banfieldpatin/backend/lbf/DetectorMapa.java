@@ -240,7 +240,7 @@ final class DetectorMapa {
 			mapa = new MapaPlantilla(hoja.getSheetName(), encabezado.get(EMISION), encabezado.get(INSTITUCION), encabezado.get(EVENTO),
 					encabezado.get(ORGANIZADOR), encabezado.get(CATEGORIA), titulos, primera, capacidad, tecnico, delegado,
 					new Columnas(letras(numeradas.getFirst()), columna(LICENCIA), columna(NUMERO), columna(FUNCION), columna(NOMBRE), columna(NACIMIENTO),
-							columna(DOCUMENTO), columna(CATEGORIA)));
+							columna(DOCUMENTO), columna(CATEGORIA), null));
 		}
 	}
 

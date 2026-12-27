@@ -81,13 +81,14 @@ final class VerificadorLista {
 	}
 
 	/**
-	 * A una página de ancho y las necesarias de alto.
+	 * Cómo se reparte en páginas.
 	 *
-	 * @param lateral margen izquierdo y derecho, en pulgadas
+	 * @param lateral margen izquierdo y derecho, en pulgadas, con la hoja a una página de ancho y las necesarias de alto; nulo si el papel, los
+	 *     márgenes y la escala son los de la plantilla
 	 * @param titulos la fila que se repite arriba de cada página
 	 * @param cortes las filas del resultado después de las que termina una página
 	 */
-	record Impresion(double lateral, int titulos, List<Integer> cortes) {
+	record Impresion(Double lateral, int titulos, List<Integer> cortes) {
 	}
 
 	private static final String SIN_ENCABEZADOS = "los encabezados no se repiten en cada página";
@@ -155,8 +156,10 @@ final class VerificadorLista {
 				desmarcar(a);
 				desmarcar(b);
 				if (cambios.impresion() != null) {
-					ajuste(a, b);
-					margenes(a, b);
+					if (cambios.impresion().lateral() != null) {
+						ajuste(a, b);
+						margenes(a, b);
+					}
 					cortes(a, b);
 				}
 				elementos(b, "brk").forEach(e -> e.setAttribute("id", Integer.toString(original(Integer.parseInt(e.getAttribute("id")), "un salto de página"))));

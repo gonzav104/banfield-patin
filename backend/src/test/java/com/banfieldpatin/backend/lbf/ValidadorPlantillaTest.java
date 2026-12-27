@@ -55,7 +55,7 @@ class ValidadorPlantillaTest {
 		assertThat(revision.avisos()).isEmpty();
 		assertThat(revision.admitida()).isTrue();
 		assertThat(revision.mapa()).isEqualTo(new MapaPlantilla("LBF_Modelo_Intermedia", "E6", "E7", "E8", "E9", "E11", 12, 13, 8, 21, 22,
-				new Columnas("A", "B", "C", "D", "E", "F", "G", "H")));
+				new Columnas("A", "B", "C", "D", "E", "F", "G", "H", null)));
 	}
 
 	/** Las celdas salen de los rótulos, no de posiciones fijas. */
@@ -65,7 +65,7 @@ class ValidadorPlantillaTest {
 		assertThat(revision.rechazos()).isEmpty();
 		assertThat(revision.avisos()).isEmpty();
 		assertThat(revision.mapa()).isEqualTo(new MapaPlantilla("LBF_Modelo_Intermedia", "F8", "F9", "F10", "F11", "F13", 14, 15, 5, 20, 21,
-				new Columnas("B", "C", "D", "E", "F", "G", "H", "I")));
+				new Columnas("B", "C", "D", "E", "F", "G", "H", "I", null)));
 	}
 
 	@Test

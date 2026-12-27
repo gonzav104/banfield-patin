@@ -13,6 +13,8 @@ RF-19 y la decisión de unificación se aplican a todos los confirmados, sin sep
 
 ## APM · mapa observado
 
+> Es la muestra con la que se relevó el formato. La plantilla oficial de 2026 tiene otras filas: su mapa está en F7-4.
+
 Libro con 75 estilos de celda, una imagen, dos hojas apaisadas y sin validaciones de datos detectadas. Preservar dibujos, anclajes y formatos; no copiar valores del ejemplar original.
 
 | Región de LBF APM 2026 | Lectura y tratamiento |
@@ -42,7 +44,7 @@ Tres hojas visibles, 63 estilos de celda, dos imágenes en el paquete, sin valid
 
 El modelo de carrera, no el ejemplo de Rosario, es la base Nacional. En Intermedia conserva ocho posiciones (13:20), técnico y delegado (21:22), firmas (25:26 y 29:30) y notas (32:33). Las dos hojas deportivas tienen 16 combinaciones cada una. El modelo trae fórmulas compartidas B14:B19 y B21:B22. Se conserva la referencia relativa a G de cada fila y se completa el mismo patrón en B13 y B20, sin valores manuales ni resultados almacenados. El instructivo A15:A17 remite las excepciones federadas al reglamento; no se codifican por inferencia.
 
-APM conserva cuatro posiciones, separador y espacio de responsables. Se retiraron los contactos de D3, filas de muestra y valores personales. En ambos libros se eliminaron propiedades de autor, metadatos de intercambio, descripciones de dibujos, cadenas sin uso y resultados almacenados de fórmulas. Cada revisión se valida por SHA-256 antes de usarla. Las filas de personas solo se completarán al exportar.
+APM (plantilla oficial recibida el 27/12/2026) conserva 28 filas de tabla, 11 a 38, las firmas, la certificación, el logo y la hoja oculta con sus 90 fórmulas. Llegó sin personas; se retiraron los contactos de D3. En ambos libros se eliminaron propiedades de autor, metadatos de intercambio, descripciones de dibujos, cadenas sin uso y resultados almacenados de fórmulas. Cada revisión se valida por SHA-256 antes de usarla. Las filas de personas solo se completarán al exportar.
 
 ## Decisiones aprobadas
 
@@ -130,11 +132,13 @@ V44 agrega `lista_ajuste_categoria` (concesiones en el mismo `autorizar-runtime-
 | Vista previa de una competencia `CERRADA` | `GET /api/admin/competencias/{id}/lista-buena-fe/vista-previa` |
 | Ajuste de categoría (`null` vuelve a la calculada) | `PUT .../lista-buena-fe/categorias/{convocatoriaId}` |
 
-Faltantes que impiden exportar: nombre federativo, organizador, entrenador y delegado con DNI y nacimiento, y por deportista apellido, nombre, DNI, nacimiento, categoría, rama y divisional. En APM también es obligatorio el número de corredor (RF-18). La respuesta de la vista previa lleva el DNI de cada deportista enmascarado. La columna de categoría se escribirá como texto completo en ambos formatos: categoría, rama y divisional (decisión del 17/12/2026). Un nacimiento anterior al 1/3/1900 también falta, porque Excel no puede mostrarlo. El alta y la edición de deportistas, los pedidos de corrección y los responsables admiten fechas desde 1900 y anteriores a hoy.
+Faltantes que impiden exportar: nombre federativo, organizador, entrenador y delegado con DNI y nacimiento, y por deportista apellido, nombre, DNI, nacimiento, categoría, rama y divisional. En APM también es obligatorio el número de corredor (RF-18), y la rama y la divisional tienen que ser una de las que se abrevian: si no, el campo llega como `rama.desconocida` o `divisional.desconocida`, sin su valor. La respuesta de la vista previa lleva el DNI de cada deportista enmascarado. La columna de categoría se escribe como texto completo en Nacional: categoría, rama y divisional (decisión del 17/12/2026). En APM va abreviada desde el 27/12/2026, con una letra por cada una, como CDT; la matriz y las equivalencias están en `9bis/06-apm-c1-diseno.md`. Un nacimiento anterior al 1/3/1900 también falta, porque Excel no puede mostrarlo. El alta y la edición de deportistas, los pedidos de corrección y los responsables admiten fechas desde 1900 y anteriores a hoy.
 
 ## F7-4 · Exportación APM
 
-`ListaExcel` escribe la vista previa exportable sobre la copia APM con Apache POI (`poi-ooxml`). D6 emisión, D7 evento y fecha, D8 organizador; desde la fila 10, ordinal, número, apellido y nombre, categoría completa, club, nacimiento y DNI (la columna de licencia queda vacía). El delegado va en la fila de `DELEG` y el entrenador en la de `TECN`; la de subdelegado queda vacía. Con más de cuatro deportistas se agregan filas y se desplaza el pie. La descarga por HTTP, la auditoría y las versiones llegan en F7-6.
+`ListaApm` completa la plantilla oficial con el motor de edición selectiva, y `VerificadorLista` comprueba que no cambió nada más. D6 emisión, D7 evento y fecha, D8 organizador; desde la fila 11, ordinal, número, apellido y nombre, categoría abreviada, club, nacimiento y DNI (la columna de licencia queda vacía). La plantilla no trae los rótulos de los responsables: se escriben en las filas 36 a 38, `DELEG` con el delegado, `SUB DELEG` sin datos y `TECN` con el entrenador. Hay lugar para 25 deportistas; con más se agregan filas y se desplaza el pie. La descarga por HTTP, la auditoría y las versiones llegan en F7-6.
+
+Todas las fechas salen `dd/mm/aaaa` y todos los números sin separadores: la plantilla trae formato de fecha en el DNI de las filas 37 y 38, y separador de miles en las filas 33 a 36.
 
 ## F7-5 · Exportación Nacional
 
@@ -164,9 +168,9 @@ Excel muestra `########` cuando un número o una fecha no entra en su columna, a
 | Descarga desde el navegador: nombre, tipo, tamaño y, en la versión, SHA-256 igual al registrado | `competencias.real.spec.ts` |
 | Apertura sin reparación, celdas legibles y salida impresa | A mano, en Excel 16. Repetir si cambian la plantilla o el generador |
 
-Impresión: Nacional ocupa una página de ancho y las necesarias de alto, con márgenes laterales de 0,25". Los nombres largos se parten en líneas, los encabezados de columna se repiten en cada página y la certificación médica no queda sola en una página. El título «Comité» sale recortado, igual que en la plantilla. En APM el pie pasa a otra página cuando la lista crece.
+Impresión: Nacional ocupa una página de ancho y las necesarias de alto, con márgenes laterales de 0,25". Los nombres largos se parten en líneas, los encabezados de columna se repiten en cada página y la certificación médica no queda sola en una página. El título «Comité» sale recortado, igual que en la plantilla. APM conserva el papel, los márgenes y la escala de su plantilla, que ya en blanco ocupa dos páginas: los encabezados se repiten y los responsables, las firmas y la certificación van juntos en la última.
 
-Pendiente menor: un número de corredor de 7 cifras o más (8 en APM) se vería en notación científica. Los reales son mucho más cortos; el límite del campo se revisa en Fase 10 (A5).
+Pendiente menor: en Nacional, un número de corredor de 7 cifras o más se vería en notación científica. Los reales son mucho más cortos; el límite del campo se revisa en Fase 10 (A5).
 
 Para habilitarlo en un entorno: volver a ejecutar `autorizar-runtime-f7.sql` después de V45, cargar `escuela.nombre_federativo` (no tiene pantalla: sin él la lista queda incompleta) y permitir el tipo XLSX en el bucket privado. Un fallo entre la subida y el registro deja un objeto sin referencia, que nunca es una versión.
 
