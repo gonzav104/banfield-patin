@@ -187,6 +187,7 @@ El recorrido es el de Nacional: cargar, revisar, probar, activar y retirar. Cada
 | Motivo | Por qué |
 | --- | --- |
 | Es la plantilla del otro tipo (`OTRO_TIPO`) | No hay nada que corregir: la pantalla dice qué tipo elegir y no muestra otros motivos |
+| APM con el título incompleto | El tipo se reconoce por las columnas, no solo por el título, que nombra a Intermedia en los dos. El mensaje pide corregir el título |
 | Tabla cortada, o una fila con el recuadro incompleto | Quedaría más corta sin que nadie lo note |
 | Otro ancho u otra letra en nombres o club | Los renglones de un nombre largo se calculan con esas medidas. El mensaje pide volver a los de la oficial; si la LBF cambió el modelo, hay que medirlo de nuevo |
 | Saltos de página, títulos repetidos o ajuste a una cantidad de páginas | El sistema calcula los cortes para cada lista, con la escala oficial |
@@ -206,7 +207,7 @@ No impide cargar: lo decide una persona, que lo vuelve a leer antes de activar.
 - 2500 variantes de Nacional: mismo resultado, mismos mensajes y misma prueba que antes de C1b. Cambió a propósito el texto de los rechazos por ancho o letra, que ahora dicen qué hacer.
 
 ## Deuda técnica
-Observaciones menores de legibilidad de la revisión de C1a. No cambian el resultado. Se corrigen cuando se toque ese código, sin un PR propio (decisión del responsable, 27/12/2026).
+Observaciones menores de legibilidad de las revisiones de C1a y C1b. No cambian el resultado. Se corrigen cuando se toque ese código, sin un PR propio (decisión del responsable, 27/12/2026).
 
 | Dónde | Qué mejorar |
 | --- | --- |
@@ -215,6 +216,10 @@ Observaciones menores de legibilidad de la revisión de C1a. No cambian el resul
 | `ListaNacional.aplicar` y `altos` | Son del motor común y también los usa APM: deberían estar fuera de Nacional |
 | Javadoc de `ListaApm` | «Todos juntos» no dice que se refiere a una sola lista por competencia |
 | Enumeración `Letra` | El nombre es ambiguo y el factor 10/12 está poco explicado |
+| `DetectorApm.filas`, mapa (C1b) | La columna `CATEGORIA` se pasa dos veces, como función y como categoría. Es a propósito, porque APM escribe las dos en la misma, pero no lo dice |
+| `DetectorApm.filas`, delegado (C1b) | Su fila es `ultima - 2`, sin nombre ni relación con `RESPONSABLES`: el orden de los responsables queda escrito dos veces |
+| `DetectorApm.conRecuadroIncompleto` (C1b) | Mezcla `\|\|` y `&&` sin paréntesis |
+| `DetectorApm.filas` (C1b) | Un solo método ubica la tabla, valida y arma el mapa |
 
 Límites conocidos, sin corregir:
 - Las filas del principio o del final de la tabla que no tienen ninguna línea propia no se distinguen del espacio que la rodea: la plantilla se admite con menos filas, y se ve en los campos detectados y en la prueba.

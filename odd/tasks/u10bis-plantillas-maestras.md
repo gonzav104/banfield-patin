@@ -31,6 +31,7 @@ Rama del diseño: `docs/9bis-u10bis-plantillas-maestras` · entrega: un PR por u
 - S25 · «Interfaz responsive y consistente con el diseño aprobado.»
 - S26 · «Pruebas integrales y E2E con datos sintéticos.» «Prepará una demo navegable y evidencias visuales para mi revisión.»
 - S27 · «Registrá las observaciones menores de legibilidad como deuda técnica, sin generar otro PR exclusivamente por ellas.»
+- S28 · Cierre (L31): «corregí el mensaje que identifica incorrectamente una plantilla APM incompleta como Nacional. Incorporá una prueba de regresión.» «Registrá las cuatro observaciones de legibilidad como deuda técnica.» «Actualizá ODD, ROADMAP y Engram con el cierre de U10-BIS.»
 
 ## Tasks
 - [x] T0 · Diseño funcional, técnico, riesgos y unidades (S8) · inline
@@ -58,7 +59,7 @@ Rama del diseño: `docs/9bis-u10bis-plantillas-maestras` · entrega: un PR por u
 **Etapa C · APM** (diseño aprobado)
 - [x] C0 · S6, S14 · inline · Diseño definitivo de APM: `docs/9bis/06-apm-c1-diseno.md`. Aprobado (L28).
 - [x] C1a · S1, S3, S6, S15 a S20 · inline · Copia limpia, mapa, abreviaturas, generación con el motor y retiro del generador anterior. Evidencia en L29. Aprobada e integrada (L30, #190, `8cb2e56`).
-- [ ] C1b · S4, S7, S21 a S27 · inline · Validación y carga de plantillas APM desde ADMIN. Autorizada en L30. Sin integrar hasta la aprobación del responsable.
+- [x] C1b · S4, S7, S21 a S28 · inline · Validación y carga de plantillas APM desde ADMIN. Evidencia en L30 y L31. Aprobada por el responsable (L31); se integra con #191.
 
 Orden: A1 → A2 → B1 → B2 → B3 → B4a → B4b → B4d. Después C1a y C1b.
 Cada unidad: RED antes de GREEN, suite completa, evaluación RDD con consentimiento si corresponde y CI en verde. Riesgo alto previsto: B1 (seguridad), B2 (migración y permisos) y B3 (contrato del archivo).
@@ -510,4 +511,26 @@ Textual:
 - **C1b, reverificación** de `be12c18`, limitada a los bloqueantes: todos resueltos. Se precisó en el diseño el límite de las filas de punta sin ninguna línea.
 - Una prueba de base de datos comparaba la huella de dos copias de un Excel generado, que guarda la hora: fallaba si pasaba un segundo entre ambas. Ahora se genera una sola vez.
 - **C1b, comprobaciones finales locales**: backend 2385, frontend 2575, base de datos 21 y E2E reales 10, sin fallas; tipos y lint limpios. Demo navegable con el validador y el generador reales, 13 estados en cuatro anchos y dos temas, sin desbordes ni problemas de accesibilidad automáticos.
-- Pendiente: consentimiento de RDD, PR, CI y aprobación visual. No se integra sin esa aprobación.
+- RDD sobre `dd95360`, con consentimiento: riesgo medio, tres lentes, aprobada y reconocida. Cinco observaciones que no bloquean. CI de #191: 18 de 18.
+
+### L31 — 2026-12-27 — Aprobación de C1b y cierre de U10-BIS
+Textual:
+> Apruebo visualmente C1b.
+>
+> Antes de integrar, corregí el mensaje que identifica incorrectamente una plantilla APM incompleta como Nacional. Incorporá una prueba de regresión.
+>
+> Registrá las cuatro observaciones de legibilidad como deuda técnica.
+>
+> Actualizá ODD, ROADMAP y Engram con el cierre de U10-BIS.
+>
+> Repetí la verificación independiente focalizada, la evaluación RDD y la CI según corresponda.
+>
+> Autorizo integrar el PR #191 mediante merge commit cuando todos los controles obligatorios estén aprobados. Verificá posteriormente la CI de main.
+
+El mismo mensaje pide el plan de U11, que tiene su propio documento, y mantiene: «No actives banderas en producción, no despliegues ni inicies Fase 10.»
+
+- **Causa.** El tipo se decidía por el título, y el de APM también nombra a Intermedia: con una divisional de menos pasaba por Nacional. Ahora deciden las columnas, que son otras en cada tipo; sin columnas que reconocer, nombrar a más de una divisional es de APM.
+- **RED:** 8 pruebas de regresión fallaban antes del cambio: seis títulos incompletos, una sin los títulos de la tabla y una Nacional con el título de APM. **GREEN** con el cambio.
+- **Comprobaciones:** backend 2391 sin fallas. 2562 archivos del corpus de Nacional y 2500 variantes de APM: misma admisión, mapa y prueba que antes de esta corrección.
+- **Deuda técnica:** las cuatro observaciones de legibilidad, en `docs/9bis/06-apm-c1-diseno.md`.
+- **U10-BIS, cierre del desarrollo:** etapas A, B y C terminadas. Queda fuera de este cierre lo que ya estaba separado: R1, obligatoria antes de producción, y P2, a cargo del responsable. La bandera sigue apagada y nada está desplegado.
