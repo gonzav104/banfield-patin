@@ -24,6 +24,13 @@ Rama del diseño: `docs/9bis-u10bis-plantillas-maestras` · entrega: un PR por u
 - S18 · «Únicamente entrenador y delegado.» «Conservar el rótulo SUB DELEG y dejar sus datos vacíos.»
 - S19 · «Autorizo leer exclusivamente el XLSX oficial convertido y generar una copia sanitizada.» «Preservar la hoja oculta, las 90 fórmulas y el logo.» «No modificar los originales.»
 - S20 · «Prepará muestras con 3, 10, 12 y 30 deportistas sintéticos, incluyendo nombres largos.»
+- S21 · C1b (L30). «Validación y carga de plantillas APM desde ADMIN.» «Compatibilidad con el sistema de plantillas vigente.»
+- S22 · «Preservación de la hoja oculta, fórmulas, imágenes y formatos oficiales.»
+- S23 · «Prueba, activación, retirada y versionado.» «Aislamiento por escuela, temporada y tipo de competencia.»
+- S24 · «Mensajes claros ante incompatibilidades.»
+- S25 · «Interfaz responsive y consistente con el diseño aprobado.»
+- S26 · «Pruebas integrales y E2E con datos sintéticos.» «Prepará una demo navegable y evidencias visuales para mi revisión.»
+- S27 · «Registrá las observaciones menores de legibilidad como deuda técnica, sin generar otro PR exclusivamente por ellas.»
 
 ## Tasks
 - [x] T0 · Diseño funcional, técnico, riesgos y unidades (S8) · inline
@@ -50,10 +57,10 @@ Rama del diseño: `docs/9bis-u10bis-plantillas-maestras` · entrega: un PR por u
 
 **Etapa C · APM** (diseño aprobado)
 - [x] C0 · S6, S14 · inline · Diseño definitivo de APM: `docs/9bis/06-apm-c1-diseno.md`. Aprobado (L28).
-- [ ] C1a · S1, S3, S6, S15 a S20 · inline · Copia limpia, mapa, abreviaturas, generación con el motor y retiro del generador anterior. Implementada; evidencia en L29. Sin integrar hasta la aprobación visual.
-- [ ] C1b · S4, S6, S7 · Validación y carga de plantillas APM desde ADMIN. No autorizada.
+- [x] C1a · S1, S3, S6, S15 a S20 · inline · Copia limpia, mapa, abreviaturas, generación con el motor y retiro del generador anterior. Evidencia en L29. Aprobada e integrada (L30, #190, `8cb2e56`).
+- [ ] C1b · S4, S7, S21 a S27 · inline · Validación y carga de plantillas APM desde ADMIN. Autorizada en L30. Sin integrar hasta la aprobación del responsable.
 
-Orden: A1 → A2 → B1 → B2 → B3 → B4a → B4b → B4d. Después C1a. C1b espera la aprobación visual de C1a.
+Orden: A1 → A2 → B1 → B2 → B3 → B4a → B4b → B4d. Después C1a y C1b.
 Cada unidad: RED antes de GREEN, suite completa, evaluación RDD con consentimiento si corresponde y CI en verde. Riesgo alto previsto: B1 (seguridad), B2 (migración y permisos) y B3 (contrato del archivo).
 
 ## Log
@@ -459,3 +466,40 @@ Textual:
 - **Verificación independiente.** Sin bloqueantes, sobre `4c42c37` y `ee0da01`: 372 listas APM, 56 de Nacional idénticas a las anteriores y alteraciones rechazadas en los dos formatos. De seis mutaciones, cinco las detectan las pruebas unitarias; quitar el control de rama y divisional solo la prueba contra PostgreSQL, que corre en la CI.
 - **Sin corregir.** Un nombre de más de veinte caracteres chinos o emojis seguidos, sin espacios, podría no agrandar su fila.
 - **Para decidir.** Imprimir hasta 25 deportistas en una sola hoja, más chica, en lugar de dos a escala oficial.
+
+### L30 — 2026-12-27 — C1a aprobada e integrada; C1b autorizada
+> Apruebo visualmente C1a con la escala oficial y las páginas verticales necesarias.
+>
+> Autorizo integrar el PR #190 mediante merge commit, siempre que los controles continúen en verde. Verificá posteriormente la CI de main.
+>
+> Registrá las observaciones menores de legibilidad como deuda técnica, sin generar otro PR exclusivamente por ellas.
+>
+> Después avanzá con C1b:
+>
+> - Validación y carga de plantillas APM desde ADMIN.
+> - Compatibilidad con el sistema de plantillas vigente.
+> - Preservación de la hoja oculta, fórmulas, imágenes y formatos oficiales.
+> - Prueba, activación, retirada y versionado.
+> - Aislamiento por escuela, temporada y tipo de competencia.
+> - Mensajes claros ante incompatibilidades.
+> - Interfaz responsive y consistente con el diseño aprobado.
+> - Pruebas integrales y E2E con datos sintéticos.
+>
+> Prepará una demo navegable y evidencias visuales para mi revisión.
+>
+> Cumplí ODD, verificación independiente, RDD y CI.
+>
+> Autorizo commits, publicación y apertura del PR de C1b.
+>
+> No integres C1b sin mi aprobación.
+> No actives banderas, no despliegues ni inicies U11 o Fase 10.
+
+- **Impresión de APM, decidida.** Escala oficial, con las páginas que hagan falta.
+- **#190** integrado con sus 18 controles en verde (`8cb2e56`). Revisión RDD de C1a: riesgo medio, tres lentes, aprobada y reconocida.
+- **Deuda técnica de C1a** (S27), en `docs/9bis/06-apm-c1-diseno.md`, «Deuda técnica».
+- **CI de `main`** sobre `8cb2e56`: 9 de 9 controles en verde.
+- **C1b, RED:** 43 de 46 pruebas del validador APM, 2 de 3 de la prueba y 3 de la pantalla fallaban antes de implementarla.
+- **C1b, GREEN:** backend 2379; PostgreSQL y HTTP 22; E2E real 10, con el circuito APM completo.
+- **C1b, diferencial de Nacional:** 2500 archivos alterados con el código anterior y el nuevo. Mismo resultado, mensajes, mapa y prueba. Solo cambia el mensaje de un archivo APM cargado como Nacional.
+- **C1b, 2500 variantes de APM.** Encontró un defecto: con un borde de menos en la última fila, la tabla quedaba más corta sin aviso. Ahora se rechaza y nombra la fila.
+- **C1b, Excel 16:** la plantilla guardada por Excel y la convertida desde `.xls` se admiten. Las pruebas y las listas de 30 abren sin reparar, con 90 fórmulas, logo, hoja oculta, dos páginas y sin nombres cortados.

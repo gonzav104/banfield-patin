@@ -1,6 +1,6 @@
 # C1 · Lista de buena fe APM sobre su plantilla oficial
 
-**Estado (27/12/2026):** diseño aprobado por el responsable, con las decisiones definitivas de abajo. C1a está implementada y espera la aprobación visual para integrarse. C1b no está autorizada.
+**Estado (27/12/2026):** diseño aprobado por el responsable, con las decisiones definitivas de abajo. C1a está integrada (#190), con la escala oficial y las páginas verticales necesarias aprobadas por el responsable. C1b, la carga desde ADMIN, está implementada y espera su aprobación para integrarse.
 
 El responsable dejó la plantilla convertida, `LBF_APM.xlsx`, en la carpeta privada. Las mediciones de conversión y del motor se hicieron antes, con la copia sanitizada del repositorio.
 
@@ -80,12 +80,12 @@ Las celdas vacías sin letra propia toman la de base del libro. No se ve.
 | Pieza | Estado |
 | --- | --- |
 | Motor | Compatible. Con 3, 4, 12 y 30 deportistas cambia la hoja visible y, si se agregan filas, el orden de cálculo y el área de impresión. Excel 16 abre los cuatro sin reparar |
-| Gramática | Falta admitir dos elementos inofensivos que Excel agrega a una imagen al convertir (`hiddenFill` y `hiddenLine`) |
-| Detección del mapa | Hay que escribirla: los rótulos son otros |
-| Validador | Hay que quitar el rechazo de APM y medir la columna de nombres con su letra, Calibri 10 |
-| Verificador | Se reutiliza. Hay que admitir sus excepciones |
-| Mensaje de «Inspeccionar documento» | Con una hoja oculta tiene que avisar que no se la quite |
-| Pantalla | Ya informa el tipo. Hay que habilitar la carga y mostrar los campos de APM |
+| Gramática | C1b admite los dos elementos inofensivos que Excel agrega a una imagen al convertir (`hiddenFill` y `hiddenLine`) |
+| Detección del mapa | C1b: `DetectorApm`. Comparte con Nacional la lectura de rótulos; las filas las reconoce por el recuadro |
+| Validador | C1b admite APM y mide las columnas de nombres y de club con sus letras |
+| Verificador | Se reutiliza, con las excepciones de APM desde C1a |
+| Mensaje de «Inspeccionar documento» | C1b: con una hoja oculta agrega que no se la quite |
+| Pantalla | C1b: misma pantalla que Nacional, con la carga y los campos de APM |
 
 ### Diferencias del mapa
 | Dato | Nacional | APM |
@@ -169,7 +169,56 @@ Medido con Excel 16 sobre las muestras de C1a:
 - **Nombres.** Conservan su letra. Cada renglón reserva 14 puntos, porque al imprimir ocupa algo más que en pantalla, y la fila entera se centra.
 - **Club.** Se achica hasta unos 8 puntos si así entra en un renglón, como «Banfield San Pedro»; si no, se parte. Un nombre más largo agranda todas las filas y suma páginas.
 - **Título «Comité de carreras».** Sale recortado, igual que en la plantilla oficial.
-- **Alternativa.** Ajustar hasta 25 deportistas a una sola hoja obliga a imprimir cerca del 86 % del tamaño, y del 75 % si hay varios nombres largos. Queda a decisión del responsable; se construyó la escala oficial.
+- **Escala.** El responsable aprobó la oficial, con las páginas que hagan falta (27/12/2026). Se descartó ajustar la lista a una sola hoja: obligaba a imprimir cerca del 86 % del tamaño, y del 75 % con varios nombres largos.
+
+## Carga desde ADMIN (C1b)
+El recorrido es el de Nacional: cargar, revisar, probar, activar y retirar. Cada escuela, temporada y tipo tiene sus propias revisiones y su propia vigente. Una APM vigente reemplaza a la copia del sistema; retirarla sin reemplazo impide listas nuevas, también en 2026.
+
+### Qué se reconoce
+| Parte | Regla |
+| --- | --- |
+| Hoja de carga | La única visible titulada «LISTA DE BUENA FE ESCUELA-TRANSICION-INTERMEDIA-FEDERADOS» |
+| Tabla | Las filas con recuadro en todas sus celdas que siguen a los títulos, hasta una fila más abajo |
+| Responsables | Las tres últimas filas: `DELEG`, `SUB DELEG` y `TECN`. Los rótulos pueden venir escritos, en ese orden, o no |
+| Orden | La columna sin rótulo a la izquierda de las demás. Puede venir numerada desde el 1 |
+| Capacidad | Cualquiera desde tres deportistas. Si hay más, se agregan filas |
+
+### Qué se rechaza
+| Motivo | Por qué |
+| --- | --- |
+| Es la plantilla del otro tipo | Es el único motivo que se muestra: los demás confundirían |
+| Tabla cortada, o una fila con el recuadro incompleto | Quedaría más corta sin que nadie lo note |
+| Otro ancho u otra letra en nombres o club | Los renglones de un nombre largo se calculan con esas medidas |
+| Saltos de página, títulos repetidos o ajuste a una cantidad de páginas | El sistema calcula los cortes para cada lista, con la escala oficial |
+| La lista no entra a lo ancho | Saldría repartida en dos hojas |
+| Datos de personas, en cualquier hoja | Igual que en Nacional |
+
+### Qué se avisa
+No impide cargar: lo decide una persona, que lo vuelve a leer antes de activar.
+
+- **Hay una hoja oculta.** No hay que borrarla; sí mostrarla, comprobar que no tenga datos y volver a ocultarla.
+- **Falta la hoja oculta con fórmulas o el logo.** La oficial de 2026 los trae.
+
+### Comprobaciones
+- Con la oficial cargada por ADMIN, la lista es idéntica byte a byte a la de la copia del sistema.
+- La plantilla guardada por Excel 16 y la convertida desde `.xls` se admiten. Si conserva el autor o la carpeta, se rechaza y se explica cómo quitarlos sin perder la hoja oculta.
+- 2500 variantes alteradas de la oficial: toda la que se admite se puede completar con 1, 12, 25, 26 y 45 deportistas. La excepción fue una que declara mal su cantidad de combinaciones, algo que Excel no escribe: no se entrega el archivo y se informa.
+- 2500 variantes de Nacional: mismo resultado, mismos mensajes y misma prueba que antes de C1b.
+
+## Deuda técnica
+Observaciones menores de legibilidad de la revisión de C1a. No cambian el resultado. Se corrigen cuando se toque ese código, sin un PR propio (decisión del responsable, 27/12/2026).
+
+| Dónde | Qué mejorar |
+| --- | --- |
+| `Impresion.lateral` | Un valor nulo hace de selector entre dos modos. Convendría nombrarlos |
+| `ListaApm`, fila `SUB DELEG` | Se ubica como «delegado + 1», sin un nombre que lo explique. La pantalla repite la cuenta |
+| `ListaNacional.aplicar` y `altos` | Son del motor común y también los usa APM: deberían estar fuera de Nacional |
+| Javadoc de `ListaApm` | «Todos juntos» no dice que se refiere a una sola lista por competencia |
+| Enumeración `Letra` | El nombre es ambiguo y el factor 10/12 está poco explicado |
+
+Límites conocidos, sin corregir:
+- Un nombre con más de 20 caracteres chinos, japoneses, coreanos o emojis seguidos puede no agrandar su fila.
+- El control de rama y divisional desconocidas se prueba con PostgreSQL, sin una prueba unitaria propia.
 
 ## Unidades propuestas
 | Unidad | Alcance | Riesgo previsto |

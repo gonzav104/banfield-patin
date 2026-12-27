@@ -1,6 +1,6 @@
 # U10-BIS · Plantillas maestras de la lista de buena fe
 
-**Estado (27/12/2026):** alternativa C y plan aprobados, U10 integrada. El motor (A1), Nacional con su verificador (A2), la validación de plantillas (B1), su almacenamiento y API (B2), el uso de la vigente al generar (B3) y la pantalla (B4) están integrados, con la bandera apagada. APM usa el mismo motor sobre su plantilla oficial (C1a, a la espera de la aprobación visual): `06-apm-c1-diseno.md`. Unidades y bitácora en `odd/tasks/u10bis-plantillas-maestras.md`.
+**Estado (27/12/2026):** alternativa C y plan aprobados, U10 integrada. El motor (A1), Nacional con su verificador (A2), la validación de plantillas (B1), su almacenamiento y API (B2), el uso de la vigente al generar (B3) y la pantalla (B4) están integrados, con la bandera apagada. APM usa el mismo motor sobre su plantilla oficial (C1a, integrada) y sus plantillas se cargan desde la misma pantalla (C1b, a la espera de aprobación): `06-apm-c1-diseno.md`. Unidades y bitácora en `odd/tasks/u10bis-plantillas-maestras.md`.
 
 ## Resultado buscado
 
@@ -25,7 +25,7 @@ Cada carga crea una revisión nueva. Ninguna se modifica ni se borra; una revisi
 | Parte | Qué hace |
 | --- | --- |
 | Plantilla vigente | Estado, revisión, temporada, tipo y fecha de activación. Dice si se usa la copia del sistema o si no hay ninguna. Desde ahí se retira |
-| Cargar una plantilla | En APM no aparece hasta C1 |
+| Cargar una plantilla | Igual para los dos tipos. En APM recuerda conservar la hoja oculta |
 | Resultado | Un solo lugar, arriba de todo, dice cómo terminó la última acción. Un rechazo explica cada grupo de motivos y cómo corregirlo |
 | Revisiones | Estado, advertencias, prueba, original y activación. Se destaca solo el paso que sigue. Los campos detectados se despliegan |
 | Activaciones y retiros | Línea de tiempo, del último cambio al primero |
@@ -69,7 +69,7 @@ Nacional usa siempre la hoja Intermedia, con todos juntos. El orden va de Mayor 
 Cualquier otra excepción futura requiere aprobación.
 
 ### APM
-La generación está implementada en C1a. Cargar plantillas APM desde ADMIN es C1b, sin empezar.
+La generación es C1a y la carga de plantillas desde ADMIN, C1b. Reglas propias en `06-apm-c1-diseno.md`.
 
 - **Plantilla.** La oficial, convertida a `.xlsx` por el responsable. APM acepta XLSX. El original no se modifica.
 - **Categoría.** Se escribe la abreviatura interna de Banfield: las iniciales de categoría, rama y divisional. Es una convención del club y no necesita un instructivo oficial.
@@ -139,7 +139,7 @@ El mapa dice dónde va cada dato. Se obtiene por los rótulos («FECHA DE EMISIO
 | Compatible | Rótulos y columnas conocidos, aunque estén corridos | ADMIN revisa, prueba y activa. Sin código |
 | No compatible | Falta una columna, hay una obligatoria desconocida o un rótulo repetido | Se rechaza con el motivo. Requiere una unidad de desarrollo |
 
-Reglas de detección (`DetectorMapa`):
+Reglas de detección (`DetectorMapa`, con `DetectorNacional` y `DetectorApm`). Las de la hoja de carga, la tabla y la letra son las de Nacional:
 
 - Los rótulos se comparan sin mayúsculas, tildes ni signos: «F. NAC.» y «f nac» son iguales.
 - La hoja de carga es la única visible titulada «LISTA DE BUENA FE - INTERMEDIA». Su nombre puede cambiar.
@@ -147,7 +147,7 @@ Reglas de detección (`DetectorMapa`):
 - La tabla empieza bajo la fila de «APELLIDO Y NOMBRE» y termina en el técnico y el delegado, en cualquier orden y sin número. Trae al menos tres filas numeradas desde el 1.
 - La columna de nombres conserva el ancho y la letra con que se midieron los nombres largos, el libro conserva su letra de base, y la fecha de emisión tiene formato de fecha.
 - El dato del encabezado empieza justo donde termina su rótulo y todos comparten columna. Si no, se rechaza: iría encima del rótulo.
-- APM se rechaza con su motivo hasta tener el modelo en blanco: no se deducen sus rótulos.
+- Un archivo del otro tipo se rechaza con ese único motivo.
 
 El límite es deliberado: ADMIN no edita el mapa a mano, porque un error escribiría datos en la columna equivocada.
 
