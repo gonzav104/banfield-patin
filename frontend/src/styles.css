@@ -181,6 +181,21 @@
     outline: 3px solid var(--foco);
     outline-offset: 2px;
   }
+  /* Titles only receive focus from the app, to announce a screen: they are not controls, so they take no ring (B4). */
+  h1[tabindex='-1']:focus-visible,
+  h2[tabindex='-1']:focus-visible,
+  h3[tabindex='-1']:focus-visible {
+    outline: none;
+  }
+  /* A row of tabs that does not fit shows a shadow on the side where there is more (B10). The first two layers move with the
+     content and cover the shadows once that end is reached. */
+  .tab-row {
+    background:
+      linear-gradient(to right, var(--color-paper) 40%, transparent) left / 3rem 100% no-repeat local,
+      linear-gradient(to left, var(--color-paper) 40%, transparent) right / 3rem 100% no-repeat local,
+      radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--color-ink) 28%, transparent), transparent) left / 1.25rem 100% no-repeat scroll,
+      radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--color-ink) 28%, transparent), transparent) right / 1.25rem 100% no-repeat scroll;
+  }
   button,
   input,
   a {
@@ -203,5 +218,16 @@
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* High contrast replaces the fills: without this the chosen tab looks like the others (M12). Outside the layers, so that it wins
+   over the utilities of each tab. */
+@media (forced-colors: active) {
+  [role='tab'] {
+    border-bottom-color: Canvas;
+  }
+  [role='tab'][aria-selected='true'] {
+    border-bottom-color: Highlight;
   }
 }

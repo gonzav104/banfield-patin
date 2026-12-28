@@ -1,3 +1,4 @@
+import { TOUCH_TARGET } from '@/lib/touch';
 import { ReadFailure } from '@/components/ui/read-failure';
 import { type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
@@ -35,7 +36,7 @@ function Card({ title, status, children }: { title: string; status: string; chil
   );
 }
 
-const LINK = 'text-sm font-semibold text-accent-fg underline';
+const LINK = `${TOUCH_TARGET} text-sm font-semibold text-accent-fg underline`;
 
 function Blocks({ athleteId, data, onJump }: { athleteId: string; data: AthleteSummaryData; onJump?: (tab: SheetTab, sectionId: string) => void }) {
   const season = data.temporadaId;

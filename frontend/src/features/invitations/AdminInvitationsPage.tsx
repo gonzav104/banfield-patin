@@ -1,3 +1,4 @@
+import { TOUCH_TARGET } from '@/lib/touch';
 import { ReadFailure } from '@/components/ui/read-failure';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -28,7 +29,7 @@ function InvitationRow({ invitation }: { invitation: Invitation }) {
     <li className="space-y-3 px-4 py-4">
       <div className="grid gap-3 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1.2fr)_13rem] md:items-center">
         <div className="min-w-0">
-          <Link to={`/admin/familias/${encodeURIComponent(invitation.familia.id)}`} className="break-words font-semibold underline-offset-4 hover:underline">
+          <Link to={`/admin/familias/${encodeURIComponent(invitation.familia.id)}`} className={`${TOUCH_TARGET} break-words font-semibold underline-offset-4 hover:underline`}>
             {invitation.familia.nombreReferencia}
           </Link>
           <p className="break-all text-sm text-muted">{invitation.emailSugerido ?? 'Sin correo sugerido'}</p>
@@ -72,7 +73,6 @@ function InvitationRow({ invitation }: { invitation: Invitation }) {
           {invitation.estado === 'PENDIENTE' && !confirming ? (
             <Button
               variant="outline"
-              className="min-h-10"
               aria-label={`Revocar invitación de ${invitation.familia.nombreReferencia}`}
               onClick={() => {
                 revoke.reset();

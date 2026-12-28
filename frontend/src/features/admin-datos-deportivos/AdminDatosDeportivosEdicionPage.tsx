@@ -273,7 +273,7 @@ function EditForm({ athlete, row }: { athlete: AthleteHeader; row: SportsRow }) 
         {checkError ? <Alert tone="error">{checkError}</Alert> : null}
 
         {/* Locked while the request is in flight too: what is typed after the click would not travel and would be lost behind a «saved». */}
-        <fieldset disabled={phase !== 'editing' || saving} className="m-0 min-w-0 space-y-5 border-0 p-0">
+        <fieldset disabled={phase !== 'editing' || saving} className="min-w-0 space-y-5 border-0 p-0">
           <legend className="sr-only">Datos deportivos de la temporada {row.anio}</legend>
           <Field label="Categoría (opcional)" maxLength={MAX_LENGTH.categoria} autoComplete="off" value={values.categoria} error={errors.categoria} onChange={(event) => set('categoria', event.target.value)} />
           <div className="grid gap-5 sm:grid-cols-2">

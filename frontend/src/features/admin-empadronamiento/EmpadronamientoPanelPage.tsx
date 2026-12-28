@@ -53,7 +53,7 @@ function Row({ row, seasonId, panelSearch }: { row: PanelRow; seasonId: string; 
         </div>
         <div className="flex gap-1">
           <dt>Categoría:</dt>
-          <dd>{row.categoria || 'Sin categoría'}</dd>
+          <dd className="min-w-0 break-words">{row.categoria || 'Sin categoría'}</dd>
         </div>
       </dl>
       <div className="col-span-2 row-start-3 space-y-1 text-sm text-muted md:col-span-1 md:col-start-3 md:row-start-1">

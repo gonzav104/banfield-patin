@@ -151,7 +151,7 @@ function AthleteForm() {
         {showDuplicateHint ? <Alert tone="warning">{DUPLICATE_AFTER_UNCERTAIN_TEXT}</Alert> : null}
         {checkError ? <Alert tone="error">{checkError}</Alert> : null}
 
-        <fieldset disabled={locked} className="m-0 min-w-0 space-y-5 border-0 p-0">
+        <fieldset disabled={locked} className="min-w-0 space-y-5 border-0 p-0">
           <legend className="sr-only">Datos del deportista</legend>
           <AthleteFields values={values} errors={errors} onChange={set} />
         </fieldset>

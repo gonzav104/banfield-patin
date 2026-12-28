@@ -108,7 +108,7 @@ export function AppShell({ config, account, logoutRedirect, notice, contentWidth
               {pendingBehindMenu ? <PendingCount count={pendingBehindMenu} corner className="-top-1 left-7" /> : null}
             </button>
             {drawer ? (
-              <div className="flex min-w-0 flex-1 items-center gap-2"><BrandMark size={32} /><BrandName tone="dark" className="truncate" /></div>
+              <div className="flex min-w-0 flex-1 items-center gap-2"><BrandMark size={32} className="max-[359px]:hidden" /><BrandName tone="dark" className="truncate" /></div>
             ) : (
               <div className="min-w-0 flex-1"><Breadcrumbs config={config} /></div>
             )}

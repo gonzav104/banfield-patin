@@ -228,7 +228,7 @@ function TutorEditForm({ tutor, family, reload }: TutorEditFormProps) {
           {checkError ? <Alert tone="error">{checkError}</Alert> : null}
 
           {/* Locked while the request is in flight: what is typed after the click would not travel and would be lost behind a «saved». */}
-          <fieldset disabled={saving} className="m-0 min-w-0 space-y-5 border-0 p-0">
+          <fieldset disabled={saving} className="min-w-0 space-y-5 border-0 p-0">
             <legend className="sr-only">Datos del tutor</legend>
             <TutorFields values={values} errors={errors} onChange={set} />
           </fieldset>

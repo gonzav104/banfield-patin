@@ -1,3 +1,4 @@
+import { TOUCH_TARGET } from '@/lib/touch';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
@@ -40,7 +41,7 @@ export function LinksReadError({ message, onRetry }: { message: string; onRetry:
 /** The link to a family or an athlete: its name, with no other data. */
 export function LinkTarget({ to, children }: { to: string; children: ReactNode }) {
   return (
-    <Link to={to} className="min-w-0 break-words font-semibold text-ink underline-offset-4 hover:underline focus-visible:underline">
+    <Link to={to} className={`${TOUCH_TARGET} min-w-0 break-words font-semibold text-ink underline-offset-4 hover:underline focus-visible:underline`}>
       {children}
     </Link>
   );
