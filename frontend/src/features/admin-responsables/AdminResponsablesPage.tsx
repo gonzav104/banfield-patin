@@ -70,7 +70,7 @@ function PagedList({ athleteId, historial, empty, onDone }: { athleteId: string;
   const query = useResponsables(athleteId, historial, page, true);
   if (query.isPending) return <LoadingBlock label={SCREEN_LOADING} />;
   if (query.isError && !query.data) {
-    return <LinksReadError message={responsablesErrorMessage(ApiError.from(query.error))} onRetry={() => void query.refetch()} />;
+    return <LinksReadError error={query.error} message={responsablesErrorMessage(ApiError.from(query.error))} onRetry={() => void query.refetch()} />;
   }
   const data = query.data;
   if (!data) return null;
@@ -123,7 +123,7 @@ function ResponsablesScreen() {
       <div className="max-w-3xl space-y-4">
         <SportsLink to={athleteDetailPath(athleteId)}>{BACK_TO_ATHLETE}</SportsLink>
         <ScreenHeading />
-        <LinksReadError message={responsablesErrorMessage(error)} onRetry={() => void header.refetch()} />
+        <LinksReadError error={error} message={responsablesErrorMessage(error)} onRetry={() => void header.refetch()} />
       </div>
     );
   }

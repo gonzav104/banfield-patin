@@ -1,3 +1,4 @@
+import { ReadFailure } from '@/components/ui/read-failure';
 import { ScreenHeading } from '@/app/screen-titles';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -367,10 +368,7 @@ function EditScreen() {
       <div className="max-w-2xl space-y-4">
         <BackToFamily familyId={id} />
         <ScreenHeading />
-        <Alert tone="error">{tutorDetailErrorMessage(error)}</Alert>
-        <Button variant="outline" onClick={() => void Promise.all([tutor.refetch(), family.refetch()])}>
-          Reintentar
-        </Button>
+        <ReadFailure error={error} message={tutorDetailErrorMessage(error)} onRetry={() => void Promise.all([tutor.refetch(), family.refetch()])} />
       </div>
     );
   }

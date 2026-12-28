@@ -51,7 +51,7 @@ function openTutor(path: string) {
 async function openForm(extra: Parameters<FakeBackend['addFamily']>[1] = {}) {
   const family = backend.addFamily('Gómez', extra);
   const { queryClient } = openTutor(`/admin/familias/${family.id}/tutores/nuevo`);
-  await screen.findByRole('heading', { name: 'Nuevo tutor' });
+  await screen.findByLabelText(/^Nombre/);
   return { family, queryClient };
 }
 
@@ -659,7 +659,7 @@ describe('add a tutor: uncertain result (mock backend)', () => {
   it('a homonymous tutor that already existed before the attempt is not even counted as a match', async () => {
     const family = backend.addFamily('Gómez', { version: 1, tutores: [tutor({ id: 't-previo', nombre: 'Ana', apellido: 'Pérez' })] });
     openTutor(`/admin/familias/${family.id}/tutores/nuevo`);
-    await screen.findByRole('heading', { name: 'Nuevo tutor' });
+    await screen.findByLabelText(/^Nombre/);
     const user = userEvent.setup();
     await fill(user, { nombre: 'Ana', apellido: 'Pérez' });
     backend.override('post', `/admin/familias/${family.id}/tutores`, 'network');

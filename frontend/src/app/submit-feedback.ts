@@ -22,7 +22,13 @@ export function useSubmitFeedback() {
     function follow(event: SubmitEvent) {
       stop();
       const form = event.target as HTMLFormElement;
+      // A form that moves the focus by itself after a rejection says so, and is left alone.
+      if (form.dataset.ownFocus !== undefined) return;
       const sender = event.submitter ?? (document.activeElement as HTMLElement | null);
+      // A form whose notice lives next to it marks the area with `data-feedback-scope`.
+      const scope = form.closest<HTMLElement>('[data-feedback-scope]') ?? form;
+      // What was already on screen around the form is not the answer to this submit.
+      const standing = new Set([...scope.querySelectorAll(REASONS)].filter((element) => !form.contains(element)));
       let shown: HTMLElement | null = null;
 
       const check = () => {
@@ -31,7 +37,7 @@ export function useSubmitFeedback() {
         const active = document.activeElement;
         const lost = !active || active === document.body;
         if (!lost && !form.contains(active)) return stop();
-        const reason = form.querySelector<HTMLElement>(REASONS);
+        const reason = [...scope.querySelectorAll<HTMLElement>(REASONS)].find((element) => !standing.has(element)) ?? null;
         if (reason && (reason !== shown || lost || active === sender)) {
           shown = reason;
           reveal(reason);
@@ -41,7 +47,7 @@ export function useSubmitFeedback() {
       };
 
       const observer = new MutationObserver(check);
-      observer.observe(form, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'aria-busy', 'aria-invalid'] });
+      observer.observe(scope, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'aria-busy', 'aria-invalid'] });
       const timer = window.setTimeout(check, SETTLE_MS);
       const moveOn = () => stop();
       document.addEventListener('pointerdown', moveOn, true);
