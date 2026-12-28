@@ -197,7 +197,7 @@ JAVA
   FLYWAY_EN_EJECUCION=false
   BACKEND_CMD=(java -jar "$JAR")
   # Presentación federativa: el formulario oficial cambia cada año. Si el del año en curso todavía no está en el repositorio, el
-  # backend de esta prueba recibe una copia del último, fuera del empaquetado. El destino es simulado: nada llega a Google.
+  # backend de esta prueba recibe una copia del último, fuera del empaquetado. El destino es simulado: nada llega a Google. Solo se hace en esta rama (C3), la del shard que prueba el envío.
   ANIO_ESCUELA="$(TZ=America/Argentina/Buenos_Aires date +%Y)"
   PERFILES="$ROOT/backend/src/main/resources/federacion"
   for tramite in empadronamiento apto; do

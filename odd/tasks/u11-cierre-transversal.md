@@ -122,13 +122,13 @@ Textual:
 | Suite | Fechas | Resultado antes de corregir |
 | --- | --- | --- |
 | Backend normal (2401) | 31/12/2026 22:30 y 15/07/2031 21:30 | Todo en verde |
-| Backend con base (934; `V5OperacionDbTest` corre solo en la CI, necesita Docker) | 31/12/2026 22:30, 29/02/2028 y 15/07/2031 21:30 | Fallan 8 pruebas de 3 clases en 2031 |
+| Backend con base (934; `V5OperacionDbTest` corre solo en la CI, necesita Docker) | 31/12/2026 22:30, 29/02/2028 y 15/07/2031 21:30 | Fallan 8 pruebas de 3 clases, en 2028 y en 2031 |
 | Frontend (2575) | 31/12/2026 22:30, 29/02/2028 y 15/07/2031 | Fallan 4 pruebas desde 2028 |
 | E2E reales | 1/1/2027 y 1/1/2028 | `documentos-apto-fisico` falla en ambos años; `presentacion-federativa` se omite |
 
 **Corregido.**
 - `V41CompetenciaDbTest`, `ConsolidadoRuntimeDbTest` y `ListaBuenaFeRuntimeDbTest`: tenían límites de confirmación en 2027. Usan una temporada fija y lejana (`ANIO`, 2090), porque la base compara con su propio reloj.
-- Frontend: `src/test/setup.ts` fija la fecha en todas las pruebas. Los temporizadores siguen siendo reales.
+- Frontend: `src/test/setup.ts` hace que todas las pruebas empiecen el mismo día. El reloj avanza y los temporizadores siguen siendo reales.
 - `documentos-apto-fisico` y su par con la carga apagada: la emisión era el 1 de marzo del año en curso, una fecha futura en enero y febrero. El aviso provisional se espera según las temporadas confirmadas, 2026 y 2027.
 - `presentacion-federativa`: ya no se omite. Si falta el formulario oficial del año, `frontend-e2e.sh` le da al backend una copia de prueba del último. El formulario oficial de 2027 sigue pendiente antes de producción.
 - `deportistas-datos-deportivos`: sus temporadas fijas coincidían con las que otras pruebas calculan desde el año en curso.
@@ -140,3 +140,5 @@ Textual:
 **Cambio de temporada.** La noche del 31/12 (ya 1/1 en UTC) y el 1/1 pasan el backend y los E2E. Las reglas del último día ya tenían pruebas propias (`AptoFisicoDbTest`, `ReglaVigenciaAptoTest`, `VigenciaAptoAlineadaConV38Test`).
 
 **Reglas sin cambios.** Solo se modificaron pruebas y el script de E2E. Hallazgo nuevo para el inventario: E13.
+
+**Verificación independiente** (`871f320..d08da07`): sin bloqueantes. Se corrigieron el reloj del frontend, que quedaba congelado, y dos imprecisiones de este registro y de E13. Queda anotado que `frontend/e2e/manual/extension.seed.ts`, una herramienta manual, exige estar en 2026 hasta tener los formularios de 2027.

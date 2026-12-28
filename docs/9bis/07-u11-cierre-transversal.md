@@ -153,7 +153,7 @@ Se simula 2027 completa, con 2026 como antecedente, porque es la primera tempora
 | Diciembre | Transferencias al día, cierre y consulta de todo el historial |
 | Enero de 2028 | Activar la siguiente. 2027 queda para consulta, sin cambios |
 
-**Cómo se avanza en el tiempo.** Cambiar solo el reloj del backend no alcanza: varias reglas usan la fecha de PostgreSQL. Se corre el reloj del sistema para los procesos de la prueba (PostgreSQL, backend, Vite y navegador) con una biblioteca propia de pocas líneas, solo en la base descartable y sin tocar la aplicación. `libfaketime` no sirve: con ella no se cumplen los límites de espera de PostgreSQL. Ya se probó en U11.0 con siete fechas entre 2026 y 2031.
+**Cómo se avanza en el tiempo.** Cambiar solo el reloj del backend no alcanza: varias reglas usan la fecha de PostgreSQL. Se corre el reloj del sistema para los procesos de la prueba (PostgreSQL, backend, Vite y navegador) con una biblioteca propia de pocas líneas, solo en la base descartable y sin tocar la aplicación. `libfaketime` no sirve: con ella no se cumplen los límites de espera de PostgreSQL. Ya se probó en U11.0 con fechas entre 2026 y 2031. La biblioteca y sus scripts se suman al repositorio con U11.5, que depende de ellos.
 
 **Se comprueba en cada etapa:** los números del inicio, los listados y las fichas coinciden entre sí; nada de una temporada aparece en otra; cada Excel abre y es correcto, y la auditoría registra lo que pasó.
 
@@ -166,7 +166,7 @@ Consolidado de todos los documentos de la fase. U11.1 vuelve a comprobar los mar
 | N.º | Qué | Gravedad |
 | --- | --- | --- |
 | E1 | `documentos-apto-fisico.real.spec.ts` espera, fuera de 2026, un aviso que ya no corresponde: el sistema confirma 2026 y 2027. **Falla desde el 1/1/2027** | Bloqueante. **Corregido en U11.0** |
-| E2 | `presentacion-federativa.real.spec.ts` se omite sola fuera de 2026: cinco pruebas dejarían de correr sin aviso | Alta. **Corregido en U11.0** |
+| E2 | `presentacion-federativa.real.spec.ts` se omite sola fuera de 2026: cinco pruebas dejarían de correr sin aviso | Alta. **Corregido en U11.0** con una copia de prueba; el formulario oficial de 2027 sigue pendiente |
 | E3 | Título de pestaña único | Alta |
 | E4 | Sin pantalla para un error inesperado | Alta |
 | E5 | Variantes del error de lectura y del estado vacío | Media |
@@ -177,7 +177,7 @@ Consolidado de todos los documentos de la fase. U11.1 vuelve a comprobar los mar
 | E10 | Con las plantillas encendidas y el almacenamiento caído, el mensaje al confirmar ofrece el borrador, que también puede fallar | Baja |
 | E11 | Al responder la última competencia desde el inicio, por un instante se ve un aviso equivocado | Baja |
 | E12 | Plantilla sin las columnas que distinguen el tipo, cargada en el otro: pide el título de ese tipo. No se admite, pero puede orientar mal | Baja |
-| E13 | «Hoy» de PostgreSQL usa la zona del servidor. Si es UTC, entre las 21 y las 24 de Argentina la base ya está en el día siguiente: admitiría un pago, una transferencia o un WADA con fecha de mañana, y una licencia pedida el 31/12 a la noche quedaría con fecha del 1/1 (?). La pantalla no deja elegir una fecha futura | Media. Se corrige con una migración: requiere aprobación |
+| E13 | «Hoy» de PostgreSQL usa la zona horaria con la que corre el backend. Si es UTC, entre las 21 y las 24 de Argentina la base ya está en el día siguiente: admitiría un pago, una transferencia o un WADA con fecha de mañana, y una licencia pedida el 31/12 a la noche quedaría con fecha del 1/1. La pantalla no deja elegir una fecha futura | Media. Se puede resolver con la zona horaria de la conexión o con una migración: requiere aprobación |
 
 ### Deuda aceptada
 | Qué | Cuándo |
