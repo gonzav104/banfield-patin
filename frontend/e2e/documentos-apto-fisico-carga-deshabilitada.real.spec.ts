@@ -66,7 +66,7 @@ test('the server refuses the upload with 503 before anything is stored, and the 
     multipart: {
       tipo: 'APTO_FISICO',
       temporadaId: seasonId,
-      fechaEmision: `${YEAR}-03-01`,
+      fechaEmision: `${YEAR}-01-01`,
       medicoNombre: 'Dra E2E Apagada',
       medicoMatricula: 'MP-OFF-1',
       archivo: { name: 'documento.jpg', mimeType: 'image/jpeg', buffer: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 0xff, 0xd9]) },
@@ -83,6 +83,6 @@ test('ADMIN keeps reading the apto of the season while the upload is off', async
   await adminPage.goto(`/admin/deportistas/${athleteId}?pestana=documentacion`);
   const region = adminPage.getByRole('region', { name: 'Apto físico' });
   await expect(region.getByText('Falta')).toBeVisible();
-  await expect(region.getByText(`Una vez aprobado, vale hasta el 31 de diciembre de ${YEAR}.`)).toBeVisible();
+  await expect(region.getByText(`Una vez aprobado, vale hasta el 31 de diciembre de ${YEAR}${[2026, 2027].includes(YEAR) ? '' : ' (regla provisoria)'}.`)).toBeVisible();
   await expect(region.getByRole('button', { name: /Aprobar|Observar|Abrir|Corregir/ })).toHaveCount(0);
 });

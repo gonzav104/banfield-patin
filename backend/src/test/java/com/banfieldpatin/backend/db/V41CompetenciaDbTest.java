@@ -52,6 +52,12 @@ class V41CompetenciaDbTest {
 	record Escenario(UUID escuela, UUID admin, UUID inactivo, UUID cuenta, UUID dep, UUID otro, UUID temporada) {
 	}
 
+	/**
+	 * Temporada de la base de estas pruebas. Es lejana a propósito: la base compara el límite de confirmación con su propio
+	 * reloj, así que con un año cercano las pruebas dejarían de pasar al llegar esa fecha.
+	 */
+	static final int ANIO = 2090;
+
 	@FunctionalInterface
 	interface Prueba {
 		void ejecutar(String url, JdbcClient owner, JdbcClient runtime, Escenario e) throws Exception;
@@ -65,12 +71,12 @@ class V41CompetenciaDbTest {
 					s.execute("SET TIME ZONE '" + zona + "'");
 					String alta = "INSERT INTO gestion_patin.competencia (escuela_id, temporada_id, nombre, tipo, lugar, fecha, "
 							+ "fecha_limite_confirmacion, creado_por, actualizado_por) VALUES ('" + e.escuela() + "', '"
-							+ e.temporada() + "', 'Copa', 'APM', 'San Pedro', '2027-05-10', '%s', '" + e.admin() + "', '" + e.admin()
+							+ e.temporada() + "', 'Copa', 'APM', 'San Pedro', '" + ANIO + "-05-10', '%s', '" + e.admin() + "', '" + e.admin()
 							+ "')";
 					// 23:59:59 del día de la carrera en Argentina (ya es 11 de mayo en UTC): se admite.
-					s.execute(alta.formatted("2027-05-11T02:59:59Z"));
+					s.execute(alta.formatted(ANIO + "-05-11T02:59:59Z"));
 					// 00:00 del día siguiente en Argentina: se rechaza aunque en otras zonas todavía sea el 10.
-					assertThatThrownBy(() -> s.execute(alta.formatted("2027-05-11T03:00:00Z"))).as(zona)
+					assertThatThrownBy(() -> s.execute(alta.formatted(ANIO + "-05-11T03:00:00Z"))).as(zona)
 							.hasMessageContaining("ck_competencia_limite");
 				}
 			}
@@ -86,10 +92,10 @@ class V41CompetenciaDbTest {
 				assertThatThrownBy(() -> crear(runtime, e, actor)).hasMessageContaining("F6_ACTOR_NO_ADMIN");
 			}
 			var id = crear(runtime, e, e.admin());
-			editar(runtime, id, "nombre = 'Copa Ciudad', fecha_limite_confirmacion = '2027-05-09T12:00:00Z'", 1, e.admin());
+			editar(runtime, id, "nombre = 'Copa Ciudad', fecha_limite_confirmacion = '" + ANIO + "-05-09T12:00:00Z'", 1, e.admin());
 
 			assertThat(historial(runtime, id)).containsExactly("0 estado: - > BORRADOR", "1 nombre: Copa > Copa Ciudad",
-					"1 fecha_limite_confirmacion: 2027-05-09T20:00:00.000000Z > 2027-05-09T12:00:00.000000Z");
+					"1 fecha_limite_confirmacion: %1$d-05-09T20:00:00.000000Z > %1$d-05-09T12:00:00.000000Z".formatted(ANIO));
 			assertThatThrownBy(() -> editar(runtime, id, "nombre = 'x'", 3, e.admin())).hasMessageContaining("F6_VERSION_INVALIDA");
 			assertThatThrownBy(() -> editar(runtime, id, "estado = 'CERRADA'", 2, e.admin()))
 					.hasMessageContaining("F6_TRANSICION_INVALIDA");
@@ -245,8 +251,8 @@ class V41CompetenciaDbTest {
 			var servicio = new CompetenciaAdminService(jdbc, new AuditoriaService(jdbc, JsonMapper.builder().build()),
 					new CompetenciasPropiedades(true, Duration.ofSeconds(3)), Clock.systemUTC());
 			var admin = new UsuarioAutenticado(e.admin(), e.escuela(), null, Rol.ADMIN);
-			var fecha = LocalDate.parse("2027-05-10");
-			var limite = Instant.parse("2027-05-01T12:00:00Z");
+			var fecha = LocalDate.of(ANIO, 5, 10);
+			var limite = Instant.parse(ANIO + "-05-01T12:00:00Z");
 
 			var creada = transaccion.execute(t -> servicio.crear(admin, new CompetenciaSolicitud(e.temporada(), "Copa",
 					TipoCompetencia.APM, "San Pedro", fecha, limite, null), DatosSolicitud.NINGUNA));
@@ -322,7 +328,7 @@ class V41CompetenciaDbTest {
 					datos.admin(escuela, "f6-inactivo@admin.invalid", false),
 					datos.usuarioFamilia(escuela, familia, "f6@familia.invalid"),
 					datos.deportista(escuela, "20594101", "Persona", "Sintética"),
-					datos.deportista(escuela, "20594102", "Otra", "Sintética"), datos.temporada(escuela, 2027, true));
+					datos.deportista(escuela, "20594102", "Otra", "Sintética"), datos.temporada(escuela, ANIO, true));
 			prueba.ejecutar(url, owner, JdbcClient.create(fuente(url, RUNTIME, CLAVE)), escenario);
 		} finally {
 			PostgresDescartable.eliminarBase(bd);
@@ -337,8 +343,9 @@ class V41CompetenciaDbTest {
 		return runtime.sql("""
 				INSERT INTO gestion_patin.competencia (escuela_id, temporada_id, nombre, tipo, lugar, fecha,
 				    fecha_limite_confirmacion, creado_por, actualizado_por)
-				VALUES (:e, :t, 'Copa', 'APM', 'San Pedro', '2027-05-10', '2027-05-09T20:00:00Z', :a, :a) RETURNING id
-				""").param("e", e.escuela()).param("t", e.temporada()).param("a", actor).query(UUID.class).single();
+				VALUES (:e, :t, 'Copa', 'APM', 'San Pedro', :fecha, :limite, :a, :a) RETURNING id
+				""").param("fecha", LocalDate.of(ANIO, 5, 10)).param("limite", java.time.OffsetDateTime.parse(ANIO + "-05-09T20:00:00Z"))
+				.param("e", e.escuela()).param("t", e.temporada()).param("a", actor).query(UUID.class).single();
 	}
 
 	/** {@code cambios} es un literal de esta prueba. */

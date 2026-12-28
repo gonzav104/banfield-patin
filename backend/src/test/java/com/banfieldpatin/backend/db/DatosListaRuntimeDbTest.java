@@ -57,8 +57,8 @@ class DatosListaRuntimeDbTest {
 			var lista = new DatosListaAdminService(jdbc, auditoria, propiedades);
 			var admin = new UsuarioAutenticado(e.admin(), e.escuela(), null, Rol.ADMIN);
 			UUID competencia = tx.execute(t -> competencias.crear(admin, new CompetenciaSolicitud(e.temporada(), "Copa",
-					TipoCompetencia.APM, "San Pedro", LocalDate.of(2027, 12, 15),
-					Instant.parse("2027-12-01T00:00:00Z"), null), SIN_DATOS)).id();
+					TipoCompetencia.APM, "San Pedro", LocalDate.of(V41CompetenciaDbTest.ANIO, 12, 15),
+					Instant.parse(V41CompetenciaDbTest.ANIO + "-12-01T00:00:00Z"), null), SIN_DATOS)).id();
 
 			tx.execute(t -> lista.guardarPredeterminado(admin, FuncionResponsable.ENTRENADOR,
 					new ResponsableSolicitud(" Gómez ", "Ana", "30.111.222", LocalDate.of(1990, 3, 4), 0L), SIN_DATOS));

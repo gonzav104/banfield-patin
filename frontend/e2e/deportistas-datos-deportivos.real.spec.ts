@@ -29,7 +29,7 @@ const visitedUrls: string[] = [];
 const apiRequests: string[] = [];
 
 /** Seasons that no other spec uses; they are only created, never activated. */
-const YEARS = { older: 2031, newer: 2032, empty: 2033 } as const;
+const YEARS = { older: 2071, newer: 2072, empty: 2073 } as const;
 
 const DATA = {
   older: { categoria: `Sub 14 ${suffix}`, rama: 'Femenino', divisional: 'A', numeroCorredor: `R${suffix}`, estadoDeportivo: 'SUSPENDIDO' as const },

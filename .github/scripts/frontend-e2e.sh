@@ -196,6 +196,21 @@ JAVA
   RUNTIME_USER=banfield_runtime
   FLYWAY_EN_EJECUCION=false
   BACKEND_CMD=(java -jar "$JAR")
+  # Presentación federativa: el formulario oficial cambia cada año. Si el del año en curso todavía no está en el repositorio, el
+  # backend de esta prueba recibe una copia del último, fuera del empaquetado. El destino es simulado: nada llega a Google. Solo se hace en esta rama (C3), la del shard que prueba el envío.
+  ANIO_ESCUELA="$(TZ=America/Argentina/Buenos_Aires date +%Y)"
+  PERFILES="$ROOT/backend/src/main/resources/federacion"
+  for tramite in empadronamiento apto; do
+    if [ ! -f "$PERFILES/$tramite-$ANIO_ESCUELA.json" ]; then
+      ultimo="$(find "$PERFILES" -name "$tramite-*.json" | sort | tail -n 1)"
+      mkdir -p "$WORK/perfiles/federacion"
+      cp "$ultimo" "$WORK/perfiles/federacion/$tramite-$ANIO_ESCUELA.json"
+      echo "Formulario de $tramite de $ANIO_ESCUELA: copia de prueba de $(basename "$ultimo")."
+    fi
+  done
+  if [ -d "$WORK/perfiles" ]; then
+    BACKEND_CMD=(java "-Dloader.path=$WORK/perfiles" -cp "$JAR" org.springframework.boot.loader.launch.PropertiesLauncher)
+  fi
 fi
 
 echo "Iniciando los dobles de Storage y clamd (solo 127.0.0.1)..."
