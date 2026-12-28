@@ -201,9 +201,11 @@ class DeportistaAdminControllerWebMvcTest {
 
 	@Test
 	void cadaCampoInvalidoDa400ValidacionConSuNombre() throws Exception {
-		String ayer = LocalDate.now().minusDays(1).toString();
-		String hoy = LocalDate.now().toString();
-		String manana = LocalDate.now().plusDays(1).toString();
+		// M15: las validaciones de fecha usan el día de Argentina, no el de la zona de la JVM.
+		LocalDate diaArgentino = LocalDate.now(java.time.ZoneId.of("America/Argentina/Buenos_Aires"));
+		String ayer = diaArgentino.minusDays(1).toString();
+		String hoy = diaArgentino.toString();
+		String manana = diaArgentino.plusDays(1).toString();
 		String[][] casos = {
 				{ "{\"nombre\":\"Juan\",\"apellido\":\"Perez\"}", "dni" },
 				{ "{\"dni\":\"   \",\"nombre\":\"Juan\",\"apellido\":\"Perez\"}", "dni" },
