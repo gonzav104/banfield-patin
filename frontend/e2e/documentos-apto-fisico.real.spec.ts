@@ -24,7 +24,9 @@ const YEAR = Number(schoolToday().slice(0, 4));
 const ATHLETE = `E2E-Apto-${suffix}`;
 const DOCTOR = `Dra E2E ${suffix}`;
 const LICENSE = `MP-${suffix}-1`;
-const ISSUED = `${YEAR}-03-01`;
+/** Seasons with a confirmed rule in the backend (ReglaVigenciaApto); any other is shown as provisional. When one is confirmed, update both. */
+const CONFIRMED = [2026, 2027].includes(YEAR);
+const ISSUED = `${YEAR}-01-01`; // never in the future, whatever day the test runs
 const REASON = `Motivo E2E ${suffix}`;
 const NEW_DOCTOR = `Dr Reemplazo ${suffix}`;
 const NEW_LICENSE = `MP-${suffix}-2`;
@@ -150,9 +152,8 @@ test('mobile 360 px: the family starts at «Falta», uploads the apto with its t
   await openFamilySheet(page);
   const region = aptoRegion(page);
   await expect(region.getByText('Falta')).toBeVisible();
-  await expect(region.getByText(`Una vez aprobado, vale hasta el 31 de diciembre de ${YEAR}.`)).toBeVisible();
-  // Only 2026 has a confirmed rule (ReglaVigenciaApto): any other year must show the provisional notice. When a season is confirmed, update both.
-  await expect(region.getByText(/todavía no están confirmados/)).toHaveCount(YEAR === 2026 ? 0 : 1);
+  await expect(region.getByText(`Una vez aprobado, vale hasta el 31 de diciembre de ${YEAR}${CONFIRMED ? '' : ' (regla provisoria)'}.`)).toBeVisible();
+  await expect(region.getByText(/todavía no están confirmados/)).toHaveCount(CONFIRMED ? 0 : 1);
   expect(await noHorizontalOverflow(page)).toBe(true);
 
   await region.getByLabel('Sacar foto del apto físico', { exact: true }).setInputFiles({ name: `IMG_apto_${ATHLETE}.jpg`, mimeType: 'image/jpeg', buffer: photo });

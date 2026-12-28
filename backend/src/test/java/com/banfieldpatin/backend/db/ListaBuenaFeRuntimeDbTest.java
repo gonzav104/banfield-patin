@@ -171,6 +171,9 @@ class ListaBuenaFeRuntimeDbTest {
 			assertThat(completa.faltantes()).extracting(Faltante::campo).containsExactly("temporada");
 			assertThat(completa.exportable()).isFalse();
 			owner.sql("UPDATE gestion_patin.temporada SET anio = 2026 WHERE id = :id").param("id", e.temporada()).update();
+			LocalDate nacimiento = LocalDate.of(2015, 5, 1);
+			owner.sql("UPDATE gestion_patin.deportista SET fecha_nacimiento = :n WHERE escuela_id = :e").param("n", nacimiento)
+					.param("e", e.escuela()).update();
 			completa = tx.execute(t -> lista.vistaPrevia(admin, competencia));
 			assertThat(completa.faltantes()).isEmpty();
 			assertThat(completa.exportable()).isTrue();
@@ -186,7 +189,7 @@ class ListaBuenaFeRuntimeDbTest {
 				assertThat(revisada.exportable()).isEqualTo(caso.getValue() == 0);
 			}
 			owner.sql("UPDATE gestion_patin.deportista SET fecha_nacimiento = :n WHERE id = :id")
-					.param("n", LocalDate.of(anio - 12, 5, 1)).param("id", bravo).update();
+					.param("n", nacimiento).param("id", bravo).update();
 			owner.sql("UPDATE gestion_patin.lista_responsable SET fecha_nacimiento = DATE '1990-01-01'").update();
 			var repetida = tx.execute(t -> lista.vistaPrevia(admin, competencia));
 			assertThat(tx.execute(t -> lista.vistaPrevia(admin, competencia)).revision()).isEqualTo(repetida.revision());

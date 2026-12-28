@@ -61,7 +61,7 @@ import tools.jackson.databind.json.JsonMapper;
 class ConsolidadoRuntimeDbTest {
 
 	private static final DatosSolicitud SIN_DATOS = DatosSolicitud.NINGUNA;
-	private static final LocalDate FECHA = LocalDate.of(2027, 12, 15);
+	private static final LocalDate FECHA = LocalDate.of(V41CompetenciaDbTest.ANIO, 12, 15);
 	private static final Instant LIMITE = Instant.now().plus(Duration.ofDays(30)).truncatedTo(ChronoUnit.SECONDS);
 
 	private record Contexto(JdbcClient jdbc, JdbcClient owner, DatosDb datos, V41CompetenciaDbTest.Escenario e,
@@ -316,10 +316,10 @@ class ConsolidadoRuntimeDbTest {
 			assertThat(candidatos).filteredOn(x -> x.deportistaId().equals(enRegla)).singleElement()
 					.satisfies(x -> assertThat(x.advertencias()).containsExactly(SIN_TEMPORADA));
 
-			// La vigencia se mira a la fecha de la competencia: la de 2028 no la cubre el apto de la temporada 2027.
+			// La vigencia se mira a la fecha de la competencia: la del año siguiente no la cubre el apto de esta temporada.
 			c.temporada(enRegla);
 			assertThat(c.fila(id, enRegla).advertencias()).isEmpty();
-			UUID siguiente = c.borrador(LocalDate.of(2028, 1, 10), enRegla);
+			UUID siguiente = c.borrador(LocalDate.of(V41CompetenciaDbTest.ANIO + 1, 1, 10), enRegla);
 			assertThat(c.fila(siguiente, enRegla).advertencias()).containsExactly(SIN_APTO_VIGENTE);
 		});
 	}

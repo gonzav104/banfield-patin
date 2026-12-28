@@ -270,27 +270,27 @@ class ListaConPlantillaDbTest {
 			UUID temporada2026 = datos.temporada(e.escuela(), 2026, false);
 			UUID nacional2026 = ListaExportable.crear(entorno.origen, owner, admin, temporada2026, NACIONAL, 2);
 			UUID apm2026 = ListaExportable.crear(entorno.origen, owner, admin, temporada2026, APM, 2);
-			UUID nacional2027 = ListaExportable.crear(entorno.origen, owner, admin, e.temporada(), NACIONAL, 2);
-			UUID apm2027 = ListaExportable.crear(entorno.origen, owner, admin, e.temporada(), APM, 2);
+			UUID nacionalSiguiente = ListaExportable.crear(entorno.origen, owner, admin, e.temporada(), NACIONAL, 2);
+			UUID apmSiguiente = ListaExportable.crear(entorno.origen, owner, admin, e.temporada(), APM, 2);
 			UUID otraEscuela = datos.escuela("lista-ajena");
 			var ajeno = new UsuarioAutenticado(datos.admin(otraEscuela, "lista-ajena@admin.invalid", true), otraEscuela, null, Rol.ADMIN);
-			UUID temporadaAjena = datos.temporada(otraEscuela, 2027, true);
+			UUID temporadaAjena = datos.temporada(otraEscuela, V41CompetenciaDbTest.ANIO, true);
 			UUID ajena = ListaExportable.crear(entorno.origen, owner, ajeno, temporadaAjena, NACIONAL, 2);
 			var servicio = entorno.versiones(true);
 			byte[] conLaCopia = servicio.borrador(admin, nacional2026, SIN_DATOS).bytes();
 
 			// La de otra escuela no alcanza a esta, aunque sea del mismo año y tipo.
 			entorno.activar(ajeno, temporadaAjena, PlantillasDePrueba.sintetica(5));
-			falla("LISTA_INCOMPLETA", () -> servicio.borrador(admin, nacional2027, SIN_DATOS));
+			falla("LISTA_INCOMPLETA", () -> servicio.borrador(admin, nacionalSiguiente, SIN_DATOS));
 			assertThat(servicio.borrador(admin, nacional2026, SIN_DATOS).bytes()).isEqualTo(conLaCopia);
 			falla("COMPETENCIA_NO_ENCONTRADA", () -> servicio.borrador(ajeno, nacional2026, SIN_DATOS));
 
-			// La de 2027 no alcanza a 2026 ni a APM.
+			// La de la otra temporada no alcanza a 2026 ni a APM.
 			entorno.activar(admin, e.temporada(), PlantillasDePrueba.sintetica(6));
-			assertThat(celda(servicio.borrador(admin, nacional2027, SIN_DATOS).bytes(), "E21")).isEqualTo("TECNICO/A");
+			assertThat(celda(servicio.borrador(admin, nacionalSiguiente, SIN_DATOS).bytes(), "E21")).isEqualTo("TECNICO/A");
 			assertThat(celda(servicio.borrador(ajeno, ajena, SIN_DATOS).bytes(), "E20")).isEqualTo("TECNICO/A");
 			assertThat(servicio.borrador(admin, nacional2026, SIN_DATOS).bytes()).isEqualTo(conLaCopia);
-			falla("LISTA_INCOMPLETA", () -> servicio.borrador(admin, apm2027, SIN_DATOS));
+			falla("LISTA_INCOMPLETA", () -> servicio.borrador(admin, apmSiguiente, SIN_DATOS));
 
 			// La Nacional de 2026 no alcanza a la APM de 2026, que sigue con la copia.
 			entorno.activar(admin, temporada2026, PlantillasDePrueba.sintetica(7));
@@ -299,16 +299,16 @@ class ListaConPlantillaDbTest {
 			assertThat(celda(apmConLaCopia, "D8")).isEqualTo("Liga de Prueba");
 
 			// Tampoco al revés: la APM de una escuela y una temporada no alcanza a otra escuela, a otra temporada ni a Nacional.
-			byte[] nacional2027Antes = servicio.borrador(admin, nacional2027, SIN_DATOS).bytes();
+			byte[] nacionalAntes = servicio.borrador(admin, nacionalSiguiente, SIN_DATOS).bytes();
 			UUID apmAjena = ListaExportable.crear(entorno.origen, owner, ajeno, temporadaAjena, APM, 2);
 			entorno.activar(admin, e.temporada(), APM, PlantillasDePrueba.apm(6));
-			assertThat(celda(servicio.borrador(admin, apm2027, SIN_DATOS).bytes(), "F19")).isEqualTo("DELEG");
+			assertThat(celda(servicio.borrador(admin, apmSiguiente, SIN_DATOS).bytes(), "F19")).isEqualTo("DELEG");
 			falla("LISTA_INCOMPLETA", () -> servicio.borrador(ajeno, apmAjena, SIN_DATOS));
 			assertThat(servicio.borrador(admin, apm2026, SIN_DATOS).bytes()).isEqualTo(apmConLaCopia);
-			assertThat(servicio.borrador(admin, nacional2027, SIN_DATOS).bytes()).isEqualTo(nacional2027Antes);
+			assertThat(servicio.borrador(admin, nacionalSiguiente, SIN_DATOS).bytes()).isEqualTo(nacionalAntes);
 			entorno.activar(ajeno, temporadaAjena, APM, PlantillasDePrueba.apm(5));
 			assertThat(celda(servicio.borrador(ajeno, apmAjena, SIN_DATOS).bytes(), "F18")).isEqualTo("DELEG");
-			assertThat(celda(servicio.borrador(admin, apm2027, SIN_DATOS).bytes(), "F19")).isEqualTo("DELEG");
+			assertThat(celda(servicio.borrador(admin, apmSiguiente, SIN_DATOS).bytes(), "F19")).isEqualTo("DELEG");
 		});
 	}
 

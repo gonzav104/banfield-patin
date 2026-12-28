@@ -18,9 +18,8 @@ import { AdminSeed, csrfHeaders, loginAdminUi, schoolToday, syntheticDni } from 
  */
 test.describe.configure({ mode: 'serial' });
 
-/** The repository only has the forms of this season; another year needs its profile before this flow exists. */
-const YEAR = 2026;
-test.skip(Number(schoolToday().slice(0, 4)) !== YEAR, 'No hay formulario federativo configurado para el año en curso.');
+/** The season of today. When its official form is not in the repository yet, frontend-e2e.sh gives the backend a test copy. */
+const YEAR = Number(schoolToday().slice(0, 4));
 
 const ARTIFACTS = 'e2e/artifacts';
 mkdirSync(ARTIFACTS, { recursive: true });
@@ -140,8 +139,8 @@ test.beforeAll(async ({ browser }) => {
     { tipo: 'DNI_DEPORTISTA_FRENTE' },
     { tipo: 'DNI_DEPORTISTA_DORSO' },
     { tipo: 'SOLICITUD_LICENCIA' },
-    { tipo: 'APTO_FISICO', extra: { temporadaId: seasonId, fechaEmision: `${YEAR}-01-15`, medicoNombre: 'Médica Sintética', medicoMatricula: '12345' } },
-    { tipo: 'CERTIFICADO_WADA', review: { fechaEmision: `${YEAR}-01-10`, fechaVencimiento: `${YEAR + 1}-12-31` } },
+    { tipo: 'APTO_FISICO', extra: { temporadaId: seasonId, fechaEmision: `${YEAR}-01-01`, medicoNombre: 'Médica Sintética', medicoMatricula: '12345' } },
+    { tipo: 'CERTIFICADO_WADA', review: { fechaEmision: `${YEAR}-01-01`, fechaVencimiento: `${YEAR + 1}-12-31` } },
   ];
   for (const doc of documents) {
     const bytes = syntheticPdf(Buffer.from(randomUUID()));
