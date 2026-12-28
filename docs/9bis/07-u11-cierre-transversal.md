@@ -1,6 +1,6 @@
 # Fase 9-BIS · 07 · U11: cierre transversal
 
-**Estado (27/12/2026):** plan aprobado. Es la última unidad de la Fase 9-BIS.
+**Estado (27/12/2026):** U11.0 integrada (#193). U11.1 terminada: los hallazgos esperan la revisión del responsable en [`08-u11-hallazgos.md`](08-u11-hallazgos.md). Es la última unidad de la Fase 9-BIS.
 
 ## Qué se busca
 Comprobar la aplicación completa, corregir lo que impida cerrarla y dejar escrito lo que queda pendiente. U1 a U10-BIS se revisaron pantalla por pantalla; falta mirarlas juntas, con el backend y PostgreSQL reales y durante una temporada entera.
@@ -160,7 +160,7 @@ Se simula 2027 completa, con 2026 como antecedente, porque es la primera tempora
 **Límite conocido:** el envío asistido a Google Forms solo tiene los formularios de 2026. En 2027 la presentación se registra a mano hasta que la federación publique los nuevos.
 
 ## 8. Errores y deuda técnica
-Consolidado de todos los documentos de la fase. U11.1 vuelve a comprobar los marcados con (?): son anteriores al rediseño y pueden estar resueltos.
+Consolidado de todos los documentos de la fase. U11.1 volvió a comprobar los marcados con (?): el resultado y la gravedad vigente están en [`08-u11-hallazgos.md`](08-u11-hallazgos.md).
 
 ### A resolver en U11
 | N.º | Qué | Gravedad |
