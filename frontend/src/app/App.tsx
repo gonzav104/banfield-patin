@@ -1,5 +1,11 @@
 import { AppRoutes } from './routes';
+import { ScreenTitle } from './screen-titles';
 
 export function App() {
-  return <AppRoutes />;
+  return (
+    <>
+      <ScreenTitle />
+      <AppRoutes />
+    </>
+  );
 }
