@@ -46,7 +46,9 @@ function Listado({ cuenta }: { cuenta: string }) {
       {consultas.data.length === 0 ? <p role="status" className="rounded-2xl border border-dashed border-line bg-surface p-6 text-sm text-muted">Todavía no tenés solicitudes.</p> : (
         <ul aria-label="Tus solicitudes" className="space-y-3">
           {consultas.data.map((solicitud) => (
-            <FilaSolicitud key={solicitud.id} to={rutaPortalSolicitudes + '/' + solicitud.id} estado={solicitud.estado} creadaEn={solicitud.creadaEn} />
+            <FilaSolicitud key={solicitud.id} to={rutaPortalSolicitudes + '/' + solicitud.id} estado={solicitud.estado} creadaEn={solicitud.creadaEn}>
+              {[solicitud.nombre, solicitud.apellido].filter(Boolean).join(' ')}
+            </FilaSolicitud>
           ))}
         </ul>)}
     </>

@@ -19,11 +19,12 @@ const resumen = z.object({
   version: z.string().regex(/^[0-9]{1,19}$/),
   creadaEn: z.iso.datetime({ offset: true }),
   actualizadaEn: z.iso.datetime({ offset: true }),
+  // Declared by the family; gone once the request is resolved.
+  nombre: z.string().nullish(),
+  apellido: z.string().nullish(),
 });
 const textoOpcional = z.string().nullish();
 export const detalleSolicitudSchema = resumen.extend({
-  nombre: textoOpcional,
-  apellido: textoOpcional,
   dniEnmascarado: textoOpcional,
   motivoCodigo: textoOpcional,
   motivoDetalle: textoOpcional,

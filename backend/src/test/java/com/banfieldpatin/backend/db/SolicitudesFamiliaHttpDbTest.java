@@ -511,6 +511,26 @@ class SolicitudesFamiliaHttpDbTest extends BaseDbTest {
 		}
 	}
 
+	@Test
+	void elListadoDeLaFamiliaNombraAlDeportistaSoloDeSusSolicitudesYSinMasDatos() throws Exception {
+		String propiaId = solicitud(propia, DNI, UUID.randomUUID());
+		solicitud(ajena, "20599003", UUID.randomUUID());
+		var lista = mvc.perform(get(RUTA).cookie(sesion(propia))).andExpect(status().isOk())
+				.andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].id").value(propiaId))
+				.andReturn().getResponse().getContentAsString();
+		var fila = (java.util.Map<String, Object>) JsonPath.<java.util.Map<String, Object>>read(lista, "$[0]");
+		assertThat(fila).containsOnlyKeys("id", "estado", "version", "creadaEn", "actualizadaEn", "nombre", "apellido");
+		var detalle = mvc.perform(get(RUTA + "/{id}", propiaId).cookie(sesion(propia))).andReturn().getResponse().getContentAsString();
+		assertThat(fila.get("nombre")).isNotNull().isEqualTo(JsonPath.read(detalle, "$.nombre"));
+		assertThat(fila.get("apellido")).isNotNull().isEqualTo(JsonPath.read(detalle, "$.apellido"));
+
+		// Resolving it removes the declared data: the row stays, without a name.
+		vincular(sesionAdmin(propia.escuela()), propiaId, "CREAR_Y_VINCULAR", "").andExpect(status().isOk());
+		mvc.perform(get(RUTA).cookie(sesion(propia))).andExpect(status().isOk())
+				.andExpect(jsonPath("$[0].id").value(propiaId)).andExpect(jsonPath("$[0].nombre").isEmpty())
+				.andExpect(jsonPath("$[0].apellido").isEmpty());
+	}
+
 	private String solicitud(Actor actor, String dni, UUID clave) throws Exception {
 		return idDe(alta(actor, dni, clave).andExpect(status().isCreated()).andReturn());
 	}
