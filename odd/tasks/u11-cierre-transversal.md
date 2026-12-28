@@ -21,8 +21,8 @@ Plan aprobado (L3). Diseño en `docs/9bis/07-u11-cierre-transversal.md`.
 
 ## Tasks
 - [x] P0 · S1 a S10 · inline · Diseño y plan. Evidencia en L2
-- [ ] U11.0 · S11, S15 · inline · Pruebas que dependen de la fecha. Implementada, en verificación (L4)
-- [ ] U11.1 · S1, S2, S3, S4, S8, S12, S14 · Entorno, datos y auditoría. Revisión del responsable
+- [x] U11.0 · S11, S15 · inline · Pruebas que dependen de la fecha. PR #193, merge `071560e` (L4, L5)
+- [ ] U11.1 · S1, S2, S3, S4, S8, S12, S14 · inline · Entorno, datos y auditoría (L5). Terminada, espera la revisión del responsable
 - [ ] U11.2 · S2, S4 · Estados comunes, títulos de pestaña y error inesperado
 - [ ] U11.3 · S2, S3, S4 · Correcciones de responsive y accesibilidad. Revisión visual
 - [ ] U11.4 · S5, S6 · Circuitos C1 a C10 en la CI, Firefox y WebKit
@@ -142,3 +142,14 @@ Textual:
 **Reglas sin cambios.** Solo se modificaron pruebas y el script de E2E. Hallazgo nuevo para el inventario: E13.
 
 **Verificación independiente** (`871f320..d08da07`): sin bloqueantes. Se corrigieron el reloj del frontend, que quedaba congelado, y dos imprecisiones de este registro y de E13. Queda anotado que `frontend/e2e/manual/extension.seed.ts`, una herramienta manual, exige estar en 2026 hasta tener los formularios de 2027.
+
+### L5 — 2026-12-27 — U11.0 integrada y U11.1 terminada
+**Integración.** #192 (`61b751c`) y #193 (`071560e`) con merge commit, 18 controles verdes en cada PR y `main` 9/9 después de cada uno. RDD de U11.0 consentida: fiabilidad, aprobada (`review-6f4e2b71a96a1d5a`), con una sugerencia que quedó en B18.
+
+**U11.1.** No cambia la aplicación. Agrega `frontend/e2e/manual/club.seed.ts`, que crea un club sintético desde la API (se usa con `E2E_SEMILLA=club.seed.ts` y `playwright.manual.config.ts`), y `docs/9bis/08-u11-hallazgos.md`. Resultado: 0 bloqueantes, 4 altos, 17 medios y 18 bajos. E2E locales con registro de accesos: 163, 165 (1 omitida, la medición de volumen) y 7 en verde; 163 de las 184 operaciones se usan con éxito.
+
+**Mediciones descartadas.** Las primeras capturas del tema oscuro usaban la clave equivocada y salían claras: se repitieron. El inventario inicial no resolvía las rutas escritas como constantes: se rehízo y son 184, sin repetidas.
+
+**Decisiones que se piden.** M7 (campo nuevo en la API), M15 (zona horaria de la conexión), M14 (módulos apagados a la vista de FAMILIA), M17 (pantalla para reiniciar el segundo factor) y el alcance de medias y bajas.
+
+**Siguiente paso.** Revisión del responsable. U11.2 no empieza antes.
