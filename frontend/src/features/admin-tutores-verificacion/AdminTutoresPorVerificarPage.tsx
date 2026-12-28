@@ -89,7 +89,9 @@ function TutorRow({ tutor, search, selected, busy, onSelect, onVerify, onObserve
     <li className="space-y-3 px-4 py-4">
       <div className="flex flex-wrap items-start gap-3">
         {declared ? (
-          <input type="checkbox" className="mt-1 size-5" checked={selected} disabled={busy} aria-label={`Seleccionar a ${name}`} onChange={(event) => onSelect(event.target.checked)} />
+          <label className="-mx-3 -mb-3 -mt-2 flex size-11 shrink-0 items-center justify-center">
+            <input type="checkbox" className="size-5" checked={selected} disabled={busy} aria-label={`Seleccionar a ${name}`} onChange={(event) => onSelect(event.target.checked)} />
+          </label>
         ) : null}
         <div className="min-w-0 flex-1 space-y-1">
           <p className="break-words font-semibold">

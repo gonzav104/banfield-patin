@@ -1,4 +1,5 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FakeBackend } from '@/test/fakeBackend';
 import { createBackend, family, renderApp } from '@/test/render';
@@ -42,6 +43,20 @@ describe('modules switched off (M14)', () => {
     expect(await within(menu()).findByRole('link', { name: /Solicitudes de deportistas/ })).toBeInTheDocument();
     expect(await within(menu()).findByRole('link', { name: /Responsabilidades/ })).toBeInTheDocument();
     expect(await within(main()).findByRole('link', { name: 'Ver solicitudes de deportistas' })).toBeInTheDocument();
+    expect(within(menu()).queryByRole('link', { name: /Correcciones de datos/ })).not.toBeInTheDocument();
+  });
+
+  it('does not bring back a module known to be off when a later read fails', async () => {
+    off('/familia/solicitudes/correcciones?page=0&size=1', 'AUTOSERVICIO_CORRECCIONES_DESHABILITADO');
+    renderApp('/familia');
+    await screen.findByRole('navigation', { name: 'Principal' });
+    await waitFor(() => expect(backend.requests.filter((request) => /solicitudes/.test(request.url))).toHaveLength(3));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 30)));
+    backend.override('get', '/familia/solicitudes/correcciones?page=0&size=1', 'network', { once: false });
+    await userEvent.click(within(menu()).getByRole('link', { name: 'Deportistas' }));
+    await userEvent.click(within(menu()).getByRole('link', { name: 'Inicio' }));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 30)));
+
     expect(within(menu()).queryByRole('link', { name: /Correcciones de datos/ })).not.toBeInTheDocument();
   });
 

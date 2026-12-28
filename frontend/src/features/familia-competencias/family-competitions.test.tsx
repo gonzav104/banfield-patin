@@ -423,6 +423,18 @@ describe('Family competitions', () => {
     await waitFor(() => expect(document.getElementById(`competencia-${COMP}`)).toHaveFocus());
   });
 
+  it('links each pending competition from the home card to itself, even with identical names', async () => {
+    const otherId = '33333333-3333-4333-8333-333333333333';
+    serve([competition(), competition({ id: otherId })]);
+    renderApp('/familia');
+    const home = await screen.findByRole('region', { name: 'Competencias' });
+
+    const links = await within(home).findAllByRole('link', { name: /^Responder\s*por Copa Primavera$/ });
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([`/familia/competencias#competencia-${COMP}`, `/familia/competencias#competencia-${otherId}`]);
+    await userEvent.click(links[1]!);
+    await waitFor(() => expect(document.getElementById(`competencia-${otherId}`)).toHaveFocus());
+  });
+
   it('previews the first pending ones on the home page and says how many there are in all, beyond 50', async () => {
     serve(Array.from({ length: 53 }, (_, i) => competition({ id: `c-${i}`, nombre: `Copa ${i + 1}` })));
     renderApp('/familia');

@@ -20,13 +20,16 @@ function useModuleOffered(identity: FamilyIdentity | null, name: string, url: st
         await apiGet(url);
         return true;
       } catch (error) {
-        return ApiError.from(error).code !== offCode;
+        if (ApiError.from(error).code === offCode) return false;
+        throw error; // says nothing about the module: whatever was known before stays
       }
     },
     enabled: !!identity?.familyId,
-    staleTime: 5 * 60_000,
+    // A module is switched on or off with the server: one answer lasts the visit.
+    staleTime: Infinity,
+    gcTime: Infinity,
   });
-  return probe.data === true;
+  return probe.data ?? probe.errorUpdateCount > 0;
 }
 
 export function useCorrectionsOffered(identity: FamilyIdentity | null) {

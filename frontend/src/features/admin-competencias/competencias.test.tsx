@@ -281,6 +281,8 @@ describe('state changes', () => {
     for (const name of [/Editar datos/, /Convocar/, /Registrar respuesta/, /Desconvocar a/, /Quitar a/]) {
       expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
     }
+    // A cancelled competition no longer waits for answers (B9); the other two still count them.
+    expect(screen.queryAllByRole('button', { name: /^Sin responder/ }).length).toBe(estado === 'CANCELADA' ? 0 : 1);
   });
 });
 
