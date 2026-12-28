@@ -1,9 +1,9 @@
 import { defineConfig } from '@playwright/test';
 
-/** Seeds the manual test environment (tools/entorno-prueba). Not part of the E2E suite: the servers are already running. */
+/** Seeds an environment whose servers are already running: the extension test by default, or the file named in `E2E_SEMILLA`. */
 export default defineConfig({
   testDir: './e2e/manual',
-  testMatch: '*.seed.ts',
+  testMatch: process.env.E2E_SEMILLA ?? 'extension.seed.ts',
   workers: 1,
   timeout: 240_000,
   reporter: [['dot']],
