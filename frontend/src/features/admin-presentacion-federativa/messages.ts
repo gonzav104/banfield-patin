@@ -53,6 +53,7 @@ export const ANNUL_TEXT =
 export function readErrorMessage(error: ApiError): string {
   if (error.code === 'FORMULARIO_SIN_PERFIL') return 'Todavía no está configurado el formulario federativo de esta temporada.';
   if (error.status === 404) return 'No encontramos este deportista o esta temporada.';
+  if (error.kind === 'forbidden') return 'No tenés permiso para ver esta presentación.';
   return commonErrorMessage(error) ?? 'No pudimos preparar la presentación. Intentá de nuevo.';
 }
 

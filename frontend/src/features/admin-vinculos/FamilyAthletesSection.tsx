@@ -37,7 +37,7 @@ function Body({ familyId }: { familyId: string }) {
   const athletes = useFamilyAthletes(familyId, true);
   // A failed REFRESH must not take the data off the screen: only an error with nothing to show is an error.
   if (athletes.isError && !athletes.data) {
-    return <LinksReadError message={familyAthletesErrorMessage(ApiError.from(athletes.error))} onRetry={() => void athletes.refetch()} />;
+    return <LinksReadError error={athletes.error} message={familyAthletesErrorMessage(ApiError.from(athletes.error))} onRetry={() => void athletes.refetch()} />;
   }
   if (!athletes.data) return <LoadingBlock label={FAMILY_LOADING} />;
   const rows = athletes.data;

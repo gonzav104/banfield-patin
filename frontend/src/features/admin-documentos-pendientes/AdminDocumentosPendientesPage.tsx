@@ -1,6 +1,6 @@
+import { ReadFailure } from '@/components/ui/read-failure';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { FilterPanel, FilterSelect } from '@/components/ui/filter-panel';
 import { Tag } from '@/components/ui/status';
@@ -83,8 +83,7 @@ function PendingList() {
       <section aria-label="Resultados" aria-busy={pending.isFetching} className="space-y-3">
         {pending.isError ? (
           <div className="space-y-3">
-            <Alert tone="error">{documentsListErrorMessage(ApiError.from(pending.error))}</Alert>
-            <Button variant="outline" onClick={() => void pending.refetch()}>Reintentar</Button>
+            <ReadFailure error={pending.error} message={documentsListErrorMessage(ApiError.from(pending.error))} onRetry={() => void pending.refetch()} />
           </div>
         ) : pending.isPending || !data ? (
           <LoadingBlock label="Cargando los documentos pendientes…" />

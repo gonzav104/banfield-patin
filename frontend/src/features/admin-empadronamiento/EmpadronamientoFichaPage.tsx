@@ -1,3 +1,4 @@
+import { ReadFailure } from '@/components/ui/read-failure';
 import { useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
@@ -281,18 +282,17 @@ function Ficha({ athleteId, seasonId }: { athleteId: string; seasonId: string })
 
       {readError ? (
         <div className="space-y-3">
-          <Alert tone="error">{writeErrorMessage(ApiError.from(readError)) === UNCERTAIN_TEXT ? 'No pudimos cargar el trámite. Intentá de nuevo.' : writeErrorMessage(ApiError.from(readError))}</Alert>
-          <Button
-            variant="outline"
-            onClick={() => {
+          <ReadFailure
+            error={readError}
+            message={writeErrorMessage(ApiError.from(readError)) === UNCERTAIN_TEXT ? undefined : writeErrorMessage(ApiError.from(readError))}
+            fallback="No pudimos cargar el trámite. Intentá de nuevo."
+            onRetry={() => {
               void header.refetch();
               void seasons.refetch();
               void enrollment.refetch();
               void checklist.refetch();
             }}
-          >
-            Reintentar
-          </Button>
+          />
         </div>
       ) : enrollment.isPending || header.isPending || seasons.isPending ? (
         <LoadingBlock label="Cargando el trámite…" />

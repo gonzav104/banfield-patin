@@ -87,6 +87,7 @@ function LinksScreen() {
         <SportsLink to={athleteDetailPath(athleteId)}>{BACK_TO_ATHLETE}</SportsLink>
         <ScreenHeading />
         <LinksReadError
+          error={error}
           message={athleteLinksErrorMessage(error)}
           onRetry={() => {
             if (header.isError) void header.refetch();

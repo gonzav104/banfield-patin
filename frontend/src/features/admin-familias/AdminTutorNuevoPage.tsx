@@ -1,3 +1,5 @@
+import { ScreenHeading } from '@/app/screen-titles';
+import { ReadFailure } from '@/components/ui/read-failure';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
@@ -283,14 +285,19 @@ export function AdminTutorNuevoPage() {
     if (isNotFound(error)) return <FamilyNotFound />;
     return (
       <div className="max-w-2xl space-y-4">
-        <Alert tone="error">{detailErrorMessage(error)}</Alert>
-        <Button variant="outline" onClick={() => void family.refetch()}>
-          Reintentar
-        </Button>
+        <ScreenHeading />
+        <ReadFailure error={error} message={detailErrorMessage(error)} onRetry={() => void family.refetch()} />
       </div>
     );
   }
-  if (!family.data) return <LoadingBlock label="Cargando la familia…" />;
+  if (!family.data) {
+    return (
+      <div className="max-w-2xl space-y-4">
+        <ScreenHeading />
+        <LoadingBlock label="Cargando la familia…" />
+      </div>
+    );
+  }
   const reload = async (): Promise<Result> => {
     const result = await family.refetch();
     if (result.isError || !result.data) return { error: ApiError.from(result.error) };

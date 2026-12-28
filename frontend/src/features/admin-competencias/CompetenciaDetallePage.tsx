@@ -156,7 +156,7 @@ function EditSection({ competition, seasons, fetching, onDone }: { competition: 
   const repeated = save.error?.kind === 'validation' && save.error.details.some((d) => d.campo === 'motivoCambio');
 
   return (
-    <section aria-labelledby="edit-title" className="space-y-3">
+    <section aria-labelledby="edit-title" data-feedback-scope className="space-y-3">
       <h2 id="edit-title" className="text-xl font-bold">Editar datos</h2>
       {save.error ? <Alert tone="error">{writeErrorMessage(save.error)}</Alert> : null}
       {stale ? (

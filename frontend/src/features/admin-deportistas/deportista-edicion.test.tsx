@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import type { QueryClient } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -125,6 +125,11 @@ describe('edit athlete: entry and access (mock backend)', () => {
     backend.signIn('marcos@example.com');
     renderApp(`${url}/editar`);
     expect(await screen.findByRole('alert')).toHaveTextContent('No tenés permiso para ver este deportista.');
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument();
+    cleanup();
+    backend.override('get', url, 'network', { once: true });
+    renderApp(`${url}/editar`);
+    expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos conectar con el servidor');
     await userEvent.setup().click(screen.getByRole('button', { name: 'Reintentar' }));
     expect(await screen.findByRole('heading', { name: 'Editar deportista' })).toBeInTheDocument();
     await waitFor(() => expect(screen.getByLabelText(LABELS.nombre)).toHaveValue('Lucía'));

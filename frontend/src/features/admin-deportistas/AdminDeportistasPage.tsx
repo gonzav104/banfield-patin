@@ -255,9 +255,11 @@ function AthleteList() {
           <div className="space-y-3">
             <Alert tone="error">{listErrorMessage(ApiError.from(athletes.error))}</Alert>
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" onClick={() => void athletes.refetch()}>
-                Reintentar
-              </Button>
+              {ApiError.from(athletes.error).kind === 'forbidden' ? null : (
+                <Button variant="outline" onClick={() => void athletes.refetch()}>
+                  Reintentar
+                </Button>
+              )}
               {activeFilters > 0 ? (
                 <Button variant="outline" onClick={clearFilters}>
                   Limpiar filtros

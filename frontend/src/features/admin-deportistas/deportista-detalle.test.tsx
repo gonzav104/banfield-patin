@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { QueryClient } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -162,8 +162,10 @@ describe('athlete detail: errors (mock backend)', () => {
     backend.override('get', url, { status: 403, body: { codigo: 'ACCESO_DENEGADO', mensaje: 'x' } }, { once: true });
     open(url);
     expect(await screen.findByRole('alert')).toHaveTextContent('No tenés permiso para ver este deportista.');
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument();
+    cleanup();
     backend.override('get', url, { status: 500, body: { codigo: 'ERROR_INTERNO', mensaje: 'detalle interno' } }, { once: true });
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Reintentar' }));
+    open(url);
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Ocurrió un problema en el servidor'));
     expect(screen.getByRole('alert')).not.toHaveTextContent('detalle interno');
     await userEvent.setup().click(screen.getByRole('button', { name: 'Reintentar' }));

@@ -1,3 +1,4 @@
+import { ReadFailure } from '@/components/ui/read-failure';
 import { useUnsavedChangesGuard } from '@/features/admin-familias/useUnsavedChangesGuard';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
@@ -46,7 +47,7 @@ function TariffRow({ seasonId, type, tariff, busy, stale, onBusy, onTyped }: { o
   }
 
   return (
-    <li className="space-y-4 rounded-2xl border border-line bg-surface p-4 sm:p-5">
+    <li data-feedback-scope className="space-y-4 rounded-2xl border border-line bg-surface p-4 sm:p-5">
       <div>
         <h2 id={`${id}-title`} className="text-lg font-bold">Licencia {TYPE_LABELS[type]}</h2>
         <p className="mt-1 text-sm text-muted">Arancel vigente</p>
@@ -94,8 +95,7 @@ function Tariffs({ seasonId }: { seasonId: string }) {
       </div>
       {error ? (
         <div className="space-y-3">
-          <Alert tone="error">{loaded ? STALE_TEXT : readErrorMessage(ApiError.from(error))}</Alert>
-          <Button variant="outline" onClick={() => { void seasons.refetch(); void tariffs.refetch(); }}>Reintentar</Button>
+          <ReadFailure error={error} message={loaded && ApiError.from(error).kind !== 'forbidden' ? STALE_TEXT : readErrorMessage(ApiError.from(error))} onRetry={() => { void seasons.refetch(); void tariffs.refetch(); }} />
         </div>
       ) : null}
       {guard.panel}

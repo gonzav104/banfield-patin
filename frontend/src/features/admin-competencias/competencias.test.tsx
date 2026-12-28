@@ -197,6 +197,19 @@ describe('editing a published competition', () => {
   });
 });
 
+describe('a rejected edit on a phone (A3)', () => {
+  it('brings the reason shown above the form into view and focuses it', async () => {
+    stubDetail(competition());
+    backend.override('put', BASE, { status: 409, body: { codigo: 'EDICION_DESACTUALIZADA' } }, { once: true });
+    const user = open(BASE);
+    await user.click(await screen.findByRole('button', { name: 'Editar datos' }));
+    await user.type(screen.getByLabelText('Lugar'), ' bis');
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    const reason = await screen.findByRole('alert');
+    await waitFor(() => expect(reason).toHaveFocus());
+  });
+});
+
 describe('change history', () => {
   it('shows old and new values in Argentine time', async () => {
     get(`${BASE}/historial?page=0&size=20`, page([

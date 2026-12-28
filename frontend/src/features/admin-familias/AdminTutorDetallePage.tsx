@@ -1,3 +1,4 @@
+import { ReadFailure } from '@/components/ui/read-failure';
 import { ScreenHeading } from '@/app/screen-titles';
 import { useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
@@ -123,10 +124,7 @@ function TutorScreen() {
       <div className="max-w-3xl space-y-4">
         <BackToFamily familyId={id} />
         <ScreenHeading />
-        <Alert tone="error">{tutorDetailErrorMessage(error)}</Alert>
-        <Button variant="outline" onClick={() => void tutor.refetch()}>
-          Reintentar
-        </Button>
+        <ReadFailure error={error} message={tutorDetailErrorMessage(error)} onRetry={() => void tutor.refetch()} />
       </div>
     );
   }

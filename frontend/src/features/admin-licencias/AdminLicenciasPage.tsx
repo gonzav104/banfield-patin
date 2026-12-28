@@ -1,3 +1,4 @@
+import { ReadFailure } from '@/components/ui/read-failure';
 import { useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
@@ -305,8 +306,7 @@ function Licenses({ athleteId, seasonId }: { athleteId: string; seasonId: string
 
       {readError ? (
         <div className="space-y-3">
-          <Alert tone="error">{loaded ? STALE_TEXT : readErrorMessage(ApiError.from(readError))}</Alert>
-          <Button variant="outline" onClick={() => { void header.refetch(); void seasons.refetch(); void licenses.refetch(); }}>Reintentar</Button>
+          <ReadFailure error={readError} message={loaded && ApiError.from(readError).kind !== 'forbidden' ? STALE_TEXT : readErrorMessage(ApiError.from(readError))} onRetry={() => { void header.refetch(); void seasons.refetch(); void licenses.refetch(); }} />
         </div>
       ) : null}
       {!loaded ? (

@@ -1,6 +1,6 @@
+import { ReadFailure } from '@/components/ui/read-failure';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
 import { FilterSelect } from '@/components/ui/filter-panel';
@@ -128,10 +128,7 @@ function Panel() {
 
       {seasons.isError ? (
         <div className="space-y-3">
-          <Alert tone="error">{panelErrorMessage(ApiError.from(seasons.error))}</Alert>
-          <Button variant="outline" onClick={() => void seasons.refetch()}>
-            Reintentar
-          </Button>
+          <ReadFailure error={seasons.error} message={panelErrorMessage(ApiError.from(seasons.error))} onRetry={() => void seasons.refetch()} />
         </div>
       ) : seasons.isPending ? (
         <LoadingBlock label="Cargando temporadas…" />
@@ -189,10 +186,7 @@ function Panel() {
           <section aria-label="Resultados" aria-busy={panel.isFetching} className="space-y-3">
             {panel.isError ? (
               <div className="space-y-3">
-                <Alert tone="error">{panelErrorMessage(ApiError.from(panel.error))}</Alert>
-                <Button variant="outline" onClick={() => void panel.refetch()}>
-                  Reintentar
-                </Button>
+                <ReadFailure error={panel.error} message={panelErrorMessage(ApiError.from(panel.error))} onRetry={() => void panel.refetch()} />
               </div>
             ) : panel.isPending || !data ? (
               <LoadingBlock label="Cargando deportistas…" />

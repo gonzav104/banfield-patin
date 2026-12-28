@@ -1,8 +1,9 @@
+import { Button } from '@/components/ui/button';
+import { Alert } from '@/components/ui/alert';
+import { ApiError } from '@/lib/api-error';
 import { TOUCH_TARGET } from '@/lib/touch';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Alert } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
 import { Tag } from '@/components/ui/status';
 import { StatusBadge, type BadgeTone } from '@/features/familia/StatusBadge';
 import { groupLinks } from './grouping';
@@ -27,13 +28,15 @@ export function LinksNotice({ children }: { children: ReactNode }) {
 }
 
 /** A failed read with its fixed message and an explicit retry. A refresh that fails never gets here while data is on screen. */
-export function LinksReadError({ message, onRetry }: { message: string; onRetry: () => void }) {
+export function LinksReadError({ error, message, onRetry }: { error: unknown; message: string; onRetry: () => void }) {
   return (
     <div className="space-y-4">
       <Alert tone="error">{message}</Alert>
-      <Button variant="outline" onClick={onRetry}>
-        Reintentar
-      </Button>
+      {ApiError.from(error).kind === 'forbidden' ? null : (
+        <Button variant="outline" onClick={onRetry}>
+          Reintentar
+        </Button>
+      )}
     </div>
   );
 }
