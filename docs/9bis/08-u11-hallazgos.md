@@ -28,7 +28,7 @@ Nadie ve datos de otra familia, ninguna pantalla pierde datos ya guardados y nin
 | Zoom real al 200 % | 71 vistas en 1280×720, 1366×768 y 1920×1080 | Sin desborde ni textos cortados. Lo fijo ocupa como máximo el 19 % del alto |
 | Teclado | 71 vistas en 360 y 1280 | Ningún control queda sin foco visible |
 | Diálogos | 22, en 667×375 | Entran, reciben el foco, cierran con Escape y lo devuelven |
-| Carga, error del servidor, sin conexión, sin permiso e inexistente | 66 vistas con lecturas | Las que dependen de una lectura avisan y se recuperan. Los textos varían y una no deja reintentar (M5) |
+| Carga, error del servidor, sin conexión, sin permiso e inexistente | 66 vistas con lecturas | Las que dependen de una lectura avisan y se recuperan. Los textos varían (M5) |
 | Listas vacías | 21 listas | Todas explican que no hay datos |
 | Formularios | 13, con error, corte de red, giro y doble envío | Conservan lo escrito y no se envían dos veces. Fallan el aviso en celular (A3) y el de cambios sin guardar (M6) |
 | Filtros | 11 listas: recarga, Atrás y «Volver» | Se conservan. En Familias la búsqueda se descarta a propósito, por privacidad |
@@ -53,7 +53,7 @@ Entorno: backend y PostgreSQL reales, reloj en abril de 2027 y un club sintétic
 | M2 | Encabezado, 320 y 360 | «Banfield San Pedro» queda cortado | Achicar el texto o el espacio en ese ancho | Sí |
 | M3 | Ficha del deportista | Al cambiar la temporada se siguen viendo los datos de la anterior hasta que llegan los nuevos, sin aviso. Es la primera parte de E7 | Mostrar que está cargando | Sí |
 | M4 | Auditoría, Deportistas y Competencias | Si falla la lectura de las opciones de un filtro, la lista queda vacía sin explicación. Es parte de E9 | Aviso junto al filtro, con «Reintentar» | Sí |
-| M5 | Lecturas en general | Doce textos distintos para el mismo error. Sin conexión, algunas no lo dicen. Sin permiso, varias ofrecen reintentar, y el detalle de una responsabilidad nunca lo ofrece. En 18 vistas de ADMIN falta el título mientras carga o si falla. Es E5 | Una pieza común de error y otra de lista vacía | Sí |
+| M5 | Lecturas en general | Doce textos distintos para el mismo error. Sin conexión, algunas no lo dicen. Sin permiso, varias ofrecen reintentar. En 18 vistas de ADMIN falta el título mientras carga o si falla. Es E5 | Una pieza común de error. Las listas vacías ya se explican: no necesitan otra | Sí |
 | M6 | Competencia, familia nueva, invitación, aranceles, contacto, solicitudes, responsabilidades, correcciones y apto | Al salir con datos sin guardar no se avisa. Las altas y ediciones de deportista, tutor y datos deportivos sí avisan, salvo con el botón Atrás del navegador | Usar el mismo aviso en los formularios largos | Sí |
 | M7 | Solicitudes de incorporación (FAMILIA) | La lista muestra estado y fecha, pero no de quién es cada solicitud | Mostrar el nombre. **Requiere un campo nuevo en la API** | Decisión 1 |
 | M8 | Solicitudes familiares (ADMIN) | Entra mostrando solo incorporaciones: dice «1 pendiente» cuando el menú marca 5 | Entrar con todos los tipos | Sí |

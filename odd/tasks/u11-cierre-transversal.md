@@ -31,14 +31,14 @@ Plan aprobado (L3). Diseño en `docs/9bis/07-u11-cierre-transversal.md`.
 - [x] P0 · S1 a S10 · inline · Diseño y plan. Evidencia en L2
 - [x] U11.0 · S11, S15 · inline · Pruebas que dependen de la fecha. PR #193, merge `071560e` (L4, L5)
 - [x] U11.1 · S1, S2, S3, S4, S8, S12, S14 · inline · Entorno, datos y auditoría (L5). Aprobada (L6). PR #194, merge `1c9a184`
-- [ ] U11.2a · S13, S22 · inline · Los cuatro altos: A1, A2, A3 y A4
-- [ ] U11.2b · S21 · inline · Estados comunes: M3, M4, M5, M11 y M13
+- [x] U11.2a · S13, S22 · inline · Los cuatro altos: A1, A2, A3 y A4. PR #195 (`774249f`), sin integrar (L7). Risk: item 3 (`useSubmitFeedback` actúa sobre todos los formularios)
+- [x] U11.2b · S21 · inline · Estados comunes: M3, M4, M5, M11 y M13. Commit `3f2c8c2` (L8). Risk: item 3 (piezas de error y avisos compartidos por pantallas existentes)
 - [ ] U11.2c · S21 · inline · Aviso de cambios sin guardar: M6
 - [ ] U11.3a · S21 · inline · Responsive y accesibilidad: M1, M2, M10, M12, B3, B4 y B10
 - [ ] U11.3b · S21 · inline · Textos y navegación: M8, M9, B1, B2, B5 a B9, B11, B13 y B14
 - [ ] U11.3c · S17, S19 · inline · M7 y M14. Cierra U11.3: demo, comparativas y revisión visual (S23)
-- [ ] M15 · S18 · delegada (paralela a U11.2a, superficie de backend) · Fecha de negocio en Argentina, PR propio desde `main`
-- [ ] M17-D · S20 · inline · Diseño de seguridad, sin implementar
+- [x] M15 · S18 · delegada (paralela a U11.2a, superficie de backend) · Fecha de negocio en Argentina, PR propio desde `main`. PR #196, sin integrar (L7). Risk: item 5 (conexiones a la base)
+- [ ] M17-D · S20 · inline · Diseño de seguridad, sin implementar. Propuesta en `docs/9bis/10-m17-recuperacion-segundo-factor.md`, a la espera de revisión
 - [ ] U11.4 · S5, S6 · Circuitos C1 a C10 en la CI, Firefox y WebKit
 - [ ] U11.5 · S7 · Simulación de la temporada
 - [ ] U11.6 · S8, S9 · Matriz final, verificación, documentación y aprobación
@@ -193,3 +193,15 @@ Textual:
 > Avanzá con U11.2 y U11.3 hasta el segundo punto de revisión visual previsto. Priorizá los cuatro hallazgos altos. No debilites pruebas ni reduzcas cobertura para resolver fallos. Autorizo commits, publicación y apertura de los PR necesarios. Cumplí ODD, verificación independiente, RDD y CI según corresponda. Prepará una demo navegable y comparativas antes/después para mi revisión visual. No integres los PR funcionales de U11.2 y U11.3 sin mi aprobación. No avances con U11.4, Fase 9-TER ni Fase 10. No actives banderas en producción ni despliegues.
 
 **Decisiones de ejecución.** #194 integrado (`1c9a184`) con 18/18. PR apilados en el orden de las tareas (la CI corre en todos). A4 pasa de U11.3 a U11.2a para cerrar juntos los cuatro altos. M16 está entre los 13 medios pero pertenece a U11.4, que no está autorizada: queda pendiente. M15 no se integra sin aprobación.
+
+### L7 — 2026-12-28 — U11.2a y M15
+**U11.2a (#195, `774249f`).** Título de pestaña por pantalla y salida ante un error inesperado (A1, A2); vista y foco al motivo del rechazo (A3); «Soy yo: {nombre}» (A4). RED observado (6 pruebas y 2 archivos de prueba sin implementación), GREEN, lint y tipos limpios. La CI falló en el shard 1 porque el E2E de «Mis datos» buscaba el nombre viejo; corregido en `774249f`, 18/18 en verde.
+
+**M15 (#196).** `SET TIME ZONE` por conexión, validaciones de fecha en hora argentina y pool de resolución con la misma zona. Sin migraciones ni cambios de contrato. RED 6/6 en UTC y 2/2 con base a las 22:30 del 31/12/2027; suite normal 2407 sin fallos; base 1475 con 11 errores de `V5OperacionDbTest` por falta de Docker local (pasa en la CI). Verificación independiente: aprobada, sin bloqueantes; 99 pruebas con base y 49 sin base, y fallan al revertir la corrección. Comprobación puntual del padre en verde. Se precisó en la documentación la columna de Flyway.
+
+**RDD pendiente.** `assess` da riesgo alto en U11.2a (ruta de autenticación, 479 líneas) y en M15 (ítem 5, 297 líneas). El consentimiento se pide al llegar al punto de revisión.
+
+### L8 — 2026-12-28 — U11.2b
+M3: mientras carga otra temporada no se muestran los datos de la anterior. M4: aviso con «Reintentar» si no se pueden leer las opciones de un filtro. M5: una pieza común de falla de lectura, sin reintento cuando no hay permiso, y título en las vistas que cargan o fallan. M11: «Está todo al día» exige algún deportista activo. M13: aviso fijo en las pantallas de ADMIN de un módulo apagado; sin temporada activa no se afirma nada sobre empadronamiento. RED observado en M3 y M11; frontend 2606 pruebas con 1 fallo, una prueba que ahora encontraba dos veces el texto del módulo apagado y quedó apuntando al error del envío. E2E reales en local: 163, 165 (1 omitida) y 7 en verde. `assess`: riesgo medio, sin RDD.
+
+**Desviación.** No se creó la pieza de lista vacía que proponía M5: las listas vacías ya se explican. El «sin reintento» del detalle de una responsabilidad era un falso positivo de la auditoría.
