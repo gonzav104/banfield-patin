@@ -21,7 +21,7 @@ Plan aprobado (L3). Diseño en `docs/9bis/07-u11-cierre-transversal.md`.
 
 ## Tasks
 - [x] P0 · S1 a S10 · inline · Diseño y plan. Evidencia en L2
-- [ ] U11.0 · S11, S15 · inline · Pruebas que dependen de la fecha
+- [ ] U11.0 · S11, S15 · inline · Pruebas que dependen de la fecha. Implementada, en verificación (L4)
 - [ ] U11.1 · S1, S2, S3, S4, S8, S12, S14 · Entorno, datos y auditoría. Revisión del responsable
 - [ ] U11.2 · S2, S4 · Estados comunes, títulos de pestaña y error inesperado
 - [ ] U11.3 · S2, S3, S4 · Correcciones de responsive y accesibilidad. Revisión visual
@@ -115,3 +115,28 @@ Textual:
 > Cumplí ODD, verificación independiente, RDD y CI.
 >
 > No actives banderas en producción, no despliegues ni comiences Fase 9-TER o Fase 10.
+
+### L4 — 2026-12-28 — U11.0: pruebas que dependen de la fecha
+**Método.** Se corrieron las suites completas con otra fecha, además de buscar en el código las lecturas del reloj y los años fijos.
+
+| Suite | Fechas | Resultado antes de corregir |
+| --- | --- | --- |
+| Backend normal (2401) | 31/12/2026 22:30 y 15/07/2031 21:30 | Todo en verde |
+| Backend con base (934; `V5OperacionDbTest` corre solo en la CI, necesita Docker) | 31/12/2026 22:30, 29/02/2028 y 15/07/2031 21:30 | Fallan 8 pruebas de 3 clases en 2031 |
+| Frontend (2575) | 31/12/2026 22:30, 29/02/2028 y 15/07/2031 | Fallan 4 pruebas desde 2028 |
+| E2E reales | 1/1/2027 y 1/1/2028 | `documentos-apto-fisico` falla en ambos años; `presentacion-federativa` se omite |
+
+**Corregido.**
+- `V41CompetenciaDbTest`, `ConsolidadoRuntimeDbTest` y `ListaBuenaFeRuntimeDbTest`: tenían límites de confirmación en 2027. Usan una temporada fija y lejana (`ANIO`, 2090), porque la base compara con su propio reloj.
+- Frontend: `src/test/setup.ts` fija la fecha en todas las pruebas. Los temporizadores siguen siendo reales.
+- `documentos-apto-fisico` y su par con la carga apagada: la emisión era el 1 de marzo del año en curso, una fecha futura en enero y febrero. El aviso provisional se espera según las temporadas confirmadas, 2026 y 2027.
+- `presentacion-federativa`: ya no se omite. Si falta el formulario oficial del año, `frontend-e2e.sh` le da al backend una copia de prueba del último. El formulario oficial de 2027 sigue pendiente antes de producción.
+- `deportistas-datos-deportivos`: sus temporadas fijas coincidían con las que otras pruebas calculan desde el año en curso.
+
+**Las dos pruebas trabadas en febrero de 2027.** No era un defecto de la aplicación: con `libfaketime` no se cumplen `lock_timeout` ni `statement_timeout` de PostgreSQL, y pasa igual con una tabla suelta. Con un corrimiento de reloj propio, `RevisionDocumentoDbTest` pasa completa y `CargaDocumentalHttpDbTest` termina en menos de dos minutos, 122 de 122.
+
+**Después de corregir.** Backend con base: las 17 clases tocadas o relacionadas pasan el 20/12/2027, después de los límites viejos. Frontend: 2575 en verde en 2031. E2E el 1/1/2027: los tres shards, 335 en verde (más una medición de volumen que solo corre a pedido); en 2028, aptos, documentos y presentación federativa.
+
+**Cambio de temporada.** La noche del 31/12 (ya 1/1 en UTC) y el 1/1 pasan el backend y los E2E. Las reglas del último día ya tenían pruebas propias (`AptoFisicoDbTest`, `ReglaVigenciaAptoTest`, `VigenciaAptoAlineadaConV38Test`).
+
+**Reglas sin cambios.** Solo se modificaron pruebas y el script de E2E. Hallazgo nuevo para el inventario: E13.
