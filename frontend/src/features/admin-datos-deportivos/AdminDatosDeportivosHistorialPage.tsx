@@ -1,3 +1,4 @@
+import { ScreenHeading } from '@/app/screen-titles';
 import { useParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { AthleteNotFound } from '@/features/admin-deportistas/AthleteNotFound';
@@ -118,6 +119,7 @@ function HistoryScreen() {
     return (
       <div className="max-w-3xl space-y-4">
         <SportsLink to={athleteDetailPath(athleteId)}>Volver al detalle del deportista</SportsLink>
+        <ScreenHeading />
         <ReadError
           error={error}
           onRetry={() => {
@@ -132,6 +134,7 @@ function HistoryScreen() {
     return (
       <div className="max-w-3xl space-y-4">
         <SportsLink to={athleteDetailPath(athleteId)}>Volver al detalle del deportista</SportsLink>
+        <ScreenHeading />
         <LoadingBlock label={LOADING_TEXT} />
       </div>
     );

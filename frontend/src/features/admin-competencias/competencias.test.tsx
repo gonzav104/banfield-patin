@@ -160,7 +160,8 @@ describe('competition creation', () => {
     backend.override('post', '/admin/competencias', { status: 503, body: { codigo: 'COMPETENCIAS_DESHABILITADAS' } });
     const user = open('/admin/competencias/nueva');
     await fill(user, '2027-05-09T10:00');
-    expect(await screen.findByText(/Las competencias están deshabilitadas/)).toBeInTheDocument();
+    // The rejection of the write, not the fixed notice of the screen (which is not an alert).
+    expect(await screen.findByRole('alert')).toHaveTextContent('Las competencias están deshabilitadas');
   });
 
   it('never repeats an uncertain creation', async () => {

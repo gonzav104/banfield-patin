@@ -116,7 +116,6 @@ describe('season detail: loading and errors', () => {
     ['503', { status: 503, body: { codigo: 'NO_DISPONIBLE' } }, 'El servicio no está disponible por el momento. Intentá de nuevo en unos instantes.'],
     ['500', { status: 500, body: { codigo: 'ERROR_INTERNO' } }, 'Ocurrió un problema en el servidor. Intentá de nuevo en unos minutos.'],
     ['an unreadable 200', { status: 200, body: { basura: true } }, 'Ocurrió un problema en el servidor. Intentá de nuevo en unos minutos.'],
-    ['403', { status: 403, body: { codigo: 'ACCESO_DENEGADO' } }, 'No tenés permiso para ver los datos deportivos.'],
   ])('a transient failure (%s) shows a fixed message and recovers on retry', async (_label, failure, message) => {
     const athlete = seedAthlete();
     const season = backend.addSeason(2027);
@@ -129,6 +128,18 @@ describe('season detail: loading and errors', () => {
     expect(screen.queryByText('Sub 14')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Reintentar' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Temporada 2027' })).toBeInTheDocument();
+  });
+
+  it('a refusal (403) says so, shows no data and offers no retry', async () => {
+    const athlete = seedAthlete();
+    const season = backend.addSeason(2027);
+    backend.addSportsRow(athlete.id, season.id, { categoria: 'Sub 14' });
+    backend.override('get', `/admin/deportistas/${athlete.id}/temporadas/${season.id}`, { status: 403, body: { codigo: 'ACCESO_DENEGADO' } });
+    open(`/admin/deportistas/${athlete.id}/temporadas/${season.id}`);
+
+    expect(await screen.findByText('No tenés permiso para ver los datos deportivos.')).toBeInTheDocument();
+    expect(screen.queryByText('Sub 14')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument();
   });
 
   it('rejects a revision that is not a decimal string instead of showing the row', async () => {

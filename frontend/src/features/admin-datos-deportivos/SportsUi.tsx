@@ -1,7 +1,6 @@
+import { ReadFailure } from '@/components/ui/read-failure';
 import type { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Alert } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
 import { SPORTS_STATUS_LABEL } from '@/features/familia/messages';
 import { StatusBadge, type BadgeTone } from '@/features/familia/StatusBadge';
 import type { SportsStatus } from '@/features/familia/schemas';
@@ -57,13 +56,6 @@ export function Notice({ title, children }: { title: string; children: ReactNode
 
 /** A failed read, with its fixed message and an explicit retry. A refresh that fails never gets here while data is on screen. */
 export function ReadError({ error, onRetry }: { error: ApiError; onRetry: () => void }) {
-  return (
-    <div className="space-y-4">
-      <Alert tone="error">{sportsErrorMessage(error)}</Alert>
-      <Button variant="outline" onClick={onRetry}>
-        Reintentar
-      </Button>
-    </div>
-  );
+  return <ReadFailure error={error} fallback={sportsErrorMessage(error)} onRetry={onRetry} />;
 }
 

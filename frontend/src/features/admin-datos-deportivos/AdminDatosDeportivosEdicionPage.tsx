@@ -1,3 +1,4 @@
+import { ScreenHeading } from '@/app/screen-titles';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
@@ -449,6 +450,7 @@ function EditScreen() {
     return (
       <div className="max-w-2xl space-y-4">
         <BackLink to={sportsHistoryPath(id)}>Volver al historial deportivo</BackLink>
+        <ScreenHeading />
         <ReadError
           error={error}
           onRetry={() => {
@@ -463,6 +465,7 @@ function EditScreen() {
     return (
       <div className="max-w-2xl space-y-4">
         <BackLink to={sportsHistoryPath(id)}>Volver al historial deportivo</BackLink>
+        <ScreenHeading />
         <LoadingBlock label={LOADING_TEXT} />
       </div>
     );

@@ -1,3 +1,4 @@
+import { ScreenHeading } from '@/app/screen-titles';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -428,6 +429,7 @@ function LoadScreen() {
     return (
       <div className="max-w-2xl space-y-4">
         <BackToHistory athleteId={athleteId} />
+        <ScreenHeading />
         <ReadError
           error={error}
           onRetry={() => {
@@ -441,6 +443,7 @@ function LoadScreen() {
     return (
       <div className="max-w-2xl space-y-4">
         <BackToHistory athleteId={athleteId} />
+        <ScreenHeading />
         <LoadingBlock label={LOADING_TEXT} />
       </div>
     );

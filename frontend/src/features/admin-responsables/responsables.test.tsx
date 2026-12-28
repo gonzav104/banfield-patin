@@ -73,8 +73,8 @@ describe('responsables of an athlete: what the administrator sees (mock backend)
     const { athlete } = seed();
     open(athlete.id);
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Responsables' })).toBeInTheDocument();
-    expect(screen.getByText('Lucía Sintética')).toBeInTheDocument();
+    expect(await screen.findByText('Lucía Sintética')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Responsables' })).toBeInTheDocument();
     expect(screen.getByText(/no acredita representación legal/)).toBeInTheDocument();
     const section = screen.getByRole('region', { name: 'Responsables vigentes' });
     const items = await within(section).findAllByRole('listitem');
@@ -88,8 +88,8 @@ describe('responsables of an athlete: what the administrator sees (mock backend)
   it('puts the keyboard focus on the title and never shows revisions, ids or personal data', async () => {
     const { athlete } = seed();
     open(athlete.id);
-    const title = await screen.findByRole('heading', { level: 1, name: 'Responsables' });
-    await waitFor(() => expect(title).toHaveFocus());
+    await screen.findByText('Lucía Sintética');
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Responsables' })).toHaveFocus());
     expect(document.body).not.toHaveTextContent(/30111322|20301113227|Calle Falsa|987654321/);
   });
 

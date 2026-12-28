@@ -33,7 +33,9 @@ function show() {
 }
 
 describe('athlete summary', () => {
-  beforeEach(() => fetchMock.mockReset());
+  beforeEach(() => {
+    fetchMock.mockReset();
+  });
 
   it('shows the state of every block with a way to its detail', async () => {
     fetchMock.mockResolvedValue(data);
@@ -61,5 +63,13 @@ describe('athlete summary', () => {
     show();
     await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Temporada' }), 's25');
     expect(fetchMock).toHaveBeenLastCalledWith('a1', 's25');
+  });
+
+  it('does not show the previous season as the chosen one while it loads (M3)', async () => {
+    fetchMock.mockResolvedValueOnce(data).mockReturnValue(new Promise(() => {}));
+    show();
+    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Temporada' }), 's25');
+    expect(await screen.findByText('Cargando el resumen…')).toBeInTheDocument();
+    expect(screen.queryByText('Activo · Infantil')).not.toBeInTheDocument();
   });
 });

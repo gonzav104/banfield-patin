@@ -1,3 +1,4 @@
+import { ScreenHeading } from '@/app/screen-titles';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
@@ -218,11 +219,12 @@ function Detail({ id }: { id: string }) {
   }, [state]);
   const back = <Link to={backToListPath(location.state)} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-fg underline-offset-4 hover:underline">Volver a competencias</Link>;
 
-  if (query.isPending) return <LoadingBlock label="Cargando la competencia…" />;
+  if (query.isPending) return <div className="space-y-3"><ScreenHeading /><LoadingBlock label="Cargando la competencia…" /></div>;
   if (!query.data) {
     return (
       <div className="space-y-3">
         {back}
+        <ScreenHeading />
         {ApiError.from(query.error).status === 404 ? <Alert tone="error">No encontramos esta competencia.</Alert> : <ReadFailure error={query.error} onRetry={() => void query.refetch()} />}
       </div>
     );

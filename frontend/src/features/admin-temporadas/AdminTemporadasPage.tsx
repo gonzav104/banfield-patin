@@ -1,3 +1,4 @@
+import { ScreenHeading } from '@/app/screen-titles';
 import type { ReactNode } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -79,7 +80,7 @@ function SeasonsScreen() {
       </div>
     );
   }
-  if (!seasons.data) return <div className="max-w-3xl space-y-4"><LoadingBlock label={SEASONS_LOADING} /></div>;
+  if (!seasons.data) return <div className="max-w-3xl space-y-4"><ScreenHeading /><LoadingBlock label={SEASONS_LOADING} /></div>;
   const refresh = () => seasons.refetch({ throwOnError: true });
   return (
     <>

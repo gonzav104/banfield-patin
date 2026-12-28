@@ -61,6 +61,13 @@ describe('family pending tasks', () => {
     expect(await screen.findByText('Está todo al día.')).toBeInTheDocument();
   });
 
+  it('does not call it up to date when there is no active athlete (M11)', async () => {
+    fetchMock.mockResolvedValue({ habilitado: true, deportistas: [], estados: [] });
+    show();
+    expect(await screen.findByText('No tenés tareas para hacer desde el portal.')).toBeInTheDocument();
+    expect(screen.queryByText('Está todo al día.')).not.toBeInTheDocument();
+  });
+
   it('does not call it up to date while an athlete state says something is missing', async () => {
     fetchMock.mockResolvedValue({ habilitado: true, deportistas: [], estados: [{ deportistaId: 'a1', estadoDni: 'CUMPLIDO', apto: null, empadronamiento: 'SIN_INICIAR' }] });
     show();

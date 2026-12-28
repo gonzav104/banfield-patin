@@ -1,3 +1,4 @@
+import { ReadFailure } from '@/components/ui/read-failure';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
@@ -113,10 +114,7 @@ export function FamilyAccountsSection({ familyId }: { familyId: string }) {
       <p className="text-sm text-muted">Cada persona de la familia ingresa con su propio correo y contraseña.</p>
       {notice ? <Alert tone="success" role="status">{notice}</Alert> : null}
       {accounts.isError && !accounts.data ? (
-        <div className="space-y-2">
-          <Alert tone="error">No pudimos cargar las cuentas de la familia.</Alert>
-          <Button type="button" variant="outline" onClick={() => void accounts.refetch()}>Reintentar</Button>
-        </div>
+        <ReadFailure error={accounts.error} fallback="No pudimos cargar las cuentas de la familia." onRetry={() => void accounts.refetch()} />
       ) : !accounts.data ? (
         <LoadingBlock label="Cargando las cuentas…" />
       ) : (

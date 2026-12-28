@@ -1,7 +1,7 @@
+import { ReadFailure } from '@/components/ui/read-failure';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useFamilyAccount } from '@/features/familia/account';
 import { LoadingBlock, NoFamilyNotice } from '@/features/familia/FamilyStates';
@@ -25,12 +25,7 @@ function ErrorSolicitudes({ error, reintentar }: { error: unknown; reintentar: (
   if (problema.code === 'AUTOSERVICIO_SOLICITUDES_DESHABILITADO') {
     return <p role="status">Las solicitudes no están disponibles por ahora.</p>;
   }
-  return (
-    <div className="space-y-3">
-      <Alert tone="error">No pudimos cargar la información. Volvé a intentar en un momento.</Alert>
-      <Button variant="outline" onClick={reintentar}>Volver a intentar</Button>
-    </div>
-  );
+  return <ReadFailure error={error} fallback="No pudimos cargar la información. Volvé a intentar en un momento." retryLabel="Volver a intentar" onRetry={reintentar} />;
 }
 
 function Listado({ cuenta }: { cuenta: string }) {

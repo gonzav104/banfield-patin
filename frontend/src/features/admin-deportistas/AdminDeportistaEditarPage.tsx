@@ -1,3 +1,4 @@
+import { ScreenHeading } from '@/app/screen-titles';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useLocation } from 'react-router-dom';
 import { forwardedListState, withSheetState } from '@/features/admin-datos-deportivos/navigation';
@@ -369,6 +370,7 @@ function EditScreen() {
     return (
       <div className="max-w-2xl space-y-4">
         <BackToListLink />
+        <ScreenHeading />
         <Alert tone="error">{detailErrorMessage(error)}</Alert>
         <Button variant="outline" onClick={() => void athlete.refetch()}>
           Reintentar
@@ -380,6 +382,7 @@ function EditScreen() {
     return (
       <div className="max-w-2xl space-y-4">
         <BackToListLink />
+        <ScreenHeading />
         <LoadingBlock label="Cargando el deportista…" />
       </div>
     );

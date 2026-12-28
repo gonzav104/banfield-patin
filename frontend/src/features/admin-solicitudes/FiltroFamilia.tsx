@@ -1,8 +1,8 @@
+import { ReadFailure } from '@/components/ui/read-failure';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
-import { Alert } from '@/components/ui/alert';
 import { listFamilies, SEARCH_MAX_LENGTH } from '@/features/admin-familias/api';
 import { useDebouncedValue } from '@/features/invitations/useDebouncedValue';
 import { Pagination } from '@/features/familia/Pagination';
@@ -27,7 +27,7 @@ export function FiltroFamilia({ cuenta, elegir, cerrar }: {
       <Field label="Buscar familia por nombre" type="search" maxLength={SEARCH_MAX_LENGTH} autoComplete="off" value={busqueda}
         onChange={(evento) => { cambiarBusqueda(evento.target.value); cambiarPagina(0); }} />
       {familias.isPending ? <LoadingBlock label="Buscando familias…" />
-        : familias.isError ? <Alert tone="error">No pudimos cargar las familias.</Alert>
+        : familias.isError ? <ReadFailure error={familias.error} fallback="No pudimos cargar las familias." onRetry={() => void familias.refetch()} />
         : (
           <>
             {resultados?.contenido.length ? (

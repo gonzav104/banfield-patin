@@ -1,6 +1,6 @@
+import { ReadFailure } from '@/components/ui/read-failure';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Status } from '@/components/ui/status';
 import { APTO_STATES, APTO_TONES } from '@/features/admin-deportistas/summary-state';
@@ -33,12 +33,7 @@ export function AptosPendientesPage() {
       </header>
       {aptos.isPending ? <LoadingBlock label="Cargando los aptos…" /> : null}
       {aptos.isError && !data ? (
-        <div className="space-y-2">
-          <Alert tone="error">No pudimos cargar los aptos pendientes.</Alert>
-          <Button variant="outline" onClick={() => void aptos.refetch()}>
-            Reintentar
-          </Button>
-        </div>
+        <ReadFailure error={aptos.error} fallback="No pudimos cargar los aptos pendientes." onRetry={() => void aptos.refetch()} />
       ) : null}
       {data && data.totalElementos === 0 ? <p role="status" className="rounded-2xl border border-dashed border-line bg-surface p-6 text-sm text-muted">No hay aptos pendientes.</p> : null}
       {data && data.totalElementos > 0 && data.contenido.length === 0 ? (

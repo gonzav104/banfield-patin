@@ -1,3 +1,4 @@
+import { ScreenHeading } from '@/app/screen-titles';
 import { useLocation, useParams } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -80,6 +81,7 @@ function RowScreen() {
         return (
           <div className="max-w-3xl space-y-4">
             <BackToHistory athleteId={id} />
+            <ScreenHeading />
             <ReadError error={error} onRetry={() => void row.refetch()} />
           </div>
         );
@@ -89,6 +91,7 @@ function RowScreen() {
     return (
       <div className="max-w-3xl space-y-4">
         <BackToHistory athleteId={id} />
+        <ScreenHeading />
         <LoadingBlock label={LOADING_TEXT} />
       </div>
     );

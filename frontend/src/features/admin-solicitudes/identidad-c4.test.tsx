@@ -46,7 +46,7 @@ it('bloquea nombres y resolución si el detalle pertenece a otra solicitud', asy
     expect(screen.queryByText('Cargando solicitud…')).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Solicitudes familiares' })).toBeVisible();
     expect(backend.requests.some((req) => req.url === bandeja + '/' + pedido)).toBe(true);
-    expect(screen.getByText('No pudimos cargar las solicitudes. Volvé a intentar en un momento.')).toBeVisible();
+    expect(screen.getByText('Ocurrió un problema en el servidor. Intentá de nuevo en unos minutos.')).toBeVisible();
   });
   expect(backend.requests.some((req) => req.url.startsWith('/admin/familias/' + familiaId)
     || req.url === '/admin/deportistas/' + deportistaId)).toBe(false);

@@ -1,3 +1,4 @@
+import { ScreenHeading } from '@/app/screen-titles';
 import { Button } from '@/components/ui/button';
 import { useParams } from 'react-router-dom';
 import { AthleteNotFound } from '@/features/admin-deportistas/AthleteNotFound';
@@ -84,6 +85,7 @@ function LinksScreen() {
     return (
       <div className="max-w-3xl space-y-4">
         <SportsLink to={athleteDetailPath(athleteId)}>{BACK_TO_ATHLETE}</SportsLink>
+        <ScreenHeading />
         <LinksReadError
           message={athleteLinksErrorMessage(error)}
           onRetry={() => {
@@ -98,6 +100,7 @@ function LinksScreen() {
     return (
       <div className="max-w-3xl space-y-4">
         <SportsLink to={athleteDetailPath(athleteId)}>{BACK_TO_ATHLETE}</SportsLink>
+        <ScreenHeading />
         <LoadingBlock label={ATHLETE_LOADING} />
       </div>
     );

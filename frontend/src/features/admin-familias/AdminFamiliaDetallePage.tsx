@@ -1,3 +1,4 @@
+import { ScreenHeading } from '@/app/screen-titles';
 import { useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
@@ -172,6 +173,7 @@ export function AdminFamiliaDetallePage() {
       return (
         <div className="max-w-3xl space-y-4">
           <BackToListLink />
+          <ScreenHeading />
           <Alert tone="error">{detailErrorMessage(error)}</Alert>
           <Button variant="outline" onClick={() => void family.refetch()}>
             Reintentar
@@ -184,6 +186,7 @@ export function AdminFamiliaDetallePage() {
     return (
       <div className="max-w-3xl space-y-4">
         <BackToListLink />
+        <ScreenHeading />
         <LoadingBlock label="Cargando la familia…" />
       </div>
     );
