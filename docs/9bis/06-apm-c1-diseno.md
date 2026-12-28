@@ -188,7 +188,7 @@ El recorrido es el de Nacional: cargar, revisar, probar, activar y retirar. Cada
 | --- | --- |
 | Es la plantilla del otro tipo (`OTRO_TIPO`) | No hay nada que corregir: la pantalla dice qué tipo elegir y no muestra otros motivos |
 | APM con el título incompleto | El tipo se reconoce por las columnas, no por el título, que nombra a Intermedia en los dos. El mensaje pide corregir el título |
-| Archivo al que además le faltan las columnas que distinguen el tipo | No se sugiere ningún tipo: se informa lo que falta. Al corregirlo, si es del otro tipo, se avisa |
+| Archivo al que además le faltan las columnas que distinguen el tipo | No se sugiere ningún tipo. Se informa la columna que falta o el título que se espera |
 | Tabla cortada, o una fila con el recuadro incompleto | Quedaría más corta sin que nadie lo note |
 | Otro ancho u otra letra en nombres o club | Los renglones de un nombre largo se calculan con esas medidas. El mensaje pide volver a los de la oficial; si la LBF cambió el modelo, hay que medirlo de nuevo |
 | Saltos de página, títulos repetidos o ajuste a una cantidad de páginas | El sistema calcula los cortes para cada lista, con la escala oficial |
@@ -223,6 +223,7 @@ Observaciones menores de legibilidad de las revisiones de C1a y C1b. No cambian 
 | `DetectorApm.filas` (C1b) | Un solo método ubica la tabla, valida y arma el mapa |
 
 Límites conocidos, sin corregir:
+- Una plantilla sin las columnas que distinguen el tipo, cargada en el otro, puede recibir el pedido de poner el título de ese otro tipo. No se admite, pero orienta mal (E12 en `07-u11-cierre-transversal.md`).
 - Las filas del principio o del final de la tabla que no tienen ninguna línea propia no se distinguen del espacio que la rodea: la plantilla se admite con menos filas, y se ve en los campos detectados y en la prueba.
 - «Categoría del encabezado» se puede completar en una lista APM, que no tiene ese dato: se guarda y no se escribe en el Excel.
 - Un nombre con más de 20 caracteres chinos, japoneses, coreanos o emojis seguidos puede no agrandar su fila.
