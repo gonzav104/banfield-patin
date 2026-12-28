@@ -1,3 +1,4 @@
+import { warnsBeforeLeaving } from '@/test/unsaved';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -380,5 +381,17 @@ describe('apto físico — family: nothing medical outside the screen, and acces
     const matricula = within(region).getByLabelText('Matrícula');
     expect(matricula.getAttribute('aria-describedby')).toBeTruthy();
     expect(document.getElementById(matricula.getAttribute('aria-describedby')!)).toHaveTextContent('Ingresá la matrícula.');
+  });
+});
+
+describe('unsaved changes of an apto (M6)', () => {
+  it('warns while a chosen photo has not been sent', async () => {
+    const athlete = own();
+    const user = userEvent.setup();
+    const region = await open(athlete.id);
+    await within(region).findByText('Falta');
+    expect(warnsBeforeLeaving()).toBe(false);
+    await chooseAndFill(user, region);
+    expect(warnsBeforeLeaving()).toBe(true);
   });
 });

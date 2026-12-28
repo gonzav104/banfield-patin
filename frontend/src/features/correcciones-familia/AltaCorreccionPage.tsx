@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from '@/features/admin-familias/useUnsavedChangesGuard';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
@@ -63,6 +64,7 @@ function Formulario({ cuenta, destino, tipo, inicial, retenido, clave }: {
   useEffect(() => {
     if (retenido) form.reset(retenido.valores, { keepDefaultValues: true });
   }, [form, retenido]);
+  const salida = useUnsavedChangesGuard(!recibida && !accesoPerdido && (Boolean(incierto) || form.formState.isDirty));
   useRetention<Retenido>(clave, () => {
     if (cerrado.current) return null;
     const valores = form.getValues();
@@ -169,6 +171,7 @@ function Formulario({ cuenta, destino, tipo, inicial, retenido, clave }: {
   if (incierto) {
     return (
       <section className="space-y-3 rounded-2xl border border-line bg-surface p-4">
+        {salida.panel}
         {mensaje && <ErrorNotice>{mensaje}</ErrorNotice>}
         {confirmar ? (
           <>
@@ -187,6 +190,7 @@ function Formulario({ cuenta, destino, tipo, inicial, retenido, clave }: {
           ? 'Completá solo los datos que querés corregir. El club va a revisar el pedido.'
           : 'Escribí cómo tienen que quedar estos datos. Un campo vacío significa que no hay dato. El club va a revisar el pedido.'}
       </p>
+      {salida.panel}
       {mensaje && <ErrorNotice>{mensaje}</ErrorNotice>}
       <CamposPropuesta tipo={tipo} form={form} bloqueado={enviando} />
       <Button type="submit" disabled={enviando}>{enviando ? 'Enviando…' : 'Enviar pedido'}</Button>

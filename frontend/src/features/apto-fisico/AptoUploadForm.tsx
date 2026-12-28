@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from '@/features/admin-familias/useUnsavedChangesGuard';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useId, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
@@ -56,10 +57,14 @@ export function AptoUploadForm({ upload, replacing, today }: { upload: AptoUploa
     disabled: state.step === 'sending',
   });
 
+  // A chosen photo that was not sent is lost by leaving the screen.
+  const guard = useUnsavedChangesGuard(state.step === 'ready' || state.step === 'sending' || state.step === 'failed');
+
   if (state.step === 'sent') return <Alert tone="success">Apto enviado. El club lo va a revisar.</Alert>;
 
   return (
     <div className="space-y-3">
+      {guard.panel}
       {state.step === 'idle' && state.notice ? <Alert tone="error">{state.notice}</Alert> : null}
       {state.step === 'idle' ? <Pickers title={title} onFile={upload.choose} /> : null}
       {state.step === 'preparing' ? (

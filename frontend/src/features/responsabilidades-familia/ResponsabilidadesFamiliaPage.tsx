@@ -1,7 +1,8 @@
+import { useUnsavedChangesGuard } from '@/features/admin-familias/useUnsavedChangesGuard';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { useForm, type UseFormRegisterReturn } from 'react-hook-form';
+import { useForm, useWatch, type UseFormRegisterReturn } from 'react-hook-form';
 import { Link, useParams } from 'react-router-dom';
 import { z } from 'zod';
 import { Alert } from '@/components/ui/alert';
@@ -90,7 +91,7 @@ function Alta({ cuenta, cerrar, retenida }: { cuenta: string; cerrar: () => void
     queryKey: ['responsabilidades-elegibles', cuenta], queryFn: ({ signal }) => cargarElegibles(signal),
     retry: false, gcTime: 0, staleTime: 0,
   });
-  const { register, handleSubmit, getValues, formState: { errors } } = useForm<Contenido>({
+  const { register, handleSubmit, getValues, control, formState: { errors } } = useForm<Contenido>({
     resolver: zodResolver(formulario), ...(retenida ? { defaultValues: retenida.valores } : {}),
   });
   const activo = useRef<AbortController | null>(null);
@@ -112,6 +113,9 @@ function Alta({ cuenta, cerrar, retenida }: { cuenta: string; cerrar: () => void
     if (!pendiente.current && !Object.values(valores).some(Boolean)) return null;
     return { valores, incierto: pendiente.current, nota: nota.current };
   });
+  // A draft with something in it is lost by leaving; the retention above only covers a session being confirmed again.
+  const escrito = Object.values(useWatch({ control })).some(Boolean);
+  const salida = useUnsavedChangesGuard(!recibida && !accesoPerdido && (Boolean(incierto) || escrito));
   function setIncierto(envio: Envio | null) {
     pendiente.current = envio;
     mostrarIncierto(envio);
@@ -191,7 +195,7 @@ function Alta({ cuenta, cerrar, retenida }: { cuenta: string; cerrar: () => void
   }
 
   const volver = (
-    <Button type="button" variant="outline" disabled={enviando} onClick={cerrar}>Volver a solicitudes</Button>
+    <Button type="button" variant="outline" disabled={enviando} onClick={() => salida.ask(cerrar)}>Volver a solicitudes</Button>
   );
   if (accesoPerdido) return <section className="space-y-3"><AvisoDeError>{mensaje}</AvisoDeError>{volver}</section>;
   if (recibida) return (
@@ -204,6 +208,7 @@ function Alta({ cuenta, cerrar, retenida }: { cuenta: string; cerrar: () => void
   );
   if (incierto) return (
     <section className="space-y-3">
+      {salida.panel}
       {mensaje && <AvisoDeError>{mensaje}</AvisoDeError>}
       {confirmar ? (
         <>
@@ -248,6 +253,7 @@ function Alta({ cuenta, cerrar, retenida }: { cuenta: string; cerrar: () => void
       <div ref={titulo} tabIndex={-1}>
         <FocusIfLost as="h2" className="text-lg font-bold">Solicitar responsabilidad</FocusIfLost>
       </div>
+      {salida.panel}
       {mensaje && <AvisoDeError>{mensaje}</AvisoDeError>}
       {elegibles.isError && (
         <div className="space-y-2">

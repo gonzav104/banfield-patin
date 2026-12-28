@@ -1,3 +1,4 @@
+import { unsavedPanel, warnsBeforeLeaving } from '@/test/unsaved';
 import { cleanup, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -130,4 +131,16 @@ it('no atribuye el borrador a otra familia que inicia sesión durante la prepara
   });
   expect(await apiGet(api)).toEqual([]);
   expect(envios()).toHaveLength(0);
+});
+
+describe('unsaved changes of a new request (M6)', () => {
+  it('asks before going back throws away what was typed', async () => {
+    await abrir();
+    expect(warnsBeforeLeaving()).toBe(false);
+    await userEvent.type(screen.getByRole('textbox', { name: 'Nombre' }), 'Alex');
+    expect(warnsBeforeLeaving()).toBe(true);
+    await userEvent.click(screen.getByRole('button', { name: 'Volver a mis solicitudes' }));
+    expect(unsavedPanel()).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Nombre' })).toHaveValue('Alex');
+  });
 });

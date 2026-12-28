@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from '@/features/admin-familias/useUnsavedChangesGuard';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
@@ -46,6 +47,7 @@ function Corregir({ inicial, ocupado, enviar, cerrar }: {
 }) {
   const form = usePropuesta(inicial.tipo, propuestaDe(inicial));
   const [aviso, avisar] = useState<string | null>(null);
+  const salida = useUnsavedChangesGuard(form.formState.isDirty);
   return (
     <form noValidate aria-labelledby="corregir-pedido" className="space-y-4"
       onSubmit={(evento) => void form.handleSubmit((valores) => {
@@ -57,11 +59,12 @@ function Corregir({ inicial, ocupado, enviar, cerrar }: {
       <p className="text-sm text-muted">
         {ayudaCorreccion[inicial.tipo]}
       </p>
+      {salida.panel}
       {aviso && <ErrorNotice>{aviso}</ErrorNotice>}
       <CamposPropuesta tipo={inicial.tipo} form={form} bloqueado={ocupado} propuesto={inicial.identidad ?? undefined} />
       <div className="flex flex-wrap gap-3">
         <Button type="submit" disabled={ocupado}>Enviar corrección</Button>
-        <Button type="button" variant="outline" disabled={ocupado} onClick={cerrar}>Volver sin cambiar</Button>
+        <Button type="button" variant="outline" disabled={ocupado} onClick={() => salida.ask(cerrar)}>Volver sin cambiar</Button>
       </div>
     </form>
   );

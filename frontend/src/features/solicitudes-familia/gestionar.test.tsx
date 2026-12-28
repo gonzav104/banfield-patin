@@ -1,3 +1,4 @@
+import { unsavedPanel, warnsBeforeLeaving } from '@/test/unsaved';
 import { act, cleanup, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it } from 'vitest';
@@ -102,4 +103,15 @@ it('bloquea correcciones y cancelaciones mientras relee tras un conflicto; exige
     ['delete', api + '?versionEsperada=9007199254740993'],
     ['delete', api + '?versionEsperada=9007199254740994'],
   ]);
+});
+
+it('pide confirmación antes de descartar una corrección a medio escribir (M6)', async () => {
+  renderApp(ruta);
+  await userEvent.click(await screen.findByRole('button', { name: 'Corregir datos' }));
+  expect(warnsBeforeLeaving()).toBe(false);
+  await userEvent.type(screen.getByRole('textbox', { name: 'Nombre' }), ' María');
+  expect(warnsBeforeLeaving()).toBe(true);
+  await userEvent.click(screen.getByRole('button', { name: 'Volver sin guardar' }));
+  expect(unsavedPanel()).toBeInTheDocument();
+  expect(screen.getByRole('textbox', { name: 'Nombre' })).toHaveValue('Alex María');
 });

@@ -1,3 +1,4 @@
+import { unsavedPanel, warnsBeforeLeaving } from '@/test/unsaved';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -320,5 +321,18 @@ describe('create family (mock backend)', () => {
     await userEvent.setup().click(screen.getByRole('link', { name: 'Cancelar' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Familias' })).toBeInTheDocument();
     expect(createRequests()).toHaveLength(0);
+  });
+});
+
+describe('unsaved changes of a new family (M6)', () => {
+  it('asks before «Cancelar» throws away the name', async () => {
+    await openCreate();
+    const user = userEvent.setup();
+    expect(warnsBeforeLeaving()).toBe(false);
+    await user.type(screen.getByLabelText(/Nombre de referencia/), 'Gómez');
+    expect(warnsBeforeLeaving()).toBe(true);
+    await user.click(screen.getByRole('link', { name: 'Cancelar' }));
+    expect(unsavedPanel()).toBeInTheDocument();
+    expect(location()).toBe('/admin/familias/nueva');
   });
 });

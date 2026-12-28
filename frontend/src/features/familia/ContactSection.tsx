@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from '@/features/admin-familias/useUnsavedChangesGuard';
 import { useEffect, useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useWatch } from 'react-hook-form';
@@ -25,6 +26,8 @@ function ContactForm({ identity, athleteId, contact, onDone }: { identity: Famil
   const sending = useRef(false);
   const unchanged = FIELDS.every((f) => (values[f.name] ?? '').trim() === start.values[f.name]);
 
+  const guard = useUnsavedChangesGuard(!unchanged);
+
   useEffect(() => setFocus('domicilio'), [setFocus]);
 
   function save(valid: Values) {
@@ -48,6 +51,7 @@ function ContactForm({ identity, athleteId, contact, onDone }: { identity: Famil
 
   return (
     <form onSubmit={(event) => void handleSubmit(save)(event)} noValidate aria-labelledby="contact-title" className="space-y-5">
+      {guard.panel}
       <div className="grid gap-5 sm:grid-cols-2">
         {FIELDS.map((f) => (
           <Field
@@ -63,7 +67,7 @@ function ContactForm({ identity, athleteId, contact, onDone }: { identity: Famil
       </div>
       <div className="flex flex-wrap gap-3">
         <Button type="submit" disabled={update.isPending || unchanged}>Guardar cambios</Button>
-        <Button type="button" variant="ghost" disabled={update.isPending} onClick={() => onDone(null, true)}>Cancelar</Button>
+        <Button type="button" variant="ghost" disabled={update.isPending} onClick={() => guard.ask(() => onDone(null, true))}>Cancelar</Button>
       </div>
     </form>
   );

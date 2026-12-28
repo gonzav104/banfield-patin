@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from '@/features/admin-familias/useUnsavedChangesGuard';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Alert } from '@/components/ui/alert';
@@ -16,15 +17,17 @@ function FormularioCorreccion({ detalle, ejecutando, cerrar, guardar }: {
   detalle: DetalleSolicitud; ejecutando: boolean; cerrar: () => void; guardar: (borrador: BorradorSolicitud) => Promise<void>;
 }) {
   const form = useDatosSolicitud(detalle);
+  const salida = useUnsavedChangesGuard(form.formState.isDirty);
   return (
     <form noValidate aria-labelledby="corregir-datos-titulo" className="space-y-4"
       onSubmit={(evento) => void form.handleSubmit(guardar)(evento)}>
       <h3 id="corregir-datos-titulo" className="font-bold">Corregir datos de la solicitud</h3>
+      {salida.panel}
       <p className="text-sm text-muted">Volvé a escribir el DNI. Si habías cargado un CUIL y no lo volvés a ingresar, se quitará de la solicitud.</p>
       <CamposDatosSolicitud form={form} bloqueado={ejecutando} />
       <div className="flex flex-wrap gap-3">
         <Button type="submit" disabled={ejecutando}>Enviar corrección</Button>
-        <Button type="button" variant="outline" onClick={cerrar} disabled={ejecutando}>Volver sin guardar</Button>
+        <Button type="button" variant="outline" onClick={() => salida.ask(cerrar)} disabled={ejecutando}>Volver sin guardar</Button>
       </div>
     </form>
   );

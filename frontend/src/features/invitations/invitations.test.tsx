@@ -1,3 +1,4 @@
+import { unsavedPanel, warnsBeforeLeaving } from '@/test/unsaved';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -324,5 +325,23 @@ describe('revoke invitation (mock backend)', () => {
     });
     await user.click(screen.getByRole('button', { name: 'Sí, revocar' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('ya fue utilizada y no puede revocarse');
+  });
+});
+
+describe('unsaved changes of a new invitation (M6)', () => {
+  it('asks before «Cancelar» throws away what was typed, and closes at once when nothing was', async () => {
+    await openInvitations();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Nueva invitación' }));
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('form', { name: 'Nueva invitación' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Nueva invitación' }));
+    await user.type(screen.getByLabelText(/Nombre de referencia de la familia/), 'Gómez');
+    expect(warnsBeforeLeaving()).toBe(true);
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(unsavedPanel()).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Descartar cambios' }));
+    expect(screen.queryByRole('form', { name: 'Nueva invitación' })).not.toBeInTheDocument();
+    expect(warnsBeforeLeaving()).toBe(false);
   });
 });

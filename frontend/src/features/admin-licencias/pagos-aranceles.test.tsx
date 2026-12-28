@@ -1,3 +1,4 @@
+import { warnsBeforeLeaving } from '@/test/unsaved';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -226,5 +227,17 @@ describe('tariffs page (mock backend)', () => {
     cleanup();
     renderApp(`/admin/temporadas/no-existe-${season.id}/aranceles`);
     expect(await screen.findByRole('heading', { name: 'No encontramos este deportista o esta temporada' })).toBeInTheDocument();
+  });
+});
+
+describe('unsaved changes of a tariff (M6)', () => {
+  it('warns while an amount is typed and not saved', async () => {
+    const { season } = setup();
+    backend.signIn('marcos@example.com');
+    renderApp(`/admin/temporadas/${season.id}/aranceles`);
+    const amounts = await screen.findAllByRole('textbox');
+    expect(warnsBeforeLeaving()).toBe(false);
+    await userEvent.setup().type(amounts[0]!, '100');
+    expect(warnsBeforeLeaving()).toBe(true);
   });
 });
