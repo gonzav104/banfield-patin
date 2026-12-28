@@ -220,7 +220,12 @@ function Alta({ identity, athleteId, tipo }: { identity: FamilyIdentity; athlete
     <>
       {ficha.status === 'ready' && <p className="break-words font-semibold">{ficha.ficha.nombre} {ficha.ficha.apellido}</p>}
       {ficha.status === 'error' && <ErrorBlock error={ficha.error} onRetry={ficha.retry} />}
-      {!inicial && directo ? <p role="status">Podés cambiar estos datos desde la ficha del deportista.</p> : null}
+      {!inicial && directo ? (
+        <p role="status">
+          Podés cambiar estos datos desde la{' '}
+          <Link className="font-semibold text-accent-fg underline underline-offset-4" to={`/familia/deportistas/${encodeURIComponent(athleteId)}`}>ficha del deportista</Link>.
+        </p>
+      ) : null}
       {!inicial && contacto.isError ? <ErrorBlock error={contacto.error} onRetry={() => void contacto.refetch()} /> : null}
       {listo && inicial ? (
         <Formulario cuenta={cuenta} destino={{ deportistaId: athleteId }} tipo={tipo} inicial={inicial} retenido={retenido} clave={clave} />

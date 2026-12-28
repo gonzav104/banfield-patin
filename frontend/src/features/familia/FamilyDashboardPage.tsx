@@ -44,7 +44,7 @@ function FamilyCard({ identity }: { identity: FamilyIdentity }) {
           ))}
         </ul>
       ) : (
-        <p className="mt-3 text-sm text-muted">Todavía no hay tutores registrados.</p>
+        <p className="mt-3 text-sm text-muted">Todavía no hay adultos registrados.</p>
       )}
     </section>
   );

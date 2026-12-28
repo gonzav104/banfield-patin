@@ -57,7 +57,7 @@ function Blocks({ athleteId, data, onJump }: { athleteId: string; data: AthleteS
     <>
       {season === null ? <p className="text-sm text-muted">No hay una temporada activa. Elegí una para ver sus estados.</p> : null}
       <ul className="grid gap-3 sm:grid-cols-2">
-        <Card title="Familia" status={data.familiasActivas === 0 ? 'Sin familia vinculada' : `${data.familiasActivas} vinculada(s)`}>
+        <Card title="Familia" status={data.familiasActivas === 0 ? 'Sin familia vinculada' : data.familiasActivas === 1 ? '1 vinculada' : `${data.familiasActivas} vinculadas`}>
           {jump('familia', ADMIN_LINKS_SECTION_ID, 'Ver familias')}
         </Card>
         {season !== null ? (

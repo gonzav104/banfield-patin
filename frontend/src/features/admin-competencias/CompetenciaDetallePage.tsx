@@ -301,7 +301,7 @@ function Detail({ id }: { id: string }) {
       ) : null}
       {totals ? (
         <section aria-label="Resumen de la convocatoria">
-          <TotalsList totals={totals} onPick={(response) => show({ tab: 'inscripciones', response })} />
+          <TotalsList totals={totals} cancelled={competition.estado === 'CANCELADA'} onPick={(response) => show({ tab: 'inscripciones', response })} />
         </section>
       ) : null}
       <Tabs label="Secciones de la competencia" value={tab} onValueChange={(next) => show({ tab: next as DetailTab })}

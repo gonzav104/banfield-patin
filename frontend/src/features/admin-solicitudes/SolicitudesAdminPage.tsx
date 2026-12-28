@@ -37,7 +37,7 @@ const banderasApagadas = new Map([
 
 const etiquetasFiltroTipo: Record<FiltroTipo, string> = { TODAS: 'Todas las solicitudes', ...etiquetasTipoBandeja };
 // A URL without a type keeps meaning incorporation, as saved links expect; the menu asks for TODAS explicitly.
-const tipoDe = (valor: string | null): FiltroTipo => filtrosTipo.safeParse(valor).data ?? 'ALTA_DEPORTISTA';
+const tipoDe = (valor: string | null): FiltroTipo => filtrosTipo.safeParse(valor).data ?? 'TODAS';
 
 const COLUMNAS = 'md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.1fr)]';
 
@@ -83,7 +83,7 @@ function Bandeja({ cuenta }: { cuenta: string }) {
     const query = new URLSearchParams();
     if (siguiente.pagina > 0) query.set('pagina', String(siguiente.pagina + 1));
     if (siguiente.estado) query.set('estado', siguiente.estado);
-    if (siguiente.tipo && siguiente.tipo !== 'ALTA_DEPORTISTA') query.set('tipo', siguiente.tipo);
+    if (siguiente.tipo) query.set('tipo', siguiente.tipo);
     if (siguiente.familiaId) query.set('familiaId', siguiente.familiaId);
     cambiarParams(query);
   }
@@ -99,7 +99,7 @@ function Bandeja({ cuenta }: { cuenta: string }) {
           <option value="">Todos</option>
           {estadoSolicitud.options.map((estado) => <option key={estado} value={estado}>{etiquetasEstadoAdmin[estado]}</option>)}
         </FilterSelect>
-        <FilterSelect id="tipo-bandeja" label="Tipo de solicitud" value={filtros.tipo ?? 'ALTA_DEPORTISTA'} onChange={(valor) => filtrar({ pagina: 0, tipo: tipoDe(valor) })}>
+        <FilterSelect id="tipo-bandeja" label="Tipo de solicitud" value={filtros.tipo ?? 'TODAS'} onChange={(valor) => filtrar({ pagina: 0, tipo: tipoDe(valor) })}>
           {filtrosTipo.options.map((tipo) => <option key={tipo} value={tipo}>{etiquetasFiltroTipo[tipo]}</option>)}
         </FilterSelect>
         <div className="flex min-w-0 flex-wrap gap-2">
@@ -264,7 +264,7 @@ export function SolicitudesAdminPage() {
   const sesion = useSession();
   const { solicitudId } = useParams();
   const [params] = useSearchParams();
-  const tipo = params.get('tipo');
+  const tipo = tipoDe(params.get('tipo'));
   // TODAS mixes every type, so it takes the careful focus handling before the request itself is read.
   const vistaCuidadosa = tipo === 'TODAS' || tipo === 'RESPONSABILIDAD' || esTipoCorreccion(tipo);
   const cambioDeCuenta = useAccountChanged(

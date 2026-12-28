@@ -152,7 +152,7 @@ async function consultar<T>(url: string, esquema: z.ZodType<T>): Promise<T> {
 }
 
 export function consultarBandeja({ pagina, estado, familiaId, tipo }: FiltrosBandeja) {
-  const filtros = new URLSearchParams({ tipo: tipo ?? 'ALTA_DEPORTISTA', page: String(pagina), size: String(tamanioBandeja) });
+  const filtros = new URLSearchParams({ tipo: tipo ?? 'TODAS', page: String(pagina), size: String(tamanioBandeja) });
   if (estado) filtros.set('estado', estado);
   if (familiaId) filtros.set('familiaId', familiaId);
   return consultar(rutaAdminSolicitudes + '?' + filtros.toString(), bandeja);

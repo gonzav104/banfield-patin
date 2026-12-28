@@ -31,7 +31,7 @@ function AthleteSheet({ identity, athleteId }: { identity: FamilyIdentity | null
   return (
     <div className="space-y-6">
       <Link to="/familia/deportistas" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent-fg hover:underline">
-        <span aria-hidden="true">←</span> Volver a deportistas
+        Volver a deportistas
       </Link>
 
       {state.status === 'ready' ? (

@@ -44,7 +44,7 @@ export function AthleteNotFoundNotice() {
 
 /** One screen for a tutor that is not in the family or does not exist (U19): it never says which. */
 export function TutorNotFoundNotice() {
-  return <Notice title="No encontramos este tutor">Volvé a tu familia y elegí un tutor de la lista.</Notice>;
+  return <Notice title="No encontramos este adulto">Volvé a tu familia y elegí un adulto de la lista.</Notice>;
 }
 
 export function LoadingBlock({ label }: { label: string }) {

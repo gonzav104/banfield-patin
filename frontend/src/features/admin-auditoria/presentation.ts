@@ -7,6 +7,7 @@ const ACCENTS: Record<string, string> = {
   auditoria: 'auditoría',
   categoria: 'categoría',
   correccion: 'corrección',
+  fisico: 'físico',
   federacion: 'federación',
   invitacion: 'invitación',
   presentacion: 'presentación',
@@ -15,8 +16,36 @@ const ACCENTS: Record<string, string> = {
   vinculo: 'vínculo',
 };
 
+/** Codes whose words, read one by one, do not say what happened. */
+const LABELS: Record<string, string> = {
+  ADMIN_BOOTSTRAP: 'Alta inicial del administrador',
+  ARANCEL_LICENCIA: 'Arancel de licencia',
+  DEPORTISTA_TEMPORADA: 'Datos de temporada del deportista',
+  FAMILIA_DEPORTISTA: 'Vínculo de familia y deportista',
+  LISTA_BUENA_FE: 'Lista de buena fe',
+  LISTA_PLANTILLA: 'Plantilla de lista',
+  LISTA_PLANTILLA_ACTIVADA: 'Plantilla de lista activada',
+  LISTA_PLANTILLA_CARGADA: 'Plantilla de lista cargada',
+  LISTA_PLANTILLA_DESCARGADA: 'Plantilla de lista descargada',
+  LISTA_PLANTILLA_PROBADA: 'Plantilla de lista probada',
+  LISTA_PLANTILLA_RECHAZADA: 'Plantilla de lista rechazada',
+  LISTA_PLANTILLA_RETIRADA: 'Plantilla de lista retirada',
+  LOGIN_EXITOSO: 'Ingreso correcto',
+  LOGIN_FALLIDO: 'Ingreso fallido',
+  LOGOUT: 'Salida de la sesión',
+  MFA_CONFIRMADO: 'Segundo factor configurado',
+  MFA_ENROLADO: 'Alta del segundo factor iniciada',
+  MFA_FALLO: 'Segundo factor rechazado',
+  MFA_REINICIADO: 'Segundo factor reiniciado',
+  MFA_VERIFICADO: 'Segundo factor verificado',
+  SOLICITUD_DEPORTISTA: 'Solicitud de incorporación',
+  SOLICITUD_RESPONSABILIDAD: 'Solicitud de responsabilidad',
+  TRANSFERENCIA_FEDERACION: 'Transferencia a la federación',
+};
+
 /** «DOCUMENTO_DESCARGADO» -> «Documento descargado». */
 export function readable(value: string): string {
+  if (Object.hasOwn(LABELS, value)) return LABELS[value]!;
   const words = value.toLowerCase().split('_').map((word) => ACCENTS[word] ?? word).join(' ');
   return words.charAt(0).toUpperCase() + words.slice(1);
 }

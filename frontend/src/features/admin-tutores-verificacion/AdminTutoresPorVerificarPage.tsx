@@ -81,7 +81,7 @@ function ObservePanel({ id, name, busy, onSend, onCancel }: { id: string; name: 
   );
 }
 
-function TutorRow({ tutor, selected, busy, onSelect, onVerify, onObserve }: { tutor: PendingTutor; selected: boolean; busy: boolean; onSelect: (on: boolean) => void; onVerify: () => void; onObserve: (reason: string) => void }) {
+function TutorRow({ tutor, search, selected, busy, onSelect, onVerify, onObserve }: { tutor: PendingTutor; search: string; selected: boolean; busy: boolean; onSelect: (on: boolean) => void; onVerify: () => void; onObserve: (reason: string) => void }) {
   const [observing, setObserving] = useState(false);
   const name = `${tutor.nombre} ${tutor.apellido}`;
   const declared = tutor.estado === 'DECLARADO';
@@ -98,7 +98,7 @@ function TutorRow({ tutor, selected, busy, onSelect, onVerify, onObserve }: { tu
           </p>
           <p className="text-sm text-muted">
             Familia:{' '}
-            <Link to={familyTutorPath(tutor)} aria-label={`${tutor.familiaNombre ?? 'Ver la familia'}: ver la ficha de ${name}`} className="font-semibold text-accent-fg underline-offset-4 hover:underline">
+            <Link to={familyTutorPath(tutor)} state={{ reviewQueue: { name: 'tutores', search } }} aria-label={`${tutor.familiaNombre ?? 'Ver la familia'}: ver la ficha de ${name}`} className="font-semibold text-accent-fg underline-offset-4 hover:underline">
               {tutor.familiaNombre ?? 'Ver la familia'}
             </Link>
           </p>
@@ -301,6 +301,7 @@ function PendingList() {
                 <TutorRow
                   key={`${tutor.tutorId}:${tutor.version}`}
                   tutor={tutor}
+                  search={params.toString()}
                   selected={selected.has(tutor.tutorId)}
                   busy={busy}
                   onSelect={(on) => toggle(tutor.tutorId, on)}

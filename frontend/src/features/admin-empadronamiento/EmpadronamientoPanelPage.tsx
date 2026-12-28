@@ -100,7 +100,7 @@ function Panel() {
         <div>
           <p className="text-sm font-semibold text-accent-fg">Administración</p>
           <h1 className="mt-1 text-3xl font-extrabold tracking-tight">Empadronamiento</h1>
-          <p className="mt-2 text-muted">Seguí el trámite federativo de los deportistas de la temporada. El DNI se muestra parcialmente.</p>
+          <p className="mt-2 text-muted">Seguí el trámite federativo de los deportistas con datos cargados en la temporada; quienes todavía no los tienen no aparecen acá. El DNI se muestra parcialmente.</p>
           {season ? (
             <div className="mt-4 flex flex-wrap gap-2">
               <Button asChild variant="outline">

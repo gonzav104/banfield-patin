@@ -55,11 +55,11 @@ export function DocumentsSection({ identity, athleteId, kind = 'deportista' }: {
     <section id={tutor ? undefined : DOCUMENTS_SECTION_ID} tabIndex={tutor ? undefined : -1} aria-labelledby="documents-title" className={cn('space-y-4 rounded-2xl border border-line bg-surface p-5', !tutor && 'outline-none')}>
       <div className="space-y-2">
         <h2 id="documents-title" className="text-lg font-bold">
-          {tutor ? 'Documentos del tutor' : 'Documentos del deportista'}
+          {tutor ? 'Documentos del adulto' : 'Documentos del deportista'}
         </h2>
         {canUpload ? (
           <p className="text-sm leading-relaxed text-muted">
-            {tutor ? 'Subí una foto o un PDF del DNI del tutor. El club lo revisa antes de usarlo.' : 'Subí una foto o un PDF del DNI del deportista. El club lo revisa antes de usarlo.'}
+            {tutor ? 'Subí una foto o un PDF del DNI del adulto. El club lo revisa antes de usarlo.' : 'Subí una foto o un PDF del DNI del deportista. El club lo revisa antes de usarlo.'}
           </p>
         ) : null}
         {canUpload ? <p className="text-sm leading-relaxed text-muted">{PRIVACY_NOTE}</p> : null}

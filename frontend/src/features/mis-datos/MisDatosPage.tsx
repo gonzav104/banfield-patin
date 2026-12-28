@@ -237,7 +237,7 @@ export function MisDatosPage() {
   return (
     <div className="max-w-3xl space-y-6">
       <Link to="/familia" className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-fg hover:underline">
-        ← Volver al inicio
+        Volver al inicio
       </Link>
       <header className="space-y-1">
         <p className="text-sm font-semibold text-accent-fg">Mi familia</p>

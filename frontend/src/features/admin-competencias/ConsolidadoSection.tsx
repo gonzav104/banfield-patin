@@ -18,10 +18,10 @@ const TOTALS: { label: string; key: keyof Totals; response: Response | '' }[] = 
 ];
 
 /** With `onPick`, each number opens its own athletes. */
-export function TotalsList({ totals, onPick }: { totals: Totals; onPick?: (response: Response | '') => void }) {
+export function TotalsList({ totals, cancelled, onPick }: { totals: Totals; cancelled?: boolean; onPick?: (response: Response | '') => void }) {
   return (
     <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-      {TOTALS.map(({ label, key, response }) => (
+      {TOTALS.filter(({ response }) => !cancelled || response !== 'SIN_RESPONDER').map(({ label, key, response }) => (
         <div key={key} className={cn('relative rounded-xl border border-line bg-surface p-3', onPick && 'hover:bg-accent-soft')}>
           <dt className="text-sm text-muted">{label}</dt>
           <dd className="text-2xl font-extrabold tabular-nums">
@@ -192,7 +192,7 @@ export function ConsolidadoSection({ competitionId, state, view, onView }: {
                   <div className="flex flex-wrap gap-2 max-sm:gap-1">
                     {state === 'ABIERTA' && row.convocado ? (
                       <>
-                        <Button variant="outline" className="max-sm:px-2.5" aria-label={`Registrar respuesta de ${name}`} onClick={(e) => { setFailure(null); dialog.show({ kind: 'answer', row }, e.currentTarget); }}>Registrar<span className="max-sm:hidden"> respuesta</span></Button>
+                        <Button variant="outline" className="max-sm:px-2.5" aria-label={`Registrar respuesta de ${name}`} onClick={(e) => { setFailure(null); dialog.show({ kind: 'answer', row }, e.currentTarget); }}><span>Registrar<span className="max-sm:hidden"> respuesta</span></span></Button>
                         <Button variant="outline" className="max-sm:px-2.5" aria-label={`Desconvocar a ${name}`} onClick={(e) => { setFailure(null); dialog.show({ kind: 'uncall', row }, e.currentTarget); }}>Desconvocar</Button>
                       </>
                     ) : null}

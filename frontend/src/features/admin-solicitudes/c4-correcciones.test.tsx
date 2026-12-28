@@ -165,7 +165,7 @@ it('con C3 apagada permite pasar a la bandeja de responsabilidades', async () =>
   backend.override('get', bandeja + '?tipo=ALTA_DEPORTISTA&page=0&size=20',
     { status: 503, body: { codigo: 'AUTOSERVICIO_SOLICITUDES_DESHABILITADO' } });
   backend.override('get', bandeja + '?tipo=RESPONSABILIDAD&page=0&size=20', { status: 200, body: vacia });
-  renderApp(bandeja);
+  renderApp(bandeja + '?tipo=ALTA_DEPORTISTA');
   expect(await screen.findByText('Las solicitudes familiares no están disponibles por ahora.')).toBeVisible();
   await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Tipo de solicitud' }), 'RESPONSABILIDAD');
   expect(await screen.findByText('No hay solicitudes para estos filtros.')).toBeVisible();
