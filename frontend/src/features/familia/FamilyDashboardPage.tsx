@@ -12,6 +12,7 @@ import { UPLOAD_DISABLED_TEXT } from './DocumentsSection';
 import { ErrorBlock, FamilyUnavailableNotice, LoadingBlock, NoAthletesNotice, NoFamilyNotice } from './FamilyStates';
 import { useAthletes, useMyFamily, useUploadAvailability } from './hooks';
 import { identityKey, type FamilyIdentity } from './identity';
+import { useFamilyModules } from './modules';
 
 function FamilyCard({ identity }: { identity: FamilyIdentity }) {
   const family = useMyFamily(identity);
@@ -130,6 +131,7 @@ function FamilySections({ identity }: { identity: FamilyIdentity }) {
   const family = useMyFamily(identity);
   // Same query as the athlete list below: with nobody linked there is nothing to call «up to date».
   const athletes = useAthletes(identity, 0, ATHLETES_PREVIEW_SIZE);
+  const modules = useFamilyModules(identity);
   if (isFamilyUnavailable(family.error)) return <FamilyUnavailableNotice />;
   return (
     <>
@@ -141,27 +143,33 @@ function FamilySections({ identity }: { identity: FamilyIdentity }) {
       <FamilyCard identity={identity} />
       <MyDataCard />
       <OtherAdultsCard />
-      <section className="rounded-2xl border border-line bg-surface p-5">
-        <h2 className="text-lg font-bold">Responsabilidades</h2>
-        <p className="mt-1 text-sm text-muted">Solicitá y consultá responsabilidades familiares.</p>
-        <Button asChild variant="outline" className="mt-3">
-          <Link to="/familia/responsabilidades">Ver solicitudes de responsabilidad</Link>
-        </Button>
-      </section>
-      <section aria-labelledby="correcciones-title" className="rounded-2xl border border-line bg-surface p-5">
-        <h2 id="correcciones-title" className="text-lg font-bold">Correcciones de datos</h2>
-        <p className="mt-1 text-sm text-muted">Seguí tus pedidos para corregir datos de un deportista.</p>
-        <Button asChild variant="outline" className="mt-3">
-          <Link to="/familia/correcciones">Ver solicitudes de corrección</Link>
-        </Button>
-      </section>
-      <section aria-labelledby="solicitudes-title" className="rounded-2xl border border-line bg-surface p-5">
-        <h2 id="solicitudes-title" className="text-lg font-bold">Solicitudes de deportistas</h2>
-        <p className="mt-1 text-sm text-muted">Consultá el estado de tus pedidos de incorporación.</p>
-        <Button asChild variant="outline" className="mt-3">
-          <Link to="/familia/solicitudes">Ver solicitudes de deportistas</Link>
-        </Button>
-      </section>
+      {modules.responsabilidades ? (
+        <section className="rounded-2xl border border-line bg-surface p-5">
+          <h2 className="text-lg font-bold">Responsabilidades</h2>
+          <p className="mt-1 text-sm text-muted">Solicitá y consultá responsabilidades familiares.</p>
+          <Button asChild variant="outline" className="mt-3">
+            <Link to="/familia/responsabilidades">Ver solicitudes de responsabilidad</Link>
+          </Button>
+        </section>
+      ) : null}
+      {modules.correcciones ? (
+        <section aria-labelledby="correcciones-title" className="rounded-2xl border border-line bg-surface p-5">
+          <h2 id="correcciones-title" className="text-lg font-bold">Correcciones de datos</h2>
+          <p className="mt-1 text-sm text-muted">Seguí tus pedidos para corregir datos de un deportista.</p>
+          <Button asChild variant="outline" className="mt-3">
+            <Link to="/familia/correcciones">Ver solicitudes de corrección</Link>
+          </Button>
+        </section>
+      ) : null}
+      {modules.solicitudes ? (
+        <section aria-labelledby="solicitudes-title" className="rounded-2xl border border-line bg-surface p-5">
+          <h2 id="solicitudes-title" className="text-lg font-bold">Solicitudes de deportistas</h2>
+          <p className="mt-1 text-sm text-muted">Consultá el estado de tus pedidos de incorporación.</p>
+          <Button asChild variant="outline" className="mt-3">
+            <Link to="/familia/solicitudes">Ver solicitudes de deportistas</Link>
+          </Button>
+        </section>
+      ) : null}
       </div>
     </>
   );

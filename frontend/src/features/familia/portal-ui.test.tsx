@@ -91,7 +91,8 @@ describe('family dashboard (/familia)', () => {
     await screen.findByText('5 vinculados');
     await waitFor(() => expect(portalUrls()).toContain('/familia/pendientes'));
 
-    expect([...portalUrls()].sort()).toEqual(['/familia/competencias?situacion=PENDIENTES&page=0&size=3', '/familia/deportistas?page=0&size=3', '/familia/documentos/disponibilidad', '/familia/mi-familia', '/familia/pendientes']);
+    // The last three only ask each switchable module whether it is on (M14).
+    expect([...portalUrls()].sort()).toEqual(['/familia/competencias?situacion=PENDIENTES&page=0&size=3', '/familia/deportistas?page=0&size=3', '/familia/documentos/disponibilidad', '/familia/mi-familia', '/familia/pendientes', '/familia/solicitudes/correcciones?page=0&size=1', '/familia/solicitudes/deportistas', '/familia/solicitudes/responsabilidades?page=0&size=1']);
   });
 
   it('tells an account without a family apart, and requests nothing from /api/familia', async () => {
@@ -339,8 +340,11 @@ describe('navigation', () => {
 
   it('is reachable by keyboard and keeps the logout button available', async () => {
     const user = userEvent.setup();
+    backend.habilitarSolicitudesFamilia();
+    backend.correctionsEnabled = true;
     renderApp('/familia');
-    await screen.findByRole('navigation', { name: 'Principal' });
+    const menu = await screen.findByRole('navigation', { name: 'Principal' });
+    await within(menu).findByRole('link', { name: 'Solicitudes de deportistas' });
 
     await user.tab(); // the first stop skips the whole menu
     expect(screen.getByRole('link', { name: 'Saltar al contenido' })).toHaveFocus();

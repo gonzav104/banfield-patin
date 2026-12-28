@@ -12,8 +12,8 @@ function isCurrent(item: NavItem, pathname: string): boolean {
 }
 
 /**
- * Family portal entries (approved grouping, docs/9bis/02). Every entry is a route that already exists; each page explains
- * itself when its module is off, and «Competencias» keeps its previous rule: it only shows when the module is on.
+ * Family portal entries (approved grouping, docs/9bis/02). Every entry is a route that already exists. The entry of a module
+ * that is switched off is not offered (M14); its page still explains itself to someone who types the address.
  */
 export const FAMILIA_SHELL: ShellConfig = {
   navLabel: 'Principal',
@@ -45,7 +45,7 @@ export const FAMILIA_SHELL: ShellConfig = {
   ],
 };
 
-/** The same menu without «Competencias» (module off or not known yet). */
-export function familiaShellWithout(path: string): ShellConfig {
-  return { ...FAMILIA_SHELL, groups: FAMILIA_SHELL.groups.map((group) => ({ ...group, items: group.items.filter((item) => item.to !== path) })) };
+/** The same menu without the entries of the modules that are off (or not known yet). */
+export function familiaShellWithout(paths: readonly string[]): ShellConfig {
+  return { ...FAMILIA_SHELL, groups: FAMILIA_SHELL.groups.map((group) => ({ ...group, items: group.items.filter((item) => !paths.includes(item.to)) })) };
 }
