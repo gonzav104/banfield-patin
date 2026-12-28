@@ -21,7 +21,7 @@ PgJDBC abre cada sesión con la zona horaria de la JVM. Con el servidor en UTC, 
 | Apto, edad, pendientes, listados, lista de buena fe, competencias, auditoría | ya usaban Argentina de forma explícita | sin cambios |
 | Sesiones, MFA, invitaciones, límites de intentos, cargas | instantes | sin cambios |
 
-No hay columnas `timestamp` sin zona: los instantes (`timestamptz`) guardados no cambian. La fecha de temporada es un año
+Las tablas de la aplicación no tienen columnas `timestamp` sin zona: los instantes (`timestamptz`) guardados no cambian. La única es `flyway_schema_history.installed_on`, propia de Flyway, que en una migración corrida por la aplicación queda en hora argentina. La fecha de temporada es un año
 elegido por el ADMIN y no se deriva del reloj.
 
 ## Pruebas
