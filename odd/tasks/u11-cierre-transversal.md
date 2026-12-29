@@ -17,14 +17,28 @@ Plan aprobado (L3). Diseño en `docs/9bis/07-u11-cierre-transversal.md`.
 - S13 · Defectos: «Autorizo corregir defectos bloqueantes y de severidad alta, tanto de frontend como de backend, mediante PR independientes.» «Los cambios de contratos, permisos, migraciones o reglas de negocio requieren mi aprobación previa.» «Clasificar y documentar los defectos medios y bajos para decidir su tratamiento.»
 - S14 · Validación integral: la lista textual de L3, punto 5.
 - S15 · Integración: «implementar e integrar U11.0 mediante merge commit cuando todos los controles obligatorios estén aprobados.» «Verificá la CI de main después de cada integración.» «Posteriormente, avanzá hasta el primer punto de revisión previsto en el plan de U11, respetando las autorizaciones de integración correspondientes.» «No actives banderas en producción, no despliegues ni comiences Fase 9-TER o Fase 10.»
+- S16 · #194: «Autorizo integrar #194 mediante merge commit cuando toda la CI esté en verde y verificar posteriormente la CI de main.»
+- S17 · M7: «Apruebo agregar el nombre y apellido del deportista a la respuesta de la API.» «Mantener el aislamiento por familia y escuela, sin incorporar datos personales adicionales innecesarios.» «Actualizar OpenAPI y las pruebas correspondientes.»
+- S18 · M15: «Autorizo corregirlo mediante un PR independiente.» «Utilizar America/Argentina/Buenos_Aires para las fechas de negocio.» «Preservar los instantes históricos y la coherencia de auditoría.» «Revisar todas las operaciones afectadas por el cambio.» «Probar especialmente cambios de día, mes, año y temporada.» «Verificar el comportamiento con el servidor configurado en UTC.» «Si requiere migraciones o cambios adicionales de contrato, consultame previamente.»
+- S19 · M14: «Ocultarlos en navegación, inicio, fichas y accesos relacionados.» «Mantener las protecciones del backend y el tratamiento adecuado de accesos directos por URL.»
+- S20 · M17: «Apruebo planificar una unidad independiente antes de producción, fuera de U11.» «Debe contemplar verificación de identidad, reautenticación, auditoría, invalidación del factor anterior, revocación de sesiones cuando corresponda y prevención de abusos.» «Presentame el diseño de seguridad antes de implementarlo.»
+- S21 · Medios y bajos: «Autorizo corregir los 13 medios y 11 bajos propuestos.» «B13: aclarar la diferencia entre deportistas activos y deportistas con datos de temporada.» «B14: revisar la duplicación de competencias pendientes, distinguiendo correctamente competencias y respuestas individuales de hermanos.» «Mantener B12 como pendiente obligatorio de Fase 10 y registrar los demás en la deuda técnica.»
+- S22 · Ejecución: «Avanzá con U11.2 y U11.3 hasta el segundo punto de revisión visual previsto.» «Priorizá los cuatro hallazgos altos.» «No debilites pruebas ni reduzcas cobertura para resolver fallos.» «Autorizo commits, publicación y apertura de los PR necesarios.»
+- S23 · Entrega y límites: «Prepará una demo navegable y comparativas antes/después para mi revisión visual.» «No integres los PR funcionales de U11.2 y U11.3 sin mi aprobación.» «No avances con U11.4, Fase 9-TER ni Fase 10.» «No actives banderas en producción ni despliegues.»
 - S10 · Límites: «Presentame el plan de U11 antes de implementarlo.» «No actives banderas en producción, no despliegues ni inicies Fase 10.»
 
 ## Tasks
 - [x] P0 · S1 a S10 · inline · Diseño y plan. Evidencia en L2
 - [x] U11.0 · S11, S15 · inline · Pruebas que dependen de la fecha. PR #193, merge `071560e` (L4, L5)
-- [ ] U11.1 · S1, S2, S3, S4, S8, S12, S14 · inline · Entorno, datos y auditoría (L5). Terminada, espera la revisión del responsable
-- [ ] U11.2 · S2, S4 · Estados comunes, títulos de pestaña y error inesperado
-- [ ] U11.3 · S2, S3, S4 · Correcciones de responsive y accesibilidad. Revisión visual
+- [x] U11.1 · S1, S2, S3, S4, S8, S12, S14 · inline · Entorno, datos y auditoría (L5). Aprobada (L6). PR #194, merge `1c9a184`
+- [ ] U11.2a · S13, S22 · inline · Los cuatro altos: A1, A2, A3 y A4
+- [ ] U11.2b · S21 · inline · Estados comunes: M3, M4, M5, M11 y M13
+- [ ] U11.2c · S21 · inline · Aviso de cambios sin guardar: M6
+- [ ] U11.3a · S21 · inline · Responsive y accesibilidad: M1, M2, M10, M12, B3, B4 y B10
+- [ ] U11.3b · S21 · inline · Textos y navegación: M8, M9, B1, B2, B5 a B9, B11, B13 y B14
+- [ ] U11.3c · S17, S19 · inline · M7 y M14. Cierra U11.3: demo, comparativas y revisión visual (S23)
+- [ ] M15 · S18 · delegada (paralela a U11.2a, superficie de backend) · Fecha de negocio en Argentina, PR propio desde `main`
+- [ ] M17-D · S20 · inline · Diseño de seguridad, sin implementar
 - [ ] U11.4 · S5, S6 · Circuitos C1 a C10 en la CI, Firefox y WebKit
 - [ ] U11.5 · S7 · Simulación de la temporada
 - [ ] U11.6 · S8, S9 · Matriz final, verificación, documentación y aprobación
@@ -153,3 +167,29 @@ Textual:
 **Decisiones que se piden.** M7 (campo nuevo en la API), M15 (zona horaria de la conexión), M14 (módulos apagados a la vista de FAMILIA), M17 (pantalla para reiniciar el segundo factor) y el alcance de medias y bajas.
 
 **Siguiente paso.** Revisión del responsable. U11.2 no empieza antes.
+
+### L6 — 2026-12-28 — Aprobación de U11.1 y de las cinco propuestas
+Textual:
+> Apruebo la auditoría U11.1 y las cinco propuestas con las siguientes condiciones.
+>
+> Autorizo integrar #194 mediante merge commit cuando toda la CI esté en verde y verificar posteriormente la CI de main.
+>
+> 1. M7 — Solicitudes de incorporación
+> Apruebo agregar el nombre y apellido del deportista a la respuesta de la API. Mantener el aislamiento por familia y escuela, sin incorporar datos personales adicionales innecesarios. Actualizar OpenAPI y las pruebas correspondientes.
+>
+> 2. M15 — Zona horaria
+> Autorizo corregirlo mediante un PR independiente. Utilizar America/Argentina/Buenos_Aires para las fechas de negocio. Preservar los instantes históricos y la coherencia de auditoría. Revisar todas las operaciones afectadas por el cambio. Probar especialmente cambios de día, mes, año y temporada. Verificar el comportamiento con el servidor configurado en UTC. Si requiere migraciones o cambios adicionales de contrato, consultame previamente.
+>
+> 3. M14 — Módulos deshabilitados
+> Ocultarlos en navegación, inicio, fichas y accesos relacionados. Mantener las protecciones del backend y el tratamiento adecuado de accesos directos por URL.
+>
+> 4. M17 — Recuperación del segundo factor
+> Apruebo planificar una unidad independiente antes de producción, fuera de U11. Debe contemplar verificación de identidad, reautenticación, auditoría, invalidación del factor anterior, revocación de sesiones cuando corresponda y prevención de abusos. Presentame el diseño de seguridad antes de implementarlo.
+>
+> 5. Hallazgos medios y bajos
+> Autorizo corregir los 13 medios y 11 bajos propuestos. Incluí también B13 (aclarar la diferencia entre deportistas activos y deportistas con datos de temporada) y B14 (revisar la duplicación de competencias pendientes, distinguiendo correctamente competencias y respuestas individuales de hermanos). Mantener B12 como pendiente obligatorio de Fase 10 y registrar los demás en la deuda técnica.
+>
+> 6. Ejecución de U11
+> Avanzá con U11.2 y U11.3 hasta el segundo punto de revisión visual previsto. Priorizá los cuatro hallazgos altos. No debilites pruebas ni reduzcas cobertura para resolver fallos. Autorizo commits, publicación y apertura de los PR necesarios. Cumplí ODD, verificación independiente, RDD y CI según corresponda. Prepará una demo navegable y comparativas antes/después para mi revisión visual. No integres los PR funcionales de U11.2 y U11.3 sin mi aprobación. No avances con U11.4, Fase 9-TER ni Fase 10. No actives banderas en producción ni despliegues.
+
+**Decisiones de ejecución.** #194 integrado (`1c9a184`) con 18/18. PR apilados en el orden de las tareas (la CI corre en todos). A4 pasa de U11.3 a U11.2a para cerrar juntos los cuatro altos. M16 está entre los 13 medios pero pertenece a U11.4, que no está autorizada: queda pendiente. M15 no se integra sin aprobación.

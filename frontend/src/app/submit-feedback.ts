@@ -1,0 +1,64 @@
+import { useEffect } from 'react';
+
+const REASONS = '[role="alert"], [aria-invalid="true"]';
+/** Time for a validation or a request state to reach the screen when it changes nothing the observer can see. */
+const SETTLE_MS = 50;
+
+function reveal(target: HTMLElement) {
+  if (!target.matches('input, select, textarea, button, a[href], [tabindex]')) target.tabIndex = -1;
+  target.focus({ preventScroll: true });
+  target.scrollIntoView?.({ block: 'center' });
+}
+
+/**
+ * After a form is sent, follows what it shows until the person does something else: the notice or the invalid field that
+ * explains a rejection is brought into view and focused, and a button that was disabled while sending gets the focus back.
+ * One listener for the whole application, so every form behaves the same.
+ */
+export function useSubmitFeedback() {
+  useEffect(() => {
+    let stop = () => {};
+
+    function follow(event: SubmitEvent) {
+      stop();
+      const form = event.target as HTMLFormElement;
+      const sender = event.submitter ?? (document.activeElement as HTMLElement | null);
+      let shown: HTMLElement | null = null;
+
+      const check = () => {
+        if (!form.isConnected) return stop();
+        if (sender?.matches(':disabled') || form.querySelector('[aria-busy="true"]')) return;
+        const active = document.activeElement;
+        const lost = !active || active === document.body;
+        if (!lost && !form.contains(active)) return stop();
+        const reason = form.querySelector<HTMLElement>(REASONS);
+        if (reason && (reason !== shown || lost || active === sender)) {
+          shown = reason;
+          reveal(reason);
+        } else if (!reason && lost && sender?.isConnected) {
+          sender.focus();
+        }
+      };
+
+      const observer = new MutationObserver(check);
+      observer.observe(form, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'aria-busy', 'aria-invalid'] });
+      const timer = window.setTimeout(check, SETTLE_MS);
+      const moveOn = () => stop();
+      document.addEventListener('pointerdown', moveOn, true);
+      document.addEventListener('keydown', moveOn, true);
+      stop = () => {
+        stop = () => {};
+        observer.disconnect();
+        window.clearTimeout(timer);
+        document.removeEventListener('pointerdown', moveOn, true);
+        document.removeEventListener('keydown', moveOn, true);
+      };
+    }
+
+    document.addEventListener('submit', follow, true);
+    return () => {
+      stop();
+      document.removeEventListener('submit', follow, true);
+    };
+  }, []);
+}

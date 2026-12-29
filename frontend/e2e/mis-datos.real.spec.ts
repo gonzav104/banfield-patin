@@ -62,7 +62,7 @@ test.describe('Mis datos (real backend)', () => {
     await expect(page.getByRole('heading', { name: '¿Sos alguna de estas personas?' })).toBeVisible();
     const list = page.getByRole('list', { name: 'Personas de tu familia' });
     await expect(list.getByRole('listitem')).toHaveCount(1);
-    await list.getByRole('button', { name: new RegExp(`Soy ${personName}`) }).click();
+    await list.getByRole('button', { name: new RegExp(`Soy yo: ${personName}`) }).click();
 
     await expect(page.getByRole('heading', { name: 'Tus datos' })).toBeVisible();
     await expect(page.getByLabel(/^Nombre/)).toHaveValue(personName);

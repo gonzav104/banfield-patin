@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { useScreenTitle } from '@/app/screen-titles';
 import { BrandMark } from '@/components/brand';
 import { Button } from '@/components/ui/button';
 import type { ApiError } from '@/lib/api-error';
 import { useLogout } from './session';
 
-function Frame({ title, children }: { title: string; children: ReactNode }) {
+function Frame({ title, tab, children }: { title: string; tab: string; children: ReactNode }) {
+  useScreenTitle(tab);
   return (
     <main className="flex min-h-dvh items-center justify-center bg-paper px-4 py-10">
       <div className="w-full max-w-md rounded-2xl border border-line bg-surface p-8 text-center shadow-sm">
@@ -32,7 +34,7 @@ export function LoadingScreen() {
 export function UnavailableScreen({ error, retry }: { error: ApiError; retry: () => void }) {
   const offline = error.kind === 'network';
   return (
-    <Frame title={offline ? 'Sin conexión con el servidor' : 'Servicio no disponible'}>
+    <Frame title={offline ? 'Sin conexión con el servidor' : 'Servicio no disponible'} tab={offline ? 'Sin conexión' : 'Servicio no disponible'}>
       <p>
         {offline
           ? 'No pudimos conectar con el servidor. Revisá tu conexión.'
@@ -49,7 +51,7 @@ export function UnavailableScreen({ error, retry }: { error: ApiError; retry: ()
 export function ForbiddenScreen({ homePath, logoutRedirect }: { homePath: string; logoutRedirect: string }) {
   const logout = useLogout(logoutRedirect);
   return (
-    <Frame title="No tenés permiso para ver esta sección">
+    <Frame title="No tenés permiso para ver esta sección" tab="Sin permiso">
       <p>Tu cuenta no tiene acceso a esta área. Si creés que es un error, consultá con la escuela.</p>
       <div className="flex flex-col gap-2">
         <Button asChild block>
@@ -65,7 +67,7 @@ export function ForbiddenScreen({ homePath, logoutRedirect }: { homePath: string
 
 export function NotFoundScreen({ homePath }: { homePath: string }) {
   return (
-    <Frame title="Página no encontrada">
+    <Frame title="Página no encontrada" tab="Página no encontrada">
       <p>La dirección que buscás no existe.</p>
       <Button asChild block>
         <Link to={homePath}>Ir al inicio</Link>

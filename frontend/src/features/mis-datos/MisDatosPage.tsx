@@ -109,7 +109,7 @@ function ClaimList({ identity, people, onNone, onNotice, onStale }: { identity: 
               {person.nombre} {person.apellido}
               {person.parentesco ? <span className="font-normal text-muted"> · {person.parentesco}</span> : null}
             </p>
-            <Button type="button" variant="outline" disabled={claim.isPending} aria-label={`Soy ${person.nombre} ${person.apellido}`} onClick={() => choose(person)}>
+            <Button type="button" variant="outline" disabled={claim.isPending} aria-label={`Soy yo: ${person.nombre} ${person.apellido}`} onClick={() => choose(person)}>
               Soy yo
             </Button>
           </li>

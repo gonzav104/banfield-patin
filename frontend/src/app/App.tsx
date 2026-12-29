@@ -1,5 +1,13 @@
 import { AppRoutes } from './routes';
+import { ScreenTitle } from './screen-titles';
+import { useSubmitFeedback } from './submit-feedback';
 
 export function App() {
-  return <AppRoutes />;
+  useSubmitFeedback();
+  return (
+    <>
+      <ScreenTitle />
+      <AppRoutes />
+    </>
+  );
 }

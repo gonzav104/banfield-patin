@@ -69,7 +69,7 @@ describe('Mis datos (mock backend)', () => {
     expect(within(list).getAllByRole('listitem')).toHaveLength(2);
     expect(screen.queryByText(/Ajena/)).not.toBeInTheDocument();
     const user = userEvent.setup();
-    await user.click(within(list).getByRole('button', { name: 'Soy Laura Gómez' }));
+    await user.click(within(list).getByRole('button', { name: 'Soy yo: Laura Gómez' }));
 
     expect(await screen.findByRole('heading', { name: 'Tus datos' })).toBeInTheDocument();
     expect(screen.getByLabelText(/^Nombre/)).toHaveValue('Laura');
@@ -98,10 +98,10 @@ describe('Mis datos (mock backend)', () => {
     const list = await screen.findByRole('list', { name: 'Personas de tu familia' });
     person.claimedBy = 'otra-cuenta';
     const user = userEvent.setup();
-    await user.click(within(list).getByRole('button', { name: 'Soy Laura Gómez' }));
+    await user.click(within(list).getByRole('button', { name: 'Soy yo: Laura Gómez' }));
     expect(await screen.findByText(/No pudimos asociarte con esa persona/)).toBeInTheDocument();
     // «Actualizamos la lista»: it is really refreshed, so the person that is not free anymore is not offered again.
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Soy Laura Gómez' })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Soy yo: Laura Gómez' })).not.toBeInTheDocument());
   });
 
   it('a stale save is refused with a plain explanation and the screen shows the current data', async () => {
