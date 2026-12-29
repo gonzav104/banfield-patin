@@ -1,5 +1,4 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FakeBackend } from '@/test/fakeBackend';
 import { createBackend, family, renderApp } from '@/test/render';
@@ -48,15 +47,19 @@ describe('modules switched off (M14)', () => {
 
   it('does not bring back a module known to be off when a later read fails', async () => {
     off('/familia/solicitudes/correcciones?page=0&size=1', 'AUTOSERVICIO_CORRECCIONES_DESHABILITADO');
-    renderApp('/familia');
+    const { queryClient } = renderApp('/familia');
     await screen.findByRole('navigation', { name: 'Principal' });
     await waitFor(() => expect(backend.requests.filter((request) => /solicitudes/.test(request.url))).toHaveLength(3));
     await act(() => new Promise((resolve) => setTimeout(resolve, 30)));
+    backend.clearOverrides(); // the first answer registered for an address wins
     backend.override('get', '/familia/solicitudes/correcciones?page=0&size=1', 'network', { once: false });
-    await userEvent.click(within(menu()).getByRole('link', { name: 'Deportistas' }));
-    await userEvent.click(within(menu()).getByRole('link', { name: 'Inicio' }));
-    await act(() => new Promise((resolve) => setTimeout(resolve, 30)));
+    const reads = () => backend.requests.filter((request) => /correcciones/.test(request.url)).length;
+    const before = reads();
 
+    await act(() => queryClient.refetchQueries({ predicate: (query) => query.queryKey.includes('correcciones') && query.queryKey.includes('modulo') }));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 30))); // the cache tells React on the next tick
+
+    expect(reads()).toBe(before + 1);
     expect(within(menu()).queryByRole('link', { name: /Correcciones de datos/ })).not.toBeInTheDocument();
   });
 
