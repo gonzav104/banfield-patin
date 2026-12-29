@@ -77,15 +77,22 @@ class FechaArgentinaHttpDbTest extends BaseDbTest {
 			assertThat(jdbc.sql("SELECT CAST(CAST(:i AS timestamptz) AS date)").param("i", limite[0])
 					.query(LocalDate.class).single()).as(limite[0]).isEqualTo(LocalDate.parse(limite[1]));
 		}
-		// Un instante escrito por una sesión en UTC (como las anteriores al cambio) es el mismo leído desde la aplicación.
+		// Un instante guardado por una sesión en UTC (como las anteriores al cambio) es el mismo leído desde la aplicación.
+		// Se escribe sin desplazamiento, para que sea la zona de esa sesión la que decida qué instante queda guardado.
 		try (var c = DriverManager.getConnection(PostgresDescartable.url(), PostgresDescartable.usuario(),
 				PostgresDescartable.clave()); var s = c.createStatement()) {
 			s.execute("SET TIME ZONE 'UTC'");
-			try (var rs = s.executeQuery("SELECT TIMESTAMPTZ '2028-01-01 00:30:00+00'")) {
-				rs.next();
-				Instant escrito = rs.getObject(1, OffsetDateTime.class).toInstant();
-				assertThat(jdbc.sql("SELECT TIMESTAMPTZ '2028-01-01 00:30:00+00'").query(OffsetDateTime.class).single()
-						.toInstant()).isEqualTo(escrito).isEqualTo(Instant.parse("2028-01-01T00:30:00Z"));
+			s.execute("CREATE TABLE m15_instante (momento timestamptz NOT NULL)");
+			try {
+				s.execute("GRANT SELECT ON m15_instante TO PUBLIC");
+				s.execute("INSERT INTO m15_instante VALUES ('2028-01-01 00:30:00')");
+				var leido = jdbc.sql("SELECT momento, CAST(momento AS date) AS dia FROM m15_instante")
+						.query((rs, fila) -> new Object[] { rs.getObject("momento", OffsetDateTime.class).toInstant(),
+								rs.getObject("dia", LocalDate.class) })
+						.single();
+				assertThat(leido).containsExactly(Instant.parse("2028-01-01T00:30:00Z"), LocalDate.parse("2027-12-31"));
+			} finally {
+				s.execute("DROP TABLE m15_instante");
 			}
 		}
 	}
