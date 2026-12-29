@@ -56,7 +56,7 @@ export function Tabs({ label, items, value, onValueChange, disabled = false, cla
   }, [currentIndex]);
   return (
     <div className={className}>
-      <div ref={list} role="tablist" aria-label={label} className="flex gap-1 overflow-x-auto border-b border-line">
+      <div ref={list} role="tablist" aria-label={label} className="tab-row flex gap-1 overflow-x-auto border-b border-line">
         {items.map((item, index) => {
           const active = item.id === current?.id;
           return (

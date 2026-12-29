@@ -1,3 +1,4 @@
+import { TOUCH_TARGET } from '@/lib/touch';
 import { ReadFailure } from '@/components/ui/read-failure';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
@@ -166,7 +167,7 @@ export function AuditoriaPage() {
                       <span className="min-w-0 break-words">{row.usuario ?? 'Sin usuario'}</span>
                       <span className="min-w-0">
                         {path ? (
-                          <Link to={path} className="font-semibold text-accent-fg underline underline-offset-4">{readable(row.recursoTipo)}</Link>
+                          <Link to={path} className={`${TOUCH_TARGET} font-semibold text-accent-fg underline underline-offset-4`}>{readable(row.recursoTipo)}</Link>
                         ) : (
                           readable(row.recursoTipo)
                         )}

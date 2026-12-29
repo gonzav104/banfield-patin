@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { Alert } from '@/components/ui/alert';
 import { ApiError } from '@/lib/api-error';
+import { TOUCH_TARGET } from '@/lib/touch';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Tag } from '@/components/ui/status';
@@ -43,7 +44,7 @@ export function LinksReadError({ error, message, onRetry }: { error: unknown; me
 /** The link to a family or an athlete: its name, with no other data. */
 export function LinkTarget({ to, children }: { to: string; children: ReactNode }) {
   return (
-    <Link to={to} className="min-w-0 break-words font-semibold text-ink underline-offset-4 hover:underline focus-visible:underline">
+    <Link to={to} className={`${TOUCH_TARGET} min-w-0 break-words font-semibold text-ink underline-offset-4 hover:underline focus-visible:underline`}>
       {children}
     </Link>
   );

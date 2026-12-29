@@ -220,7 +220,7 @@ function AthleteEditForm({ athlete, reload }: AthleteEditFormProps) {
         {checkError ? <Alert tone="error">{checkError}</Alert> : null}
 
         {/* Locked while the request is in flight too: what is typed after the click would not travel and would be lost behind a «saved». */}
-        <fieldset disabled={phase !== 'editing' || saving} className="m-0 min-w-0 space-y-5 border-0 p-0">
+        <fieldset disabled={phase !== 'editing' || saving} className="min-w-0 space-y-5 border-0 p-0">
           <legend className="sr-only">Datos del deportista</legend>
           <AthleteFields values={values} errors={errors} onChange={set} />
         </fieldset>

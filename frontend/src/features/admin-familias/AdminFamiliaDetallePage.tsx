@@ -1,4 +1,5 @@
 import { ReadFailure } from '@/components/ui/read-failure';
+import { TOUCH_TARGET } from '@/lib/touch';
 import { ScreenHeading } from '@/app/screen-titles';
 import { useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
@@ -30,7 +31,7 @@ function TutorItem({ tutor, familyId }: { tutor: FamilyTutor; familyId: string }
           <Link
             to={`/admin/familias/${encodeURIComponent(familyId)}/tutores/${encodeURIComponent(tutor.id)}`}
             state={listState}
-            className="text-ink underline-offset-4 hover:underline focus-visible:underline"
+            className={`${TOUCH_TARGET} text-ink underline-offset-4 hover:underline focus-visible:underline`}
           >
             {tutor.nombre} {tutor.apellido}
           </Link>

@@ -27,7 +27,7 @@ export function BrandMark({ className, size = 36 }: { className?: string; size?:
 export function BrandName({ className, tone = 'light' }: { className?: string; tone?: 'light' | 'dark' }) {
   return (
     <span className={cn('leading-tight', className)}>
-      <span className={cn('block text-base font-extrabold tracking-tight', tone === 'light' ? 'text-white' : 'text-ink')}>
+      <span className={cn('block text-base font-extrabold tracking-tight max-[389px]:text-[0.9375rem]', tone === 'light' ? 'text-white' : 'text-ink')}>
         Banfield San Pedro
       </span>
       <span

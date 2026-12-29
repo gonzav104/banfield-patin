@@ -288,7 +288,7 @@ function LoadForm({ athlete, available }: { athlete: AthleteHeader; available: S
         {showDuplicateHint ? <Alert tone="warning">{DUPLICATE_AFTER_UNCERTAIN_TEXT}</Alert> : null}
         {checkError ? <Alert tone="error">{VERIFY_ERROR_TEXT}</Alert> : null}
 
-        <fieldset disabled={locked} className="m-0 min-w-0 space-y-5 border-0 p-0">
+        <fieldset disabled={locked} className="min-w-0 space-y-5 border-0 p-0">
           <legend className="sr-only">Datos deportivos de la temporada</legend>
           <SeasonSelect value={current.temporadaId} error={errors.temporadaId} seasons={available} onChange={(id) => set('temporadaId', id)} />
           {selected?.activa ? <p className="-mt-3 text-sm text-muted">Es la temporada activa. Las temporadas inactivas también admiten datos.</p> : null}
