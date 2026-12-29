@@ -27,18 +27,23 @@ Plan aprobado (L3). Diseño en `docs/9bis/07-u11-cierre-transversal.md`.
 - S23 · Entrega y límites: «Prepará una demo navegable y comparativas antes/después para mi revisión visual.» «No integres los PR funcionales de U11.2 y U11.3 sin mi aprobación.» «No avances con U11.4, Fase 9-TER ni Fase 10.» «No actives banderas en producción ni despliegues.»
 - S10 · Límites: «Presentame el plan de U11 antes de implementarlo.» «No actives banderas en producción, no despliegues ni inicies Fase 10.»
 
+- S24 · «Registrá en el ROADMAP la adecuación reglamentaria 2027, después de U11 y antes de producción. Todavía no la diseñes ni implementes.»
+- S25 · «No avances con U11.4 hasta que revisemos M14 y M17.» «No actives banderas ni despliegues.»
+
 ## Tasks
 - [x] P0 · S1 a S10 · inline · Diseño y plan. Evidencia en L2
 - [x] U11.0 · S11, S15 · inline · Pruebas que dependen de la fecha. PR #193, merge `071560e` (L4, L5)
 - [x] U11.1 · S1, S2, S3, S4, S8, S12, S14 · inline · Entorno, datos y auditoría (L5). Aprobada (L6). PR #194, merge `1c9a184`
-- [x] U11.2a · S13, S22 · inline · Los cuatro altos: A1, A2, A3 y A4. PR #195 (`774249f`), sin integrar (L7). Risk: item 3 (`useSubmitFeedback` actúa sobre todos los formularios)
-- [x] U11.2b · S21 · inline · Estados comunes: M3, M4, M5, M11 y M13. Commit `3f2c8c2` (L8). Risk: item 3 (piezas de error y avisos compartidos por pantallas existentes)
-- [x] U11.2c · S21 · inline · Aviso de cambios sin guardar: M6 (L9). Risk: item 3 (formularios existentes ahora preguntan antes de salir)
-- [x] U11.3a · S21 · inline · Responsive y accesibilidad: M1, M2, M10, M12, B3, B4 y B10 (L10). Risk: item 3 (estilos y componentes compartidos)
-- [x] U11.3b · S21 · inline · Textos y navegación: M8, M9, B1, B2, B5 a B9, B11, B13 y B14 (L12). Risk: item 3 (bandeja, paginación y pendientes compartidos)
-- [x] U11.3c · S17, S19 · inline · M7 y M14. Cierra U11.3: demo, comparativas y revisión visual (S23) (L13; commits 95d907f y c889f3b). Risk: item 2 (nombre y apellido en una respuesta de la API), item 3 (menú e inicio compartidos)
-- [x] M15 · S18 · delegada (paralela a U11.2a, superficie de backend) · Fecha de negocio en Argentina, PR propio desde `main`. PR #196, sin integrar (L7). Risk: item 5 (conexiones a la base)
+- [x] U11.2a · S13, S22 · inline · Los cuatro altos: A1, A2, A3 y A4. PR #195 (`774249f`), merge `ee5a4bc` (L7, L16). Risk: item 3 (`useSubmitFeedback` actúa sobre todos los formularios)
+- [x] U11.2b · S21 · inline · Estados comunes: M3, M4, M5, M11 y M13. Commit `3f2c8c2`, PR #197, merge `b0d37c0` (L8, L16). Risk: item 3 (piezas de error y avisos compartidos por pantallas existentes)
+- [x] U11.2c · S21 · inline · Aviso de cambios sin guardar: M6 (L9). PR #198, merge `3041b20` (L16). Risk: item 3 (formularios existentes ahora preguntan antes de salir)
+- [x] U11.3a · S21 · inline · Responsive y accesibilidad: M1, M2, M10, M12, B3, B4 y B10 (L10). PR #199, merge `da315ea` (L16). Risk: item 3 (estilos y componentes compartidos)
+- [x] U11.3b · S21 · inline · Textos y navegación: M8, M9, B1, B2, B5 a B9, B11, B13 y B14 (L12). PR #200, merge `e775204` (L16). Risk: item 3 (bandeja, paginación y pendientes compartidos)
+- [x] U11.3c · S17, S19 · inline · M7 y M14. Cierra U11.3: demo, comparativas y revisión visual (S23) (L13; commits 95d907f y c889f3b). PR #201, merge `8d70901` (L16). Risk: item 2 (nombre y apellido en una respuesta de la API), item 3 (menú e inicio compartidos)
+- [x] M15 · S18 · delegada (paralela a U11.2a, superficie de backend) · Fecha de negocio en Argentina, PR propio desde `main`. PR #196, merge `196d90f` (L7, L16). Risk: item 5 (conexiones a la base)
 - [ ] M17-D · S20 · inline · Diseño de seguridad, sin implementar. Propuesta en `docs/9bis/10-m17-recuperacion-segundo-factor.md`, a la espera de revisión
+- [x] R2027 · S24 · inline · Registrar en el ROADMAP la adecuación reglamentaria 2027, sin diseñarla (L16)
+- [ ] M14-P · S25 · inline · Propuesta definitiva de módulos deshabilitados para los dos roles. Presentada en `docs/9bis/11-m14-modulos-deshabilitados.md`, a la espera de revisión
 - [ ] U11.4 · S5, S6 · Circuitos C1 a C10 en la CI, Firefox y WebKit
 - [ ] U11.5 · S7 · Simulación de la temporada
 - [ ] U11.6 · S8, S9 · Matriz final, verificación, documentación y aprobación
@@ -229,3 +234,35 @@ M7: el listado de solicitudes de incorporación devuelve el nombre y apellido de
 
 
 L15 (29/12/2026): cuatro revisiones (RDD) consentidas, aprobadas y reconocidas, sin hallazgos bloqueantes. 1) `#195`, hasta `774249f`. 2) `#196` (M15), hasta `4741443`; su sugerencia (una prueba que no podía fallar) se corrigió en `1a70f9f`. 3) `0d20d04..3d748c9` (segundo factor y avisos); dos pruebas faltantes en `97bc291`; la observación sobre `MfaCodeForm` no aplica: su único consumidor sube `resetSignal` ante cualquier error. 4) `f1588b3..97bc291` (M7 y módulos deshabilitados); falta una prueba del botón de corrección de adultos, agregada en este commit. La porción `774249f..d04f880` superó el presupuesto de contexto de los revisores y se partió; `774249f..0d20d04`, `3d748c9..d04f880` y `d04f880..f1588b3` son de riesgo medio bajo el presupuesto y quedaron sin revisión propia.
+
+### L16 — 2026-12-29 — Aprobación visual e integración de U11.2, U11.3 y M15
+Textual:
+> Apruebo visualmente U11.2 y U11.3. Estamos en un punto satisfactorio para continuar avanzando.
+>
+> Autorizo integrar los siete PR mediante merge commit.
+>
+> - Primero #196.
+> - Después #195 → #197 → #198 → #199 → #200 → #201.
+> - Verificá las dependencias y la CI de main después de cada integración.
+> - Investigá cualquier regresión antes de continuar.
+>
+> Mantené ODD, RDD, verificación independiente y CI.
+>
+> Una vez integrado todo:
+>
+> 1. Presentame el diseño de recuperación del segundo factor (M17), incluyendo riesgos y alternativas. No lo implementes todavía.
+>
+> 2. Presentame la propuesta definitiva para los módulos deshabilitados (M14), contemplando ambos roles, navegación, accesos directos y permisos.
+>
+> 3. Informame qué hallazgos de U11.1 quedaron resueltos, cuáles siguen pendientes y cuáles se trasladaron a deuda técnica.
+>
+> 4. Registrá en el ROADMAP la adecuación reglamentaria 2027, después de U11 y antes de producción. Todavía no la diseñes ni implementes.
+>
+> 5. Actualizá ROADMAP, ODD y Engram.
+>
+> No avances con U11.4 hasta que revisemos M14 y M17.
+> No actives banderas ni despliegues.
+
+**Integración.** En el orden pedido, con merge commit y redirigiendo cada PR apilado a `main` tras comprobar que aportaba solo sus commits. CI de `main` 9/9 después de cada uno: `196d90f`, `ee5a4bc`, `b0d37c0`, `3041b20`, `da315ea`, `e775204` y `8d70901`. El árbol final (`8a1f075`) coincide con la prueba de merge de las ramas aprobadas. Sin banderas ni despliegue.
+
+**Observaciones de la revisión automática** (cuatro, sin resolver en los PR). Ya corregidas y con prueba: botón bloqueado sin foco al aviso (#195) y doble aviso al salir de la ficha (#198). Abiertas: tras un ingreso rechazado, el reintento con un campo inválido enfoca el aviso anterior (#195, regresión confirmada con una prueba temporal, no conservada); áreas táctiles superpuestas unos 7 px en las participaciones de la ficha (#199, calculado, sin medir). Ninguna pierde ni expone datos: se registran sin corregir y no frenaron la integración.

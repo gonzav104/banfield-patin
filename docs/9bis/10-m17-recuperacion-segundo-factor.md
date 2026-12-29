@@ -1,6 +1,6 @@
 # M17 — Recuperación del segundo factor de ADMIN (diseño de seguridad)
 
-**Estado: propuesta para revisión. No hay nada implementado.** Es una unidad independiente, fuera de U11 y previa a producción.
+**Estado (29/12/2026): presentado para revisión, sin aprobar. No hay nada implementado.** Es una unidad independiente, fuera de U11 y previa a producción.
 
 ## Resumen
 Un ADMIN que pierde el teléfono pide al otro que le reinicie el acceso desde una pantalla nueva. Quien reinicia verifica la identidad,
@@ -44,6 +44,26 @@ Si el código vence o se pierde, se repite el reinicio.
 | Respuestas | Un mismo error para código incorrecto, vencido o usado. El motivo real va solo a auditoría |
 | Registros | Ni códigos ni secretos en logs o auditoría; `Cache-Control: no-store` |
 | Auditoría | Éxitos y fallos, con actor, afectado, forma de verificación y motivo |
+
+## Riesgos que quedan con la propuesta
+| Riesgo | Qué puede pasar | Mitigación | Queda |
+| --- | --- | --- | --- |
+| Verificación de identidad débil | Alguien se hace pasar por el afectado y pide el reinicio | Solo en persona o videollamada; forma y motivo auditados | Es el eslabón más débil: depende de una persona |
+| Contraseña y teléfono robados juntos | El ladrón conserva la contraseña después del reinicio | El reinicio cierra sus sesiones y sin el código no puede enrolar | Alto sin cambio de contraseña (decisión 2) |
+| ADMIN malintencionado | Reinicia al otro repetidamente y lo deja afuera | No puede enrolar sin la contraseña ajena; tope de 3 por día, auditoría y aviso | Bloqueo molesto y detectable |
+| Código interceptado | Un tercero ve el código de enrolamiento | No sirve sin la contraseña; un uso, 30 minutos, 5 intentos | Bajo |
+| Solo hay dos ADMIN | Los dos pierden el teléfono | Procedimiento manual en la base, entre dos personas | Exige que el club conserve el acceso a la base |
+| Error en la migración o en el enrolamiento | Los ADMIN no pueden entrar | Pruebas con base real y E2E antes de activar; el enrolamiento sin reinicio no cambia | Bajo |
+
+## Alternativas
+| Opción | A favor | En contra | Recomendación |
+| --- | --- | --- | --- |
+| A. Reinicio actual más pantalla y reautenticación | Sin migración | Entre el reinicio y el reingreso, la cuenta queda protegida solo por la contraseña | No |
+| B. Código de enrolamiento de un solo uso (este diseño) | Cierra esa ventana con poco código | Migración y cambios de contrato | **Sí** |
+| C. Códigos de respaldo entregados al enrolar | El afectado se recupera solo, sin otro ADMIN | Hay que guardarlos bien; suelen perderse o quedar en el mismo teléfono | Más adelante, como complemento de B |
+| D. Segundo dispositivo o llave de acceso (WebAuthn) | Evita el problema y resiste el phishing | Cambia la estrategia de autenticación y es bastante más trabajo | Fuera de este alcance |
+| E. Recuperación por correo | Cómoda | Quien controla el correo controla la cuenta; hoy no hay envío de correos | No |
+| F. Solo procedimiento manual en la base | Sin código | Depende de acceso técnico y es fácil equivocarse | Solo como último recurso |
 
 ## Si ningún ADMIN puede entrar
 No habrá recuperación por web: sería una puerta sin segundo factor. Se mantiene el procedimiento manual en la base, escrito como guía

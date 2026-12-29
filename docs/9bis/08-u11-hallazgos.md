@@ -1,6 +1,6 @@
 # Fase 9-BIS · 08 · U11.1: hallazgos de la auditoría
 
-**Estado (27/12/2026):** auditoría terminada, a la espera de la revisión del responsable. No se cambió la aplicación.
+**Estado (29/12/2026):** auditoría aprobada; U11.2 y U11.3 integradas. El estado de cada hallazgo está al final. Las tablas describen lo encontrado el 27/12.
 
 ## Resumen
 | Gravedad | Cantidad | Qué se propone |
@@ -133,3 +133,16 @@ Antes de producción hace falta una pasada en un Android y un iPhone.
 | U11.3 | A4, M1, M2, M8, M9, M10, M12, los retoques bajos y lo que se apruebe de M7 y M14 |
 | U11.4 | M16, los circuitos C1 a C10 y los tres navegadores en la CI |
 | Aparte | M15, si se aprueba, en un PR propio de backend. M17, antes de producción |
+
+## Estado al 29/12/2026
+| Gravedad | Resueltos | Pendientes | Deuda técnica | Fase 10 |
+| --- | --- | --- | --- | --- |
+| Alta (4) | A1, A2, A3, A4 | — | — | — |
+| Media (17) | M1 a M15 | M16 (U11.4), M17 (diseño presentado) | — | — |
+| Baja (18) | B1 a B11, B13, B14 | — | B15 a B18 | B12 |
+
+**Alcance de lo resuelto.** M6 no intercepta el botón Atrás del navegador ni cubre «Mis datos» y el alta o edición de adultos. M14 está implementado para el portal de FAMILIA; la propuesta para ambos roles está en `11-m14-modulos-deshabilitados.md`.
+
+**Detectado al integrar (29/12/2026), sin corregir.**
+- A3: después de un ingreso rechazado, si se reintenta con un campo inválido, el foco va al aviso anterior del servidor y no al campo. Introducido por #195; confirmado con una prueba temporal.
+- M10: en «Participaciones en competencias» de la ficha, las áreas táctiles de filas contiguas se superponen unos 7 px. Calculado a partir de los estilos, sin medir en el navegador (#199).
