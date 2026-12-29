@@ -51,7 +51,8 @@ function Row({ row, seasonId, panelSearch }: { row: PanelRow; seasonId: string; 
           <dt>DNI:</dt>
           <dd className="break-all">{row.dniEnmascarado || 'No informado'}</dd>
         </div>
-        <div className="flex gap-1">
+        {/* A long category drops below its label instead of being cut letter by letter in what is left of the line (M1). */}
+        <div className="flex flex-wrap gap-x-1">
           <dt>Categoría:</dt>
           <dd className="min-w-0 break-words">{row.categoria || 'Sin categoría'}</dd>
         </div>
