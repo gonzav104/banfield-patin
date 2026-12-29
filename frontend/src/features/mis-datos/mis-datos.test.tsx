@@ -116,6 +116,7 @@ describe('Mis datos (mock backend)', () => {
     await user.type(screen.getByLabelText(/^Teléfono/), '11 5555-0000');
     await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
     expect(await screen.findByText(/Tus datos cambiaron mientras los editabas/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('alert').parentElement).toHaveFocus());
   });
 
   it('once the club verified the identity name and DNI are locked and only contact can change', async () => {
@@ -198,6 +199,11 @@ describe('Mis datos (mock backend)', () => {
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(expected);
     expect(alert.textContent).not.toContain('TEXTO-DEL-SERVIDOR');
+    await waitFor(() => expect(screen.getByRole('alert').parentElement).toHaveFocus());
+    // Sending the same data again is rejected again, and the person is taken to the reason again.
+    backend.override('post', '/familia/mi-perfil', { status: 409, body: { codigo: code, mensaje: 'TEXTO-DEL-SERVIDOR' } });
+    await user.click(screen.getByRole('button', { name: 'Guardar mis datos' }));
+    await waitFor(() => expect(screen.getByRole('alert').parentElement).toHaveFocus());
   });
 
   it('an administrator never reaches it', () => {

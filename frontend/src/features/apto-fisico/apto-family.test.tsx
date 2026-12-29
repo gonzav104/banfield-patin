@@ -150,6 +150,9 @@ describe('apto físico — family: first upload', () => {
     const region = await open(athlete.id);
     await chooseAndFill(user, region);
     await user.click(within(region).getByRole('button', { name: 'Enviar' }));
+    await within(region).findByRole('button', { name: 'Cambiar los datos' });
+    // the reason takes the place of the form, and the person is taken to it
+    await waitFor(() => expect(within(region).getByRole('alert').parentElement).toHaveFocus());
     await user.click(await within(region).findByRole('button', { name: 'Cambiar los datos' }));
     // what was typed is still there: only the datum to change is retyped
     expect(within(region).getByLabelText('Nombre del médico')).toHaveValue(MEDICO);

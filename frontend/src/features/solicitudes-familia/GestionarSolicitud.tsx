@@ -2,6 +2,7 @@ import { useUnsavedChangesGuard } from '@/features/admin-familias/useUnsavedChan
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Alert } from '@/components/ui/alert';
+import { ErrorNotice } from '@/components/ui/error-notice';
 import { Button } from '@/components/ui/button';
 import { sessionKey } from '@/features/auth/session';
 import { ApiError } from '@/lib/api-error';
@@ -102,7 +103,7 @@ export function GestionarSolicitud({ cuenta, detalle, lecturaFallo }: {
   const cerrar = () => cambiarEdicion(null);
   return (
     <div className="space-y-3">
-      {mensaje && <Alert tone={mensaje.error ? 'error' : 'success'}>{mensaje.texto}</Alert>}
+      {mensaje && (mensaje.error ? <ErrorNotice>{mensaje.texto}</ErrorNotice> : <Alert tone="success">{mensaje.texto}</Alert>)}
       {abierta && !lecturaFallo && (
         edicion?.tipo === 'corregir' ? (
           <FormularioCorreccion detalle={edicion.inicial} ejecutando={ejecutando} cerrar={cerrar}

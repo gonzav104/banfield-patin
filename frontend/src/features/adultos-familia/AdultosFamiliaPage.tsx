@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
+import { ErrorNotice } from '@/components/ui/error-notice';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { FormSection } from '@/components/ui/form-section';
@@ -118,6 +119,7 @@ function AddAdultForm({ identity, onNotice, onRefresh, onClose }: FormCommon) {
       return;
     }
     sending.current = true;
+    onNotice(null);
     const data = toInput(values);
     const signature = JSON.stringify(data);
     if (attempt.current?.signature !== signature) attempt.current = { key: newKey(), signature };
@@ -187,6 +189,7 @@ function EditAdultForm({ adult, identity, onNotice, onRefresh, onClose }: FormCo
       return;
     }
     sending.current = true;
+    onNotice(null);
     update.mutate({ id: adult.id, data: toInput(values), version: adult.version }, {
       onSuccess: () => {
         onNotice({ tone: 'success', text: 'Listo: guardamos los cambios.' });
@@ -279,7 +282,9 @@ function Content({ identity }: { identity: FamilyIdentity }) {
   return (
     <div className="space-y-6">
       {habilitado ? null : <Alert tone="info">{DISABLED_TEXT}</Alert>}
-      {notice ? <Alert tone={notice.tone} role={notice.tone === 'error' ? 'alert' : 'status'}>{notice.text}</Alert> : null}
+      {/* A rejection takes the person to its reason: it shows far from the button that caused it (A3). */}
+      {notice?.tone === 'error' ? <ErrorNotice>{notice.text}</ErrorNotice> : null}
+      {notice?.tone === 'success' ? <Alert tone="success" role="status">{notice.text}</Alert> : null}
       {adultos.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-line bg-surface p-6 text-sm text-muted">Todavía no hay otros adultos cargados en tu familia.</p>
       ) : (

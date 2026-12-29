@@ -56,6 +56,7 @@ it('no reenvía tras un error de red sin confirmación y conserva clave y conten
   expect(await screen.findByText(/No pudimos confirmar el envío/)).toBeVisible();
   expect(envios()).toHaveLength(1);
   expect(screen.queryByRole('textbox', { name: 'DNI' })).not.toBeInTheDocument();
+  await waitFor(() => expect(screen.getByText(/No pudimos confirmar el envío/).closest('[role="alert"]')?.parentElement).toHaveFocus());
   await userEvent.click(screen.getByRole('button', { name: 'Reintentar el mismo envío' }));
   expect(await screen.findByText(/no podemos asegurar que el club lo reconozca/)).toBeVisible();
   expect(envios()).toHaveLength(1);

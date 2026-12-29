@@ -3,6 +3,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
+import { ErrorNotice } from '@/components/ui/error-notice';
 import { Button } from '@/components/ui/button';
 import { FilterSelect } from '@/components/ui/filter-panel';
 import { useSession } from '@/features/auth/session';
@@ -264,7 +265,9 @@ function PendingList() {
         </div>
       </section>
 
-      {notice ? <Alert tone={notice.tone} role={notice.tone === 'error' ? 'alert' : 'status'}>{notice.text}</Alert> : null}
+      {/* A rejection takes the person to its reason: it shows far from the button that caused it (A3). */}
+      {notice?.tone === 'error' ? <ErrorNotice>{notice.text}</ErrorNotice> : null}
+      {notice?.tone === 'success' ? <Alert tone="success" role="status">{notice.text}</Alert> : null}
       {outcome ? <BatchResults outcome={outcome} onClose={() => setOutcome(null)} /> : null}
 
       <section aria-label="Resultados" aria-busy={query.isFetching} className="space-y-3">

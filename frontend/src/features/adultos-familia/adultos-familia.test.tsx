@@ -241,6 +241,7 @@ describe('Otros adultos (mock backend)', () => {
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(expected);
     expect(alert.textContent).not.toContain('TEXTO-DEL-SERVIDOR');
+    await waitFor(() => expect(screen.getByRole('alert').parentElement).toHaveFocus());
   });
 
   it('shows the reason the club gave for an observation and the correction goes back to the club', async () => {

@@ -66,6 +66,7 @@ it('ante un conflicto actualiza el detalle y no reenvía la operación', async (
   await userEvent.click(screen.getByRole('button', { name: 'Enviar corrección' }));
   expect(await screen.findByText('Aprobada')).toBeVisible();
   expect(screen.getByText('La solicitud cambió. Revisá su estado antes de volver a intentar.')).toBeVisible();
+  await waitFor(() => expect(screen.getByText(/La solicitud cambió/).closest('[role="alert"]')?.parentElement).toHaveFocus());
   await waitFor(() => expect(cambios()).toHaveLength(1));
   expect(screen.queryByText(datos.id)).not.toBeInTheDocument();
   expect(screen.queryByText(datos.version)).not.toBeInTheDocument();

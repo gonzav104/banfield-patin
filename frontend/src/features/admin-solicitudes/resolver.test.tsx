@@ -116,6 +116,7 @@ it('informa la indisponibilidad de la resolución sin reintentar ni confirmar un
   await userEvent.click(screen.getByRole('button', { name: 'Crear y vincular' }));
   await userEvent.click(screen.getByRole('button', { name: 'Confirmar creación y vínculo' }));
   expect(await screen.findByText('No se puede resolver la solicitud por ahora. Volvé a intentar más tarde.')).toBeVisible();
+  await waitFor(() => expect(screen.getByText(/No se puede resolver la solicitud/).closest('[tabindex="-1"]')).toHaveFocus());
   await waitFor(() => expect(escrituras()).toHaveLength(1));
   expect(screen.queryByText(/Error interno no visible|Se creó el deportista/)).not.toBeInTheDocument();
 });

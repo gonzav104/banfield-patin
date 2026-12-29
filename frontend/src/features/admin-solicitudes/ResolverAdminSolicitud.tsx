@@ -195,7 +195,7 @@ export function ResolverAdminSolicitud({ detalle, cuenta, lecturaBloqueada, acce
   const [descartada, marcarDescartada] = useState(false);
   const aviso = useRef<HTMLDivElement>(null);
   useEffect(() => () => peticion.current?.abort(), []);
-  useEffect(() => { if (cuidadosa && mensaje) aviso.current?.focus(); }, [cuidadosa, mensaje]);
+  useEffect(() => { if (mensaje && (cuidadosa || mensaje.error)) aviso.current?.focus(); }, [cuidadosa, mensaje]);
   useEffect(() => {
     if (intencion || !volverA.current) return;
     acciones.current?.querySelector<HTMLButtonElement>(`[data-accion="${volverA.current}"]`)?.focus();
