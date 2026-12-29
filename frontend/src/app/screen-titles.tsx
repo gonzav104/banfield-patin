@@ -30,7 +30,7 @@ const TITLES: Record<string, string> = {
   '/familia/competencias': SECTION_TITLE,
   '/familia/deportistas': 'Deportistas',
   '/familia/deportistas/:deportistaId': 'Ficha del deportista',
-  '/familia/tutores/:tutorId': 'Documentos del tutor',
+  '/familia/tutores/:tutorId': 'Documentos del adulto',
 
   '/admin': 'Inicio',
   '/admin/familias': 'Familias',

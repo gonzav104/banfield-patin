@@ -2,6 +2,7 @@ import { useId, useRef, useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
+import { ErrorNotice } from '@/components/ui/error-notice';
 import { Button } from '@/components/ui/button';
 import { Status, Tag } from '@/components/ui/status';
 import { FIRST_BIRTH_DATE, isBirthDate, schoolToday } from '@/features/admin-deportistas/athlete-form';
@@ -323,7 +324,7 @@ function Content({ competitionId, preview, heading, onSaved }: {
 
   return (
     <>
-      {failure ? <Alert tone="error">{failure}</Alert> : null}
+      {failure ? <ErrorNotice>{failure}</ErrorNotice> : null}
       {done ? <Alert tone="success">{done}</Alert> : null}
       <div className="flex flex-wrap items-center gap-2">
         {preview.exportable ? <Status tone="ok">Lista completa</Status> : <Status tone="error">Lista incompleta</Status>}

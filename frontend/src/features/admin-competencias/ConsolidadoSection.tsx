@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert } from '@/components/ui/alert';
+import { ErrorNotice } from '@/components/ui/error-notice';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/features/admin-temporadas/ConfirmDialog';
 import { cn } from '@/lib/utils';
@@ -167,7 +168,7 @@ export function ConsolidadoSection({ competitionId, state, view, onView }: {
         </label>
         {data ? <p className="flex min-h-11 items-center text-sm text-muted">Desconvocados: {data.totales.desconvocados} (no integran los totales).</p> : null}
       </div>
-      {failure ? <Alert tone="error">{failure}</Alert> : null}
+      {failure ? <ErrorNotice>{failure}</ErrorNotice> : null}
       {remove.isError ? <Alert tone="error">{writeErrorMessage(remove.error)}</Alert> : null}
       <PagedList query={{ ...consolidated, data: data?.filas }} page={page} onPage={(next) => onView({ ...view, page: next })} label="Cargando convocados…"
         empty={uncalled ? 'No hay desconvocados con ese filtro.' : response ? 'No hay convocados con esa respuesta.' : 'Todavía no hay convocados.'}>

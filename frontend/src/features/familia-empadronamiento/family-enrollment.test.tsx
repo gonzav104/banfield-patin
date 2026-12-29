@@ -124,6 +124,7 @@ describe('Family enrollment section', () => {
   });
 
   it('offers only the existing circuits, and only where the family can act', async () => {
+    backend.correctionsEnabled = true;
     backend.documentUpload.enabled = true; // the actions under test only exist with uploads on
     const { athlete } = own();
     backend.setChecklist(athlete.id, season.id, {
@@ -144,7 +145,7 @@ describe('Family enrollment section', () => {
     const row = (label: string) => within(region).getAllByRole('listitem').find((item) => within(item).queryByText(label) !== null)!;
 
     expect(within(row('Datos personales completos')).getByRole('button', { name: 'Ir a los datos de contacto' })).toBeInTheDocument();
-    expect(within(row('Datos personales completos')).getByRole('button', { name: 'Pedir una corrección de datos' })).toBeInTheDocument();
+    expect(await within(row('Datos personales completos')).findByRole('button', { name: 'Pedir una corrección de datos' })).toBeInTheDocument();
     expect(within(row('DNI del deportista (dorso)')).getByRole('button', { name: 'Ir a los documentos' })).toBeInTheDocument();
     expect(within(row('Apto físico vigente y aprobado')).getByRole('button', { name: 'Ir al apto físico' })).toBeInTheDocument();
     expect(within(row('Certificado WADA')).getByRole('button', { name: 'Cargar el documento: Certificado WADA' })).toBeInTheDocument();

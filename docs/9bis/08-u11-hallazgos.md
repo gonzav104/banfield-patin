@@ -82,8 +82,8 @@ Entorno: backend y PostgreSQL reales, reloj en abril de 2027 y un club sintétic
 | B10 | Pestañas en celular | Se cortan sin indicar que hay más | Sí |
 | B11 | Auditoría | «Siguiente» parece activo mientras carga, aunque no actúa | Sí |
 | B12 | Listas de ADMIN y de FAMILIA | Un número de página enorme en la dirección da error 500 en 8 listas. No expone nada | Fase 10, A4 |
-| B13 | Inicio y Empadronamiento | 33 deportistas activos y 32 en el panel: falta aclarar que uno no tiene datos de la temporada | No |
-| B14 | Inicio de FAMILIA | La misma competencia pendiente aparece dos veces, y también en el contador del menú | No |
+| B13 | Inicio y Empadronamiento | 33 deportistas activos y 32 en el panel: falta aclarar que uno no tiene datos de la temporada | Sí |
+| B14 | Inicio de FAMILIA | La misma competencia pendiente aparece dos veces, y también en el contador del menú | Sí |
 | B15 | Trámite de empadronamiento | Queda un 404 en la consola cuando no hay presentación del apto. El usuario no lo ve | No |
 | B16 | Correos a 360 px | Se cortan en cualquier letra | No |
 | B17 | Menú angosto en 844×390 | Un contador queda en el borde del recorte | No |

@@ -97,7 +97,9 @@ test.describe('family portal (real backend)', () => {
     await expect(page.getByRole('link', { name: 'Ver todos los deportistas (12)' })).toBeVisible();
     // It downloads only what it shows, with no request per athlete: the states come with the pending tasks.
     await expect.poll(() => portalRequests.has('/api/familia/pendientes')).toBe(true);
-    expect([...portalRequests].sort()).toEqual(['/api/familia/competencias?situacion=PENDIENTES&page=0&size=3', '/api/familia/deportistas?page=0&size=3', '/api/familia/documentos/disponibilidad', '/api/familia/mi-familia', '/api/familia/pendientes']);
+    // The last three only ask each switchable module whether it is on (M14).
+    await expect.poll(() => portalRequests.size).toBe(8);
+    expect([...portalRequests].sort()).toEqual(['/api/familia/competencias?situacion=PENDIENTES&page=0&size=3', '/api/familia/deportistas?page=0&size=3', '/api/familia/documentos/disponibilidad', '/api/familia/mi-familia', '/api/familia/pendientes', '/api/familia/solicitudes/correcciones?page=0&size=1', '/api/familia/solicitudes/deportistas', '/api/familia/solicitudes/responsabilidades?page=0&size=1']);
     await context.close();
   });
 
@@ -141,8 +143,8 @@ test.describe('family portal (real backend)', () => {
 
   test('privacy: the API and the screen carry no DNI, CUIL, address or identifiers; nothing in storage or console', async () => {
     const { context, page } = await newContext();
-    const logged: { type: string; text: string }[] = [];
-    page.on('console', (message) => logged.push({ type: message.type(), text: message.text() }));
+    const logged: { type: string; text: string; url: string }[] = [];
+    page.on('console', (message) => logged.push({ type: message.type(), text: message.text(), url: message.location().url }));
     // Every /api/familia answer is read by the test itself, in a route that fetches the real answer and hands it on to the page
     // unchanged (reading it from the page's own response event lost bodies when the page navigated first). A request that could not be fetched is recorded with its error.
     const captured: { url: string; body: string | null; error: string | null }[] = [];
@@ -202,10 +204,14 @@ test.describe('family portal (real backend)', () => {
     const pantalla = `${await page.content()}\n${await page.locator('body').innerText()}`;
     expect(pantalla).not.toMatch(BIRTH_DATE_FORMS); // nor the page
     expect(await page.evaluate(() => ({ local: Object.keys(localStorage), session: Object.keys(sessionStorage) }))).toEqual({ local: [], session: [] });
-    // The app logs nothing. The only tolerated console line is the browser's own note about the EXPECTED 401 of
-    // GET /api/auth/me when the login screen is opened without a session.
+    // The app logs nothing. The only tolerated console lines are the browser's own notes about the EXPECTED 401 of
+    // GET /api/auth/me when the login screen is opened without a session, and the EXPECTED 503 of a module that is switched off
+    // when the portal asks whether it is on.
     const expected401 = /^Failed to load resource: the server responded with a status of 401/;
-    expect(logged.filter(({ type, text }) => (type === 'log' || type === 'error' || type === 'warning') && !expected401.test(text))).toEqual([]);
+    const expected503 = /^Failed to load resource: the server responded with a status of 503/;
+    const moduleRead = /\/api\/familia\/solicitudes\/(deportistas|responsabilidades\?page=0&size=1|correcciones\?page=0&size=1)$/;
+    expect(logged.filter(({ type, text, url }) => (type === 'log' || type === 'error' || type === 'warning') && !expected401.test(text)
+      && !(expected503.test(text) && moduleRead.test(url)))).toEqual([]);
     await context.close();
   });
 

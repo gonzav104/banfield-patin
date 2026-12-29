@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { breadcrumbTrail, groupContaining, withBadges, type ShellConfig } from './nav';
+import { breadcrumbTrail, formCrumb, groupContaining, withBadges, type ShellConfig } from './nav';
 
 const isCurrent: ShellConfig['isCurrent'] = (item, pathname) =>
   item.end ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`);
@@ -28,6 +28,18 @@ describe('breadcrumbTrail', () => {
 
   it('a path that belongs to no entry falls back to the root label', () => {
     expect(breadcrumbTrail(config, '/x/desconocida')).toEqual([{ label: 'Administración' }]);
+  });
+});
+
+describe('formCrumb', () => {
+  it('names creations, editions and correction requests, and nothing else', () => {
+    expect(formCrumb('/admin/deportistas/nuevo')).toBe('Alta');
+    expect(formCrumb('/admin/competencias/nueva')).toBe('Alta');
+    expect(formCrumb('/admin/deportistas/a1/editar')).toBe('Edición');
+    expect(formCrumb('/familia/deportistas/a1/correccion/contacto')).toBe('Pedir corrección');
+    expect(formCrumb('/familia/adultos/t1/correccion')).toBe('Pedir corrección');
+    expect(formCrumb('/familia/correcciones/c1')).toBeNull();
+    expect(formCrumb('/familia/deportistas/a1')).toBeNull();
   });
 });
 

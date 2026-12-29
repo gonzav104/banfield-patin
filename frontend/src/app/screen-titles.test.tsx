@@ -40,6 +40,7 @@ describe('screen titles (A1)', () => {
   it('never carries data of the address: no identifier and no invitation token', () => {
     expect(documentTitle('/registro/invitacion/secreto-123')).toBe('Crear cuenta · Banfield Patín');
     expect(documentTitle('/admin/deportistas/abc-123')).toBe('Ficha del deportista · Banfield Patín');
+    expect(documentTitle('/familia/tutores/abc-123')).toBe('Documentos del adulto · Banfield Patín');
   });
 
   it('changes the title of the tab as the person moves', async () => {

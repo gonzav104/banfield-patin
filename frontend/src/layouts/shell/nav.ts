@@ -53,6 +53,7 @@ export function groupContaining(config: ShellConfig, pathname: string): string |
 /** The last crumb of a form page, which is neither a sheet nor a detail; `null` for the rest. */
 export function formCrumb(pathname: string): string | null {
   if (/\/(nuevo|nueva)\/?$/.test(pathname)) return 'Alta';
+  if (/\/correccion(\/[^/]+)?\/?$/.test(pathname)) return 'Pedir corrección';
   return /\/editar\/?$/.test(pathname) ? 'Edición' : null;
 }
 

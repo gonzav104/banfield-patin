@@ -3,6 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useId, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { Alert } from '@/components/ui/alert';
+import { ErrorNotice } from '@/components/ui/error-notice';
 import { Button } from '@/components/ui/button';
 import { CHECK_BEFORE_SENDING, Pickers, Preview } from '@/features/familia/DniSlot';
 import { aptoFormSchema, EMISSION_MIN, schoolToday, type AptoData } from './form';
@@ -76,7 +77,7 @@ export function AptoUploadForm({ upload, replacing, today }: { upload: AptoUploa
         <>
           <Preview title={title} prepared={state.prepared} previewUrl={state.previewUrl} />
           {state.step === 'ready' && state.notice ? <Alert tone="error">{state.notice}</Alert> : null}
-          {state.step === 'failed' ? <Alert tone="error">{state.failure.message}</Alert> : null}
+          {state.step === 'failed' ? <ErrorNotice>{state.failure.message}</ErrorNotice> : null}
         </>
       ) : null}
       {state.step === 'ready' || state.step === 'sending' ? (

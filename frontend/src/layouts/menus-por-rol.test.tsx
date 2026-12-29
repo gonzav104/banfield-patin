@@ -16,8 +16,12 @@ const labels = async () => {
 
 describe('role menus (U4)', () => {
   it('FAMILIA: approved groups, no administration entry, and «Competencias» only when the module is on', async () => {
+    backend.habilitarSolicitudesFamilia();
+    backend.correctionsEnabled = true;
     backend.signIn(family.email);
     renderApp('/familia');
+    await screen.findByRole('link', { name: 'Correcciones de datos' });
+    await screen.findByRole('link', { name: 'Solicitudes de deportistas' });
     const entries = await labels();
     expect(entries).toEqual(['Inicio', 'Deportistas', 'Solicitudes de deportistas', 'Mis datos', 'Otros adultos', 'Responsabilidades', 'Correcciones de datos']);
     expect(entries.some((entry) => /Auditor|Tutores por verificar|Invitaciones|Aptos/.test(entry ?? ''))).toBe(false);
@@ -26,8 +30,11 @@ describe('role menus (U4)', () => {
   });
 
   it('FAMILIA: highlights the entry of a nested page and the breadcrumbs name it', async () => {
+    backend.habilitarSolicitudesFamilia();
+    backend.correctionsEnabled = true;
     backend.signIn(family.email);
     renderApp('/familia/responsabilidades');
+    await screen.findByRole('link', { name: 'Responsabilidades' });
     await screen.findByRole('navigation', { name: 'Principal' });
     expect(within(screen.getByRole('navigation', { name: 'Principal' })).getByRole('link', { name: 'Responsabilidades' })).toHaveAttribute('aria-current', 'page');
     expect(within(screen.getByRole('navigation', { name: 'Dónde estás' })).getByText('Mi familia')).toBeInTheDocument();

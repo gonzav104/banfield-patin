@@ -3351,7 +3351,7 @@ export class FakeBackend {
         return { status: 200, body: registrada.detalle };
       }
       const propias = [...this.solicitudesFamilia.values()].filter((r) => r.familiaId === familyId && this.solicitudDeEscuela(r.detalle.id, escuelaId))
-        .map(({ detalle: { id, estado, version, creadaEn, actualizadaEn } }) => ({ id, estado, version, creadaEn, actualizadaEn }))
+        .map(({ detalle: { id, estado, version, creadaEn, actualizadaEn, nombre, apellido } }) => ({ id, estado, version, creadaEn, actualizadaEn, nombre, apellido }))
         .sort((a, b) => Date.parse(b.creadaEn) - Date.parse(a.creadaEn) || a.id.localeCompare(b.id));
       return { status: 200, body: propias };
     }

@@ -1,4 +1,4 @@
-import { cleanup, screen } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { createBackend, family, renderApp } from '@/test/render';
@@ -30,6 +30,18 @@ it('navega desde Mi familia por teclado y no ofrece abrir la ficha de una solici
   expect(screen.getByText('Revisá el teléfono de contacto.')).toBeVisible();
   expect(screen.queryByRole('link', { name: /ficha|documentación/i })).not.toBeInTheDocument();
   expect(screen.queryByText(id)).not.toBeInTheDocument();
+});
+
+it('nombra al deportista en la lista y no inventa un nombre cuando la solicitud ya no lo tiene (M7)', async () => {
+  backend.habilitarSolicitudesFamilia();
+  backend.agregarSolicitudFamilia('familia-1', { ...resumen, nombre: 'Alex', apellido: 'Prueba' });
+  backend.agregarSolicitudFamilia('familia-1', { ...resumen, id: '7a0d6a53-1b0e-4a55-9a3d-6f5c0f0a2b11', estado: 'APROBADA' });
+  renderApp(pantalla);
+  const lista = await screen.findByRole('list', { name: 'Tus solicitudes' });
+  const filas = within(lista).getAllByRole('link');
+  expect(filas).toHaveLength(2);
+  expect(within(lista).getByText('Alex Prueba')).toBeVisible();
+  expect(filas.find((fila) => fila.textContent?.includes('Aprobada'))).toHaveTextContent(/^Aprobada\s*Enviada el/);
 });
 
 it('la respuesta del backend decide si está disponible y no expone el mensaje técnico', async () => {

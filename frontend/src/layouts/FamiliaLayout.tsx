@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { useSession } from '@/features/auth/session';
 import { useFamilyAccount } from '@/features/familia/account';
+import { useFamilyModules } from '@/features/familia/modules';
 import { useCompetitionsSummary } from '@/features/familia-competencias/hooks';
 import { COMPETITIONS_PATH, FAMILIA_SHELL, familiaShellWithout } from './familia-nav';
 import { AppShell } from './shell/AppShell';
@@ -16,10 +17,16 @@ export function FamiliaLayout() {
   // A failed update keeps the entry; only the number, which may be old, goes away.
   const showCompetitions = !!competitions.data?.habilitado;
   const pendingCompetitions = competitions.isError ? 0 : (competitions.data?.resumen?.respuestasPendientes ?? 0);
-  const config = useMemo(
-    () => withBadges(showCompetitions ? FAMILIA_SHELL : familiaShellWithout(COMPETITIONS_PATH), { [COMPETITIONS_PATH]: pendingCompetitions }),
-    [showCompetitions, pendingCompetitions],
-  );
+  const { solicitudes, responsabilidades, correcciones } = useFamilyModules(account?.identity ?? null);
+  const config = useMemo(() => {
+    const off = [
+      !showCompetitions && COMPETITIONS_PATH,
+      !solicitudes && '/familia/solicitudes',
+      !responsabilidades && '/familia/responsabilidades',
+      !correcciones && '/familia/correcciones',
+    ].filter((path): path is string => !!path);
+    return withBadges(off.length ? familiaShellWithout(off) : FAMILIA_SHELL, { [COMPETITIONS_PATH]: pendingCompetitions });
+  }, [showCompetitions, solicitudes, responsabilidades, correcciones, pendingCompetitions]);
   if (session.status !== 'authenticated') return null;
   const { user } = session;
   return (

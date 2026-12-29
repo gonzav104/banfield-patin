@@ -7,7 +7,7 @@
 | A1 | SEO técnico y metadatos de páginas públicas | — |
 | A2 | Exclusión de indexación de contenido privado | — |
 | A3 | Alertas, mensajes de error y confirmaciones | U11 de 9-BIS unifica los estados transversales antes de esta fase |
-| A4 | Validación de todos los campos del sistema, frontend y backend | — |
+| A4 | Validación de todos los campos del sistema, frontend y backend | **Obligatorio (U11, B12):** un número de página enorme da error 500 en 8 listas (`docs/9bis/08-u11-hallazgos.md`) |
 | A5 | Restricciones de longitud, caracteres, formatos y fechas | Número de corredor: admite 30 caracteres y no entra en el Excel desde 7 cifras (`docs/F7-LISTAS-DE-BUENA-FE.md`) |
 | A6 | Prevención de envíos duplicados | — |
 | A7 | Integridad y seguridad de archivos | Storage y antivirus reales, purga de huérfanos (`docs/DOCUMENTOS.md`); XLSX admitido en el bucket (`docs/F7-LISTAS-DE-BUENA-FE.md`) |

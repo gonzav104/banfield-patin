@@ -67,7 +67,16 @@ public final class SolicitudFamiliaDtos {
 	public record ResultadoAlta(UUID id, Estado estado) { }
 
 	@Schema(name = "SolicitudDeportistaResumen")
-	public record Resumen(UUID id, Estado estado, String version, OffsetDateTime creadaEn, OffsetDateTime actualizadaEn) { }
+	public record Resumen(UUID id, Estado estado, String version, OffsetDateTime creadaEn, OffsetDateTime actualizadaEn,
+			@Schema(nullable = true, description = "Nombre declarado; nulo cuando la solicitud ya se resolvió y sus datos se retiraron")
+			String nombre,
+			@Schema(nullable = true, description = "Apellido declarado; nulo en los mismos casos que el nombre")
+			String apellido) {
+		@Override
+		public String toString() {
+			return "Resumen[id=" + id + ", estado=" + estado + "]";
+		}
+	}
 
 	@Schema(name = "SolicitudDeportistaDetalle")
 	public record SolicitudDetalle(UUID id, Estado estado, String version, OffsetDateTime creadaEn,

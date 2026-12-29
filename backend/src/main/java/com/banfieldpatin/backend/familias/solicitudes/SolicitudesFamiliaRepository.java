@@ -74,10 +74,14 @@ class SolicitudesFamiliaRepository {
 
 	List<Resumen> listar(UsuarioAutenticado u) {
 		return alcance("""
-				SELECT id, estado, version, creada_en, actualizada_en FROM gestion_patin.solicitud_familiar
-				WHERE escuela_id=:e AND familia_id=:f AND tipo='ALTA_DEPORTISTA' ORDER BY creada_en DESC, id
+				SELECT s.id, s.estado, s.version, s.creada_en, s.actualizada_en, d.nombre, d.apellido
+				FROM gestion_patin.solicitud_familiar s
+				LEFT JOIN gestion_patin.solicitud_deportista d
+				    ON d.solicitud_id=s.id AND d.escuela_id=s.escuela_id AND d.familia_id=s.familia_id
+				WHERE s.escuela_id=:e AND s.familia_id=:f AND s.tipo='ALTA_DEPORTISTA' ORDER BY s.creada_en DESC, s.id
 				""", u).query((rs, n) -> new Resumen(uuid(rs, "id"), estado(rs, "estado"),
-				Long.toString(rs.getLong("version")), fechaHora(rs, "creada_en"), fechaHora(rs, "actualizada_en"))).list();
+				Long.toString(rs.getLong("version")), fechaHora(rs, "creada_en"), fechaHora(rs, "actualizada_en"),
+				rs.getString("nombre"), rs.getString("apellido"))).list();
 	}
 
 	Optional<SolicitudDetalle> detalle(UsuarioAutenticado u, UUID id) {

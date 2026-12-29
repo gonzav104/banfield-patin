@@ -13,6 +13,7 @@ function reveal(target: HTMLElement) {
 /**
  * After a form is sent, follows what it shows until the person does something else: the notice or the invalid field that
  * explains a rejection is brought into view and focused, and a button that was disabled while sending gets the focus back.
+ * The notice is followed even when that button stays disabled, as after a conflict or a result that could not be confirmed.
  * One listener for the whole application, so every form behaves the same.
  */
 export function useSubmitFeedback() {
@@ -33,7 +34,7 @@ export function useSubmitFeedback() {
 
       const check = () => {
         if (!form.isConnected) return stop();
-        if (sender?.matches(':disabled') || form.querySelector('[aria-busy="true"]')) return;
+        if (form.querySelector('[aria-busy="true"]')) return;
         const active = document.activeElement;
         const lost = !active || active === document.body;
         if (!lost && !form.contains(active)) return stop();
@@ -41,7 +42,7 @@ export function useSubmitFeedback() {
         if (reason && (reason !== shown || lost || active === sender)) {
           shown = reason;
           reveal(reason);
-        } else if (!reason && lost && sender?.isConnected) {
+        } else if (!reason && lost && sender?.isConnected && !sender.matches(':disabled')) {
           sender.focus();
         }
       };

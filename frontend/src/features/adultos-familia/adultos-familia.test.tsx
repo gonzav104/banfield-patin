@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FakeBackend } from '@/test/fakeBackend';
@@ -241,6 +241,7 @@ describe('Otros adultos (mock backend)', () => {
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(expected);
     expect(alert.textContent).not.toContain('TEXTO-DEL-SERVIDOR');
+    await waitFor(() => expect(screen.getByRole('alert').parentElement).toHaveFocus());
   });
 
   it('shows the reason the club gave for an observation and the correction goes back to the club', async () => {
@@ -309,5 +310,19 @@ describe('Otros adultos (mock backend)', () => {
     backend.signIn(admin.email);
     renderApp('/familia/adultos');
     await waitFor(() => expect(screen.queryByRole('heading', { level: 1, name: 'Otros adultos' })).not.toBeInTheDocument());
+  });
+
+  it.each([
+    ['off', false, 0],
+    ['on', true, 1],
+  ])('offers the correction of a verified adult only with corrections switched %s (M14)', async (_, enabled, buttons) => {
+    backend.correctionsEnabled = enabled;
+    backend.addAdult('familia-1', { nombre: 'Beto', apellido: 'Sosa', estado: 'VERIFICADO', origen: 'ADMIN' });
+    await open();
+    await waitFor(() => expect(backend.requests.some((r) => r.url.startsWith('/familia/solicitudes/correcciones'))).toBe(true));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    });
+    expect(within(list()).queryAllByRole('button', { name: /Pedir una corrección/ })).toHaveLength(buttons);
   });
 });

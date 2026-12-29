@@ -281,6 +281,8 @@ describe('state changes', () => {
     for (const name of [/Editar datos/, /Convocar/, /Registrar respuesta/, /Desconvocar a/, /Quitar a/]) {
       expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
     }
+    // A cancelled competition no longer waits for answers (B9); the other two still count them.
+    expect(screen.queryAllByRole('button', { name: /^Sin responder/ }).length).toBe(estado === 'CANCELADA' ? 0 : 1);
   });
 });
 
@@ -342,6 +344,17 @@ describe('call-ups', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Desconvocar' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(writes()[0]!.body).toEqual({ versionEsperada: '2', motivo: 'Lesión' });
+  });
+
+  it('takes the person to the reason when uncalling is rejected', async () => {
+    stubDetail(competition());
+    backend.override('post', `${BASE}/convocatorias/i-1/desconvocar`, { status: 409, body: {} });
+    const user = open(BASE);
+    await user.click(await screen.findByRole('button', { name: 'Desconvocar a Alfa, Ana' }));
+    const dialog = screen.getByRole('dialog');
+    await user.type(within(dialog).getByLabelText('Motivo (obligatorio)'), 'Lesión');
+    await user.click(within(dialog).getByRole('button', { name: 'Desconvocar' }));
+    await waitFor(() => expect(screen.getByRole('alert').parentElement).toHaveFocus());
   });
 
   it('removes from a draft without a motive', async () => {

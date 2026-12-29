@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { z } from 'zod';
 import { Alert } from '@/components/ui/alert';
+import { ErrorNotice } from '@/components/ui/error-notice';
 import { Button } from '@/components/ui/button';
 import { sessionKey } from '@/features/auth/session';
 import { ApiError } from '@/lib/api-error';
@@ -93,7 +94,7 @@ export function AltaSolicitud({ cuenta, cerrar }: { cuenta: string; cerrar: () =
   if (incierto) return (
     <section aria-label="Envío sin confirmar" className="space-y-3 rounded-2xl border border-line bg-surface p-4">
       {salida.panel}
-      {mensaje && <Alert tone="error">{mensaje}</Alert>}
+      {mensaje && <ErrorNotice>{mensaje}</ErrorNotice>}
       {confirmar ? (
         <>
           <p>Si pasó un tiempo, no podemos asegurar que el club lo reconozca como el mismo envío. Puede recibir una solicitud nueva.</p>

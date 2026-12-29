@@ -98,6 +98,19 @@ describe('audit trail', () => {
     expect(screen.getByRole('combobox', { name: 'Acción' })).toHaveDisplayValue('Todas');
   });
 
+  it('marks «Siguiente» as unavailable while the page is on its way, without dropping the keyboard focus', async () => {
+    events.mockResolvedValue({ contenido: [event(90), event(89)], pagina: 0, tamanio: 20, totalElementos: 45 });
+    show();
+    const next = await screen.findByRole('button', { name: 'Siguiente' });
+    events.mockReturnValue(new Promise(() => {}));
+    await userEvent.click(next);
+
+    await waitFor(() => expect(next).toHaveAttribute('aria-disabled', 'true'));
+    expect(next).toHaveFocus();
+    await userEvent.click(next);
+    expect(events).toHaveBeenCalledTimes(2);
+  });
+
   it('anchors the following pages at the first event of the first one', async () => {
     events.mockResolvedValue({ contenido: [event(90), event(89)], pagina: 0, tamanio: 20, totalElementos: 45 });
     show();

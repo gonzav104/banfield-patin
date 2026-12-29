@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
+import { ErrorNotice } from '@/components/ui/error-notice';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { FormSection } from '@/components/ui/form-section';
@@ -149,6 +150,7 @@ function ProfileEditor({ identity, profile, editable, onNotice, onStale }: { ide
       return;
     }
     sending.current = true;
+    onNotice(null);
     const input = toInput(values);
     const done = {
       onSuccess: () => {
@@ -217,7 +219,9 @@ function Content({ identity }: { identity: FamilyIdentity }) {
   return (
     <div className="space-y-6">
       {habilitado ? null : <Alert tone="info">{DISABLED_TEXT}</Alert>}
-      {notice ? <Alert tone={notice.tone} role={notice.tone === 'error' ? 'alert' : 'status'}>{notice.text}</Alert> : null}
+      {/* A rejection takes the person to its reason: it shows far from the button that caused it (A3). */}
+      {notice?.tone === 'error' ? <ErrorNotice>{notice.text}</ErrorNotice> : null}
+      {notice?.tone === 'success' ? <Alert tone="success" role="status">{notice.text}</Alert> : null}
       {showClaims ? <ClaimList identity={identity} people={personasSinCuenta} onNone={() => setDeclined(true)} onNotice={setNotice} onStale={() => void state.refetch()} /> : null}
       {!showClaims && !(profile === null && !habilitado) ? (
         <ProfileEditor key={profile ? `${profile.tutorId}:${profile.version}` : 'nuevo'} identity={identity} profile={profile} editable={habilitado} onNotice={setNotice} onStale={() => void state.refetch()} />

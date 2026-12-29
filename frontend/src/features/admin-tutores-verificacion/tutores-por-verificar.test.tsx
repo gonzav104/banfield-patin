@@ -137,6 +137,7 @@ describe('Tutores por verificar (mock backend)', () => {
     backend.touchAdult(adult.id);
     await userEvent.click(within(rowOf('Ana Pérez')).getByRole('button', { name: 'Verificar a Ana Pérez' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('cambiaron mientras los revisabas');
+    await waitFor(() => expect(screen.getByRole('alert').parentElement).toHaveFocus());
     expect(backend.adultById(adult.id)!.estado).toBe('DECLARADO');
   });
 

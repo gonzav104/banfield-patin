@@ -108,6 +108,19 @@ describe('good-faith list', () => {
     expect(await screen.findByText(/almacenamiento de archivos no está disponible.*descargar el borrador/)).toBeInTheDocument();
   });
 
+  it('takes the person to the reason when saving the heading is rejected, also the second time', async () => {
+    stub();
+    const reject = () => backend.override('put', `${LIST}/datos`, { status: 409, body: {} });
+    reject();
+    open();
+    const save = await screen.findByRole('button', { name: 'Guardar encabezado' });
+    await userEvent.click(save);
+    await waitFor(() => expect(screen.getByRole('alert').parentElement).toHaveFocus());
+    reject();
+    await userEvent.click(save);
+    await waitFor(() => expect(screen.getByRole('alert').parentElement).toHaveFocus());
+  });
+
   it('records a category exception with the observed version', async () => {
     stub();
     backend.override('put', `${LIST}/categorias/i-1`, { status: 200, body: {} });
