@@ -1,8 +1,9 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FakeBackend } from '@/test/fakeBackend';
 import { admin, createBackend, renderApp } from '@/test/render';
+import { useSubmitFeedback } from './submit-feedback';
 
 // A3: on a phone the reason of a rejected save stayed above the screen, and the keyboard focus was lost.
 let backend: FakeBackend;
@@ -84,17 +85,59 @@ describe('feedback after sending a form (A3)', () => {
     await submit(user);
     await waitFor(() => expect(nombre).toHaveFocus());
   });
+});
 
-  it('does not pull the focus back once the person moved on', async () => {
-    const user = userEvent.setup();
-    await openForm(user);
-    await user.clear(screen.getByLabelText(/^Nombre/));
-    await submit(user);
-    await waitFor(() => expect(screen.getByLabelText(/^Nombre/)).toHaveFocus());
-    fireEvent.pointerDown(screen.getByLabelText(/^Apellido/));
-    screen.getByLabelText(/^Apellido/).focus();
-    await user.clear(screen.getByLabelText(/^DNI/));
-    await new Promise((resolve) => setTimeout(resolve, 120));
-    expect(screen.getByLabelText(/^DNI/)).toHaveFocus();
+// The follower on its own, with each state of a form set by hand: what a real screen only goes through for an instant.
+function Harness({ sending = false, rejected = false }: { sending?: boolean; rejected?: boolean }) {
+  useSubmitFeedback();
+  return (
+    <form onSubmit={(event) => event.preventDefault()}>
+      {rejected ? <p role="alert">Rejected</p> : null}
+      <button type="submit" disabled={sending} aria-busy={sending}>
+        Save
+      </button>
+    </form>
+  );
+}
+
+const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 120)));
+
+async function send() {
+  const user = userEvent.setup();
+  const view = render(<Harness />);
+  const button = screen.getByRole('button', { name: 'Save' });
+  await user.click(button);
+  return { user, view, button };
+}
+
+describe('following a form while it sends (A3)', () => {
+  it('gives the focus back to the button that was disabled while sending', async () => {
+    const { view, button } = await send();
+    // A browser drops the focus of a button that gets disabled. jsdom does not, and ignores blur() once it is disabled.
+    act(() => button.blur());
+    view.rerender(<Harness sending />);
+    view.rerender(<Harness />);
+    await waitFor(() => expect(button).toHaveFocus());
+  });
+
+  it('waits for the sending to end before it goes to the reason', async () => {
+    const { view } = await send();
+    view.rerender(<Harness sending rejected />);
+    await settle();
+    expect(screen.getByRole('alert')).not.toHaveFocus();
+    view.rerender(<Harness rejected />);
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveFocus());
+  });
+
+  it.each([
+    ['pressed a key', (user: UserEvent) => user.keyboard('{Shift}')],
+    ['touched the screen', (user: UserEvent) => user.pointer({ keys: '[TouchA]', target: document.body })],
+  ])('leaves the person alone once they %s', async (_what, moveOn) => {
+    const { user, view } = await send();
+    view.rerender(<Harness sending />);
+    await moveOn(user);
+    view.rerender(<Harness rejected />);
+    await settle();
+    expect(screen.getByRole('alert')).not.toHaveFocus();
   });
 });
