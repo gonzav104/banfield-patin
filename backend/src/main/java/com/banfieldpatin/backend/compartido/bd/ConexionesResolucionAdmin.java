@@ -28,6 +28,7 @@ public final class ConexionesResolucionAdmin implements AutoCloseable {
 			exclusiva.setJdbcUrl(comun.getJdbcUrl());
 			exclusiva.setUsername(ROL);
 			exclusiva.setPassword(clave);
+			exclusiva.setConnectionInitSql(comun.getConnectionInitSql());
 			exclusiva.setPoolName("resolucion-admin");
 			exclusiva.setMaximumPoolSize(4);
 			exclusiva.setMinimumIdle(0);

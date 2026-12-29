@@ -8,6 +8,11 @@ spring:
     url: ${DB_URL}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
+    hikari:
+      # M15: el «hoy» de la base (current_date en validaciones y triggers) es el día de Argentina aunque el servidor esté
+      # en UTC. Se ejecuta al abrir cada conexión porque el controlador JDBC envía la zona de la JVM. Los instantes
+      # (timestamptz) no cambian.
+      connection-init-sql: SET TIME ZONE 'America/Argentina/Buenos_Aires'
   jpa:
     open-in-view: false
     hibernate:
