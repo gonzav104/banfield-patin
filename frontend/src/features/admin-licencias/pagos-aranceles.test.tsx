@@ -237,7 +237,12 @@ describe('unsaved changes of a tariff (M6)', () => {
     renderApp(`/admin/temporadas/${season.id}/aranceles`);
     const amounts = await screen.findAllByRole('textbox');
     expect(warnsBeforeLeaving()).toBe(false);
-    await userEvent.setup().type(amounts[0]!, '100');
+    const user = userEvent.setup();
+    await user.type(amounts[0]!, '100');
     expect(warnsBeforeLeaving()).toBe(true);
+    // Once stored there is nothing left to lose.
+    await user.click(screen.getAllByRole('button', { name: 'Guardar el arancel' })[0]!);
+    expect(await screen.findByText('Arancel guardado.')).toBeInTheDocument();
+    await waitFor(() => expect(warnsBeforeLeaving()).toBe(false));
   });
 });

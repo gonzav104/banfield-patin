@@ -88,23 +88,26 @@ describe('feedback after sending a form (A3)', () => {
 });
 
 // The follower on its own, with each state of a form set by hand: what a real screen only goes through for an instant.
-function Harness({ sending = false, rejected = false }: { sending?: boolean; rejected?: boolean }) {
+function Harness({ sending = false, rejected = false, standing = false }: { sending?: boolean; rejected?: boolean; standing?: boolean }) {
   useSubmitFeedback();
   return (
-    <form onSubmit={(event) => event.preventDefault()}>
-      {rejected ? <p role="alert">Rejected</p> : null}
-      <button type="submit" disabled={sending} aria-busy={sending}>
-        Save
-      </button>
-    </form>
+    <section data-feedback-scope>
+      {standing ? <p role="alert">Standing</p> : null}
+      <form onSubmit={(event) => event.preventDefault()}>
+        {rejected ? <p role="alert">Rejected</p> : null}
+        <button type="submit" disabled={sending} aria-busy={sending}>
+          Save
+        </button>
+      </form>
+    </section>
   );
 }
 
 const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 120)));
 
-async function send() {
+async function send(standing = false) {
   const user = userEvent.setup();
-  const view = render(<Harness />);
+  const view = render(<Harness standing={standing} />);
   const button = screen.getByRole('button', { name: 'Save' });
   await user.click(button);
   return { user, view, button };
@@ -127,6 +130,15 @@ describe('following a form while it sends (A3)', () => {
     expect(screen.getByRole('alert')).not.toHaveFocus();
     view.rerender(<Harness rejected />);
     await waitFor(() => expect(screen.getByRole('alert')).toHaveFocus());
+  });
+
+  it('does not take a notice that was already next to the form as the answer', async () => {
+    const { view, button } = await send(true);
+    view.rerender(<Harness standing sending />);
+    view.rerender(<Harness standing />);
+    await settle();
+    expect(screen.getByRole('alert')).not.toHaveFocus();
+    expect(button).toHaveFocus();
   });
 
   it.each([
