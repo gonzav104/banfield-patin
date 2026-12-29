@@ -43,6 +43,26 @@ describe('feedback after sending a form (A3)', () => {
     expect(scrolled).toContain(alert);
   });
 
+  it.each([
+    ['its result is unknown', { status: 500 }],
+    ['the data changed meanwhile', { status: 409, body: { codigo: 'EDICION_DESACTUALIZADA', mensaje: 'x' } }],
+  ])('also reveals the reason when the save button stays disabled because %s', async (_why, answer) => {
+    const user = userEvent.setup();
+    backend.signIn(admin.email);
+    const athlete = backend.addAdminAthlete({ nombre: 'Ana', apellido: 'Paz', dni: '30111322', cuil: '20301113227', fechaNacimiento: '2012-05-04' });
+    renderApp(`/admin/deportistas/${athlete.id}/editar`);
+    await screen.findByRole('heading', { name: 'Editar deportista' });
+    await waitFor(() => expect(screen.getByLabelText(/^Nombre/)).toHaveValue('Ana'));
+    await user.type(screen.getByLabelText(/^Nombre/), ' Sintética');
+    backend.override('put', `/admin/deportistas/${athlete.id}`, answer, { once: true });
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeDisabled();
+    await waitFor(() => expect(alert).toHaveFocus());
+    expect(scrolled).toContain(alert);
+  });
+
   it('goes to the field the server rejected, also when there is no notice above', async () => {
     const user = userEvent.setup();
     await openForm(user);
