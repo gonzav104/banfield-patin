@@ -1,3 +1,4 @@
+import { ReadFailure } from '@/components/ui/read-failure';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
@@ -383,8 +384,7 @@ function Screen({ target }: { target: Target }) {
       </header>
       {query.error && !preparation ? (
         <div className="space-y-3">
-          <Alert tone="error">{readErrorMessage(ApiError.from(query.error))}</Alert>
-          <Button variant="outline" onClick={() => void query.refetch()}>Reintentar</Button>
+          <ReadFailure error={query.error} fallback={readErrorMessage(ApiError.from(query.error))} onRetry={() => void query.refetch()} />
         </div>
       ) : !preparation ? (
         <LoadingBlock label="Preparando la presentación…" />

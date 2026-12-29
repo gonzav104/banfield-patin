@@ -1,4 +1,6 @@
-import { useState, type FormEvent } from 'react';
+import { ReadFailure } from '@/components/ui/read-failure';
+import { useUnsavedChangesGuard } from '@/features/admin-familias/useUnsavedChangesGuard';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -21,12 +23,14 @@ import { LICENSE_TYPES, type LicenseType, type Tariff } from './schemas';
 
 const BACK = 'inline-flex min-h-11 items-center text-sm font-semibold text-accent-fg underline-offset-4 hover:underline';
 
-function TariffRow({ seasonId, type, tariff, busy, stale, onBusy }: { stale: boolean; seasonId: string; type: LicenseType; tariff: Tariff | undefined; busy: boolean; onBusy: (value: boolean) => void }) {
+function TariffRow({ seasonId, type, tariff, busy, stale, onBusy, onTyped }: { onTyped: (type: LicenseType, typed: boolean) => void; stale: boolean; seasonId: string; type: LicenseType; tariff: Tariff | undefined; busy: boolean; onBusy: (value: boolean) => void }) {
   const save = useSetTariff(seasonId);
   const [text, setText] = useState('');
   const [message, setMessage] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const id = `tariff-${type}`;
+  const typed = text.trim() !== '';
+  useEffect(() => onTyped(type, typed), [onTyped, type, typed]);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -43,7 +47,7 @@ function TariffRow({ seasonId, type, tariff, busy, stale, onBusy }: { stale: boo
   }
 
   return (
-    <li className="space-y-4 rounded-2xl border border-line bg-surface p-4 sm:p-5">
+    <li data-feedback-scope className="space-y-4 rounded-2xl border border-line bg-surface p-4 sm:p-5">
       <div>
         <h2 id={`${id}-title`} className="text-lg font-bold">Licencia {TYPE_LABELS[type]}</h2>
         <p className="mt-1 text-sm text-muted">Arancel vigente</p>
@@ -67,6 +71,10 @@ function Tariffs({ seasonId }: { seasonId: string }) {
   const seasons = useAllSeasons(true);
   const tariffs = useTariffs(seasonId, true);
   const [busy, setBusy] = useState(false);
+  const [typed, setTyped] = useState<Partial<Record<LicenseType, boolean>>>({});
+  // One guard for the page: a guard per row would ask twice.
+  const onTyped = useCallback((type: LicenseType, value: boolean) => setTyped((current) => ({ ...current, [type]: value })), []);
+  const guard = useUnsavedChangesGuard(Object.values(typed).some(Boolean));
   const state: unknown = useLocation().state;
   const season = seasons.data?.find((s) => s.id === seasonId);
   const absent = (error: Error | null) => error !== null && ApiError.from(error).status === 404;
@@ -87,16 +95,16 @@ function Tariffs({ seasonId }: { seasonId: string }) {
       </div>
       {error ? (
         <div className="space-y-3">
-          <Alert tone="error">{loaded ? STALE_TEXT : readErrorMessage(ApiError.from(error))}</Alert>
-          <Button variant="outline" onClick={() => { void seasons.refetch(); void tariffs.refetch(); }}>Reintentar</Button>
+          <ReadFailure error={error} message={loaded && ApiError.from(error).kind !== 'forbidden' ? STALE_TEXT : readErrorMessage(ApiError.from(error))} onRetry={() => { void seasons.refetch(); void tariffs.refetch(); }} />
         </div>
       ) : null}
+      {guard.panel}
       {!loaded ? (
         error ? null : <LoadingBlock label="Cargando los aranceles…" />
       ) : (
         <ul className="grid items-start gap-3 md:grid-cols-2">
           {LICENSE_TYPES.map((type) => (
-            <TariffRow key={type} seasonId={seasonId} type={type}
+            <TariffRow onTyped={onTyped} key={type} seasonId={seasonId} type={type}
               tariff={rows.find((t) => t.tipo === type)} busy={busy} stale={error !== undefined} onBusy={setBusy} />
           ))}
         </ul>

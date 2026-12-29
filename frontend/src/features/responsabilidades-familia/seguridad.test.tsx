@@ -182,6 +182,7 @@ describe('S20 · sesión y respuestas tardías', () => {
     await enviarAlta();
     await waitFor(() => expect(envio.reached()).toBe(true));
     await userEvent.click(screen.getByRole('link', { name: 'Volver a Mi familia' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Descartar y salir' }));
     expect((h.find('post', api)[0]?.signal as AbortSignal).aborted).toBe(true);
     await envio.release();
     expect(screen.queryByText('Recibimos tu solicitud.')).not.toBeInTheDocument();

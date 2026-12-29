@@ -1,3 +1,4 @@
+import { ReadFailure } from '@/components/ui/read-failure';
 import { ScreenHeading } from '@/app/screen-titles';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
@@ -230,10 +231,7 @@ function AthleteScreen() {
       <div className="max-w-3xl space-y-4">
         <BackToListLink />
         <ScreenHeading />
-        <Alert tone="error">{detailErrorMessage(error)}</Alert>
-        <Button variant="outline" onClick={() => void athlete.refetch()}>
-          Reintentar
-        </Button>
+        <ReadFailure error={error} message={detailErrorMessage(error)} onRetry={() => void athlete.refetch()} />
       </div>
     );
   }

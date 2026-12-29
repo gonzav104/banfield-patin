@@ -1,3 +1,4 @@
+import { ReadFailure } from '@/components/ui/read-failure';
 import { ScreenHeading } from '@/app/screen-titles';
 import { useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
@@ -174,10 +175,7 @@ export function AdminFamiliaDetallePage() {
         <div className="max-w-3xl space-y-4">
           <BackToListLink />
           <ScreenHeading />
-          <Alert tone="error">{detailErrorMessage(error)}</Alert>
-          <Button variant="outline" onClick={() => void family.refetch()}>
-            Reintentar
-          </Button>
+          <ReadFailure error={error} message={detailErrorMessage(error)} onRetry={() => void family.refetch()} />
         </div>
       );
     }

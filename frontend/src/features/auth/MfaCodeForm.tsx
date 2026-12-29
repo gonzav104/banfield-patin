@@ -29,7 +29,7 @@ export function MfaCodeForm({ submitLabel, pendingLabel, pending, errorMessage, 
   const {
     register,
     handleSubmit,
-    reset,
+    resetField,
     setFocus,
     formState: { errors },
   } = useForm<CodeInput, unknown, z.output<typeof codeSchema>>({
@@ -39,13 +39,14 @@ export function MfaCodeForm({ submitLabel, pendingLabel, pending, errorMessage, 
 
   useEffect(() => {
     if (resetSignal > 0) {
-      reset({ code: '' });
+      // `resetField` keeps the field registered, so it can be focused right away (`reset` does not).
+      resetField('code');
       setFocus('code');
     }
-  }, [resetSignal, reset, setFocus]);
+  }, [resetSignal, resetField, setFocus]);
 
   return (
-    <form noValidate onSubmit={(event) => void handleSubmit(({ code }) => onSubmit(code))(event)} className="space-y-5">
+    <form noValidate data-own-focus onSubmit={(event) => void handleSubmit(({ code }) => onSubmit(code))(event)} className="space-y-5">
       {errorMessage ? <Alert tone="error">{errorMessage}</Alert> : null}
       <Field
         label="Código de 6 dígitos"

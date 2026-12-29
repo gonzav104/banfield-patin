@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from '@/features/admin-familias/useUnsavedChangesGuard';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -37,6 +38,7 @@ export function AltaSolicitud({ cuenta, cerrar }: { cuenta: string; cerrar: () =
   const [recibida, cambiarRecibida] = useState<string | null>(null);
 
   useEffect(() => () => enCurso.current?.abort(), []);
+  const salida = useUnsavedChangesGuard(!recibida && (Boolean(incierto) || form.formState.isDirty));
 
   async function enviar(envio: Envio) {
     if (enCurso.current) return;
@@ -80,7 +82,7 @@ export function AltaSolicitud({ cuenta, cerrar }: { cuenta: string; cerrar: () =
     }
   }
 
-  const volver = <Button type="button" variant="outline" disabled={enviando} onClick={cerrar}>Volver a mis solicitudes</Button>;
+  const volver = <Button type="button" variant="outline" disabled={enviando} onClick={() => salida.ask(cerrar)}>Volver a mis solicitudes</Button>;
   if (recibida) return (
     <section aria-label="Envío recibido" className="space-y-3 rounded-2xl border border-line bg-surface p-4">
       <p role="status">Recibimos tu solicitud.</p>
@@ -90,6 +92,7 @@ export function AltaSolicitud({ cuenta, cerrar }: { cuenta: string; cerrar: () =
   );
   if (incierto) return (
     <section aria-label="Envío sin confirmar" className="space-y-3 rounded-2xl border border-line bg-surface p-4">
+      {salida.panel}
       {mensaje && <Alert tone="error">{mensaje}</Alert>}
       {confirmar ? (
         <>
@@ -114,6 +117,7 @@ export function AltaSolicitud({ cuenta, cerrar }: { cuenta: string; cerrar: () =
         });
       })(evento)}>
       <h2 id="alta-solicitud-titulo" className="text-lg font-bold">Solicitar incorporación</h2>
+      {salida.panel}
       <p className="text-sm text-muted">Completá los datos del deportista. El club va a revisar la solicitud.</p>
       {mensaje && <Alert tone="error">{mensaje}</Alert>}
       <CamposDatosSolicitud form={form} bloqueado={enviando} />

@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from '@/features/admin-familias/useUnsavedChangesGuard';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useId, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
@@ -61,7 +62,7 @@ export function CompetenciaForm({ seasons, competition, busy, submitLabel, reaso
   onCancel?: () => void;
 }) {
   const published = competition?.estado === 'ABIERTA';
-  const { register, handleSubmit, formState: { errors } } = useForm<Values>({
+  const { register, handleSubmit, formState: { errors, isDirty } } = useForm<Values>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       temporadaId: competition?.temporadaId ?? seasons.find((s) => s.activa)?.id ?? '',
@@ -74,6 +75,8 @@ export function CompetenciaForm({ seasons, competition, busy, submitLabel, reaso
       motivoCambio: '',
     },
   });
+
+  const guard = useUnsavedChangesGuard(isDirty);
 
   function submit(values: Values) {
     // An untouched deadline is sent exactly as stored (it may carry seconds the input cannot show).
@@ -93,6 +96,7 @@ export function CompetenciaForm({ seasons, competition, busy, submitLabel, reaso
 
   return (
     <form noValidate onSubmit={(event) => void handleSubmit(submit)(event)} className="space-y-8 rounded-2xl border border-line bg-surface p-5">
+      {guard.panel}
       {published ? <p className="text-sm text-muted">La competencia está publicada: las familias verán lo que cambies. El tipo y la temporada no se modifican y las respuestas se conservan.</p> : null}
       <FormSection title="Datos de la competencia" plain>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -140,7 +144,7 @@ export function CompetenciaForm({ seasons, competition, busy, submitLabel, reaso
       ) : null}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={busy}>{busy ? 'Guardando…' : submitLabel}</Button>
-        {onCancel ? <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>Cancelar edición</Button> : null}
+        {onCancel ? <Button type="button" variant="outline" disabled={busy} onClick={() => guard.ask(onCancel)}>Cancelar edición</Button> : null}
       </div>
     </form>
   );

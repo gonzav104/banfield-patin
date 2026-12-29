@@ -1,3 +1,4 @@
+import { ReadFailure } from '@/components/ui/read-failure';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -267,8 +268,7 @@ function PendingList() {
       <section aria-label="Resultados" aria-busy={query.isFetching} className="space-y-3">
         {query.isError ? (
           <div className="space-y-3">
-            <Alert tone="error">{LIST_ERROR_TEXT}</Alert>
-            <Button variant="outline" onClick={() => void query.refetch()}>Reintentar</Button>
+            <ReadFailure error={query.error} fallback={ApiError.from(query.error).kind === 'forbidden' ? 'No tenés permiso para ver los tutores por verificar.' : LIST_ERROR_TEXT} onRetry={() => void query.refetch()} />
           </div>
         ) : query.isPending || !data ? (
           <LoadingBlock label="Cargando los tutores por verificar…" />

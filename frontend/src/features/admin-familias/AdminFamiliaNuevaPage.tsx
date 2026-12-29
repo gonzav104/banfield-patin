@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from '@/features/admin-familias/useUnsavedChangesGuard';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
@@ -32,8 +33,9 @@ function NuevaFamilia() {
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<FormValues>({ resolver: zodResolver(formSchema), defaultValues: { nombreReferencia: '' } });
+  const guard = useUnsavedChangesGuard(isDirty);
   const failure = create.error ? createErrorMessage(ApiError.from(create.error)) : null;
 
   return (
@@ -63,6 +65,7 @@ function NuevaFamilia() {
         }
         className="space-y-5 rounded-2xl border border-line bg-surface p-5"
       >
+        {guard.panel}
         {failure ? (
           <Alert tone="error">
             {failure.text}

@@ -33,7 +33,7 @@ Plan aprobado (L3). Diseño en `docs/9bis/07-u11-cierre-transversal.md`.
 - [x] U11.1 · S1, S2, S3, S4, S8, S12, S14 · inline · Entorno, datos y auditoría (L5). Aprobada (L6). PR #194, merge `1c9a184`
 - [x] U11.2a · S13, S22 · inline · Los cuatro altos: A1, A2, A3 y A4. PR #195 (`774249f`), sin integrar (L7). Risk: item 3 (`useSubmitFeedback` actúa sobre todos los formularios)
 - [x] U11.2b · S21 · inline · Estados comunes: M3, M4, M5, M11 y M13. Commit `3f2c8c2` (L8). Risk: item 3 (piezas de error y avisos compartidos por pantallas existentes)
-- [ ] U11.2c · S21 · inline · Aviso de cambios sin guardar: M6
+- [x] U11.2c · S21 · inline · Aviso de cambios sin guardar: M6 (L9). Risk: item 3 (formularios existentes ahora preguntan antes de salir)
 - [ ] U11.3a · S21 · inline · Responsive y accesibilidad: M1, M2, M10, M12, B3, B4 y B10
 - [ ] U11.3b · S21 · inline · Textos y navegación: M8, M9, B1, B2, B5 a B9, B11, B13 y B14
 - [ ] U11.3c · S17, S19 · inline · M7 y M14. Cierra U11.3: demo, comparativas y revisión visual (S23)
@@ -205,3 +205,6 @@ Textual:
 M3: mientras carga otra temporada no se muestran los datos de la anterior. M4: aviso con «Reintentar» si no se pueden leer las opciones de un filtro. M5: una pieza común de falla de lectura, sin reintento cuando no hay permiso, y título en las vistas que cargan o fallan. M11: «Está todo al día» exige algún deportista activo. M13: aviso fijo en las pantallas de ADMIN de un módulo apagado; sin temporada activa no se afirma nada sobre empadronamiento. RED observado en M3 y M11; frontend 2606 pruebas con 1 fallo, una prueba que ahora encontraba dos veces el texto del módulo apagado y quedó apuntando al error del envío. E2E reales en local: 163, 165 (1 omitida) y 7 en verde. `assess`: riesgo medio, sin RDD.
 
 **Desviación.** No se creó la pieza de lista vacía que proponía M5: las listas vacías ya se explican. El «sin reintento» del detalle de una responsabilidad era un falso positivo de la auditoría.
+
+### L9 — 2026-12-28 — U11.2c
+El aviso que ya usaban las altas de deportista y tutor (`useUnsavedChangesGuard`) cubre ahora competencia, familia nueva, invitación, aranceles, contacto, solicitud de incorporación, responsabilidad, corrección (alta y reenvío) y apto. RED 9/9 antes de implementar; las dos pruebas de reenvío se agregaron junto con el cambio. Se corrigió que los campos del alta de solicitud no marcaban el formulario como modificado. Frontend 2615 de 2615; con los dos reenvíos, las carpetas de solicitudes y correcciones 61 de 61, tipos y lint limpios. Dos pruebas que salían de un formulario a medio completar ahora confirman «Descartar y salir», con las mismas verificaciones. No lleva aviso la corrección del tipo de responsabilidad (un solo desplegable). Límite conocido: el botón Atrás del navegador no se intercepta, igual que antes.

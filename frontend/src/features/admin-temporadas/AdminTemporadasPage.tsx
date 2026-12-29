@@ -1,6 +1,6 @@
+import { ReadFailure } from '@/components/ui/read-failure';
 import { ScreenHeading } from '@/app/screen-titles';
 import type { ReactNode } from 'react';
-import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useAllSeasons } from '@/features/admin-datos-deportivos/hooks';
 import type { Season } from '@/features/admin-datos-deportivos/schemas';
@@ -75,8 +75,7 @@ function SeasonsScreen() {
     return (
       <div className="max-w-3xl space-y-4">
         <h1 tabIndex={-1} className="text-3xl font-extrabold tracking-tight">{SEASONS_TITLE}</h1>
-        <Alert tone="error">{seasonsReadMessage(ApiError.from(seasons.error))}</Alert>
-        <Button variant="outline" onClick={() => void seasons.refetch()}>Reintentar</Button>
+        <ReadFailure error={seasons.error} message={seasonsReadMessage(ApiError.from(seasons.error))} onRetry={() => void seasons.refetch()} />
       </div>
     );
   }

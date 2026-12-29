@@ -1,3 +1,4 @@
+import { unsavedPanel, warnsBeforeLeaving } from '@/test/unsaved';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -190,3 +191,19 @@ it('navega a la siguiente página usando el total y tamaño reales del contrato'
   expect(screen.getByText(/Página 2 de 2/)).toBeVisible();
   expect(get).toHaveBeenCalledWith('/familia/solicitudes/responsabilidades?page=1&size=20');
 });
+
+it('pide confirmación antes de descartar un pedido a medio completar (M6)', async () => {
+  abrir();
+  await userEvent.click(await screen.findByRole('button', { name: 'Solicitar responsabilidad' }));
+  await screen.findByLabelText('Deportista');
+  expect(warnsBeforeLeaving()).toBe(false);
+  await completar_sin_abrir();
+  expect(warnsBeforeLeaving()).toBe(true);
+  await userEvent.click(screen.getByRole('button', { name: 'Volver a solicitudes' }));
+  expect(unsavedPanel()).toBeInTheDocument();
+  expect(screen.getByLabelText('Deportista')).toHaveValue(deportistaId);
+});
+
+async function completar_sin_abrir() {
+  await userEvent.selectOptions(screen.getByLabelText('Deportista'), deportistaId);
+}

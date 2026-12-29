@@ -1,3 +1,4 @@
+import { warnsBeforeLeaving } from '@/test/unsaved';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -196,6 +197,19 @@ describe('editing a published competition', () => {
   });
 });
 
+describe('a rejected edit on a phone (A3)', () => {
+  it('brings the reason shown above the form into view and focuses it', async () => {
+    stubDetail(competition());
+    backend.override('put', BASE, { status: 409, body: { codigo: 'EDICION_DESACTUALIZADA' } }, { once: true });
+    const user = open(BASE);
+    await user.click(await screen.findByRole('button', { name: 'Editar datos' }));
+    await user.type(screen.getByLabelText('Lugar'), ' bis');
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    const reason = await screen.findByRole('alert');
+    await waitFor(() => expect(reason).toHaveFocus());
+  });
+});
+
 describe('change history', () => {
   it('shows old and new values in Argentine time', async () => {
     get(`${BASE}/historial?page=0&size=20`, page([
@@ -385,5 +399,15 @@ describe('consolidated view', () => {
     expect(await screen.findByText(/Mostramos la versión actual/)).toBeInTheDocument();
     expect(writes()[0]!.body).toEqual({ respuesta: 'NO_PARTICIPA', observacion: 'Llamó la madre', versionEsperada: '2' });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});
+
+describe('unsaved changes of a new competition (M6)', () => {
+  it('warns only once something was typed', async () => {
+    const user = open('/admin/competencias/nueva');
+    const name = await screen.findByLabelText('Nombre');
+    expect(warnsBeforeLeaving()).toBe(false);
+    await user.type(name, 'Copa');
+    expect(warnsBeforeLeaving()).toBe(true);
   });
 });

@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from '@/features/admin-familias/useUnsavedChangesGuard';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
@@ -65,11 +66,12 @@ export function CreateInvitationForm({ onCreated, onCancel }: CreateInvitationFo
     handleSubmit,
     control,
     setValue,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: { mode: 'new', familyId: undefined, tutorId: '', familyName: '', email: '', days: '' },
   });
+  const guard = useUnsavedChangesGuard(isDirty);
   const mode = useWatch({ control, name: 'mode' });
   const chosenFamily = useWatch({ control, name: 'familyId' });
   const detail = useFamilyDetail(chosenFamily ?? '', mode === 'existing' && !!chosenFamily);
@@ -85,6 +87,7 @@ export function CreateInvitationForm({ onCreated, onCancel }: CreateInvitationFo
       className="space-y-5 rounded-2xl border border-line bg-surface p-5"
     >
       <h2 className="text-lg font-bold">Nueva invitación</h2>
+      {guard.panel}
       {create.error ? <Alert tone="error">{createInvitationErrorMessage(create.error)}</Alert> : null}
 
       <fieldset className="space-y-2">
@@ -176,7 +179,7 @@ export function CreateInvitationForm({ onCreated, onCancel }: CreateInvitationFo
       />
 
       <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-        <Button variant="outline" onClick={onCancel} disabled={create.isPending}>
+        <Button variant="outline" onClick={() => guard.ask(onCancel)} disabled={create.isPending}>
           Cancelar
         </Button>
         <Button type="submit" disabled={create.isPending} aria-busy={create.isPending}>

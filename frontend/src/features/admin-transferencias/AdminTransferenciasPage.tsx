@@ -1,3 +1,4 @@
+import { ReadFailure } from '@/components/ui/read-failure';
 import { useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
@@ -227,8 +228,7 @@ function Transfers({ seasonId }: { seasonId: string }) {
 
       {readError ? (
         <div className="space-y-3">
-          <Alert tone="error">{loaded ? STALE_TEXT : readErrorMessage(ApiError.from(readError))}</Alert>
-          <Button variant="outline" onClick={() => { void seasons.refetch(); void summary.refetch(); }}>Reintentar</Button>
+          <ReadFailure error={readError} message={loaded && ApiError.from(readError).kind !== 'forbidden' ? STALE_TEXT : readErrorMessage(ApiError.from(readError))} onRetry={() => { void seasons.refetch(); void summary.refetch(); }} />
         </div>
       ) : null}
       {!loaded ? (

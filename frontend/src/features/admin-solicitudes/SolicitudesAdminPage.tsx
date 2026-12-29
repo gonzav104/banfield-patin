@@ -51,7 +51,7 @@ function ErrorAdmin({ error, reintentar }: { error: unknown; reintentar: () => v
   if (api.status === 404) return <Alert>No encontramos esta solicitud.</Alert>;
   const apagada = api.code ? banderasApagadas.get(api.code) : undefined;
   if (apagada) return <Alert>{apagada}</Alert>;
-  return <ReadFailure error={error} fallback="No pudimos cargar las solicitudes. Volvé a intentar en un momento." retryLabel="Volver a intentar" onRetry={reintentar} />;
+  return <ReadFailure error={error} fallback={api.kind === 'forbidden' ? 'No tenés permiso para ver las solicitudes.' : 'No pudimos cargar las solicitudes. Volvé a intentar en un momento.'} retryLabel="Volver a intentar" onRetry={reintentar} />;
 }
 
 function filtrosDe(params: URLSearchParams): FiltrosBandeja {

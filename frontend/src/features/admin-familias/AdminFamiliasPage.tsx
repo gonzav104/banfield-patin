@@ -1,6 +1,6 @@
+import { ReadFailure } from '@/components/ui/read-failure';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
 import { FilterPanel, FilterSelect } from '@/components/ui/filter-panel';
@@ -113,10 +113,7 @@ function FamilyList() {
       <section aria-label="Resultados" aria-busy={families.isFetching} className="space-y-3">
         {families.isError ? (
           <div className="space-y-3">
-            <Alert tone="error">{listErrorMessage(ApiError.from(families.error))}</Alert>
-            <Button variant="outline" onClick={() => void families.refetch()}>
-              Reintentar
-            </Button>
+            <ReadFailure error={families.error} message={listErrorMessage(ApiError.from(families.error))} onRetry={() => void families.refetch()} />
           </div>
         ) : families.isPending || !data ? (
           <LoadingBlock label="Cargando familias…" />

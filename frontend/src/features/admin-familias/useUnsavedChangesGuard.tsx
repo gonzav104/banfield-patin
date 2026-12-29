@@ -7,6 +7,10 @@ interface Pending {
   leaveLabel: string;
 }
 
+// A screen can hold several guards. One confirmation covers the whole screen, so while a confirmed link is being followed
+// none of them intercepts it again (they would otherwise take turns asking forever).
+let following = false;
+
 /**
  * Warns before unsaved work is lost. The app uses a plain BrowserRouter, which has no `useBlocker`, so this covers what
  * can be covered without one: closing or reloading the tab (`beforeunload`), clicks on in-app links (the menu, «Volver
@@ -18,7 +22,6 @@ export function useUnsavedChangesGuard(active: boolean): { ask: (run: () => void
   const [pending, setPending] = useState<Pending | null>(null);
   const navigateRef = useRef(navigate);
   navigateRef.current = navigate;
-  const leaving = useRef(false);
 
   useEffect(() => {
     if (!active) {
@@ -30,7 +33,7 @@ export function useUnsavedChangesGuard(active: boolean): { ask: (run: () => void
       event.returnValue = '';
     };
     const onClick = (event: MouseEvent) => {
-      if (leaving.current || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (following || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const anchor = (event.target as Element | null)?.closest?.('a[href]');
       if (!anchor) return;
       const href = anchor.getAttribute('href') ?? '';
@@ -41,9 +44,9 @@ export function useUnsavedChangesGuard(active: boolean): { ask: (run: () => void
       const run = () => {
         // Follow the link itself, so that what it carries (the filters of the list it goes back to) is not lost.
         if (!(anchor instanceof HTMLElement) || !anchor.isConnected) return void navigateRef.current(href);
-        leaving.current = true;
+        following = true;
         anchor.click();
-        leaving.current = false;
+        following = false;
       };
       setPending({ run, leaveLabel: 'Descartar y salir' });
     };

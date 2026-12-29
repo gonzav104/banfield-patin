@@ -45,7 +45,7 @@ export function CamposDatosSolicitud({ form, bloqueado }: { form: ReturnType<typ
   return (
     <fieldset disabled={bloqueado} className="space-y-5">
       <AthleteFields values={{ ...EMPTY, ...valores }} errors={errores} onChange={(campo, valor) =>
-        setValue(campo, valor, { shouldValidate: formState.isSubmitted })} />
+        setValue(campo, valor, { shouldDirty: true, shouldValidate: formState.isSubmitted })} />
       <Field {...register('relacionDeclarada')} label="Relación con el deportista" required maxLength={100}
         hint="Por ejemplo: madre, padre o tutor." error={formState.errors.relacionDeclarada?.message} />
     </fieldset>

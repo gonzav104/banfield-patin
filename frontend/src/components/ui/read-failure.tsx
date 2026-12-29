@@ -9,7 +9,7 @@ import { Button } from './button';
  */
 export function ReadFailure({ error, fallback, message, retryLabel = 'Reintentar', onRetry }: {
   error: unknown;
-  fallback: string;
+  fallback?: string;
   /** The feature already worded this failure. */
   message?: string;
   retryLabel?: string;

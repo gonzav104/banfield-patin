@@ -1,3 +1,4 @@
+import { unsavedPanel, warnsBeforeLeaving } from '@/test/unsaved';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -157,5 +158,19 @@ describe('contact and address of an own athlete', () => {
     await user.click(within(region).getByRole('button', { name: 'Guardar cambios' }));
     expect(await within(region).findByText(CONTACT_SAVED)).toBeInTheDocument();
     expect(writes()).toHaveLength(1);
+  });
+});
+
+describe('unsaved changes of the contact data (M6)', () => {
+  it('asks before «Cancelar» throws away an edit', async () => {
+    const region = await open(own().id);
+    const user = userEvent.setup();
+    await user.click(within(region).getByRole('button', { name: 'Editar datos de contacto' }));
+    expect(warnsBeforeLeaving()).toBe(false);
+    await user.type(within(region).getByLabelText('Domicilio (opcional)'), ' bis');
+    expect(warnsBeforeLeaving()).toBe(true);
+    await user.click(within(region).getByRole('button', { name: 'Cancelar' }));
+    expect(unsavedPanel()).toBeInTheDocument();
+    expect(within(region).getByRole('button', { name: 'Guardar cambios' })).toBeInTheDocument();
   });
 });

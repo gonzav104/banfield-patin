@@ -17,8 +17,7 @@ import { ApiError } from '@/lib/api-error';
 import { apiWrite, http } from '@/lib/http';
 
 import {
-  avisoDeSesionRecuperable, avisoNoEnviado, resumenResponsabilidad, retiraAcceso, rutaApiResponsabilidades,
-} from './lectura';
+  avisoDeSesionRecuperable, avisoNoEnviado, resumenResponsabilidad, retiraAcceso, rutaApiResponsabilidades, banderaApagadaC4 } from './lectura';
 
 const detalleSchema = resumenResponsabilidad.extend({
   tutorId: z.uuid().optional(),
@@ -192,7 +191,7 @@ function DetallePorCuenta({ cuenta, id }: { cuenta: string; id: string }) {
       {mensaje && <div ref={aviso} tabIndex={-1}><Alert tone={mensaje.error ? 'error' : 'success'}>{mensaje.texto}</Alert></div>}
       {!z.uuid().safeParse(id).success && <Alert tone="error">No encontramos la solicitud.</Alert>}
       {query.isFetching && <p role="status">Cargando el estado de la solicitud…</p>}
-      {query.isError && <Alert tone="error">{commonErrorMessage(ApiError.from(query.error)) ?? mensajeDe(query.error)}</Alert>}
+      {query.isError && <Alert tone="error">{ApiError.from(query.error).code === banderaApagadaC4 ? mensajeDe(query.error) : commonErrorMessage(ApiError.from(query.error)) ?? mensajeDe(query.error)}</Alert>}
       {query.isError && !retiraAcceso(query.error) && (
         <Button variant="outline" onClick={() => { panel.current?.focus(); void query.refetch(); }}>
           Volver a consultar la solicitud

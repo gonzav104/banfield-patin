@@ -1,3 +1,4 @@
+import { unsavedPanel, warnsBeforeLeaving } from '@/test/unsaved';
 import { focusManager } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -174,6 +175,7 @@ describe('new request', () => {
     await send();
     await screen.findByText(UNCERTAIN);
     await userEvent.click(screen.getByRole('link', { name: 'Volver a la ficha' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Descartar y salir' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Pedir una corrección' }));
     expect(await screen.findByLabelText('Nombre (opcional)')).toHaveValue('');
     expect(screen.queryByRole('button', { name: 'Reintentar el mismo envío' })).toBeNull();
@@ -344,5 +346,28 @@ describe('request approved by the club (C5-3)', () => {
     expect(screen.getByText(shown)).toBeVisible();
     expect(screen.queryByText('46123456')).toBeNull();
     expect(screen.queryByRole('button', { name: /Corregir pedido|Retirar pedido/ })).toBeNull();
+  });
+});
+
+describe('unsaved changes of a correction request (M6)', () => {
+  it('asks before going back throws away a correction of an observed request', async () => {
+    const athlete = own();
+    const id = seed(athlete.id, 'CORRECCION_IDENTIDAD', { nombre: 'Anita' });
+    backend.observeCorrection(id, 'DATOS_INCOMPLETOS', 'Revisá el apellido.');
+    renderApp(`${portal}/${id}`);
+    await userEvent.click(await screen.findByRole('button', { name: 'Corregir pedido' }));
+    expect(warnsBeforeLeaving()).toBe(false);
+    await userEvent.type(field('Nombre (opcional)'), ' María');
+    expect(warnsBeforeLeaving()).toBe(true);
+    await click('Volver sin cambiar');
+    expect(unsavedPanel()).toBeInTheDocument();
+    expect(field('Nombre (opcional)')).toHaveValue('Anita María');
+  });
+
+  it('warns once a correction was typed', async () => {
+    await openNew(own().id);
+    expect(warnsBeforeLeaving()).toBe(false);
+    await userEvent.type(field('Nombre (opcional)'), 'Ana');
+    expect(warnsBeforeLeaving()).toBe(true);
   });
 });
