@@ -27,7 +27,7 @@ const TUTOR = { id: '11111111-1111-4111-8111-111111111111', nombre: 'Marta', ape
 const OTHER = { id: '22222222-2222-4222-8222-222222222222', nombre: 'Luis', apellido: 'Gómez', parentesco: 'Padre', telefono: null, email: null };
 
 const photo = (name = 'IMG_tutor.jpg') => new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 0xff, 0xd9])], name, { type: 'image/jpeg' });
-const section = () => screen.findByRole('region', { name: 'Documentos del tutor' });
+const section = () => screen.findByRole('region', { name: 'Documentos del adulto' });
 const slot = async (name: 'DNI – frente' | 'DNI – dorso') => within(await section()).findByRole('article', { name });
 const docsUrl = (id: string) => `/familia/tutores/${id}/documentos`;
 const replaceUrl = (id: string, documentId: string) => `/familia/tutores/${id}/documentos/${documentId}/reemplazo`;
@@ -76,7 +76,7 @@ describe('tutor documents: navigation and states', () => {
   ])('%s shows ONE notice and requests no document', async (_name, id) => {
     backend.enableDocumentUpload();
     renderApp(`/familia/tutores/${id}`);
-    expect(await screen.findByText('No encontramos este tutor')).toBeInTheDocument();
+    expect(await screen.findByText('No encontramos este adulto')).toBeInTheDocument();
     expect(backend.requests.some((r) => r.url.includes('/documentos'))).toBe(false);
   });
 
@@ -157,7 +157,7 @@ describe('tutor documents: upload and replacement', () => {
     const user = userEvent.setup();
     await user.upload(within(front).getByLabelText('Sacar foto del DNI – frente'), photo());
     await user.click(await within(front).findByRole('button', { name: 'Enviar' }));
-    expect(await within(front).findByText('No encontramos este tutor. Volvé a tu familia.')).toBeInTheDocument();
+    expect(await within(front).findByText('No encontramos este adulto. Volvé a tu familia.')).toBeInTheDocument();
     await waitFor(() => expect(backend.requests.filter((r) => r.method === 'get' && r.url.startsWith(docsUrl(TUTOR.id))).length).toBeGreaterThan(1));
   });
 });

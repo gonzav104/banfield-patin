@@ -9,10 +9,14 @@ import { fetchFamilyPending, type FamilyPending } from './api';
 import { familyPendingKey } from './key';
 
 type Task = FamilyPending['deportistas'][number]['tareas'][number];
+/** A task of the athlete's own sheet. Competition answers are counted apart: their card lists each competition once. */
+type SheetTask = Task & { tipo: Exclude<Task['tipo'], 'COMPETENCIA_SIN_RESPONDER'> };
+const isCompetitionAnswer = (task: Task) => task.tipo === 'COMPETENCIA_SIN_RESPONDER';
+const isSheetTask = (task: Task): task is SheetTask => !isCompetitionAnswer(task);
 
 const DOCUMENTS: Record<string, string> = { DNI_DEPORTISTA_FRENTE: 'frente del DNI', DNI_DEPORTISTA_DORSO: 'dorso del DNI' };
 
-function taskText({ tipo, referencia }: Task): string {
+function taskText({ tipo, referencia }: SheetTask): string {
   switch (tipo) {
     case 'DOCUMENTO_FALTANTE':
       return `Cargar el ${DOCUMENTS[referencia] ?? 'documento'}`;
@@ -20,22 +24,13 @@ function taskText({ tipo, referencia }: Task): string {
       return `Reemplazar el ${DOCUMENTS[referencia] ?? 'documento'}: fue observado`;
     case 'APTO_PENDIENTE':
       return referencia === 'OBSERVADO' ? 'Reemplazar el apto físico: fue observado' : referencia === 'VENCIDO' ? 'El apto físico está vencido: consultá al club' : 'Cargar el apto físico';
-    case 'COMPETENCIA_SIN_RESPONDER':
-      return `Responder la convocatoria: ${referencia}`;
   }
 }
 
-/** A competition task carries its id; an older server sends none, and the link goes to the list. */
-function taskPath(athleteId: string, task: Task) {
-  if (task.tipo !== 'COMPETENCIA_SIN_RESPONDER') return `/familia/deportistas/${encodeURIComponent(athleteId)}`;
-  return task.competenciaId ? `/familia/competencias#competencia-${encodeURIComponent(task.competenciaId)}` : '/familia/competencias';
-}
-
-const TASK_ICONS: Record<Task['tipo'], IconName> = {
+const TASK_ICONS: Record<SheetTask['tipo'], IconName> = {
   DOCUMENTO_FALTANTE: 'files',
   DOCUMENTO_OBSERVADO: 'circle-alert',
   APTO_PENDIENTE: 'stethoscope',
-  COMPETENCIA_SIN_RESPONDER: 'trophy',
 };
 
 /** The tasks and the athlete states come in one answer, shared by both sections of the home. */
@@ -59,7 +54,11 @@ export function FamilyPendingTasks({ identity }: { identity: FamilyIdentity }) {
   // An older server sends no states at all: then there is nothing to check them against.
   const allClear = pending.data.estados === undefined || (estados.length > 0 && estados.every(isAllClear));
   if (!habilitado) return null;
-  const count = deportistas.reduce((total, athlete) => total + athlete.tareas.length, 0);
+  const answers = deportistas.reduce((total, athlete) => total + athlete.tareas.filter(isCompetitionAnswer).length, 0);
+  const pendingAthletes = deportistas
+    .map((athlete) => ({ ...athlete, tareas: athlete.tareas.filter(isSheetTask) }))
+    .filter((athlete) => athlete.tareas.length > 0);
+  const count = pendingAthletes.reduce((total, athlete) => total + athlete.tareas.length, 0);
   return (
     <section aria-labelledby="pending-title" className="space-y-3 rounded-2xl border border-line bg-surface p-5">
       <h2 id="pending-title" className="text-lg font-bold">
@@ -70,10 +69,21 @@ export function FamilyPendingTasks({ identity }: { identity: FamilyIdentity }) {
           <Icon name="circle-check" />
           {allClear ? 'Está todo al día.' : 'No tenés tareas para hacer desde el portal.'}
         </p>
-      ) : (
+      ) : count > 0 ? (
         <p className="text-sm text-muted">{count === 1 ? 'Tenés 1 cosa para hacer.' : `Tenés ${count} cosas para hacer.`}</p>
-      )}
-      {deportistas.map((athlete) => (
+      ) : null}
+      {answers > 0 ? (
+        <Link to="/familia/competencias" className="flex min-h-12 items-center gap-3 rounded-lg py-2 text-sm font-semibold hover:bg-accent-soft">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent-strong">
+            <Icon name="trophy" />
+          </span>
+          <span className="min-w-0 flex-1 break-words">
+            {answers === 1 ? 'Falta 1 respuesta de competencias.' : `Faltan ${answers} respuestas de competencias.`}
+          </span>
+          <Icon name="chevron-right" className="shrink-0 text-muted" />
+        </Link>
+      ) : null}
+      {pendingAthletes.map((athlete) => (
         <div key={athlete.deportistaId}>
           <h3 className="break-words font-semibold">
             {athlete.nombre} {athlete.apellido}
@@ -81,7 +91,7 @@ export function FamilyPendingTasks({ identity }: { identity: FamilyIdentity }) {
           <ul className="mt-1 divide-y divide-line">
             {athlete.tareas.map((task, index) => (
               <li key={`${task.tipo}-${index}`}>
-                <Link to={taskPath(athlete.deportistaId, task)} className="flex min-h-12 items-center gap-3 rounded-lg py-2 text-sm font-semibold hover:bg-accent-soft">
+                <Link to={`/familia/deportistas/${encodeURIComponent(athlete.deportistaId)}`} className="flex min-h-12 items-center gap-3 rounded-lg py-2 text-sm font-semibold hover:bg-accent-soft">
                   <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent-strong">
                     <Icon name={TASK_ICONS[task.tipo]} />
                   </span>

@@ -36,7 +36,7 @@ let otherFamily: SeededFamily;
 let tutorId = '';
 let tutorDni = '';
 
-const tutorSlot = (page: Page, side: string) => page.getByRole('region', { name: 'Documentos del tutor' }).getByRole('article', { name: side });
+const tutorSlot = (page: Page, side: string) => page.getByRole('region', { name: 'Documentos del adulto' }).getByRole('article', { name: side });
 const adminRegion = (page: Page) => page.getByRole('region', { name: 'Documentos', exact: true });
 const adminRow = (page: Page, label: string) => adminRegion(page).getByRole('listitem').filter({ has: page.getByRole('heading', { name: label, exact: true }) });
 const noHorizontalOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
@@ -191,7 +191,7 @@ test('U19: the family uploads a tutor DNI, the club approves one side and observ
   await fam.reload();
   await expect(tutorSlot(fam, FRONT).getByText('Estado: Aprobado', { exact: true })).toBeVisible();
   await expect(tutorSlot(fam, BACK).getByText('Estado: Aprobado', { exact: true })).toBeVisible();
-  await expect(fam.getByRole('region', { name: 'Documentos del tutor' }).getByLabel(/Sacar foto|Elegir archivo/)).toHaveCount(0);
+  await expect(fam.getByRole('region', { name: 'Documentos del adulto' }).getByLabel(/Sacar foto|Elegir archivo/)).toHaveCount(0);
   await expect(fam.getByText(REASON)).toHaveCount(0);
 
   // Nothing personal in the address, the browser storage or the console.

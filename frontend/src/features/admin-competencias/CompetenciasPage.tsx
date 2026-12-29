@@ -15,12 +15,12 @@ import { COMPETITION_STATES, COMPETITION_TYPES, type ListedCompetition, type Tot
 import { deadlinePassed, PagedList, StateBadge } from './ui';
 
 /** The totals of the consolidated view, in words: they say what is missing without opening the competition. */
-function CallTotals({ totals }: { totals: Totals }) {
+function CallTotals({ totals, cancelled }: { totals: Totals; cancelled: boolean }) {
   if (totals.convocados === 0) return <p className="text-sm text-muted">Sin convocados.</p>;
   return (
     <p className="text-sm">
       <strong>{totals.convocados === 1 ? '1 convocado' : `${totals.convocados} convocados`}</strong>
-      {`: ${totals.participa} ${totals.participa === 1 ? 'participa' : 'participan'}, ${totals.noParticipa} no ${totals.noParticipa === 1 ? 'participa' : 'participan'}, ${totals.sinResponder} sin responder.`}
+      {`: ${totals.participa} ${totals.participa === 1 ? 'participa' : 'participan'}, ${totals.noParticipa} no ${totals.noParticipa === 1 ? 'participa' : 'participan'}${cancelled ? '' : `, ${totals.sinResponder} sin responder`}.`}
     </p>
   );
 }
@@ -46,7 +46,7 @@ function CompetitionRow({ competition, listSearch }: { competition: ListedCompet
           </Link>
           <p className="text-sm">{competition.lugar}</p>
           <p className="text-sm text-muted">Confirmar hasta: {formatInstant(competition.fechaLimiteConfirmacion)} (hora de Argentina)</p>
-          {competition.convocatoria ? <CallTotals totals={competition.convocatoria} /> : null}
+          {competition.convocatoria ? <CallTotals totals={competition.convocatoria} cancelled={competition.estado === 'CANCELADA'} /> : null}
         </div>
         <div className="flex flex-wrap gap-2 md:justify-end">
           <Tag>{TYPE_LABELS[competition.tipo]}</Tag>

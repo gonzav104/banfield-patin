@@ -64,6 +64,16 @@ describe('audit trail', () => {
     expect(screen.getByTestId('address')).not.toHaveTextContent('desde');
   });
 
+  it('words codes in plain language and keeps the identifier aside (M9)', async () => {
+    events.mockResolvedValue({ contenido: [event(1, { accion: 'MFA_VERIFICADO', recursoTipo: 'FAMILIA_DEPORTISTA' })], pagina: 0, tamanio: 20, totalElementos: 1 });
+    show();
+    expect(await screen.findByText('Segundo factor verificado')).toBeInTheDocument();
+    expect(screen.getByText('Vínculo de familia y deportista')).toBeInTheDocument();
+    const identifier = screen.getByText(FAMILY);
+    expect(identifier.closest('details')).not.toHaveAttribute('open');
+    expect(screen.getByText('Ver identificador')).toBeInTheDocument();
+  });
+
   it('lists who did what and filters only when asked', async () => {
     show();
     expect(await screen.findByText('Ana Sintética')).toBeInTheDocument();

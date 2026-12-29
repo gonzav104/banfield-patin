@@ -41,18 +41,24 @@ describe('family pending tasks', () => {
     show();
     expect(await screen.findByRole('heading', { name: 'Lucía Sintética' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Cargar el frente del DNI' })).toHaveAttribute('href', '/familia/deportistas/a1');
-    expect(screen.getByRole('link', { name: 'Responder la convocatoria: Torneo sintético' })).toHaveAttribute('href', '/familia/competencias');
+    expect(screen.getByRole('link', { name: 'Falta 1 respuesta de competencias.' })).toHaveAttribute('href', '/familia/competencias');
   });
 
-  it('links each competition task to its own competition by id, even with identical names', async () => {
-    const task = (competenciaId?: string) => ({ tipo: 'COMPETENCIA_SIN_RESPONDER' as const, referencia: 'Copa', competenciaId });
+  it('counts competition answers in one line: their card lists each competition once (B14)', async () => {
+    const task = (competenciaId: string) => ({ tipo: 'COMPETENCIA_SIN_RESPONDER' as const, referencia: 'Copa', competenciaId });
     fetchMock.mockResolvedValue({
       habilitado: true,
-      deportistas: [{ deportistaId: 'a1', nombre: 'Lucía', apellido: 'Sintética', tareas: [task('c1'), task('c2')] }],
+      deportistas: [
+        { deportistaId: 'a1', nombre: 'Lucía', apellido: 'Sintética', tareas: [task('c1')] },
+        { deportistaId: 'a2', nombre: 'Juan', apellido: 'Sintético', tareas: [task('c1')] },
+      ],
     });
     show();
-    const links = await screen.findAllByRole('link', { name: 'Responder la convocatoria: Copa' });
-    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/familia/competencias#competencia-c1', '/familia/competencias#competencia-c2']);
+    expect(await screen.findByRole('link', { name: 'Faltan 2 respuestas de competencias.' })).toHaveAttribute('href', '/familia/competencias');
+    expect(screen.queryByText(/Copa/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 3 })).not.toBeInTheDocument();
+    expect(screen.queryByText('Está todo al día.')).not.toBeInTheDocument();
+    expect(screen.queryByText(/para hacer/)).not.toBeInTheDocument();
   });
 
   it('says clearly when everything is up to date', async () => {

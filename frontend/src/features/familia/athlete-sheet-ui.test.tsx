@@ -152,7 +152,7 @@ describe('athlete sheet: what it shows', () => {
     renderApp(sheetPath(athlete.id));
 
     await screen.findByRole('heading', { level: 1, name: 'Ana Paz' });
-    expect(within(main()).getAllByRole('link').map((link) => link.textContent?.trim())).toEqual(['← Volver a deportistas']);
+    expect(within(main()).getAllByRole('link').map((link) => link.textContent?.trim())).toEqual(['Volver a deportistas']);
     // The only actions of the data on the sheet: asking the club for a correction (U21-BIS C5-2) and asking for the own contact and
     // address (U21-BIS C5-1).
     expect(within(main()).queryAllByRole('button').map((button) => button.textContent)).toEqual(['Pedir una corrección', 'Ver datos de contacto']);

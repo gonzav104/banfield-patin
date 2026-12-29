@@ -1,9 +1,13 @@
 import { SECTION_TITLE } from '@/features/familia-competencias/messages';
-import type { NavItem, ShellConfig } from './shell/nav';
+import { formCrumb, type NavItem, type ShellConfig } from './shell/nav';
 
 export const COMPETITIONS_PATH = '/familia/competencias';
 
+/** The documents of one adult hang from «Otros adultos», though their address does not. */
+const ADULT_DOCUMENTS = '/familia/tutores/';
+
 function isCurrent(item: NavItem, pathname: string): boolean {
+  if (item.to === '/familia/adultos' && pathname.startsWith(ADULT_DOCUMENTS)) return true;
   return item.end ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`);
 }
 
@@ -15,7 +19,8 @@ export const FAMILIA_SHELL: ShellConfig = {
   navLabel: 'Principal',
   rootLabel: 'Familia',
   isCurrent,
-  detailLabel: (item) => (item.to === '/familia/deportistas' ? 'Ficha' : 'Detalle'),
+  detailLabel: (item, pathname) =>
+    pathname.startsWith(ADULT_DOCUMENTS) ? 'Documentos' : formCrumb(pathname) ?? (item.to === '/familia/deportistas' ? 'Ficha' : 'Detalle'),
   groups: [
     { id: 'principal', title: 'Principal', items: [{ to: '/familia', label: 'Inicio', icon: 'layout-dashboard', end: true }] },
     {

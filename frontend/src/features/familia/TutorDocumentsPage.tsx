@@ -29,7 +29,7 @@ function TutorDocuments({ identity, tutorId }: { identity: FamilyIdentity | null
     body = (
       <>
         <section>
-          <p className="text-sm font-semibold text-accent-fg">Tutor de tu familia</p>
+          <p className="text-sm font-semibold text-accent-fg">Adulto de tu familia</p>
           <h1 ref={heading} tabIndex={-1} className="mt-1 break-words text-3xl font-extrabold tracking-tight outline-none">
             {tutor.nombre} {tutor.apellido}
           </h1>
@@ -43,9 +43,9 @@ function TutorDocuments({ identity, tutorId }: { identity: FamilyIdentity | null
   return (
     <div className="space-y-6">
       <Link to="/familia" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent-fg hover:underline">
-        <span aria-hidden="true">←</span> Volver a tu familia
+        Volver a tu familia
       </Link>
-      {tutor ? null : <h1 className="text-3xl font-extrabold tracking-tight">Documentos del tutor</h1>}
+      {tutor ? null : <h1 className="text-3xl font-extrabold tracking-tight">Documentos del adulto</h1>}
       {body}
     </div>
   );

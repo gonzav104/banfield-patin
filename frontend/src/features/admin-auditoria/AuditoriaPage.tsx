@@ -171,7 +171,12 @@ export function AuditoriaPage() {
                         ) : (
                           readable(row.recursoTipo)
                         )}
-                        {row.recursoId ? <span className="block break-all text-xs text-muted">{row.recursoId}</span> : null}
+                        {row.recursoId ? (
+                          <details className="text-xs text-muted">
+                            <summary className="min-h-11 cursor-pointer content-center">Ver identificador</summary>
+                            <span className="block break-all">{row.recursoId}</span>
+                          </details>
+                        ) : null}
                       </span>
                     </li>
                   );
@@ -184,6 +189,7 @@ export function AuditoriaPage() {
               page={page}
               totalPages={totalPages}
               total={data.totalElementos}
+              busy={events.isPlaceholderData}
               onPrevious={() => goToPage(page - 1, anchor)}
               onNext={() => {
                 // While the previous list is still on screen its first event is not the anchor of this one.

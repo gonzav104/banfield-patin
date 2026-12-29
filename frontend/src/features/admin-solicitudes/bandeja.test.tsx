@@ -96,7 +96,7 @@ it('pagina del lado del servidor y conserva el contador de pendientes al filtrar
   await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Estado' }), 'OBSERVADA');
   expect(await screen.findByText('No hay solicitudes para estos filtros.')).toBeVisible();
   expect(screen.getByText('21 pendientes de revisión')).toBeVisible();
-  expect(lecturas().at(-1)?.url).toBe(ruta + '?tipo=ALTA_DEPORTISTA&page=0&size=20&estado=OBSERVADA');
+  expect(lecturas().at(-1)?.url).toBe(ruta + '?tipo=TODAS&page=0&size=20&estado=OBSERVADA');
 });
 
 it('filtra por familia seleccionada por nombre sin convertir el ID en un campo de entrada', async () => {
@@ -112,7 +112,7 @@ it('filtra por familia seleccionada por nombre sin convertir el ID en un campo d
   await userEvent.click(await within(filtro).findByRole('button', { name: 'Referente ficticio' }));
   expect(await screen.findByText('1 pendiente de revisión')).toBeVisible();
   expect(screen.queryByRole('link', { name: /Revisar solicitud de Otra familia ficticia/ })).not.toBeInTheDocument();
-  expect(lecturas().at(-1)?.url).toBe(ruta + '?tipo=ALTA_DEPORTISTA&page=0&size=20&familiaId=' + familiaId);
+  expect(lecturas().at(-1)?.url).toBe(ruta + '?tipo=TODAS&page=0&size=20&familiaId=' + familiaId);
 });
 
 it('no abre la bandeja desde una sesión familiar ni desde un ADMIN con MFA pendiente', async () => {
@@ -181,4 +181,10 @@ it('compara la ficha existente con lo declarado y marca solo lo distinto', async
   const localidad = within(screen.getByRole('group', { name: 'Localidad' }));
   expect(localidad.getByText('No declarado')).toBeVisible();
   expect(localidad.queryByText('Distinto')).not.toBeInTheDocument();
+});
+
+it('sin tipo en la dirección muestra todas las solicitudes (M8)', async () => {
+  renderApp(ruta);
+  expect(await screen.findByRole('combobox', { name: 'Tipo de solicitud' })).toHaveValue('TODAS');
+  expect(lecturas().at(-1)?.url).toBe(ruta + '?tipo=TODAS&page=0&size=20');
 });

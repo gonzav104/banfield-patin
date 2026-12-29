@@ -70,7 +70,7 @@ export function uploadFailure(error: unknown, maxBytes: number | null = null, re
     };
   }
   if (code === 'TUTOR_NO_ENCONTRADO') {
-    return { action: 'refresh', message: 'No encontramos este tutor. Volvé a tu familia.' };
+    return { action: 'refresh', message: 'No encontramos este adulto. Volvé a tu familia.' };
   }
   if (replacing && code === 'DOCUMENTO_NO_ENCONTRADO') {
     return { action: 'refresh', message: 'Este documento ya no está disponible. Actualizamos la información.' };

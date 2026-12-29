@@ -50,6 +50,12 @@ export function groupContaining(config: ShellConfig, pathname: string): string |
   return locate(config, pathname)?.group.id;
 }
 
+/** The last crumb of a form page, which is neither a sheet nor a detail; `null` for the rest. */
+export function formCrumb(pathname: string): string | null {
+  if (/\/(nuevo|nueva)\/?$/.test(pathname)) return 'Alta';
+  return /\/editar\/?$/.test(pathname) ? 'Edición' : null;
+}
+
 /**
  * group › entry [› detail]. The entry links back to its section when the page is nested below it; an entry with a default
  * query keeps the current one, so going back does not drop the filters in use.

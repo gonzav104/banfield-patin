@@ -1,3 +1,4 @@
+import { formCrumb } from './shell/nav';
 import { matchPath } from 'react-router-dom';
 import { TEMPLATES_PATH, TEMPLATES_TITLE } from '@/features/admin-plantillas/location';
 import type { NavItem, ShellConfig } from './shell/nav';
@@ -28,7 +29,7 @@ export const ADMIN_SHELL: ShellConfig = {
   isCurrent,
   detailLabel: (item, pathname) => {
     if (matchPath(TEMPLATES_PATH, pathname)) return TEMPLATES_TITLE;
-    return item.to === '/admin/deportistas' ? 'Ficha' : 'Detalle';
+    return formCrumb(pathname) ?? (item.to === '/admin/deportistas' ? 'Ficha' : 'Detalle');
   },
   groups: [
     { id: 'principal', title: 'Principal', items: [{ to: '/admin', label: 'Inicio', icon: 'layout-dashboard', end: true }] },

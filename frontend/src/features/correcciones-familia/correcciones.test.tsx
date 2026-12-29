@@ -82,7 +82,9 @@ describe('entry points', () => {
   it('shows no contact form while the data can be edited directly', async () => {
     const athlete = own();
     renderApp(newPath(athlete.id, 'contacto'));
-    expect(await screen.findByText('Podés cambiar estos datos desde la ficha del deportista.')).toBeVisible();
+    const sheet = await screen.findByRole('link', { name: 'ficha del deportista' });
+    expect(sheet.closest('[role=status]')).toHaveTextContent('Podés cambiar estos datos desde la ficha del deportista.');
+    expect(sheet).toHaveAttribute('href', expect.stringMatching(/^\/familia\/deportistas\//));
     expect(screen.queryByRole('button', { name: 'Enviar pedido' })).toBeNull();
   });
 });
