@@ -1,3 +1,4 @@
+import { ScreenHeading } from '@/app/screen-titles';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
@@ -365,6 +366,7 @@ function EditScreen() {
     return (
       <div className="max-w-2xl space-y-4">
         <BackToFamily familyId={id} />
+        <ScreenHeading />
         <Alert tone="error">{tutorDetailErrorMessage(error)}</Alert>
         <Button variant="outline" onClick={() => void Promise.all([tutor.refetch(), family.refetch()])}>
           Reintentar
@@ -376,6 +378,7 @@ function EditScreen() {
     return (
       <div className="max-w-2xl space-y-4">
         <BackToFamily familyId={id} />
+        <ScreenHeading />
         <LoadingBlock label="Cargando el tutor…" />
       </div>
     );

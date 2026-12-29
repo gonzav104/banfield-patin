@@ -1,3 +1,4 @@
+import { ReadFailure } from '@/components/ui/read-failure';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
@@ -6,7 +7,6 @@ import { Button } from '@/components/ui/button';
 import { FilterPanel, FilterSelect } from '@/components/ui/filter-panel';
 import { Status, type StatusTone } from '@/components/ui/status';
 import { FiltroFamilia } from '@/features/admin-solicitudes/FiltroFamilia';
-import { commonErrorMessage } from '@/features/auth/messages';
 import { identityOf, useSession } from '@/features/auth/session';
 import { Pagination } from '@/features/familia/Pagination';
 import { ApiError } from '@/lib/api-error';
@@ -230,17 +230,8 @@ function Invitations({ account }: { account: string }) {
         ) : null}
 
         {invitations.isError && !data ? (
-          <div className="space-y-3">
-            <Alert tone="error">
-              {commonErrorMessage(ApiError.from(invitations.error)) ??
-                (ApiError.from(invitations.error).kind === 'forbidden'
-                  ? 'No tenés permiso para ver las invitaciones.'
-                  : 'No pudimos cargar las invitaciones.')}
-            </Alert>
-            <Button variant="outline" onClick={() => void invitations.refetch()}>
-              Reintentar
-            </Button>
-          </div>
+          <ReadFailure error={invitations.error} fallback={ApiError.from(invitations.error).kind === 'forbidden' ? 'No tenés permiso para ver las invitaciones.' : 'No pudimos cargar las invitaciones.'}
+            message={ApiError.from(invitations.error).kind === 'forbidden' ? 'No tenés permiso para ver las invitaciones.' : undefined} onRetry={() => void invitations.refetch()} />
         ) : invitations.isPending ? (
           <p role="status" className="rounded-2xl border border-line bg-surface p-6 text-sm text-muted">
             Cargando invitaciones…

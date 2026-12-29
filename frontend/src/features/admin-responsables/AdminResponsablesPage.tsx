@@ -1,3 +1,4 @@
+import { ScreenHeading } from '@/app/screen-titles';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -121,6 +122,7 @@ function ResponsablesScreen() {
     return (
       <div className="max-w-3xl space-y-4">
         <SportsLink to={athleteDetailPath(athleteId)}>{BACK_TO_ATHLETE}</SportsLink>
+        <ScreenHeading />
         <LinksReadError message={responsablesErrorMessage(error)} onRetry={() => void header.refetch()} />
       </div>
     );
@@ -129,6 +131,7 @@ function ResponsablesScreen() {
     return (
       <div className="max-w-3xl space-y-4">
         <SportsLink to={athleteDetailPath(athleteId)}>{BACK_TO_ATHLETE}</SportsLink>
+        <ScreenHeading />
         <LoadingBlock label={SCREEN_LOADING} />
       </div>
     );

@@ -1,5 +1,5 @@
+import { ReadFailure as CommonReadFailure } from '@/components/ui/read-failure';
 import { useState, type ReactNode } from 'react';
-import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Status, type StatusTone } from '@/components/ui/status';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
@@ -41,14 +41,10 @@ export function Warnings({ codes }: { codes: string[] }) {
   );
 }
 
-export function ReadFailure({ error, onRetry }: { error: unknown; onRetry: () => void }) {
-  return (
-    <div className="space-y-3">
-      <Alert tone="error">{readErrorMessage(ApiError.from(error))}</Alert>
-      <Button variant="outline" onClick={onRetry}>Reintentar</Button>
-    </div>
-  );
+function CompetitionReadFailure({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+  return <CommonReadFailure error={error} fallback={readErrorMessage(ApiError.from(error))} onRetry={onRetry} />;
 }
+export { CompetitionReadFailure as ReadFailure };
 
 /** Loading, error, empty and paged states of one list. */
 export function PagedList<T>({ query, page, onPage, label, empty, children }: {
@@ -59,7 +55,7 @@ export function PagedList<T>({ query, page, onPage, label, empty, children }: {
   empty: ReactNode;
   children: (items: T[]) => ReactNode;
 }) {
-  if (query.isError) return <ReadFailure error={query.error} onRetry={() => void query.refetch()} />;
+  if (query.isError) return <CompetitionReadFailure error={query.error} onRetry={() => void query.refetch()} />;
   if (query.isPending || !query.data) return <LoadingBlock label={label} />;
   const { contenido, totalElementos } = query.data;
   if (contenido.length === 0 && totalElementos > 0) {

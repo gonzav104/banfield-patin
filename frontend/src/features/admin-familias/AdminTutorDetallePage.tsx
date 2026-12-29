@@ -1,3 +1,4 @@
+import { ScreenHeading } from '@/app/screen-titles';
 import { useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
@@ -121,6 +122,7 @@ function TutorScreen() {
     return (
       <div className="max-w-3xl space-y-4">
         <BackToFamily familyId={id} />
+        <ScreenHeading />
         <Alert tone="error">{tutorDetailErrorMessage(error)}</Alert>
         <Button variant="outline" onClick={() => void tutor.refetch()}>
           Reintentar
@@ -132,6 +134,7 @@ function TutorScreen() {
     return (
       <div className="max-w-3xl space-y-4">
         <BackToFamily familyId={id} />
+        <ScreenHeading />
         <LoadingBlock label="Cargando el tutor…" />
       </div>
     );

@@ -1,7 +1,7 @@
+import { ReadFailure } from '@/components/ui/read-failure';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Link, NavigationType, useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
-import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { FilterPanel, FilterSelect } from '@/components/ui/filter-panel';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
@@ -136,14 +136,11 @@ export function AuditoriaPage() {
         </FilterPanel>
       </form>
 
+      {filters.isError && !filters.data ? <ReadFailure error={filters.error} message="No pudimos cargar las opciones de los filtros." fallback="No pudimos cargar las opciones de los filtros." onRetry={() => void filters.refetch()} /> : null}
+
       {events.isPending ? <LoadingBlock label="Cargando los eventos…" /> : null}
       {events.isError ? (
-        <div className="space-y-2">
-          <Alert tone="error">No pudimos cargar la auditoría.</Alert>
-          <Button variant="outline" onClick={() => void events.refetch()}>
-            Reintentar
-          </Button>
-        </div>
+        <ReadFailure error={events.error} fallback="No pudimos cargar la auditoría." onRetry={() => void events.refetch()} />
       ) : null}
       {data ? (
         <section aria-label="Eventos" aria-busy={events.isFetching} className="space-y-5">

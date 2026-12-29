@@ -1,3 +1,4 @@
+import { commonErrorMessage } from '@/features/auth/messages';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
@@ -191,7 +192,7 @@ function DetallePorCuenta({ cuenta, id }: { cuenta: string; id: string }) {
       {mensaje && <div ref={aviso} tabIndex={-1}><Alert tone={mensaje.error ? 'error' : 'success'}>{mensaje.texto}</Alert></div>}
       {!z.uuid().safeParse(id).success && <Alert tone="error">No encontramos la solicitud.</Alert>}
       {query.isFetching && <p role="status">Cargando el estado de la solicitud…</p>}
-      {query.isError && <Alert tone="error">{mensajeDe(query.error)}</Alert>}
+      {query.isError && <Alert tone="error">{commonErrorMessage(ApiError.from(query.error)) ?? mensajeDe(query.error)}</Alert>}
       {query.isError && !retiraAcceso(query.error) && (
         <Button variant="outline" onClick={() => { panel.current?.focus(); void query.refetch(); }}>
           Volver a consultar la solicitud

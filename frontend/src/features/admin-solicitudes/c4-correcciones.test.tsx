@@ -42,7 +42,7 @@ it('retira datos y acciones si la relectura devuelve otra solicitud', async () =
   renderApp(ruta);
   expect(await screen.findByText('Ana Ejemplo')).toBeVisible();
   await confirmar();
-  expect(await screen.findByText('No pudimos cargar las solicitudes. Volvé a intentar en un momento.')).toBeVisible();
+  expect(await screen.findByText('Ocurrió un problema en el servidor. Intentá de nuevo en unos minutos.')).toBeVisible();
   expect(screen.queryByText('Familia ajena')).not.toBeInTheDocument();
   expect(screen.queryByText('Ana Ejemplo')).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /responsabilidad|correcciones|Rechazar/i })).not.toBeInTheDocument();

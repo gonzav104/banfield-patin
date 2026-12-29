@@ -1,7 +1,6 @@
+import { ReadFailure } from '@/components/ui/read-failure';
 import { type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Alert } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
 import { forwardedListState, sportsHistoryPath } from '@/features/admin-datos-deportivos/navigation';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
 import { ADMIN_DOCUMENTS_SECTION_ID } from './AthleteDocumentsView';
@@ -121,15 +120,10 @@ export function AthleteSummary({ athleteId, onJump }: { athleteId: string; onJum
         <h2 className="text-base font-bold">Resumen</h2>
         {summary.data ? <SeasonSelect data={summary.data} seasonId={seasonId} onChange={setSeasonId} /> : null}
       </div>
-      {summary.data ? <Blocks athleteId={athleteId} data={summary.data} onJump={onJump} /> : null}
-      {summary.isPending ? <LoadingBlock label="Cargando el resumen…" /> : null}
+      {summary.data && !summary.isPlaceholderData ? <Blocks athleteId={athleteId} data={summary.data} onJump={onJump} /> : null}
+      {summary.isPending || summary.isPlaceholderData ? <LoadingBlock label="Cargando el resumen…" /> : null}
       {summary.isError && !summary.data ? (
-        <div className="space-y-2">
-          <Alert tone="error">No pudimos cargar el resumen.</Alert>
-          <Button variant="outline" onClick={() => void summary.refetch()}>
-            Reintentar
-          </Button>
-        </div>
+        <ReadFailure error={summary.error} fallback="No pudimos cargar el resumen." onRetry={() => void summary.refetch()} />
       ) : null}
     </section>
   );

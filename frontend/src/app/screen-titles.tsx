@@ -99,3 +99,9 @@ export function useScreenTitle(title: string) {
     };
   }, [title]);
 }
+
+/** The heading a screen keeps while it has nothing else to show (loading or failed read): the same name as its tab. */
+export function ScreenHeading() {
+  const { pathname } = useLocation();
+  return <h1 className="text-3xl font-extrabold tracking-tight">{screenTitle(pathname)}</h1>;
+}

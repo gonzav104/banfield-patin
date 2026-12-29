@@ -1,3 +1,4 @@
+import { ScreenHeading } from '@/app/screen-titles';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
@@ -80,8 +81,8 @@ type Reloaded = { fresh: AthleteDetail; error?: undefined } | { error: ApiError;
 /** The states at a glance, from the same summary the tabs read. A disabled module sends nothing, so it shows nothing. */
 function HeaderStates({ athleteId }: { athleteId: string }) {
   const { seasonId } = useSheetParams();
-  const data = useAthleteSummary(athleteId, seasonId).data;
-  if (!data) return null;
+  const { data, isPlaceholderData } = useAthleteSummary(athleteId, seasonId);
+  if (!data || isPlaceholderData) return null;
   const dni = data.documentacion ? dniState(data.documentacion) : null;
   return (
     <>
@@ -228,6 +229,7 @@ function AthleteScreen() {
     return (
       <div className="max-w-3xl space-y-4">
         <BackToListLink />
+        <ScreenHeading />
         <Alert tone="error">{detailErrorMessage(error)}</Alert>
         <Button variant="outline" onClick={() => void athlete.refetch()}>
           Reintentar
@@ -239,6 +241,7 @@ function AthleteScreen() {
     return (
       <div className="max-w-3xl space-y-4">
         <BackToListLink />
+        <ScreenHeading />
         <LoadingBlock label="Cargando el deportista…" />
       </div>
     );

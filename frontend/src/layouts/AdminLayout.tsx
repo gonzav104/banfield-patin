@@ -1,5 +1,7 @@
+import { useLocation } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
 import { useSession } from '@/features/auth/session';
+import { useModuleNotice } from './module-notice';
 import { useAdminShell } from './nav-counters';
 import { AppShell } from './shell/AppShell';
 
@@ -7,6 +9,7 @@ import { AppShell } from './shell/AppShell';
 export function AdminLayout() {
   const session = useSession();
   const config = useAdminShell();
+  const moduleNotice = useModuleNotice(useLocation().pathname);
   if (session.status !== 'authenticated') return null;
   const { user } = session;
   return (
@@ -15,11 +18,18 @@ export function AdminLayout() {
       account={{ name: `${user.nombre} ${user.apellido}`, email: user.email, roleLabel: 'Administrador' }}
       logoutRedirect="/admin/login"
       notice={
-        session.connectionIssue ? (
-          <Alert tone="warning" className="mb-4">
-            No pudimos actualizar tu sesión. Mostramos la última información conocida.
-          </Alert>
-        ) : null
+        <>
+          {session.connectionIssue ? (
+            <Alert tone="warning" className="mb-4">
+              No pudimos actualizar tu sesión. Mostramos la última información conocida.
+            </Alert>
+          ) : null}
+          {moduleNotice ? (
+            <Alert tone="warning" className="mb-4">
+              {moduleNotice}
+            </Alert>
+          ) : null}
+        </>
       }
     />
   );

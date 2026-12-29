@@ -1,7 +1,6 @@
+import { ReadFailure } from '@/components/ui/read-failure';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Alert } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
 import { fetchAdminHome, type AdminHome } from './api';
@@ -188,12 +187,7 @@ export function AdminIndicators() {
         {home.isPending ? (
           <LoadingBlock label="Cargando el resumen…" />
         ) : (
-          <div className="space-y-2">
-            <Alert tone="error">No pudimos cargar los indicadores.</Alert>
-            <Button variant="outline" onClick={() => void home.refetch()}>
-              Reintentar
-            </Button>
-          </div>
+          <ReadFailure error={home.error} fallback="No pudimos cargar los indicadores." onRetry={() => void home.refetch()} />
         )}
       </div>
     );

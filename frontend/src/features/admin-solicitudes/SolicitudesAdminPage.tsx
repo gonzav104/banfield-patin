@@ -1,3 +1,4 @@
+import { ReadFailure } from '@/components/ui/read-failure';
 import { useQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
@@ -50,10 +51,7 @@ function ErrorAdmin({ error, reintentar }: { error: unknown; reintentar: () => v
   if (api.status === 404) return <Alert>No encontramos esta solicitud.</Alert>;
   const apagada = api.code ? banderasApagadas.get(api.code) : undefined;
   if (apagada) return <Alert>{apagada}</Alert>;
-  return <div className="space-y-3">
-    <Alert tone="error">No pudimos cargar las solicitudes. Volvé a intentar en un momento.</Alert>
-    <Button variant="outline" onClick={reintentar}>Volver a intentar</Button>
-  </div>;
+  return <ReadFailure error={error} fallback="No pudimos cargar las solicitudes. Volvé a intentar en un momento." retryLabel="Volver a intentar" onRetry={reintentar} />;
 }
 
 function filtrosDe(params: URLSearchParams): FiltrosBandeja {

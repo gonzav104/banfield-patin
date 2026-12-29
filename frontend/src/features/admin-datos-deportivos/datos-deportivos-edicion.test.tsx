@@ -119,7 +119,6 @@ describe('edit sports data: how it opens', () => {
     ['network', 'network' as const, 'No pudimos conectar con el servidor. Revisá tu conexión e intentá de nuevo.'],
     ['503', { status: 503, body: { codigo: 'NO_DISPONIBLE' } }, 'El servicio no está disponible por el momento. Intentá de nuevo en unos instantes.'],
     ['an unreadable 200', { status: 200, body: { basura: true } }, 'Ocurrió un problema en el servidor. Intentá de nuevo en unos minutos.'],
-    ['403', { status: 403, body: { codigo: 'ACCESO_DENEGADO' } }, 'No tenés permiso para ver los datos deportivos.'],
   ])('a failed read (%s) is an error with a retry, never a form', async (_label, failure, message) => {
     const { athlete, season } = seed();
     backend.override('get', `/admin/deportistas/${athlete.id}/temporadas/${season.id}`, failure, { once: true });
@@ -130,6 +129,16 @@ describe('edit sports data: how it opens', () => {
     expect(screen.queryByRole('form', { name: 'Editar datos deportivos' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Reintentar' }));
     expect(await screen.findByRole('form', { name: 'Editar datos deportivos' })).toBeInTheDocument();
+  });
+
+  it('a refused read (403) says so, with no form and no retry', async () => {
+    const { athlete, season } = seed();
+    backend.override('get', `/admin/deportistas/${athlete.id}/temporadas/${season.id}`, { status: 403, body: { codigo: 'ACCESO_DENEGADO' } });
+    open(edit(athlete.id, season.id));
+
+    expect(await screen.findByText('No tenés permiso para ver los datos deportivos.')).toBeInTheDocument();
+    expect(screen.queryByRole('form', { name: 'Editar datos deportivos' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument();
   });
 
   it('an athlete that does not exist is the athlete «not found» screen', async () => {

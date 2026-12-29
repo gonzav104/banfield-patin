@@ -1,3 +1,4 @@
+import { ReadFailure } from '@/components/ui/read-failure';
 import { useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -113,6 +114,7 @@ export function CompetenciasPage() {
         </FilterSelect>
         {active > 0 ? <Button variant="outline" onClick={() => go({ temporada: '', estado: '', tipo: '' })}>Limpiar filtros</Button> : null}
       </FilterPanel>
+      {seasons.isError && !seasons.data ? <ReadFailure error={seasons.error} message="No pudimos cargar las temporadas del filtro." fallback="No pudimos cargar las temporadas del filtro." onRetry={() => void seasons.refetch()} /> : null}
 
       <section ref={results} tabIndex={-1} aria-label="Resultados" aria-busy={competitions.isPlaceholderData || undefined} className={cn('outline-none', competitions.isPlaceholderData && 'opacity-60')}>
         <PagedList query={competitions} page={page} onPage={(next) => go({ page: next })} label="Cargando competencias…"

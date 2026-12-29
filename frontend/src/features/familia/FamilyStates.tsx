@@ -1,6 +1,5 @@
+import { ReadFailure } from '@/components/ui/read-failure';
 import type { ReactNode } from 'react';
-import { Alert } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
 import { ApiError } from '@/lib/api-error';
 import {
   FAMILY_UNAVAILABLE_TEXT,
@@ -59,12 +58,5 @@ export function LoadingBlock({ label }: { label: string }) {
 
 /** Network and 503 errors keep the session; the user can retry in place. */
 export function ErrorBlock({ error, onRetry }: { error: unknown; onRetry: () => void }) {
-  return (
-    <div className="space-y-3">
-      <Alert tone="error">{familyErrorMessage(ApiError.from(error))}</Alert>
-      <Button variant="outline" onClick={onRetry}>
-        Reintentar
-      </Button>
-    </div>
-  );
+  return <ReadFailure error={error} fallback={familyErrorMessage(ApiError.from(error))} onRetry={onRetry} />;
 }

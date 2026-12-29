@@ -66,7 +66,8 @@ it('no muestra nombres ni acciones cuando el detalle responde 403', async () => 
   const backend = createBackend().habilitarSolicitudesFamilia().signIn(admin.email);
   backend.override('get', ruta, { status: 403, body: { codigo: 'PROHIBIDO' } });
   renderApp(ruta);
-  expect(await screen.findByRole('button', { name: 'Volver a intentar' })).toBeVisible();
+  expect(await screen.findByRole('alert')).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Volver a intentar' })).not.toBeInTheDocument();
   expect(screen.queryByText('Alex Ejemplo')).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Confirmar responsabilidad' })).not.toBeInTheDocument();
 });

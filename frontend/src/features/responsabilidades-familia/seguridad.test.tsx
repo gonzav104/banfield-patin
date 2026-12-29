@@ -191,7 +191,7 @@ describe('S20 · sesión y respuestas tardías', () => {
     const h = preparar();
     h.on('get', ruta, ok(detalle({ id: otroId, motivoDetalle: 'Ajeno', estado: 'OBSERVADA', motivoCodigo: 'DATOS_INCOMPLETOS' })));
     renderApp(portal + '/' + id);
-    expect(await screen.findByText(/No se pudo confirmar la operación/)).toBeVisible();
+    expect(await screen.findByText(/Ocurrió un problema en el servidor/)).toBeVisible();
     expect(screen.queryByText('Ajeno')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Corregir|Retirar/ })).not.toBeInTheDocument();
   });

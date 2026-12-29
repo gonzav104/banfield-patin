@@ -49,7 +49,7 @@ function openAt(path: string) {
 async function openEdit(options: { family?: Parameters<FakeBackend['addFamily']>[1]; tutor?: Partial<FakeAdminTutor> } = {}) {
   const family = backend.addFamily('Gómez', { version: 5, tutores: [tutor(options.tutor)], ...options.family });
   const { queryClient } = openAt(`/admin/familias/${family.id}/tutores/t-rosa/editar`);
-  await screen.findByRole('heading', { level: 1, name: 'Editar tutor' });
+  await screen.findByRole('form', { name: 'Editar tutor' });
   return { family, queryClient };
 }
 
@@ -95,7 +95,7 @@ describe('edit a tutor: loading and entry points (mock backend)', () => {
     const edit = screen.getByRole('link', { name: 'Editar tutor' });
     expect(edit).toHaveAttribute('href', `/admin/familias/${family.id}/tutores/t-rosa/editar`);
     await user.click(edit);
-    await screen.findByRole('heading', { level: 1, name: 'Editar tutor' });
+    await screen.findByRole('form', { name: 'Editar tutor' });
     expect(location()).toBe(`/admin/familias/${family.id}/tutores/t-rosa/editar`);
     // every value comes from the individual detail, including the FULL DNI that the family summary only carries masked
     expect(field('nombre')).toHaveValue('Rosa');
@@ -115,7 +115,7 @@ describe('edit a tutor: loading and entry points (mock backend)', () => {
     expect(await screen.findByText('Cargando el tutor…')).toBeInTheDocument();
     expect(screen.queryByLabelText(/^Nombre/)).not.toBeInTheDocument();
     held.release();
-    expect(await screen.findByRole('heading', { level: 1, name: 'Editar tutor' })).toBeInTheDocument();
+    expect(await screen.findByRole('form', { name: 'Editar tutor' })).toBeInTheDocument();
     expect(tutorGets().length).toBeGreaterThanOrEqual(1);
     expect(familyGets(family.id).length).toBeGreaterThanOrEqual(1);
   });
@@ -142,7 +142,7 @@ describe('edit a tutor: loading and entry points (mock backend)', () => {
     openAt(`/admin/familias/${family.id}/tutores/t-rosa/editar`);
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     await userEvent.setup().click(screen.getByRole('button', { name: 'Reintentar' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Editar tutor' })).toBeInTheDocument();
+    expect(await screen.findByRole('form', { name: 'Editar tutor' })).toBeInTheDocument();
   });
 
   it('does not open the form of an inactive family: it says so and sends nothing', async () => {
@@ -624,7 +624,7 @@ describe('edit a tutor: unsaved changes and privacy (mock backend)', () => {
     await act(async () => {
       await queryClient.invalidateQueries({ queryKey: sessionKey });
     });
-    await screen.findByRole('heading', { level: 1, name: 'Editar tutor' });
+    await screen.findByRole('form', { name: 'Editar tutor' });
     await waitFor(() => expect(field('nombre')).toHaveValue('Rosa'));
     expect(document.body.textContent).not.toContain('Borrador del primero');
     expect(tutorGets().length).toBeGreaterThan(getsBefore); // nothing of the previous identity was reused

@@ -11,7 +11,7 @@ const ENROLLMENT_SUBPAGES = [
   /^\/admin\/deportistas\/[^/]+\/temporadas\/[^/]+\/(empadronamiento|licencias|presentacion-federativa\/[A-Z]+)\/?$/,
 ];
 
-function inEnrollmentArea(pathname: string): boolean {
+export function inEnrollmentArea(pathname: string): boolean {
   return pathname === '/admin/empadronamiento' || pathname.startsWith('/admin/empadronamiento/') || ENROLLMENT_SUBPAGES.some((pattern) => pattern.test(pathname));
 }
 

@@ -1,3 +1,4 @@
+import { ReadFailure } from '@/components/ui/read-failure';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
@@ -133,7 +134,8 @@ function AthleteList() {
   const busqueda = useDebouncedValue(search.trim(), SEARCH_DELAY_MS);
 
   const athletes = useAthleteList({ estado, busqueda, page, temporadaId: temporada, categoria, divisional, incluirEstados: true });
-  const seasons = useAllSeasons(true).data ?? [];
+  const seasonList = useAllSeasons(true);
+  const seasons = seasonList.data ?? [];
   const data = athletes.data;
   const activeFilters = [estado !== DEFAULT_STATUS, temporada !== null, categoria !== '', divisional !== ''].filter(Boolean).length;
   const filtering = activeFilters > 0 || busqueda !== '';
@@ -246,6 +248,7 @@ function AthleteList() {
             ))}
           </FilterSelect>
       </FilterPanel>
+      {seasonList.isError && !seasonList.data ? <ReadFailure error={seasonList.error} message="No pudimos cargar las temporadas del filtro." fallback="No pudimos cargar las temporadas del filtro." onRetry={() => void seasonList.refetch()} /> : null}
 
       <section aria-label="Resultados" aria-busy={athletes.isFetching} className="space-y-3">
         {athletes.isError ? (

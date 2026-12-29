@@ -1,7 +1,6 @@
+import { ReadFailure } from '@/components/ui/read-failure';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Alert } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
 import type { FamilyIdentity } from '@/features/familia/identity';
@@ -51,17 +50,14 @@ export function FamilyPendingTasks({ identity }: { identity: FamilyIdentity }) {
   if (pending.isPending) return <LoadingBlock label="Cargando tus pendientes…" />;
   if (!pending.data) {
     return (
-      <div className="space-y-2">
-        <Alert tone="error">No pudimos revisar tus pendientes.</Alert>
-        <Button variant="outline" onClick={() => void pending.refetch()}>
-          Reintentar
-        </Button>
-      </div>
+      <ReadFailure error={pending.error} fallback="No pudimos revisar tus pendientes." onRetry={() => void pending.refetch()} />
     );
   }
   const { habilitado, deportistas, estados = [] } = pending.data;
   // «Todo al día» would contradict a badge below that says something is still missing.
-  const allClear = estados.every(isAllClear);
+  // Without an active athlete there is nothing to be up to date with.
+  // An older server sends no states at all: then there is nothing to check them against.
+  const allClear = pending.data.estados === undefined || (estados.length > 0 && estados.every(isAllClear));
   if (!habilitado) return null;
   const count = deportistas.reduce((total, athlete) => total + athlete.tareas.length, 0);
   return (
