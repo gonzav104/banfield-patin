@@ -288,4 +288,27 @@ describe('enrollment ficha with the module read only (M14)', () => {
     expect(main.queryByRole('textbox')).not.toBeInTheDocument();
     expect(writes()).toHaveLength(0);
   });
+
+  const unpaid = { requisitos: [
+    { codigo: 'LICENCIA_COMPETITIVA' as const, estado: 'FALTA' as const, detalle: [] },
+    { codigo: 'PAGO_LICENCIA' as const, estado: 'FALTA' as const, detalle: [] },
+  ] };
+
+  it('the checklist of a read-only procedure leads to the licences to look, never to register', async () => {
+    const { season, athlete } = setup({ estado: 'PENDIENTE' }, unpaid);
+    backend.modules = { empadronamiento: 'CONSULTA' };
+    await openFicha(athlete.id, season.id);
+    const checklist = await screen.findByRole('region', { name: 'Checklist federativo' });
+    expect(within(checklist).getAllByRole('link', { name: 'Ver las licencias' })).toHaveLength(2);
+    expect(within(checklist).queryByRole('link', { name: /Registrar/ })).not.toBeInTheDocument();
+  });
+
+  it('without receipt uploads the checklist does not offer to register a payment', async () => {
+    const { season, athlete } = setup({ estado: 'PENDIENTE' }, unpaid);
+    backend.modules = { cargaDocumentos: 'AUSENTE' };
+    await openFicha(athlete.id, season.id);
+    const checklist = await screen.findByRole('region', { name: 'Checklist federativo' });
+    expect(await within(checklist).findByRole('link', { name: 'Registrar la licencia' })).toBeInTheDocument();
+    expect(within(checklist).queryByRole('link', { name: 'Registrar el pago' })).not.toBeInTheDocument();
+  });
 });

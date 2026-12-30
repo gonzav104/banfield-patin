@@ -3901,7 +3901,7 @@ export class FakeBackend {
     const requests = on(this.solicitudesFamiliaDisponibles);
     const derived: Partial<Record<ModuleKey, ModuleState | 'AUSENTE'>> = role === 'ADMIN'
       ? {
-          competencias: 'ACTIVO', solicitudes: requests, responsabilidades: requests, correcciones: on(this.correctionsEnabled),
+          competencias: 'ACTIVO', confirmacionLista: 'ACTIVO', solicitudes: requests, responsabilidades: requests, correcciones: on(this.correctionsEnabled),
           empadronamiento: 'ACTIVO', altaResponsables: on(this.altaEnabled, 'CONSULTA'),
           gestionCuentas: on(this.accountsManagement.enabled, 'CONSULTA'), plantillas: 'ACTIVO', cargaPlantillas: 'ACTIVO', cargaDocumentos: on(this.documentUpload.enabled),
         }

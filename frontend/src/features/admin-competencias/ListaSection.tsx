@@ -319,6 +319,7 @@ function Content({ competitionId, preview, heading, onSaved }: {
   const [failure, setFailure] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const dialog = useDialog<string>();
+  const canConfirm = useModules().active('confirmacionLista');
   const draft = useWrite(async () => saveFile(await downloadDraft(competitionId), 'lista-buena-fe-borrador.xlsx'));
   const confirm = useWrite((revision: string) => confirmVersion(competitionId, revision));
   const report = (text: string | null) => { setDone(null); setFailure(text); };
@@ -351,17 +352,20 @@ function Content({ competitionId, preview, heading, onSaved }: {
       <Participants competitionId={competitionId} participants={preview.participantes} onError={report} onSaved={setDone} />
       <div>
         <h3 className="text-lg font-bold">Generar</h3>
-        <p className="text-sm text-muted">{preview.exportable ? 'Descargá el borrador, revisalo y después confirmá la versión definitiva.' : 'Completá los datos que faltan para poder generar la lista.'}</p>
+        <p className="text-sm text-muted">{preview.exportable ? (canConfirm ? 'Descargá el borrador, revisalo y después confirmá la versión definitiva.' : 'Podés descargar el borrador y revisarlo.') : 'Completá los datos que faltan para poder generar la lista.'}</p>
       </div>
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" disabled={!preview.exportable || draft.isPending}
           onClick={() => { report(null); draft.mutate(undefined, { onError: (e) => report(draftErrorText(ApiError.from(e))) }); }}>
           Descargar borrador
         </Button>
-        <Button disabled={!preview.exportable || confirm.isPending} onClick={(e) => { report(null); dialog.show(preview.revision, e.currentTarget); }}>
-          Confirmar versión definitiva
-        </Button>
+        {canConfirm ? (
+          <Button disabled={!preview.exportable || confirm.isPending} onClick={(e) => { report(null); dialog.show(preview.revision, e.currentTarget); }}>
+            Confirmar versión definitiva
+          </Button>
+        ) : null}
       </div>
+      {canConfirm ? null : <Alert tone="warning">El almacenamiento de archivos no está habilitado: por ahora no se puede confirmar la versión definitiva.</Alert>}
       <Versions competitionId={competitionId} onError={report} />
       {dialog.open ? (
         <ConfirmDialog title="Confirmar la versión definitiva" busy={confirm.isPending} returnFocus={dialog.open.trigger} onCancel={dialog.close}

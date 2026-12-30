@@ -34,7 +34,11 @@ export interface RequirementHelp {
 }
 
 /** What a pending requirement is waiting for and the screen where the administrator solves it (none when it depends on someone else). */
-export function requirementHelp({ codigo, estado, detalle }: Requirement, athleteId: string, seasonId: string): RequirementHelp {
+export function requirementHelp(
+  { codigo, estado, detalle }: Requirement, athleteId: string, seasonId: string,
+  /** What can be recorded today; a link never invites to register what cannot be (M14). */
+  can: { license: boolean; payment: boolean },
+): RequirementHelp {
   const sheet = `/admin/deportistas/${encodeURIComponent(athleteId)}`;
   const tab = (name: string) => `${sheet}?pestana=${name}&temporada=${encodeURIComponent(seasonId)}`;
   const complete = { to: `${sheet}/editar`, label: 'Completar los datos' };
@@ -49,10 +53,10 @@ export function requirementHelp({ codigo, estado, detalle }: Requirement, athlet
       return { text: missing.length > 0 ? `Falta: ${missing.join(', ')}.` : null, link: complete };
     }
     case 'LICENCIA_COMPETITIVA':
-      return { text: 'No hay una licencia Federativa o Nacional vigente.', link: { to: licenses, label: 'Registrar la licencia' } };
+      return { text: 'No hay una licencia Federativa o Nacional vigente.', link: { to: licenses, label: can.license ? 'Registrar la licencia' : 'Ver las licencias' } };
     case 'PAGO_LICENCIA':
       return detail === null
-        ? { text: 'El pago completo todavía no está registrado.', link: { to: licenses, label: 'Registrar el pago' } }
+        ? { text: 'El pago completo todavía no está registrado.', link: { to: licenses, label: can.payment ? 'Registrar el pago' : 'Ver las licencias' } }
         : { text: detail, link: { to: licenses, label: 'Ver las licencias' } };
     case 'RESPONSABLES':
       return detalle.includes('FECHA_NACIMIENTO_REQUERIDA')

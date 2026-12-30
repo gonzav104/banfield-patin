@@ -11,7 +11,7 @@ import { useFamilyAccount } from './account';
 import { ATHLETES_EXPANDED_SIZE, ATHLETES_PREVIEW_SIZE, isFamilyUnavailable } from './api';
 import { UPLOAD_DISABLED_TEXT } from './DocumentsSection';
 import { ErrorBlock, FamilyUnavailableNotice, LoadingBlock, NoAthletesNotice, NoFamilyNotice } from './FamilyStates';
-import { useAthletes, useMyFamily, useUploadAvailability } from './hooks';
+import { useAthletes, useMyFamily } from './hooks';
 import { identityKey, type FamilyIdentity } from './identity';
 
 function FamilyCard({ identity }: { identity: FamilyIdentity }) {
@@ -85,10 +85,10 @@ function AthletesSummary({ identity }: { identity: FamilyIdentity }) {
   const [expanded, setExpanded] = useState(false);
   const athletes = useAthletes(identity, 0, expanded ? ATHLETES_EXPANDED_SIZE : ATHLETES_PREVIEW_SIZE);
   const states = useFamilyPending(identity).data?.estados;
-  // Only a server that says uploads are off turns a missing document into plain information.
-  const availability = useUploadAvailability(identity);
-  const uploadEnabled = availability.data?.habilitada !== false;
-  const uploadOff = availability.data?.habilitada === false && !!states?.some((state) => state.estadoDni || state.apto);
+  // A family is asked to upload only once uploading is known to be on; until then the states are information.
+  const modules = useModules();
+  const uploadEnabled = modules.active('cargaDocumentos');
+  const uploadOff = modules.status === 'ready' && !uploadEnabled && !!states?.some((state) => state.estadoDni || state.apto);
   if (athletes.isPending) return <LoadingBlock label="Cargando deportistas…" />;
   if (athletes.isError) return <ErrorBlock error={athletes.error} onRetry={() => (expanded ? setExpanded(false) : void athletes.refetch())} />;
   const { contenido, totalElementos } = athletes.data;
@@ -106,7 +106,7 @@ function AthletesSummary({ identity }: { identity: FamilyIdentity }) {
       <ul className="space-y-3">
         {contenido.map((athlete) => (
           <AthleteCard key={athlete.id} athlete={athlete}>
-            {availability.isPending
+            {modules.status === 'loading'
               ? null
               : states?.filter((state) => state.deportistaId === athlete.id).map((state) => <AthleteStates key={state.deportistaId} state={state} uploadEnabled={uploadEnabled} />)}
           </AthleteCard>

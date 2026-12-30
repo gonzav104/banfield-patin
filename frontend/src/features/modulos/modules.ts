@@ -6,7 +6,7 @@ import { apiGet } from '@/lib/http';
 export const modulesKey = ['modulos'] as const;
 
 export type ModuleKey =
-  | 'competencias' | 'solicitudes' | 'responsabilidades' | 'correcciones' | 'empadronamiento' | 'perfil' | 'adultos' | 'contacto'
+  | 'competencias' | 'confirmacionLista' | 'solicitudes' | 'responsabilidades' | 'correcciones' | 'empadronamiento' | 'perfil' | 'adultos' | 'contacto'
   | 'altaResponsables' | 'gestionCuentas' | 'plantillas' | 'cargaPlantillas' | 'cargaDocumentos';
 
 export type ModuleState = 'ACTIVO' | 'CONSULTA';

@@ -85,14 +85,29 @@ describe('family dashboard (/familia)', () => {
     expect(screen.getByText(/La carga de documentos no está habilitada/)).toBeInTheDocument();
   });
 
+  it('while the modules cannot be read, never asks the family to upload what it cannot check', async () => {
+    const athletes = addAthletes(1);
+    backend.documentUpload.enabled = true;
+    backend.override('get', '/modulos', { status: 500, body: { codigo: 'ERROR', mensaje: 'x' } }, { once: false });
+    backend.override('get', '/familia/pendientes', {
+      status: 200,
+      body: { habilitado: true, deportistas: [], estados: [{ deportistaId: athletes[0]!.id, estadoDni: 'FALTA', apto: 'FALTA', empadronamiento: null }] },
+    }, { once: false });
+    renderApp('/familia');
+
+    expect(await screen.findByText('DNI sin registrar')).toBeInTheDocument();
+    expect(screen.queryByText(/Falta el/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Cargar/ })).not.toBeInTheDocument();
+  });
+
   it('downloads only what it shows, with no request per athlete', async () => {
     addAthletes(5);
     renderApp('/familia');
     await screen.findByText('5 vinculados');
     await waitFor(() => expect(portalUrls()).toContain('/familia/pendientes'));
 
-    // No switchable module is probed (M14), and competitions are off here, so their card asks for nothing.
-    expect([...portalUrls()].sort()).toEqual(['/familia/deportistas?page=0&size=3', '/familia/documentos/disponibilidad', '/familia/mi-familia', '/familia/pendientes']);
+    // No switchable module is probed (M14) and uploads are known from /modulos; competitions are off, so their card asks for nothing.
+    expect([...portalUrls()].sort()).toEqual(['/familia/deportistas?page=0&size=3', '/familia/mi-familia', '/familia/pendientes']);
     expect(backend.requests.filter((r) => r.url === '/modulos')).toHaveLength(1);
   });
 

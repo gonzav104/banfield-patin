@@ -99,6 +99,15 @@ describe('good-faith list', () => {
     expect(writes().map((r) => r.body)).toEqual([{ revision }]);
   });
 
+  it('without file storage says beforehand that no version can be confirmed, and keeps the draft', async () => {
+    backend.modules.confirmacionLista = 'AUSENTE';
+    stub();
+    open();
+    expect(await screen.findByText(/no se puede confirmar la versión definitiva/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Confirmar versión definitiva' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Descargar borrador' })).toBeEnabled();
+  });
+
   it('still offers the draft when a version cannot be stored', async () => {
     stub();
     backend.override('post', `${LIST}/versiones`, { status: 503, body: { codigo: 'ALMACEN_NO_DISPONIBLE', mensaje: 'x' } });
