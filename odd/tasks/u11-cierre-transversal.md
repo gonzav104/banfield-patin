@@ -319,3 +319,15 @@ Textual:
 - #206: el primer E2E falló porque el inicio de la familia hace menos lecturas; lista exacta actualizada en `c4b17cc`
   (40/40 en local con los dos specs del portal; CI en verde).
 - Pendiente del usuario: consentimiento de `gentle-ai review` para login y M14.
+
+**L21** (30/12, revisiones `gentle-ai review` con consentimiento del usuario; las tres aprobadas y reconocidas)
+- #203 `00137a8` (lente reliability): una sugerencia no bloqueante; la prueba del segundo rechazo en
+  `login-focus.test.tsx` no distingue el aviso nuevo del anterior. Queda para un cambio aparte.
+- #205 `5317961` (risk, reliability): una advertencia no bloqueante; falta probar el resumen de la ficha cuando el rol de la
+  aplicación no tiene SELECT sobre la tabla. Los permisos de `f6` y `u22-1` cubren las tablas consultadas.
+- #206 `da8d21d` y `c4b17cc` (resilience, reliability): ambas lentes advierten que `ListaSection` muestra «almacenamiento
+  no habilitado» sin comprobar que la lectura de módulos terminó. `ModuleRoute` no monta la pantalla si la lectura falla;
+  por código, solo podría verse un instante si cambia la cuenta con la pantalla abierta (no se probó en navegador). Sin
+  corregir; propuesta: condicionar el aviso a `status === 'ready'` en un cambio aparte.
+- #206 `5daa422` (78 archivos) queda **sin revisión RDD**: excede el presupuesto del revisor
+  (`lens_context_budget_exceeded`) y partirlo exigiría reescribir historia publicada. Tiene verificación independiente y CI.
