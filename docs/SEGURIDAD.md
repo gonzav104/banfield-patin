@@ -132,6 +132,7 @@ Sin parámetros y solo con sesión completa (anónimo `401`; ADMIN con segundo f
   ADMIN, que hoy es solo el comprobante de pago, exige también empadronamiento).
 - `cargaPlantillas` (solo ADMIN) acompaña a `plantillas`: cargar una plantilla y generar su prueba procesan un archivo, y exigen además
   la carga documental con almacenamiento; leerlas y activarlas no.
+- `confirmacionLista` (solo ADMIN): confirmar la versión definitiva de la lista de buena fe guarda su archivo y exige almacenamiento.
 - `CONSULTA`: la bandera está apagada, el backend permite hoy leer ese módulo y la escuela (ADMIN) o la familia (FAMILIA) tiene
   datos. Se comprueba con un único `EXISTS` acotado por módulo apagado, filtrado por la escuela o familia de la sesión.
 - Si las lecturas se rechazan con la bandera apagada, la clave se omite. El endpoint no habilita ni relaja ninguna lectura o

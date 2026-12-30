@@ -3,6 +3,7 @@ package com.banfieldpatin.backend.db;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 
@@ -13,6 +14,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.banfieldpatin.backend.competencias.CompetenciasPropiedades;
 import com.banfieldpatin.backend.compartido.error.ExcepcionNegocio;
@@ -33,6 +36,12 @@ import com.banfieldpatin.backend.usuarios.Rol;
 class ResumenDeportistaDbTest extends BaseVinculosDb {
 	@Autowired
 	ResumenDeportistaService resumen;
+	@Autowired
+	ChecklistDocumentalService checklist;
+	@Autowired
+	AptoFisicoService aptos;
+	@Autowired
+	PlatformTransactionManager transacciones;
 	UUID deportista;
 	UUID anterior;
 	UUID activa;
@@ -51,6 +60,42 @@ class ResumenDeportistaDbTest extends BaseVinculosDb {
 			jdbc.sql("DELETE FROM gestion_patin.empadronamiento WHERE escuela_id = :e").param("e", escuela).update();
 			jdbc.sql("DELETE FROM gestion_patin.deportista_temporada WHERE escuela_id = :e").param("e", escuela).update();
 		}
+	}
+
+	@Test
+	void withTheModulesOffOnlyTheHistoryThatExistsIsSummarised() {
+		var apagado = new ResumenDeportistaService(jdbc, checklist, aptos,
+				new EmpadronamientoPropiedades(false, Duration.ofSeconds(3)),
+				new CompetenciasPropiedades(false, Duration.ofSeconds(3)), true);
+		var vacio = apagado.consultar(admin, deportista, null);
+		assertThat(vacio.empadronamiento()).isNull();
+		assertThat(vacio.participaciones()).isNull();
+
+		// An enrolment keeps its history forever, so the rows are rolled back instead of deleted.
+		new TransactionTemplate(transacciones).executeWithoutResult(estado -> {
+			estado.setRollbackOnly();
+			sembrarHistoria();
+			var conHistoria = apagado.consultar(admin, deportista, null);
+			assertThat(conHistoria.empadronamiento()).isNotNull().isNotEqualTo("SIN_TRAMITE");
+			assertThat(conHistoria.participaciones()).extracting(p -> p.nombre()).containsExactly("Copa Sintetica");
+		});
+	}
+
+	private void sembrarHistoria() {
+		datos.licenciaVigente(escuelaA, deportista, activa, "FEDERATIVA", adminId);
+		jdbc.sql("""
+				INSERT INTO gestion_patin.empadronamiento (escuela_id, deportista_id, temporada_id, actualizado_por)
+				VALUES (:e, :d, :t, :a)
+				""").param("e", escuelaA).param("d", deportista).param("t", activa).param("a", adminId).update();
+		UUID competencia = jdbc.sql("""
+				INSERT INTO gestion_patin.competencia
+				    (escuela_id, temporada_id, nombre, tipo, lugar, fecha, fecha_limite_confirmacion, creado_por, actualizado_por)
+				VALUES (:e, :t, 'Copa Sintetica', 'APM', 'Lugar', DATE '2026-09-01', TIMESTAMPTZ '2026-08-01T00:00:00Z', :a, :a) RETURNING id
+				""").param("e", escuelaA).param("t", activa).param("a", adminId).query(UUID.class).single();
+		jdbc.sql("""
+				INSERT INTO gestion_patin.inscripcion_competencia (escuela_id, competencia_id, deportista_id, actualizado_por)
+				VALUES (:e, :c, :d, :a)
+				""").param("e", escuelaA).param("c", competencia).param("d", deportista).param("a", adminId).update();
 	}
 
 	@Test

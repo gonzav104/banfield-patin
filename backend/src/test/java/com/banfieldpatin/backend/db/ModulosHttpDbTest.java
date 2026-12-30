@@ -205,7 +205,7 @@ class ModulosHttpDbTest extends BaseDbTest {
 
 		assertThat(servicio.consultar(new UsuarioAutenticado(admin, escuela, null, Rol.ADMIN)).modulos().entrySet())
 				.allMatch(e -> e.getValue() == EstadoModulo.ACTIVO).extracting(Map.Entry::getKey)
-				.containsExactly("competencias", "solicitudes", "responsabilidades", "correcciones", "empadronamiento",
+				.containsExactly("competencias", "confirmacionLista", "solicitudes", "responsabilidades", "correcciones", "empadronamiento",
 						"altaResponsables", "gestionCuentas", "plantillas", "cargaPlantillas", "cargaDocumentos");
 		assertThat(servicio.consultar(new UsuarioAutenticado(usuario, escuela, familia, Rol.FAMILIA)).modulos().entrySet())
 				.allMatch(e -> e.getValue() == EstadoModulo.ACTIVO).extracting(Map.Entry::getKey)
@@ -230,6 +230,10 @@ class ModulosHttpDbTest extends BaseDbTest {
 				.containsEntry("plantillas", EstadoModulo.ACTIVO).doesNotContainKey("cargaPlantillas");
 		assertThat(servicio(jdbc, true, true, false).consultar(deAdmin).modulos()).doesNotContainKey("cargaPlantillas");
 		assertThat(servicio(jdbc, false, true, true).consultar(deAdmin).modulos()).doesNotContainKey("cargaPlantillas");
+		// Confirming a good-faith list stores its file.
+		assertThat(servicio(jdbc, true, true, false).consultar(deAdmin).modulos()).containsKey("competencias")
+				.doesNotContainKey("confirmacionLista");
+		assertThat(servicio(jdbc, true, false, true).consultar(deAdmin).modulos()).containsKey("confirmacionLista");
 	}
 
 	@Test

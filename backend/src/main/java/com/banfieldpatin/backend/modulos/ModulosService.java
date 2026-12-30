@@ -60,6 +60,7 @@ public class ModulosService {
 	private final boolean gestionCuentas;
 	private final boolean plantillas;
 	private final boolean carga;
+	private final boolean almacenamiento;
 
 	public ModulosService(JdbcClient jdbc, CompetenciasPropiedades competencias, SolicitudesFamiliaPropiedades solicitudes,
 			SolicitudesResponsabilidadesPropiedades responsabilidades, SolicitudesCorreccionesPropiedades correcciones,
@@ -80,6 +81,7 @@ public class ModulosService {
 		this.gestionCuentas = cuentas.gestionHabilitada();
 		this.plantillas = plantillas.habilitado();
 		this.carga = carga && almacenamiento; // the upload service needs the storage adapter
+		this.almacenamiento = almacenamiento;
 	}
 
 	public Modulos consultar(UsuarioAutenticado usuario) {
@@ -96,6 +98,8 @@ public class ModulosService {
 		var params = Map.<String, Object>of("escuela", escuela);
 		conConsulta(modulos, "competencias", competencias,
 				"SELECT 1 FROM gestion_patin.competencia WHERE escuela_id = :escuela", params);
+		// Confirming a good-faith list stores its file.
+		siActivo(modulos, "confirmacionLista", competencias && almacenamiento);
 		siActivo(modulos, "solicitudes", solicitudes);
 		siActivo(modulos, "responsabilidades", responsabilidades);
 		siActivo(modulos, "correcciones", correcciones);
