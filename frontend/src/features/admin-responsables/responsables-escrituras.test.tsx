@@ -148,6 +148,7 @@ describe('alta: confirmation, key and outcomes', () => {
 
   it('with the alta disabled shows an informational message, creates nothing and a later confirmation uses a NEW key', async () => {
     const { athlete } = seed();
+    backend.modules = { altaResponsables: 'ACTIVO' }; // switched off after the session read the modules
     backend.setAltaResponsables(false);
     open(athlete.id);
     let dialog = await openAlta();
@@ -344,5 +345,17 @@ describe('edit the declared type and revoke', () => {
     expect(await screen.findByText(/Estado vigente consultado/)).toBeInTheDocument();
     expect(backend.requests.filter((r) => r.url.endsWith('/revocar'))).toHaveLength(1);
     expect(backend.responsablesOf(athlete.id)[0]!.cerradoEn).not.toBeNull();
+  });
+});
+
+describe('alta switched off (M14)', () => {
+  it('says so before any form, and offers no way into one', async () => {
+    const { athlete } = seed();
+    backend.modules = { altaResponsables: 'CONSULTA' };
+    open(athlete.id);
+    await screen.findByRole('region', { name: 'Responsables vigentes' });
+    expect(await screen.findByText('El alta de responsables no está habilitada por el momento.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Agregar responsable' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

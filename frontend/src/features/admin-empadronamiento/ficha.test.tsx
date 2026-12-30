@@ -276,3 +276,16 @@ describe('enrollment ficha: opening the procedure', () => {
     expect(screen.getByRole('heading', { name: 'Todavía no se abrió el trámite' })).toBeInTheDocument();
   });
 });
+
+describe('enrollment ficha with the module read only (M14)', () => {
+  it('keeps the procedure readable, with the notice and no action', async () => {
+    const { season, athlete } = setup({ estado: 'PENDIENTE' });
+    backend.modules = { empadronamiento: 'CONSULTA' };
+    await openFicha(athlete.id, season.id);
+    expect(await screen.findByText('El empadronamiento está deshabilitado. Podés consultar, pero no registrar cambios.')).toBeInTheDocument();
+    const main = within(screen.getByRole('main'));
+    expect(main.queryByRole('button', { name: /Registrar|Marcar|Iniciar|Cambiar|Anular|Observar|Confirmar/ })).not.toBeInTheDocument();
+    expect(main.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(writes()).toHaveLength(0);
+  });
+});

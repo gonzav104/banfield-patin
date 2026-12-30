@@ -79,6 +79,18 @@ const pick = (file: File) => userEvent.upload(screen.getByLabelText(/^Elegir/), 
 const xlsx = (name = 'Modelo Nacional 2027.xlsx', size = 10) => new File([new Uint8Array(size)], name, { type: XLSX });
 
 describe('good-faith list templates', () => {
+  it('with file uploads off, offers neither the upload nor the trial and says why, keeping the rest', async () => {
+    backend.modules.cargaPlantillas = 'AUSENTE';
+    list({ ...none, version: '1', revisiones: [rev(1)] });
+    open();
+    const item = await revisionItem(1);
+    expect(screen.getByText(/La carga de archivos no está habilitada/)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/^Elegir/)).not.toBeInTheDocument();
+    expect(within(item).queryByRole('button', { name: /Descargar la prueba/ })).not.toBeInTheDocument();
+    expect(within(item).queryByText(/Para activarla/)).not.toBeInTheDocument();
+    expect(within(item).getByRole('button', { name: /Descargar el original/ })).toBeEnabled();
+  });
+
   it('opens from the competitions page on the active season and the National type', async () => {
     list(none);
     backend.signIn('marcos@example.com');

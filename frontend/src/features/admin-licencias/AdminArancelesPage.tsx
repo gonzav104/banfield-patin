@@ -1,3 +1,5 @@
+import { useModules } from '@/features/modulos/modules';
+import { WhenActive } from '@/features/modulos/Modules';
 import { ReadFailure } from '@/components/ui/read-failure';
 import { useUnsavedChangesGuard } from '@/features/admin-familias/useUnsavedChangesGuard';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
@@ -25,6 +27,7 @@ const BACK = 'inline-flex min-h-11 items-center text-sm font-semibold text-accen
 
 function TariffRow({ seasonId, type, tariff, busy, stale, onBusy, onTyped }: { onTyped: (type: LicenseType, typed: boolean) => void; stale: boolean; seasonId: string; type: LicenseType; tariff: Tariff | undefined; busy: boolean; onBusy: (value: boolean) => void }) {
   const save = useSetTariff(seasonId);
+  const writable = useModules().active('empadronamiento');
   const [text, setText] = useState('');
   const [message, setMessage] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -55,14 +58,14 @@ function TariffRow({ seasonId, type, tariff, busy, stale, onBusy, onTyped }: { o
       </div>
       {message && !stale ? <Alert tone="error">{message}</Alert> : null}
       {saved ? <Alert tone="success">Arancel guardado.</Alert> : null}
-      <form noValidate onSubmit={submit} className="flex flex-wrap items-end gap-3">
+      {writable ? <form noValidate onSubmit={submit} className="flex flex-wrap items-end gap-3">
         <div className="w-full sm:w-44">
           <label htmlFor={id} className="mb-1 block text-sm font-semibold">{TARIFF_AMOUNT_LABEL}</label>
           <Input id={id} inputMode="decimal" autoComplete="off" value={text} disabled={busy} aria-describedby={`${id}-title`}
             onChange={(e) => { setText(e.target.value); setSaved(false); }} />
         </div>
         <Button type="submit" disabled={busy || stale}>{TARIFF_SAVE}</Button>
-      </form>
+      </form> : null}
     </li>
   );
 }
@@ -90,7 +93,7 @@ function Tariffs({ seasonId }: { seasonId: string }) {
       <header>
         <p className="text-sm font-semibold text-accent-fg">Administración{season ? ` · Temporada ${season.anio}` : ''}</p>
         <h1 tabIndex={-1} className="mt-1 text-3xl font-extrabold tracking-tight">{TARIFFS_TITLE}</h1>
-        <p className="mt-2 text-muted">{TARIFFS_INTRO}</p>
+        <WhenActive module="empadronamiento"><p className="mt-2 text-muted">{TARIFFS_INTRO}</p></WhenActive>
       </header>
       </div>
       {error ? (

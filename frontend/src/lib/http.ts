@@ -40,6 +40,14 @@ function requestPath(error: unknown): string {
   return url.split('?')[0] ?? '';
 }
 
+// Every code the backend answers when a switched-off module is asked for something: what was offered is out of date.
+const MODULE_OFF_CODE = /_DESHABILITAD[OA]S?$/;
+let moduleOffListener: (() => void) | null = null;
+
+export function setModuleOffListener(listener: (() => void) | null): void {
+  moduleOffListener = listener;
+}
+
 /** Normalises a failed request into an ApiError and raises the session events it implies. */
 function rejectAsApiError(error: unknown): Promise<never> {
   const apiError = ApiError.from(error);
@@ -50,6 +58,7 @@ function rejectAsApiError(error: unknown): Promise<never> {
       sessionEventListener?.('suspect');
     }
   }
+  if (apiError.code !== null && MODULE_OFF_CODE.test(apiError.code)) moduleOffListener?.();
   return Promise.reject(apiError);
 }
 

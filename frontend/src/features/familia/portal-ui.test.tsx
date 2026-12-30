@@ -91,8 +91,9 @@ describe('family dashboard (/familia)', () => {
     await screen.findByText('5 vinculados');
     await waitFor(() => expect(portalUrls()).toContain('/familia/pendientes'));
 
-    // The last three only ask each switchable module whether it is on (M14).
-    expect([...portalUrls()].sort()).toEqual(['/familia/competencias?situacion=PENDIENTES&page=0&size=3', '/familia/deportistas?page=0&size=3', '/familia/documentos/disponibilidad', '/familia/mi-familia', '/familia/pendientes', '/familia/solicitudes/correcciones?page=0&size=1', '/familia/solicitudes/deportistas', '/familia/solicitudes/responsabilidades?page=0&size=1']);
+    // No switchable module is probed (M14), and competitions are off here, so their card asks for nothing.
+    expect([...portalUrls()].sort()).toEqual(['/familia/deportistas?page=0&size=3', '/familia/documentos/disponibilidad', '/familia/mi-familia', '/familia/pendientes']);
+    expect(backend.requests.filter((r) => r.url === '/modulos')).toHaveLength(1);
   });
 
   it('tells an account without a family apart, and requests nothing from /api/familia', async () => {

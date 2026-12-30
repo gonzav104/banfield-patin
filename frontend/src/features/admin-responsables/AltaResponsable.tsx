@@ -1,3 +1,4 @@
+import { useModules } from '@/features/modulos/modules';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Alert } from '@/components/ui/alert';
@@ -12,7 +13,7 @@ import { forgetAttempt, pendingAttempt, rememberAttempt } from './attempts';
 import { useCandidates, useCreateResponsable, useObserveCandidate } from './hooks';
 import {
   ADD_BACK, ADD_BUTTON, ADD_CANDIDATES_EMPTY, ADD_CANDIDATES_INTRO, ADD_CANDIDATES_LEGEND, ADD_CANDIDATES_LOADING, ADD_CONFIRM, ADD_CONFLICT,
-  ADD_CONSULT, ADD_CONSULTED, ADD_PENDING_BLOCK, ADD_CONTINUE, ADD_DISABLED, ADD_DONE, ADD_DONE_REPLAY, ADD_OBSERVING, ADD_REJECTED, ADD_RETRY_SAME, ADD_SENDING,
+  ADD_CONSULT, ADD_CONSULTED, ADD_PENDING_BLOCK, ADD_CONTINUE, ADD_DISABLED, ADD_NOT_OFFERED, ADD_DONE, ADD_DONE_REPLAY, ADD_OBSERVING, ADD_REJECTED, ADD_RETRY_SAME, ADD_SENDING,
   ADD_STALE, ADD_TIPO_HELP, ADD_TIPO_LABEL, ADD_TITLE, ADD_UNCERTAIN, responsablesErrorMessage,
 } from './messages';
 
@@ -51,6 +52,7 @@ export function AltaResponsable({ athleteId, athleteActive, disabled, onDone }: 
   const observe = useObserveCandidate(athleteId);
   const create = useCreateResponsable(athleteId);
   const busy = create.isPending || observe.isPending;
+  const modules = useModules();
   const pendingBlocked = pendingAttempt(linkIdentity(client), athleteId) !== undefined;
 
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
@@ -124,6 +126,10 @@ export function AltaResponsable({ athleteId, athleteActive, disabled, onDone }: 
   }
 
   const chosen = candidates.data?.find((c) => c.tutorId === selected);
+  // Said before any form (M14). A dialog already open stays, with whatever the server answered.
+  if (!open && !modules.active('altaResponsables')) {
+    return modules.status === 'ready' ? <p className="text-sm text-muted">{ADD_NOT_OFFERED}</p> : null;
+  }
   return (
     <>
       <Button type="button" disabled={disabled || !athleteActive || busy} onClick={openDialog}>{ADD_BUTTON}</Button>

@@ -1,3 +1,4 @@
+import { useModules } from '@/features/modulos/modules';
 import { ReadFailure } from '@/components/ui/read-failure';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
@@ -372,6 +373,7 @@ function Screen({ target }: { target: Target }) {
   const submission = preparation?.envio;
   // Kept here because the open submission is unmounted once it closes, and the notice must not be lost with it.
   const [pressed, setPressed] = useState<string | null>(null);
+  const writable = useModules().active('empadronamiento');
 
   return (
     <div className="max-w-5xl space-y-6">
@@ -399,7 +401,9 @@ function Screen({ target }: { target: Target }) {
             </p>
           ) : null}
           {submission?.estado === 'ANULADO' && submission.id === pressed ? <Alert tone="error">{SENT_BUT_ANNULLED}</Alert> : null}
-          {submission && isOpen(submission) ? (
+          {!writable ? (
+            submission && isOpen(submission) ? <p className="text-sm" role="status">Envío: <strong>{SUBMISSION_LABELS[submission.estado]}</strong>.</p> : null
+          ) : submission && isOpen(submission) ? (
             <OpenSubmission key={submission.id} // the same submission keeps what was typed when an attempt fails and its version changes
               target={target} preparation={preparation} submission={submission} onPressed={setPressed} />
           ) : preparation.estadoTramite === 'PRESENTADO' || preparation.estadoTramite === 'EMPADRONADO' ? (

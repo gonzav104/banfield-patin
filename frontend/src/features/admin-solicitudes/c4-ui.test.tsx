@@ -29,6 +29,7 @@ const detalle = {
 afterEach(cleanup);
 it('muestra referencias y exige confirmación explícita, sin repetir tras conflicto', async () => {
   const backend = createBackend().habilitarSolicitudesFamilia().signIn(admin.email);
+  backend.modules = { solicitudes: 'ACTIVO', responsabilidades: 'ACTIVO', correcciones: 'ACTIVO', altaResponsables: 'ACTIVO' };
   backend.override('get', ruta, { status: 200, body: detalle }, { once: false });
   backend.override(
     'post',
@@ -48,6 +49,7 @@ it('muestra referencias y exige confirmación explícita, sin repetir tras confl
 });
 it('impide confirmar cuando perdió elegibilidad y permite observar', async () => {
   const backend = createBackend().habilitarSolicitudesFamilia().signIn(admin.email);
+  backend.modules = { solicitudes: 'ACTIVO', responsabilidades: 'ACTIVO', correcciones: 'ACTIVO', altaResponsables: 'ACTIVO' };
   backend.override('get', ruta, { status: 200, body: { ...detalle, elegible: false } });
   renderApp(ruta);
   expect(await screen.findByText(/perdió elegibilidad/)).toBeVisible();
@@ -56,6 +58,7 @@ it('impide confirmar cuando perdió elegibilidad y permite observar', async () =
 });
 it('muestra los nombres del propio detalle sin consultar la ficha de la familia', async () => {
   const backend = createBackend().habilitarSolicitudesFamilia().signIn(admin.email);
+  backend.modules = { solicitudes: 'ACTIVO', responsabilidades: 'ACTIVO', correcciones: 'ACTIVO', altaResponsables: 'ACTIVO' };
   backend.override('get', ruta, { status: 200, body: detalle });
   renderApp(ruta);
   expect(await screen.findByText('Ana Ejemplo')).toBeVisible();
@@ -64,6 +67,7 @@ it('muestra los nombres del propio detalle sin consultar la ficha de la familia'
 });
 it('no muestra nombres ni acciones cuando el detalle responde 403', async () => {
   const backend = createBackend().habilitarSolicitudesFamilia().signIn(admin.email);
+  backend.modules = { solicitudes: 'ACTIVO', responsabilidades: 'ACTIVO', correcciones: 'ACTIVO', altaResponsables: 'ACTIVO' };
   backend.override('get', ruta, { status: 403, body: { codigo: 'PROHIBIDO' } });
   renderApp(ruta);
   expect(await screen.findByRole('alert')).toBeVisible();
@@ -74,6 +78,7 @@ it('no muestra nombres ni acciones cuando el detalle responde 403', async () => 
 
 it('permite regresar a C3 si responsabilidades está deshabilitado, sin perder filtros', async () => {
   const backend = createBackend().habilitarSolicitudesFamilia().signIn(admin.email);
+  backend.modules = { solicitudes: 'ACTIVO', responsabilidades: 'ACTIVO', correcciones: 'ACTIVO', altaResponsables: 'ACTIVO' };
   const bandeja = '/admin/solicitudes-familiares';
   backend.override(
     'get',
@@ -93,6 +98,7 @@ it('permite regresar a C3 si responsabilidades está deshabilitado, sin perder f
 });
 it.each([500, 501])('valida longitud recortada C4 de %i caracteres sin truncar', async (longitud) => {
   const backend = createBackend().habilitarSolicitudesFamilia().signIn(admin.email);
+  backend.modules = { solicitudes: 'ACTIVO', responsabilidades: 'ACTIVO', correcciones: 'ACTIVO', altaResponsables: 'ACTIVO' };
   backend.override('get', ruta, { status: 200, body: detalle }, { once: false });
   backend.override(
     'post',

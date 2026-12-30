@@ -1,3 +1,5 @@
+import { WhenActive } from '@/features/modulos/Modules';
+import { useModules } from '@/features/modulos/modules';
 import { ReadFailure } from '@/components/ui/read-failure';
 import { useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
@@ -61,6 +63,8 @@ function LicenseCard({ license, athleteId, seasonId, previous, onBusy, busy, sta
   const effective = useMakeEffective(athleteId, seasonId);
   const cancel = useCancelChange(athleteId, seasonId);
   const [observation, setObservation] = useState('');
+  const modules = useModules();
+  const writable = modules.active('empadronamiento');
   const [reason, setReason] = useState('');
   const [message, setMessage] = useState<string | null>(null);
   const [dialog, setDialog] = useState<{ kind: 'effective' | 'cancel'; version: string } | null>(null);
@@ -68,8 +72,8 @@ function LicenseCard({ license, athleteId, seasonId, previous, onBusy, busy, sta
   const trigger = useRef<HTMLElement | null>(null);
   const sending = useRef(false);
   const active = license.situacion === 'VIGENTE' || license.situacion === 'PENDIENTE_REEMPLAZO';
-  const actions = active ? ACTIONS_BY_STATE[license.estado] : [];
-  const unpaid = active && license.pago === null;
+  const actions = writable && active ? ACTIONS_BY_STATE[license.estado] : [];
+  const unpaid = writable && active && license.pago === null;
   const pending = license.situacion === 'PENDIENTE_REEMPLAZO';
   const cancellable = pending && license.estado === 'PENDIENTE' && license.pago === null;
 
@@ -155,11 +159,13 @@ function LicenseCard({ license, athleteId, seasonId, previous, onBusy, busy, sta
               </div>
             </section>
           ) : null}
-          {unpaid ? <PaymentForm athleteId={athleteId} seasonId={seasonId} license={license} busy={busy} stale={stale} onBusy={onBusy} /> : null}
+          {!unpaid ? null : modules.active('cargaDocumentos')
+            ? <PaymentForm athleteId={athleteId} seasonId={seasonId} license={license} busy={busy} stale={stale} onBusy={onBusy} />
+            : <Alert tone="info">La carga documental no está habilitada: por ahora no se puede registrar el pago.</Alert>}
         </div>
       ) : null}
 
-      {pending ? (
+      {writable && pending ? (
         <div className="space-y-2 border-t border-line pt-4">
           <div className="flex flex-wrap gap-2">
             <Button type="button" disabled={busy || stale || license.estado !== 'APROBADA' || license.pago === null}
@@ -180,7 +186,7 @@ function LicenseCard({ license, athleteId, seasonId, previous, onBusy, busy, sta
 
       <History license={license} />
 
-      {dialog?.kind === 'effective' ? (
+      {writable && dialog?.kind === 'effective' ? (
         <ConfirmDialog title={EFFECTIVE_TITLE} busy={busy} returnFocus={trigger.current} description={<p>{EFFECTIVE_TEXT}</p>} onCancel={() => setDialog(null)}>
           {problem ? <Alert tone="error">{problem}</Alert> : null}
           <Button type="button" disabled={busy} onClick={() => run((done) => effective.mutate({ licenseId: license.id, version: dialog.version }, { onSuccess: done.ok, onError: done.fail, onSettled: finish }))}>
@@ -188,7 +194,7 @@ function LicenseCard({ license, athleteId, seasonId, previous, onBusy, busy, sta
           </Button>
         </ConfirmDialog>
       ) : null}
-      {dialog?.kind === 'cancel' ? (
+      {writable && dialog?.kind === 'cancel' ? (
         <ConfirmDialog title={CANCEL_TITLE} busy={busy} returnFocus={trigger.current} description={<p>{CANCEL_TEXT}</p>} onCancel={() => setDialog(null)}>
           {problem ? <Alert tone="error">{problem}</Alert> : null}
           <div>
@@ -313,7 +319,11 @@ function Licenses({ athleteId, seasonId }: { athleteId: string; seasonId: string
         readError ? null : <LoadingBlock label="Cargando las licencias…" />
       ) : (
         <>
-          {!current && !pendingChange ? <RegisterSection athleteId={athleteId} seasonId={seasonId} busy={busy || stale} onBusy={setBusy} /> : null}
+          {!current && !pendingChange ? (
+            <WhenActive module="empadronamiento" otherwise={<h2 className="text-xl font-bold">{NO_LICENSE_TITLE}</h2>}>
+              <RegisterSection athleteId={athleteId} seasonId={seasonId} busy={busy || stale} onBusy={setBusy} />
+            </WhenActive>
+          ) : null}
           {current || pendingChange ? (
             <section aria-labelledby="current-title" className="space-y-3">
               <h2 id="current-title" className="text-xl font-bold">Licencia de la temporada</h2>
@@ -323,7 +333,9 @@ function Licenses({ athleteId, seasonId }: { athleteId: string; seasonId: string
                     previous={license.situacion === 'PENDIENTE_REEMPLAZO' ? current : undefined} />
                 ))}
               </ul>
-              {current && current.tipo === 'FEDERATIVA' && !pendingChange ? <ChangeSection athleteId={athleteId} seasonId={seasonId} busy={busy || stale} onBusy={setBusy} /> : null}
+              {current && current.tipo === 'FEDERATIVA' && !pendingChange ? (
+                <WhenActive module="empadronamiento"><ChangeSection athleteId={athleteId} seasonId={seasonId} busy={busy || stale} onBusy={setBusy} /></WhenActive>
+              ) : null}
             </section>
           ) : null}
           <section aria-labelledby="past-title" className="space-y-3">

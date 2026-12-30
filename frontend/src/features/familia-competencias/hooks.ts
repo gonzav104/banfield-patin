@@ -12,12 +12,12 @@ export const competitionKeys = {
 };
 
 /** Same guards as the other family sections; `gcTime: 0`: nothing is kept once no screen shows it. */
-export function useCompetitions(identity: FamilyIdentity | null, situation: Situation, page: number, size: number) {
+export function useCompetitions(identity: FamilyIdentity | null, situation: Situation, page: number, size: number, enabled = true) {
   const key = competitionKeys.page(identity, situation, page, size);
   return useQuery({
     queryKey: key,
     queryFn: () => fetchCompetitions(situation, page, size),
-    enabled: !!identity?.familyId,
+    enabled: enabled && !!identity?.familyId,
     staleTime: 30_000,
     gcTime: 0,
     // The previous page stays while the next one loads, only within the same identity and situation.
@@ -26,8 +26,8 @@ export function useCompetitions(identity: FamilyIdentity | null, situation: Situ
 }
 
 /** What the menu, the home card and the counts of the section share: one request, one set of numbers. */
-export function useCompetitionsSummary(identity: FamilyIdentity | null) {
-  return useCompetitions(identity, 'PENDIENTES', 0, COMPETITIONS_PREVIEW_SIZE);
+export function useCompetitionsSummary(identity: FamilyIdentity | null, enabled = true) {
+  return useCompetitions(identity, 'PENDIENTES', 0, COMPETITIONS_PREVIEW_SIZE, enabled);
 }
 
 const sameSummary = (a: CompetitionsSummary, b: CompetitionsSummary) =>

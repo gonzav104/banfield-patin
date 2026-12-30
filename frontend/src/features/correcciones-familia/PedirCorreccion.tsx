@@ -1,12 +1,11 @@
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { useFamilyAccount } from '@/features/familia/account';
-import { useCorrectionsOffered } from '@/features/familia/modules';
+import { useModules } from '@/features/modulos/modules';
 import { newAdultCorrectionPath, newCorrectionPath, type SegmentoCorreccion } from './rutas';
 
 /** Neither button is offered while corrections are switched off (M14). */
 function useOffered() {
-  return useCorrectionsOffered(useFamilyAccount()?.identity ?? null);
+  return useModules().active('correcciones');
 }
 
 /** A button, not a link: the athlete sheet never writes the athlete's id into the page. */

@@ -1,3 +1,4 @@
+import { useModules } from '@/features/modulos/modules';
 import { useEffect, useRef, useState } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { ErrorNotice } from '@/components/ui/error-notice';
@@ -132,6 +133,7 @@ export function ConsolidadoSection({ competitionId, state, view, onView }: {
   onView: (view: ConsolidatedParams) => void;
 }) {
   const { response, uncalled, page } = view;
+  const writable = useModules().active('competencias');
   const [history, setHistory] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const dialog = useDialog<Action>();
@@ -191,13 +193,13 @@ export function ConsolidadoSection({ competitionId, state, view, onView }: {
                   ) : null}
                   <Warnings codes={row.advertencias} />
                   <div className="flex flex-wrap gap-2 max-sm:gap-1">
-                    {state === 'ABIERTA' && row.convocado ? (
+                    {writable && state === 'ABIERTA' && row.convocado ? (
                       <>
                         <Button variant="outline" className="max-sm:px-2.5" aria-label={`Registrar respuesta de ${name}`} onClick={(e) => { setFailure(null); dialog.show({ kind: 'answer', row }, e.currentTarget); }}><span>Registrar<span className="max-sm:hidden"> respuesta</span></span></Button>
                         <Button variant="outline" className="max-sm:px-2.5" aria-label={`Desconvocar a ${name}`} onClick={(e) => { setFailure(null); dialog.show({ kind: 'uncall', row }, e.currentTarget); }}>Desconvocar</Button>
                       </>
                     ) : null}
-                    {state === 'BORRADOR' && row.convocado ? (
+                    {writable && state === 'BORRADOR' && row.convocado ? (
                       <Button variant="outline" aria-label={`Quitar a ${name}`} disabled={remove.isPending} onClick={() => remove.mutate(row)}>Quitar</Button>
                     ) : null}
                     <Button variant="ghost" className="max-sm:px-2.5" aria-label={`Historial de ${name}`} aria-expanded={history === row.id} onClick={() => setHistory(history === row.id ? null : row.id)}>Historial</Button>
@@ -209,7 +211,7 @@ export function ConsolidadoSection({ competitionId, state, view, onView }: {
           </ul>
         )}
       </PagedList>
-      {dialog.open ? (
+      {writable && dialog.open ? (
         <ActionDialog competitionId={competitionId} action={dialog.open.value} trigger={dialog.open.trigger} onClose={dialog.close} onFailure={setFailure} />
       ) : null}
     </section>

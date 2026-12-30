@@ -18,6 +18,7 @@ describe('role menus (U4)', () => {
   it('FAMILIA: approved groups, no administration entry, and «Competencias» only when the module is on', async () => {
     backend.habilitarSolicitudesFamilia();
     backend.correctionsEnabled = true;
+    backend.modules = { responsabilidades: 'ACTIVO' };
     backend.signIn(family.email);
     renderApp('/familia');
     await screen.findByRole('link', { name: 'Correcciones de datos' });
@@ -32,6 +33,7 @@ describe('role menus (U4)', () => {
   it('FAMILIA: highlights the entry of a nested page and the breadcrumbs name it', async () => {
     backend.habilitarSolicitudesFamilia();
     backend.correctionsEnabled = true;
+    backend.modules = { responsabilidades: 'ACTIVO' };
     backend.signIn(family.email);
     renderApp('/familia/responsabilidades');
     await screen.findByRole('link', { name: 'Responsabilidades' });

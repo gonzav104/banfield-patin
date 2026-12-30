@@ -20,6 +20,7 @@ const lecturas = () => backend.requests.filter((r) => r.method === 'get' && r.ur
 
 beforeEach(() => {
   backend = createBackend();
+  backend.modules = { solicitudes: 'ACTIVO', responsabilidades: 'ACTIVO', correcciones: 'ACTIVO', altaResponsables: 'ACTIVO' };
   backend.signIn(admin.email);
 });
 afterEach(cleanup);
@@ -34,7 +35,7 @@ it('llega desde el menú y muestra datos declarados y coincidencia solo al abrir
   backend.habilitarSolicitudesFamilia()
     .agregarSolicitudAdmin(familiaId, base, { datosDeclarados: declarados, relacionDeclarada: 'Madre', coincidencia });
   renderApp('/admin');
-  await userEvent.click(await screen.findByRole('link', { name: 'Solicitudes familiares' }));
+  await userEvent.click(await screen.findByRole('link', { name: /^Solicitudes familiares/ }));
   expect(await screen.findByText('1 pendiente de revisión')).toBeVisible();
   expect(screen.queryByText('45123456')).not.toBeInTheDocument();
   // The menu asks for every type, pending only, with a single read.

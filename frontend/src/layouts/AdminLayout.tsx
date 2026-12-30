@@ -1,6 +1,7 @@
 import { useLocation } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
 import { useSession } from '@/features/auth/session';
+import { ModulesError } from '@/features/modulos/Modules';
 import { useModuleNotice } from './module-notice';
 import { useAdminShell } from './nav-counters';
 import { AppShell } from './shell/AppShell';
@@ -24,6 +25,7 @@ export function AdminLayout() {
               No pudimos actualizar tu sesión. Mostramos la última información conocida.
             </Alert>
           ) : null}
+          <ModulesError />
           {moduleNotice ? (
             <Alert tone="warning" className="mb-4">
               {moduleNotice}

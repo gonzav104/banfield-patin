@@ -1,3 +1,5 @@
+import { useModules, type ModuleKey } from '@/features/modulos/modules';
+import { UNAVAILABLE } from '@/features/modulos/messages';
 import { ReadFailure } from '@/components/ui/read-failure';
 import { useQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
@@ -20,7 +22,7 @@ import { estadoSolicitud } from '@/features/solicitudes-familia/lectura';
 import { ApiError } from '@/lib/api-error';
 import { claveAdminSolicitudes, consultarBandeja, consultarDetalleAdmin, esCorreccion, esCorreccionAdulto, esResponsabilidad,
   esTipoCorreccion, filtrosTipo, rutaAdminSolicitudes, uuidSolicitud, type DatosDeclarados, type DetalleAdminResponsabilidad,
-  type DetalleAdminSolicitud, type FiltroTipo, type FiltrosBandeja } from './api';
+  type DetalleAdminSolicitud, type FiltroTipo, type FiltrosBandeja, type TipoSolicitud } from './api';
 import { fechaLocal, filasCoincidencia } from './comparacion';
 import { schoolDateTime } from '@/lib/school-time';
 import { Encabezado, etiquetasTipoBandeja } from './Encabezado';
@@ -38,6 +40,12 @@ const banderasApagadas = new Map([
 const etiquetasFiltroTipo: Record<FiltroTipo, string> = { TODAS: 'Todas las solicitudes', ...etiquetasTipoBandeja };
 // A URL without a type keeps meaning incorporation, as saved links expect; the menu asks for TODAS explicitly.
 const tipoDe = (valor: string | null): FiltroTipo => filtrosTipo.safeParse(valor).data ?? 'TODAS';
+
+/** The module each request type belongs to: only those the backend offers can be filtered. */
+const moduloTipo: Record<TipoSolicitud, ModuleKey> = {
+  ALTA_DEPORTISTA: 'solicitudes', RESPONSABILIDAD: 'responsabilidades', CORRECCION_IDENTIDAD: 'correcciones',
+  CORRECCION_CONTACTO: 'correcciones', CORRECCION_IDENTIDAD_ADULTO: 'correcciones',
+};
 
 const COLUMNAS = 'md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.1fr)]';
 
@@ -68,7 +76,12 @@ function Bandeja({ cuenta }: { cuenta: string }) {
   const [params, cambiarParams] = useSearchParams();
   const [selector, cambiarSelector] = useState(false);
   const [elegida, cambiarElegida] = useState<{ id: string; nombre: string } | null>(null);
-  const filtros = filtrosDe(params);
+  const pedidos = filtrosDe(params);
+  const modules = useModules();
+  const ofrecido = (tipo: FiltroTipo) => tipo === 'TODAS' || modules.offered(moduloTipo[tipo]);
+  // A saved address may name a type that is no longer offered: it is said, and the offered ones are shown.
+  const tipoNoOfrecido = ofrecido(pedidos.tipo ?? 'TODAS') ? null : moduloTipo[pedidos.tipo as TipoSolicitud];
+  const filtros = tipoNoOfrecido ? { ...pedidos, tipo: 'TODAS' as const } : pedidos;
   const consulta = useQuery({ queryKey: [...claveAdminSolicitudes(cuenta), 'bandeja', filtros],
     queryFn: () => consultarBandeja(filtros), retry: false, gcTime: 0 });
   const pagina = consulta.data;
@@ -100,7 +113,7 @@ function Bandeja({ cuenta }: { cuenta: string }) {
           {estadoSolicitud.options.map((estado) => <option key={estado} value={estado}>{etiquetasEstadoAdmin[estado]}</option>)}
         </FilterSelect>
         <FilterSelect id="tipo-bandeja" label="Tipo de solicitud" value={filtros.tipo ?? 'TODAS'} onChange={(valor) => filtrar({ pagina: 0, tipo: tipoDe(valor) })}>
-          {filtrosTipo.options.map((tipo) => <option key={tipo} value={tipo}>{etiquetasFiltroTipo[tipo]}</option>)}
+          {filtrosTipo.options.filter(ofrecido).map((tipo) => <option key={tipo} value={tipo}>{etiquetasFiltroTipo[tipo]}</option>)}
         </FilterSelect>
         <div className="flex min-w-0 flex-wrap gap-2">
           <Button variant="outline" aria-expanded={selector} onClick={() => cambiarSelector(!selector)}>Filtrar por familia</Button>
@@ -109,6 +122,7 @@ function Bandeja({ cuenta }: { cuenta: string }) {
           )}
         </div>
       </FilterPanel>
+      {tipoNoOfrecido && <Alert>{UNAVAILABLE[tipoNoOfrecido]}</Alert>}
       {filtros.familiaId && <p className="break-words text-sm">{nombreFamilia ? 'Familia: ' + nombreFamilia : 'Resultados de una sola familia'}</p>}
       {selector && <FiltroFamilia cuenta={cuenta} cerrar={() => cambiarSelector(false)} elegir={(familia) => {
         cambiarElegida(familia); cambiarSelector(false); filtrar({ familiaId: familia.id, pagina: 0 });

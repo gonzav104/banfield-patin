@@ -3,8 +3,9 @@ import { useMemo } from 'react';
 import { fetchAdminHome } from '@/features/admin-inicio/api';
 import { adminHomeKey } from '@/features/admin-inicio/key';
 import { useSession } from '@/features/auth/session';
+import { useModules } from '@/features/modulos/modules';
 import { ADMIN_SHELL } from './admin-nav';
-import { withBadges, type ShellConfig } from './shell/nav';
+import { withBadges, withoutPaths, type ShellConfig } from './shell/nav';
 
 /** Counters are a hint, never a screen: a stale or failed read simply shows no number. */
 const COUNTER_STALE_MS = 60_000;
@@ -26,12 +27,18 @@ export function useAdminShell(): ShellConfig {
   const documents = home.data?.documentosPorRevisar;
   const aptos = home.data?.aptosPendientes;
   const requests = home.data?.solicitudesFamiliaresPendientes;
+  const modules = useModules();
+  const off = [
+    !(modules.offered('solicitudes') || modules.offered('responsabilidades') || modules.offered('correcciones')) && '/admin/solicitudes-familiares',
+    !modules.offered('empadronamiento') && '/admin/empadronamiento',
+    !modules.offered('competencias') && '/admin/competencias',
+  ].filter(Boolean).join(' ');
   return useMemo(
-    () => withBadges(ADMIN_SHELL, {
+    () => withBadges(withoutPaths(ADMIN_SHELL, off ? off.split(' ') : []), {
       '/admin/solicitudes-familiares': requests,
       '/admin/documentos/pendientes': documents,
       '/admin/aptos/pendientes': aptos,
     }),
-    [requests, documents, aptos],
+    [off, requests, documents, aptos],
   );
 }

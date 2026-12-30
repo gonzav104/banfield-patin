@@ -6,6 +6,8 @@ import { fetchAdminHome } from '@/features/admin-inicio/api';
 import { useAdminShell } from './nav-counters';
 
 vi.mock('@/features/admin-inicio/api', () => ({ fetchAdminHome: vi.fn() }));
+// Every module offered: these tests are about the counters.
+vi.mock('@/features/modulos/modules', () => ({ useModules: () => ({ offered: () => true, active: () => true }) }));
 vi.mock('@/features/auth/session', () => ({ useSession: () => ({ status: 'authenticated', user: { rol: 'ADMIN' } }) }));
 
 const home = (over: Partial<Awaited<ReturnType<typeof fetchAdminHome>>> = {}) => ({

@@ -258,3 +258,14 @@ describe('licenses page (mock backend)', () => {
     expect(await screen.findByRole('heading', { name: 'Licencia Federativa' })).toBeInTheDocument();
   });
 });
+
+describe('licenses page with enrollment read only (M14)', () => {
+  it('shows the registered licence and offers neither to register nor to change it', async () => {
+    const { season, athlete } = setup(() => [{ tipo: 'FEDERATIVA' }]);
+    backend.modules = { empadronamiento: 'CONSULTA' };
+    await openPage(athlete.id, season.id);
+    expect(await screen.findByRole('heading', { name: 'Licencia Federativa' })).toBeInTheDocument();
+    expect(screen.getByText('El empadronamiento está deshabilitado. Podés consultar, pero no registrar cambios.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Registrar|Solicitar cambio|Anular/ })).not.toBeInTheDocument();
+  });
+});

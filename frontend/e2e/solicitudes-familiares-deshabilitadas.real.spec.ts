@@ -21,6 +21,8 @@ test('bandera apagada: el servidor impide consultar y comenzar una solicitud', a
     await page.getByRole('button', { name: 'Ingresar' }).click();
     await expect(page).toHaveURL(/\/familia$/);
 
+    await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Deportistas', exact: true })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Solicitudes de deportistas' })).toHaveCount(0);
     await page.goto('/familia/solicitudes');
     await expect(page.getByText('Las solicitudes no están disponibles por ahora.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Solicitar incorporación' })).toHaveCount(0);
@@ -31,8 +33,9 @@ test('bandera apagada: el servidor impide consultar y comenzar una solicitud', a
     expect(inicio.status()).toBe(200);
     if (process.env.E2E_CORRECCIONES_FAMILIA === 'false') {
       expect(await inicio.json()).toMatchObject({ solicitudesFamiliaresPendientes: null });
+      await expect(gestion.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Deportistas', exact: true })).toBeVisible();
       await expect(gestion.getByRole('navigation', { name: 'Principal' })
-        .getByRole('link', { name: 'Solicitudes familiares', exact: true })).toBeVisible();
+        .getByRole('link', { name: 'Solicitudes familiares', exact: true })).toHaveCount(0);
     }
     const ruta = '/api/familia/solicitudes/deportistas';
     expect((await page.request.get(ruta)).status()).toBe(503);

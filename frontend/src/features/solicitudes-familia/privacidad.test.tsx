@@ -29,6 +29,7 @@ it('descarta una respuesta privada tardía después de un cambio de familia en l
 
 it('no presenta datos internos incluso si aparecen campos inesperados en el detalle', async () => {
   const backend = createBackend();
+  backend.modules = { solicitudes: 'ACTIVO' };
   backend.signIn(family.email);
   backend.override('get', api + '/' + id, { status: 200, body: {
     ...resumen, estado: 'RECHAZADA', nombre: 'Persona ficticia', dniEnmascarado: '•••••987',

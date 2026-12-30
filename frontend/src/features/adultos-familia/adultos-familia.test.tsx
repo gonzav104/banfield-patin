@@ -319,7 +319,7 @@ describe('Otros adultos (mock backend)', () => {
     backend.correctionsEnabled = enabled;
     backend.addAdult('familia-1', { nombre: 'Beto', apellido: 'Sosa', estado: 'VERIFICADO', origen: 'ADMIN' });
     await open();
-    await waitFor(() => expect(backend.requests.some((r) => r.url.startsWith('/familia/solicitudes/correcciones'))).toBe(true));
+    await waitFor(() => expect(backend.requests.some((r) => r.url === '/modulos')).toBe(true));
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 30));
     });

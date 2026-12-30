@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import { Alert } from '@/components/ui/alert';
 import { TYPE_LABELS } from '@/features/admin-competencias/messages';
 import { useDialog } from '@/features/admin-competencias/ui';
+import { useModules } from '@/features/modulos/modules';
 import { ApiError } from '@/lib/api-error';
 import { saveFile } from '@/lib/save-file';
 import { cn } from '@/lib/utils';
@@ -50,6 +52,7 @@ export function TemplatePanel({ seasonId, year, templates, outdated }: {
   const original = useTemplateWrite(async (r: Revision) => saveFile(await downloadOriginal(r.id), name(r)));
   const change = useTemplateWrite(({ action, revision, seen }: Change) => changeTemplateInForce(revision.id, action, seen.version));
   const disabled = useTemplateBusy() || outdated;
+  const uploads = useModules().active('cargaPlantillas');
 
   const start = () => { setOutcome(null); setDownloaded(null); };
   const downloadFailed = (error: unknown) => setOutcome({ tone: 'error', content: downloadErrorMessage(ApiError.from(error)) });
@@ -78,7 +81,9 @@ export function TemplatePanel({ seasonId, year, templates, outdated }: {
           <InForce templates={templates} year={year} scope={scope} disabled={disabled} onWithdraw={(revision, trigger) => dialog.show({ action: 'retiro', revision, seen: templates }, trigger)} />
         </div>
         <div className={AREAS.upload}>
-          <UploadTemplate seasonId={seasonId} type={type} known={templates.revisiones.map((r) => r.id)} file={file} disabled={disabled} onFile={setFile} onStart={start} onOutcome={setOutcome} onUploaded={(revision) => setUploaded(revision.id)} />
+          {uploads ? (
+            <UploadTemplate seasonId={seasonId} type={type} known={templates.revisiones.map((r) => r.id)} file={file} disabled={disabled} onFile={setFile} onStart={start} onOutcome={setOutcome} onUploaded={(revision) => setUploaded(revision.id)} />
+          ) : <Alert tone="warning">La carga de archivos no está habilitada: por ahora no se pueden cargar plantillas ni generar pruebas.</Alert>}
         </div>
         <section aria-labelledby="revisions-title" className={cn(AREAS.revisions, 'space-y-3')}>
           <div>
@@ -87,7 +92,7 @@ export function TemplatePanel({ seasonId, year, templates, outdated }: {
           </div>
           {templates.revisiones.length === 0 ? <p className="rounded-2xl border border-dashed border-line bg-surface p-6 text-sm text-muted">Todavía no hay plantillas {scope} cargadas.</p> : (
             <RevisionList templates={templates} stressed={!file} expanded={uploaded} downloaded={downloaded} disabled={disabled}
-              onTrial={(r) => { start(); trial.mutate(r, { onSuccess: () => setDownloaded(r.id), onError: downloadFailed }); }}
+              onTrial={uploads ? (r) => { start(); trial.mutate(r, { onSuccess: () => setDownloaded(r.id), onError: downloadFailed }); } : undefined}
               onOriginal={(r) => { start(); original.mutate(r, { onError: downloadFailed }); }}
               onActivate={(revision, trigger) => dialog.show({ action: 'activacion', revision, seen: templates }, trigger)} />
           )}

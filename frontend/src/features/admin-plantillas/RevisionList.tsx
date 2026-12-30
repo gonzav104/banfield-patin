@@ -70,7 +70,8 @@ const NEXT_STEP: Partial<Record<RevisionState, string>> = {
 /** What can be done with a revision. */
 interface RevisionActions {
   disabled: boolean;
-  onTrial: (revision: Revision) => void;
+  /** Absent while files cannot be processed: a trial is one. */
+  onTrial?: (revision: Revision) => void;
   onOriginal: (revision: Revision) => void;
   onActivate: (revision: Revision, trigger: HTMLElement) => void;
 }
@@ -88,7 +89,7 @@ interface RevisionItemProps extends RevisionActions {
 
 function RevisionItem({ revision: r, state, stressed, expanded, downloaded, disabled, onTrial, onOriginal, onActivate }: RevisionItemProps) {
   const { tone, icon, label } = STATES[state];
-  const step = NEXT_STEP[state];
+  const step = state === 'SIN_PROBAR' && !onTrial ? undefined : NEXT_STEP[state];
   return (
     <li className="@container space-y-3 px-5 py-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -104,9 +105,11 @@ function RevisionItem({ revision: r, state, stressed, expanded, downloaded, disa
             <Icon name="circle-check" />Activar
           </Button>
         ) : null}
-        <Button variant={stressed && state === 'SIN_PROBAR' ? 'primary' : 'outline'} disabled={disabled} aria-label={`Descargar la prueba de la revisión ${r.revision}`} onClick={() => onTrial(r)}>
-          <Icon name="download" />Descargar la prueba
-        </Button>
+        {onTrial ? (
+          <Button variant={stressed && state === 'SIN_PROBAR' ? 'primary' : 'outline'} disabled={disabled} aria-label={`Descargar la prueba de la revisión ${r.revision}`} onClick={() => onTrial(r)}>
+            <Icon name="download" />Descargar la prueba
+          </Button>
+        ) : null}
         <Button variant="outline" disabled={disabled} aria-label={`Descargar el original de la revisión ${r.revision}`} onClick={() => onOriginal(r)}>
           <Icon name="download" />Descargar el original
         </Button>

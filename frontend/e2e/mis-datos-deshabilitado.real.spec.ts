@@ -32,8 +32,12 @@ test('the family can look but nothing is written while the feature is off', asyn
   await page.getByRole('button', { name: 'Ingresar' }).click();
   await expect(page).toHaveURL(/\/familia$/);
 
+  // Nothing of theirs to read back (M14): no menu entry, and the typed address explains it without a form.
+  await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Deportistas', exact: true })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Mis datos' })).toHaveCount(0);
   await page.goto('/familia/mis-datos');
-  await expect(page.getByText(/todavía no está disponible/)).toBeVisible();
+  await expect(page.getByText('Completar tus datos desde acá todavía no está habilitado.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Volver al inicio' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Soy |Guardar/ })).toHaveCount(0);
 
   const state = (await (await context.request.get('/api/familia/mi-perfil')).json()) as { habilitado: boolean; perfil: unknown };

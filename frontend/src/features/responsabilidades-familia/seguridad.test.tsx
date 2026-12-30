@@ -31,6 +31,7 @@ afterEach(() => { cleanup(); focusManager.setFocused(undefined); });
 function preparar() {
   const h = harness();
   h.backend.signIn(family.email);
+  h.backend.modules = { responsabilidades: 'ACTIVO' };
   h.on('get', lista, ok({ contenido: [fila], pagina: 0, tamanio: 20, totalElementos: 1 }));
   h.on('get', '/familia/mi-familia', familia);
   h.on('get', rutaAtletas, atletas);
@@ -148,6 +149,7 @@ describe('B1 · borrador de corrección', () => {
     await elegirCorreccion();
     h.on('get', ruta, fail(404, 'SOLICITUD_NO_ENCONTRADA'));
     h.backend.signIn('b-family@example.com');
+    h.backend.modules = { responsabilidades: 'ACTIVO' };
     await recheckSession(queryClient);
     await waitFor(() => expect(screen.queryByRole('button', { name: /Enviar corrección|Corregir|Retirar/ })).not.toBeInTheDocument());
     expect(screen.queryByText(/Adela|Dario/)).not.toBeInTheDocument();
@@ -166,6 +168,7 @@ describe('S20 · sesión y respuestas tardías', () => {
     if (caso === 'retiro') await userEvent.click(await screen.findByRole('button', { name: 'Retirar solicitud' }));
     const antes = h.writes().length;
     h.backend.signIn('b-family@example.com');
+    h.backend.modules = { responsabilidades: 'ACTIVO' };
     if (caso === 'alta') await enviarAlta();
     if (caso === 'reenvío') await reenviar();
     if (caso === 'corrección') await enviarCorreccion();

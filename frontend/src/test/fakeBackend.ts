@@ -1,3 +1,4 @@
+import type { ModuleKey, ModuleState } from '@/features/modulos/modules';
 import { AxiosError, type AxiosAdapter, type InternalAxiosRequestConfig } from 'axios';
 import { http } from '@/lib/http';
 import { EMPTY, FIELDS, maskedDni, normalizeCuil, normalizeDni, toInput, validate } from '@/features/admin-deportistas/athlete-form';
@@ -486,6 +487,11 @@ export class FakeBackend {
   private aptoApproved = new Set<string>();
   /** The module flag as the family portal sees it (GET …/empadronamiento answers `habilitado`). */
   private familyEnrollmentEnabled = true;
+  /**
+   * What `GET /modulos` answers is derived from the switches of this fake. An entry here forces a module, for the ones whose
+   * endpoints a test overrides instead of configuring; 'AUSENTE' leaves it out.
+   */
+  modules: Partial<Record<ModuleKey, ModuleState | 'AUSENTE'>> = {};
   private transfers = new Map<string, { id: string; version: number; fecha: string; estado: 'VIGENTE' | 'ANULADA' }[]>();
   private tariffs = new Map<string, { tipo: 'FEDERATIVA' | 'NACIONAL'; importe: string; version: number }[]>();
   private receipts = new Map<string, { athleteId: string; key: string; size: number; type: string }>();
@@ -3890,6 +3896,23 @@ export class FakeBackend {
     };
   }
 
+  private modulesFor(role: string): Partial<Record<ModuleKey, ModuleState>> {
+    const on = (flag: boolean, otherwise: ModuleState | 'AUSENTE' = 'AUSENTE') => (flag ? ('ACTIVO' as const) : otherwise);
+    const requests = on(this.solicitudesFamiliaDisponibles);
+    const derived: Partial<Record<ModuleKey, ModuleState | 'AUSENTE'>> = role === 'ADMIN'
+      ? {
+          competencias: 'ACTIVO', solicitudes: requests, responsabilidades: requests, correcciones: on(this.correctionsEnabled),
+          empadronamiento: 'ACTIVO', altaResponsables: on(this.altaEnabled, 'CONSULTA'),
+          gestionCuentas: on(this.accountsManagement.enabled, 'CONSULTA'), plantillas: 'ACTIVO', cargaPlantillas: 'ACTIVO', cargaDocumentos: on(this.documentUpload.enabled),
+        }
+      : {
+          solicitudes: requests, correcciones: on(this.correctionsEnabled), empadronamiento: on(this.familyEnrollmentEnabled),
+          perfil: on(this.profileSelfService.enabled, 'CONSULTA'), adultos: on(this.adultsSelfService.enabled, 'CONSULTA'),
+          contacto: on(this.contactEnabled, 'CONSULTA'), cargaDocumentos: on(this.documentUpload.enabled),
+        };
+    return Object.fromEntries(Object.entries({ ...derived, ...this.modules }).filter(([, state]) => state !== 'AUSENTE'));
+  }
+
   private route(
     method: string,
     url: string,
@@ -3947,6 +3970,12 @@ export class FakeBackend {
       this.session = { userId: current.id, pending: false };
       this.setCsrfCookie(null);
       return { status: 200, body: this.identity(current, false) };
+    }
+
+    if (method === 'get' && url === '/modulos') {
+      if (!this.session || !current) return this.error(401, 'NO_AUTENTICADO');
+      if (this.session.pending) return this.error(403, 'ACCESO_DENEGADO');
+      return { status: 200, body: { modulos: this.modulesFor(current.rol) } };
     }
 
     const parsed = new URL(url, 'http://fake.local');

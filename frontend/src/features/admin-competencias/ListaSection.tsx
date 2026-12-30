@@ -1,3 +1,4 @@
+import { useModules } from '@/features/modulos/modules';
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -79,7 +80,8 @@ const missingText = (m: Missing) => FIELD_NAMES[m.campo] ?? m.campo;
 /** The template belongs to the season and the type of this competition, already read by the page. */
 function TemplateLink({ competitionId }: { competitionId: string }) {
   const { data } = useCompetition(competitionId);
-  if (!data) return null;
+  const offered = useModules().active('plantillas');
+  if (!data || !offered) return null;
   return <p className="mt-2">La plantilla se activa en <Link className="font-semibold underline underline-offset-4" to={`${TEMPLATES_PATH}?${new URLSearchParams({ temporada: data.temporadaId, tipo: data.tipo }).toString()}`}>{TEMPLATES_TITLE}</Link>.</p>;
 }
 
@@ -387,11 +389,11 @@ function Preparation({ competitionId, focusTitle }: { competitionId: string; foc
 }
 
 /** What was confirmed stays available once the competition is finished or cancelled; nothing new can be generated. */
-function Archive({ competitionId }: { competitionId: string }) {
+function Archive({ competitionId, notice }: { competitionId: string; notice: string }) {
   const [failure, setFailure] = useState<string | null>(null);
   return (
     <>
-      <Alert>La competencia ya no admite nuevas versiones de la lista.</Alert>
+      <Alert>{notice}</Alert>
       {failure ? <Alert tone="error">{failure}</Alert> : null}
       <Versions competitionId={competitionId} onError={setFailure} />
     </>
@@ -401,11 +403,13 @@ function Archive({ competitionId }: { competitionId: string }) {
 /** Good-faith list: one per competition, prepared only while it is closed. */
 export function ListaSection({ competitionId, state }: { competitionId: string; state: CompetitionState }) {
   const title = useRef<HTMLHeadingElement>(null);
+  const writable = useModules().active('competencias');
   return (
     <section aria-labelledby="list-title" className="space-y-4">
       <h2 id="list-title" ref={title} tabIndex={-1} className="text-xl font-bold">Lista de buena fe</h2>
-      {state === 'CERRADA' ? <Preparation competitionId={competitionId} focusTitle={() => title.current?.focus()} />
-        : state === 'FINALIZADA' || state === 'CANCELADA' ? <Archive competitionId={competitionId} />
+      {state === 'CERRADA' && writable ? <Preparation competitionId={competitionId} focusTitle={() => title.current?.focus()} />
+        : state === 'FINALIZADA' || state === 'CANCELADA' ? <Archive competitionId={competitionId} notice="La competencia ya no admite nuevas versiones de la lista." />
+          : state === 'CERRADA' ? <Archive competitionId={competitionId} notice="No se generan nuevas versiones de la lista. Las confirmadas se pueden descargar." />
           : <p className="rounded-2xl border border-dashed border-line bg-surface p-6 text-sm text-muted">La lista se genera cuando la competencia está cerrada, con quienes confirmaron que participan.</p>}
     </section>
   );

@@ -59,6 +59,7 @@ beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
   backend = createBackend();
+  backend.modules = { competencias: 'ACTIVO' };
   backend.signIn(family.email);
 });
 
@@ -261,6 +262,7 @@ describe('Family competitions', () => {
 
   it('with the module off, says so and offers no entry point on the home page', async () => {
     serve([], false);
+    backend.modules.competencias = 'AUSENTE';
     renderApp('/familia/competencias');
 
     expect(await screen.findByText('Las competencias todavía no están disponibles.')).toBeInTheDocument();

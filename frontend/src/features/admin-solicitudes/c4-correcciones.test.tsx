@@ -20,6 +20,7 @@ afterEach(cleanup);
 
 function preparar() {
   const backend = createBackend().habilitarSolicitudesFamilia().signIn(admin.email);
+  backend.modules = { solicitudes: 'ACTIVO', responsabilidades: 'ACTIVO', correcciones: 'ACTIVO', altaResponsables: 'ACTIVO' };
   return backend;
 }
 const resoluciones = (backend: ReturnType<typeof preparar>) =>
@@ -162,6 +163,7 @@ it('no envía una observación compuesta solo por espacios y lleva el foco al ca
 
 it('con C3 apagada permite pasar a la bandeja de responsabilidades', async () => {
   const backend = createBackend().habilitarSolicitudesFamilia().signIn(admin.email);
+  backend.modules = { solicitudes: 'ACTIVO', responsabilidades: 'ACTIVO', correcciones: 'ACTIVO', altaResponsables: 'ACTIVO' };
   backend.override('get', bandeja + '?tipo=ALTA_DEPORTISTA&page=0&size=20',
     { status: 503, body: { codigo: 'AUTOSERVICIO_SOLICITUDES_DESHABILITADO' } });
   backend.override('get', bandeja + '?tipo=RESPONSABILIDAD&page=0&size=20', { status: 200, body: vacia });
@@ -173,6 +175,7 @@ it('con C3 apagada permite pasar a la bandeja de responsabilidades', async () =>
 
 it('un error de infraestructura de la bandeja conserva el reintento y no ofrece resultados', async () => {
   const backend = createBackend().habilitarSolicitudesFamilia().signIn(admin.email);
+  backend.modules = { solicitudes: 'ACTIVO', responsabilidades: 'ACTIVO', correcciones: 'ACTIVO', altaResponsables: 'ACTIVO' };
   backend.override(
     'get',
     bandeja + '?tipo=RESPONSABILIDAD&page=0&size=20',
@@ -186,6 +189,7 @@ it('un error de infraestructura de la bandeja conserva el reintento y no ofrece 
 
 it('la incorporación de deportista conserva el tope nativo del campo de observación', async () => {
   const backend = createBackend().habilitarSolicitudesFamilia().signIn(admin.email);
+  backend.modules = { solicitudes: 'ACTIVO', responsabilidades: 'ACTIVO', correcciones: 'ACTIVO', altaResponsables: 'ACTIVO' };
   backend.addFamily('Familia C3').id = familiaId;
   backend.addPortalFamily(familiaId, 'Familia C3');
   backend.agregarSolicitudAdmin(familiaId, {
