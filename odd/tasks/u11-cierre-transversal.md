@@ -30,6 +30,14 @@ Plan aprobado (L3). Diseño en `docs/9bis/07-u11-cierre-transversal.md`.
 - S24 · «Registrá en el ROADMAP la adecuación reglamentaria 2027, después de U11 y antes de producción. Todavía no la diseñes ni implementes.»
 - S25 · «No avances con U11.4 hasta que revisemos M14 y M17.» «No actives banderas ni despliegues.»
 
+- S26 · M14, contrato: «Apruebo M14 y la ampliación del contrato mediante GET /api/modulos». «Endpoint exclusivamente autenticado.» «Devolver únicamente los módulos y capacidades correspondientes al rol y escuela de la sesión.» «No exponer configuraciones internas innecesarias.» «Mantener todas las autorizaciones y protecciones del backend.» «Evitar consultas redundantes, N+1 y sondeos periódicos.» «Garantizar el aislamiento de la caché entre usuarios, roles y escuelas.» «Ante un error de consulta, evitar habilitar acciones cuya disponibilidad no se pudo comprobar.»
+- S27 · M14, comportamiento: «Si no hay información disponible, ocultar el módulo.» «Si existen datos históricos cuya consulta está permitida, mantenerlos en solo lectura con un aviso claro.» «Eliminar accesos, acciones, filtros y contadores incompatibles con el estado del módulo.» «Contemplar navegación, inicio, fichas, formularios y accesos directos por URL.» «Evitar que el usuario descubra al enviar un formulario que la funcionalidad está deshabilitada.» «Corregí los tres casos identificados en ADMIN y verificá nuevamente FAMILIA.» «Actualizá OpenAPI, documentación y pruebas.»
+- S28 · Foco del login, PR independiente: «Reproducir primero el defecto con una prueba permanente.» «Garantizar que el foco se dirija al primer campo inválido.» «Evitar mensajes de error obsoletos o contradictorios.» «Verificar ambos accesos y la navegación mediante teclado.»
+- S29 · Áreas táctiles de #199: «Medí el problema real en navegador, incluyendo celular y zoom al 200 %.» «Si se confirma, autorizo corregirlo con pruebas de regresión, manteniendo los objetivos táctiles mínimos de 44 px.»
+- S30 · Auditoría: «Revisá la clasificación de los hallazgos.» «M14 no debe figurar como completamente resuelto mientras existan casos pendientes en ADMIN.» «Detallá también las limitaciones de M6 y evaluá qué correcciones corresponden a esta unidad.»
+- S31 · M17: «Mantener únicamente el diseño documentado.» «No autorizo todavía su implementación, migraciones ni cambios de contrato relacionados con M17.»
+- S32 · Ejecución: «Autorizo publicar el commit documental 49b6234 mediante el PR correspondiente y crear los commits y PR necesarios para los cambios autorizados.» «Los mensajes de commit deben estar en español.» «No debilites pruebas ni reduzcas cobertura.» «Prepará una demo navegable con módulos habilitados, deshabilitados, datos históricos y errores de lectura para ambos roles.» «Esperá mi aprobación antes de integrar los nuevos PR.» «No avances con U11.4, adecuación reglamentaria 2027, Fase 9-TER ni Fase 10.» «No actives banderas en producción ni despliegues.»
+
 ## Tasks
 - [x] P0 · S1 a S10 · inline · Diseño y plan. Evidencia en L2
 - [x] U11.0 · S11, S15 · inline · Pruebas que dependen de la fecha. PR #193, merge `071560e` (L4, L5)
@@ -44,6 +52,12 @@ Plan aprobado (L3). Diseño en `docs/9bis/07-u11-cierre-transversal.md`.
 - [ ] M17-D · S20 · inline · Diseño de seguridad, sin implementar. Propuesta en `docs/9bis/10-m17-recuperacion-segundo-factor.md`, a la espera de revisión
 - [x] R2027 · S24 · inline · Registrar en el ROADMAP la adecuación reglamentaria 2027, sin diseñarla (L16)
 - [ ] M14-P · S25 · inline · Propuesta definitiva de módulos deshabilitados para los dos roles. Presentada en `docs/9bis/11-m14-modulos-deshabilitados.md`, a la espera de revisión
+- [ ] M14-B · S26, S32 · delegada · `GET /api/modulos`: estado por módulo según rol, escuela y familia. Rama `feat/9bis-m14-modulos-api` · commit `1d9e5fa` (ModulosHttpDbTest en verde; falta verificación, CI e integración)
+- [ ] M14-F · S27, S32 · delegada (mismo writer que M14-B) · Portales de ADMIN y FAMILIA según ese estado. Rama `feat/9bis-m14-modulos-portales`, apilada sobre M14-B · commit `94bc118` (frontend 2712/2712; E2E real pendiente de CI)
+- [ ] LOGIN · S28 · inline · Foco tras un ingreso rechazado. Rama `fix/9bis-u11-foco-login` · commit `00137a8` (RED 7 fallos; GREEN, 2694/2694)
+- [ ] TACTIL · S29 · inline · Medir y, si se confirma, corregir las áreas táctiles de participaciones. Rama `fix/9bis-u11-areas-tactiles` · commit `e94b498` (RED en ficha y vínculos; GREEN, E2E 11/11 y 2685/2685)
+- [x] AUD · S30, S31 · inline · Reclasificar hallazgos y detallar M6 · `docs/9bis/08-u11-hallazgos.md` y `11-m14-modulos-deshabilitados.md`
+- [ ] DEMO · S32 · inline · Demo navegable de M14 para ambos roles
 - [ ] U11.4 · S5, S6 · Circuitos C1 a C10 en la CI, Firefox y WebKit
 - [ ] U11.5 · S7 · Simulación de la temporada
 - [ ] U11.6 · S8, S9 · Matriz final, verificación, documentación y aprobación
@@ -266,3 +280,26 @@ Textual:
 **Integración.** En el orden pedido, con merge commit y redirigiendo cada PR apilado a `main` tras comprobar que aportaba solo sus commits. CI de `main` 9/9 después de cada uno: `196d90f`, `ee5a4bc`, `b0d37c0`, `3041b20`, `da315ea`, `e775204` y `8d70901`. El árbol final (`8a1f075`) coincide con la prueba de merge de las ramas aprobadas. Sin banderas ni despliegue.
 
 **Observaciones de la revisión automática** (cuatro, sin resolver en los PR). Ya corregidas y con prueba: botón bloqueado sin foco al aviso (#195) y doble aviso al salir de la ficha (#198). Abiertas: tras un ingreso rechazado, el reintento con un campo inválido enfoca el aviso anterior (#195, regresión confirmada con una prueba temporal, no conservada); áreas táctiles superpuestas unos 7 px en las participaciones de la ficha (#199, calculado, sin medir). Ninguna pierde ni expone datos: se registran sin corregir y no frenaron la integración.
+
+### L17 — 2026-12-30 — Aprobación de M14 y correcciones autorizadas
+Textual:
+> Apruebo M14 y la ampliación del contrato mediante GET /api/modulos, con las siguientes condiciones.
+>
+> (El texto completo de las condiciones está citado en S26 a S32.)
+
+**Contrato decidido para cumplir S26 y S27.** Un sí o no por módulo no alcanza: con el módulo apagado hay que distinguir si queda historial consultable. `GET /api/modulos`, sin parámetros, devuelve `{"modulos": {"<clave>": "ACTIVO" | "CONSULTA"}}`. Una clave ausente significa que no se ofrece. `ACTIVO`: bandera encendida. `CONSULTA`: bandera apagada, el backend permite leer y la escuela (o la familia) tiene datos. Solo las claves del rol de la sesión. El historial se comprueba con una consulta de existencia por módulo apagado, filtrada por escuela. Las banderas son de la instalación; no hay configuración por escuela, así que la escuela solo decide el historial. No se relaja ninguna protección: dónde el backend rechaza la lectura con el módulo apagado, el módulo se oculta.
+
+**Entrega.** PR apilados como en U11.2 y U11.3 (estrategia ya usada): M14-F sobre M14-B. Sin integrar ningún PR nuevo hasta la aprobación. Ruta: M14 delegada por el respaldo de contexto del padre; LOGIN y TACTIL inline, son cambios chicos.
+
+**Riesgo.** M14-B: ítem 2 (endpoint autenticado y aislamiento) e ítem 3 (contrato nuevo). Lleva verificación independiente y RDD.
+
+### L18 — 2026-12-30 — Avance de L17
+- M14 lo implementó un writer delegado. **No siguió test primero** (lo declaró); como evidencia posterior, sus pruebas nuevas de
+  frontend daban 39 fallos contra la base. Revisión del padre: con plantillas encendidas y la carga apagada, ADMIN se enteraba al
+  enviar el archivo; corregido con prueba en rojo primero (clave `cargaPlantillas`).
+- Táctiles: confirmado en navegador (ficha 7 px, auditoría 12 px, vínculos 4 px). La constante `TOUCH_TARGET` no cambia: solo las
+  filas afectadas.
+- `gentle-ai review assess`: login alto (ítem 3), M14 alto (ítem 2), táctiles medio sin revisión. Las revisiones requieren el
+  consentimiento del usuario; todavía no se pidió.
+- Demo navegable local (fuera del repo): `~/banfield-patin-evidencias/9bis/u11/demo/levantar.sh`.
+- Risk: login ítem 3; táctiles ninguno; M14 ítems 2 y 3.

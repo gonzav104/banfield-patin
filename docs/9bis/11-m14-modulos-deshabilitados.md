@@ -1,34 +1,35 @@
-# M14 · Módulos deshabilitados: propuesta definitiva
+# M14 · Módulos deshabilitados
 
-**Estado (29/12/2026): presentada para revisión.** Lo marcado como «Falta» no está implementado. No se enciende ninguna bandera.
+**Estado (30/12/2026): aprobado e implementado en PR abiertos, sin integrar.** No se enciende ninguna bandera.
 
 ## Reglas
-1. **Sin nada que consultar, se oculta:** menú, tarjetas del inicio, contadores, botones y enlaces.
-2. **Con datos que consultar, se muestra:** en solo lectura y con un aviso visible antes de actuar.
+1. **Sin nada que consultar, se oculta:** menú, tarjetas del inicio, filtros, contadores, botones y enlaces.
+2. **Con datos cuya consulta está permitida, se muestra:** en solo lectura y con un aviso visible antes de actuar.
 3. **Acceso directo por dirección:** la pantalla explica que no está disponible y ofrece volver. Sin error 404 ni redirección silenciosa.
-4. **Ocultar no es un permiso:** el backend sigue rechazando cada operación. Primero decide el rol y la sesión; después, la bandera.
-5. **Sin respuesta todavía:** no se ofrece. **Si la consulta falla:** se conserva la entrada y la pantalla permite reintentar.
+4. **Ocultar no es un permiso:** el backend conserva cada autorización y cada bandera.
+5. **Sin respuesta, no se ofrece.** Si la consulta falla, el portal lo dice, ofrece reintentar y no habilita nada sin comprobar.
 
-## Por módulo y rol
-| Módulo (bandera) | FAMILIA | ADMIN | Estado |
-| --- | --- | --- | --- |
-| Competencias | Sin menú, tarjeta ni contador | Menú; consulta con aviso fijo | Cumple |
-| Solicitudes, responsabilidades y correcciones | Sin menú, tarjetas ni botones | La bandeja cubre solo los tipos encendidos; el filtro ofrece solo esos; con los tres apagados, sin entrada en el menú | **Falta:** el filtro ofrece todos y la entrada sigue visible |
-| Empadronamiento | La ficha no muestra la sección | Consulta con aviso fijo | Cumple |
-| Perfil propio, otros adultos y contacto | Datos en solo lectura con aviso | Sin pantalla propia | Cumple |
-| Carga documental | Documentos visibles; sin carga, con aviso | Revisión sin cambios | Cumple |
-| Plantillas de listas | No aplica | Sin enlace desde Competencias; la dirección explica | **Falta:** el enlace se ofrece siempre |
-| Gestión de cuentas | No aplica | Lista visible, sin botones, con aviso | Cumple |
-| Alta de responsables | No aplica | No ofrecer el formulario; avisar | **Falta:** se entera recién al enviar |
+## Contrato: `GET /api/modulos`
+Sin parámetros, solo con sesión completa. Responde `{"modulos": {"<clave>": "ACTIVO" | "CONSULTA"}}` según el rol y la escuela o
+familia de la sesión; una clave ausente no se ofrece. Detalle y alcance en `docs/SEGURIDAD.md` §4.2.
 
-## De dónde sale el dato
-| Opción | A favor | En contra |
+Las banderas son de la instalación, no de cada escuela: la escuela o la familia solo deciden si hay datos históricos para consultar.
+
+| Módulo | FAMILIA con la bandera apagada | ADMIN con la bandera apagada |
 | --- | --- | --- |
-| **A. Lectura nueva `GET /api/modulos` (recomendada)** | Una sola fuente para los dos roles; reemplaza tres lecturas del portal y la inferencia por `null` del inicio de ADMIN; permite resolver el alta de responsables | Contrato nuevo: requiere aprobación |
-| B. Seguir preguntando a cada módulo | Sin cambio de contrato | Más lecturas; el alta de responsables no tiene una lectura a la que preguntar |
-| C. Agregarlo a `/api/auth/me` | Sin lecturas extra | Mezcla sesión con configuración y cambia un contrato ya usado |
+| Competencias | No se ofrece | Consulta si hay competencias |
+| Solicitudes, responsabilidades y correcciones | No se ofrecen (sus lecturas se rechazan) | No se ofrecen; la bandeja cubre solo los tipos encendidos |
+| Empadronamiento | No se ofrece | Consulta si hay datos |
+| Perfil, otros adultos y contacto | Consulta si hay datos | Sin pantalla propia |
+| Carga documental | Consulta si hay documentos | Consulta si hay comprobantes |
+| Alta de responsables | No aplica | Consulta si hay responsables; sin formulario |
+| Gestión de cuentas | No aplica | Lista en consulta, sin acciones |
+| Plantillas de listas | No aplica | No se ofrece (sus lecturas se rechazan) |
 
-Con la opción A: exige sesión completa, devuelve a cada rol solo los módulos que le corresponden, sin datos personales, y conserva las respuestas actuales de cada módulo.
+`cargaPlantillas` acompaña a `plantillas`: cargar una plantilla y generar su prueba procesan un archivo y exigen además la carga
+documental. Sin ella, la pantalla lo avisa antes y conserva la consulta y la activación.
 
-## Trabajo si se aprueba
-Una unidad de backend (lectura, OpenAPI, pruebas de autorización por rol) y una de frontend (un solo gancho, las tres filas «Falta»), con pruebas de cada módulo encendido y apagado para los dos roles.
+## Los tres casos de ADMIN
+- La bandeja de solicitudes filtra solo los tipos ofrecidos y sale del menú si no queda ninguno.
+- El enlace a las plantillas aparece solo si el módulo se ofrece.
+- El alta de responsables apagada se informa antes de abrir el formulario.

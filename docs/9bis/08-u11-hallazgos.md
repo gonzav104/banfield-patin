@@ -134,15 +134,24 @@ Antes de producción hace falta una pasada en un Android y un iPhone.
 | U11.4 | M16, los circuitos C1 a C10 y los tres navegadores en la CI |
 | Aparte | M15, si se aprueba, en un PR propio de backend. M17, antes de producción |
 
-## Estado al 29/12/2026
-| Gravedad | Resueltos | Pendientes | Deuda técnica | Fase 10 |
-| --- | --- | --- | --- | --- |
-| Alta (4) | A1, A2, A3, A4 | — | — | — |
-| Media (17) | M1 a M15 | M16 (U11.4), M17 (diseño presentado) | — | — |
-| Baja (18) | B1 a B11, B13, B14 | — | B15 a B18 | B12 |
+## Estado al 30/12/2026
+| Gravedad | Resueltos (en main) | Parciales o en PR | Pendientes | Deuda técnica | Fase 10 |
+| --- | --- | --- | --- | --- | --- |
+| Alta (4) | A1, A2, A4 | A3 (regresión, en PR) | — | — | — |
+| Media (17) | M1 a M5, M7 a M9, M11 a M13, M15 | M6 (parcial), M10 (en PR), M14 (FAMILIA en main; ADMIN en PR) | M16 (U11.4), M17 (solo diseño) | — | — |
+| Baja (18) | B1 a B11, B13, B14 | — | — | B15 a B18 | B12 |
 
-**Alcance de lo resuelto.** M6 no intercepta el botón Atrás del navegador ni cubre «Mis datos» y el alta o edición de adultos. M14 está implementado para el portal de FAMILIA; la propuesta para ambos roles está en `11-m14-modulos-deshabilitados.md`.
+Un hallazgo «en PR» no cuenta como resuelto hasta que se integre.
 
-**Detectado al integrar (29/12/2026), sin corregir.**
-- A3: después de un ingreso rechazado, si se reintenta con un campo inválido, el foco va al aviso anterior del servidor y no al campo. Introducido por #195; confirmado con una prueba temporal.
-- M10: en «Participaciones en competencias» de la ficha, las áreas táctiles de filas contiguas se superponen unos 7 px. Calculado a partir de los estilos, sin medir en el navegador (#199).
+### M6 · Aviso de cambios sin guardar: parcial
+| Limitación | Qué hace falta | Recomendación |
+| --- | --- | --- |
+| El botón Atrás del navegador (y el gesto de volver) no avisa | La aplicación usa `BrowserRouter`; interceptarlo exige migrar a un router con datos | Deuda técnica: cambio transversal de navegación, fuera de esta unidad |
+| «Mis datos» y el alta o edición de otros adultos (FAMILIA) no avisan | Usar el mismo aviso que el resto de los formularios | Corrección chica de U11; requiere aprobación |
+| Tampoco avisan los formularios de resolución (solicitudes, convocados, revisión de documentos) ni los de datos de la lista | Revisar uno por uno cuáles tienen texto que vale la pena proteger | Decidir junto con la anterior |
+
+### Detectado al integrar (29/12/2026)
+- **A3:** tras un ingreso rechazado, al reintentar con un campo inválido el foco iba al aviso anterior. Corregido en su PR, con pruebas
+  permanentes para los dos accesos.
+- **M10:** áreas táctiles superpuestas, medidas en navegador (escritorio, celular y zoom 200 %): participaciones de la ficha (7 px),
+  auditoría (12 px) y vínculos (4 px). Corregidas en su PR; los E2E comprueban que no se crucen a 360, 390, 640 y 1280 px.
