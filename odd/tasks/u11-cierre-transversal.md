@@ -303,3 +303,11 @@ Textual:
   consentimiento del usuario; todavía no se pidió.
 - Demo navegable local (fuera del repo): `~/banfield-patin-evidencias/9bis/u11/demo/levantar.sh`.
 - Risk: login ítem 3; táctiles ninguno; M14 ítems 2 y 3.
+
+### L19 — 2026-12-30 — Verificación independiente
+- Primera pasada: S26, S28 y S29 (por lectura) pasan; S27 falla por dos bloqueantes (checklist en consulta que ofrecía
+  registrar; confirmar lista con almacenamiento apagado). Corregidos, junto con el inicio de FAMILIA que ofrecía cargar sin
+  comprobarlo y la ficha de ADMIN que ocultaba el historial (commits `5317961` y `da8d21d`, rojo observado antes).
+- Recheck acotado en `da8d21d`: los cuatro pasan.
+- Árbol combinado (M14 + login + táctiles): frontend 2725/2725. Backend `mvnw test` sin fallos.
+

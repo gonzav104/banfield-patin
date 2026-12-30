@@ -27,7 +27,10 @@ Las banderas son de la instalación, no de cada escuela: la escuela o la familia
 | Plantillas de listas | No aplica | No se ofrece (sus lecturas se rechazan) |
 
 `cargaPlantillas` acompaña a `plantillas`: cargar una plantilla y generar su prueba procesan un archivo y exigen además la carga
-documental. Sin ella, la pantalla lo avisa antes y conserva la consulta y la activación.
+documental. Sin ella, la pantalla lo avisa antes y conserva la consulta y la activación. `confirmacionLista` hace lo mismo con la
+versión definitiva de la lista de buena fe, que guarda un archivo y exige almacenamiento.
+
+La ficha de ADMIN conserva las participaciones y el empadronamiento ya registrados cuando el módulo está en consulta.
 
 ## Los tres casos de ADMIN
 - La bandeja de solicitudes filtra solo los tipos ofrecidos y sale del menú si no queda ninguno.
