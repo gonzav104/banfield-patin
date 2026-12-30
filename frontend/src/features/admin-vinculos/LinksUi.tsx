@@ -57,7 +57,7 @@ function Group({ title, level, rows, renderItem }: { title: string; level: 'h2' 
       <Heading className="text-base font-bold">{title}</Heading>
       <ul aria-label={title} className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
         {rows.map((row) => (
-          <li key={row.vinculoId} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-4">
+          <li key={row.vinculoId} className="flex flex-wrap items-center gap-x-3 gap-y-3 px-4 py-4">
             {renderItem(row)}
           </li>
         ))}

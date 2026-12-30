@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { expectNoAxeViolations } from './support/axe';
-import { expectAccessibleBasics, expectNoHorizontalScroll } from './support/basics';
+import { expectAccessibleBasics, expectNoHorizontalScroll, expectSeparateTargets } from './support/basics';
 import { dbQuery } from './support/db';
 import { AdminSeed, loginAdminUi, schoolToday, type SeededFamily } from './support/seed';
 
@@ -49,6 +49,10 @@ test.beforeAll(async ({ browser }) => {
   athleteId = (await seed.createAthlete({ nombre: 'Alma', apellido: surname })).id;
   await seed.addSportsRow(athleteId, seasonId, { categoria: 'Sub-11', rama: 'Femenina', estadoDeportivo: 'ACTIVO' });
   await seed.link(family.familyId, [athleteId]);
+  // Two participations, so that the ficha lists one row under another.
+  for (const [month, name] of [['05', 'Encuentro'], ['06', 'Nacional']] as const) {
+    await seed.closedCompetition({ temporadaId: seasonId, nombre: `${name} F9 ${suffix}`, tipo: 'APM', fecha: `${YEAR}-${month}-20`, fechaLimiteConfirmacion: `${YEAR}-${month}-01T20:00:00-03:00` }, [athleteId]);
+  }
   familyContext = await browser.newContext({ baseURL: 'http://127.0.0.1:5173', viewport: PHONE });
   portal = await familyContext.newPage();
 });
@@ -69,6 +73,8 @@ test('the athlete ficha summarises every block for the current season', async ()
   }
   await expect(summary.getByText('Sin trámite')).toBeVisible();
   await expectUsable(admin, 'athlete ficha');
+  await expect(summary.getByRole('link', { name: `Nacional F9 ${suffix}` })).toBeVisible();
+  await expectSeparateTargets(admin, 'athlete ficha');
 });
 
 test('the ADMIN home indicators open their own lists', async () => {
@@ -109,6 +115,7 @@ test('ADMIN filters the audit trail and the query itself is recorded', async () 
   await admin.getByRole('button', { name: 'Filtrar' }).click();
   await expect(admin.getByRole('listitem').filter({ hasText: 'Auditoría consultada' }).first()).toBeVisible();
   await expectUsable(admin, 'audit trail');
+  await expectSeparateTargets(admin, 'audit trail');
 });
 
 test('local timings with volume', async () => {

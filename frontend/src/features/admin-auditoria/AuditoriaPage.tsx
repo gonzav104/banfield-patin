@@ -172,7 +172,7 @@ export function AuditoriaPage() {
                           readable(row.recursoTipo)
                         )}
                         {row.recursoId ? (
-                          <details className="text-xs text-muted">
+                          <details className={path ? 'mt-3 text-xs text-muted' : 'text-xs text-muted'}>
                             <summary className="min-h-11 cursor-pointer content-center">Ver identificador</summary>
                             <span className="block break-all">{row.recursoId}</span>
                           </details>
