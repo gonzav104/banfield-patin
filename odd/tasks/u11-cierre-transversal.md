@@ -52,12 +52,12 @@ Plan aprobado (L3). Diseño en `docs/9bis/07-u11-cierre-transversal.md`.
 - [ ] M17-D · S20 · inline · Diseño de seguridad, sin implementar. Propuesta en `docs/9bis/10-m17-recuperacion-segundo-factor.md`, a la espera de revisión
 - [x] R2027 · S24 · inline · Registrar en el ROADMAP la adecuación reglamentaria 2027, sin diseñarla (L16)
 - [ ] M14-P · S25 · inline · Propuesta definitiva de módulos deshabilitados para los dos roles. Presentada en `docs/9bis/11-m14-modulos-deshabilitados.md`, a la espera de revisión
-- [ ] M14-B · S26, S32 · delegada · `GET /api/modulos`: estado por módulo según rol, escuela y familia. Rama `feat/9bis-m14-modulos-api` · commit `1d9e5fa` (ModulosHttpDbTest en verde; falta verificación, CI e integración)
-- [ ] M14-F · S27, S32 · delegada (mismo writer que M14-B) · Portales de ADMIN y FAMILIA según ese estado. Rama `feat/9bis-m14-modulos-portales`, apilada sobre M14-B · commit `94bc118` (frontend 2712/2712; E2E real pendiente de CI)
-- [ ] LOGIN · S28 · inline · Foco tras un ingreso rechazado. Rama `fix/9bis-u11-foco-login` · commit `00137a8` (RED 7 fallos; GREEN, 2694/2694)
-- [ ] TACTIL · S29 · inline · Medir y, si se confirma, corregir las áreas táctiles de participaciones. Rama `fix/9bis-u11-areas-tactiles` · commit `e94b498` (RED en ficha y vínculos; GREEN, E2E 11/11 y 2685/2685)
+- [x] M14-B · S26, S32 · delegada · `GET /api/modulos`: estado por módulo según rol, escuela y familia. Rama `feat/9bis-m14-modulos-api` · commit `1d9e5fa` · PR #205, sin integrar
+- [x] M14-F · S27, S32 · delegada (mismo writer que M14-B) · Portales de ADMIN y FAMILIA según ese estado. Rama `feat/9bis-m14-modulos-portales`, apilada sobre M14-B · commit `94bc118` · PR #206, sin integrar
+- [x] LOGIN · S28 · inline · Foco tras un ingreso rechazado. Rama `fix/9bis-u11-foco-login` · commit `00137a8` (RED 7 fallos; GREEN, 2694/2694) · PR #203, sin integrar
+- [x] TACTIL · S29 · inline · Medir y, si se confirma, corregir las áreas táctiles de participaciones. Rama `fix/9bis-u11-areas-tactiles` · commit `e94b498` (RED en ficha y vínculos; GREEN, E2E 11/11 y 2685/2685) · PR #204, sin integrar
 - [x] AUD · S30, S31 · inline · Reclasificar hallazgos y detallar M6 · `docs/9bis/08-u11-hallazgos.md` y `11-m14-modulos-deshabilitados.md`
-- [ ] DEMO · S32 · inline · Demo navegable de M14 para ambos roles
+- [x] DEMO · S32 · inline · Demo navegable de M14 para ambos roles · demo local en `~/banfield-patin-evidencias/9bis/u11/demo/`, sin integrar
 - [ ] U11.4 · S5, S6 · Circuitos C1 a C10 en la CI, Firefox y WebKit
 - [ ] U11.5 · S7 · Simulación de la temporada
 - [ ] U11.6 · S8, S9 · Matriz final, verificación, documentación y aprobación
@@ -311,3 +311,11 @@ Textual:
 - Recheck acotado en `da8d21d`: los cuatro pasan.
 - Árbol combinado (M14 + login + táctiles): frontend 2725/2725. Backend `mvnw test` sin fallos.
 
+### L20 — 2026-12-30 — PR abiertos y CI
+- #202 (documentos), #203 (login), #204 (táctiles), #205 (M14 API), #206 (M14 portales, base #205) y #207 (`minimatch`).
+  Ninguno integrado: esperan aprobación del usuario.
+- CI: #207 18/18 en verde. En #202 a #206 falla solo «Auditoría de dependencias», por el aviso GHSA-p9q2-3w37-w9wr publicado
+  por npm; lo corrige #207. Al integrarlo hay que incorporar `main` en las otras ramas (sin reescribir historia).
+- #206: el primer E2E falló porque el inicio de la familia hace menos lecturas; lista exacta actualizada en `c4b17cc`
+  (40/40 en local con los dos specs del portal; CI en verde).
+- Pendiente del usuario: consentimiento de `gentle-ai review` para login y M14.
