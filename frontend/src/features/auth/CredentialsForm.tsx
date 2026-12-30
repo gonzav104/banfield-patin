@@ -24,6 +24,8 @@ interface CredentialsFormProps {
   pending: boolean;
   errorMessage?: string | null;
   onSubmit: (credentials: Credentials) => void;
+  /** The form refused the attempt before sending it: whatever the server said about an earlier one no longer applies. */
+  onInvalid: () => void;
 }
 
 export function CredentialsForm({
@@ -32,6 +34,7 @@ export function CredentialsForm({
   pending,
   errorMessage,
   onSubmit,
+  onInvalid,
 }: CredentialsFormProps) {
   const {
     register,
@@ -40,7 +43,7 @@ export function CredentialsForm({
   } = useForm<Credentials>({ resolver: zodResolver(credentialsSchema), mode: 'onSubmit' });
 
   return (
-    <form noValidate onSubmit={(event) => void handleSubmit(onSubmit)(event)} className="space-y-5">
+    <form noValidate onSubmit={(event) => void handleSubmit(onSubmit, onInvalid)(event)} className="space-y-5">
       {errorMessage ? <Alert tone="error">{errorMessage}</Alert> : null}
       <Field
         label="Correo electrónico"

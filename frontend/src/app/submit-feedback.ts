@@ -30,6 +30,8 @@ export function useSubmitFeedback() {
       const scope = form.closest<HTMLElement>('[data-feedback-scope]') ?? form;
       // What was already on screen around the form is not the answer to this submit.
       const standing = new Set([...scope.querySelectorAll(REASONS)].filter((element) => !form.contains(element)));
+      // A notice the form was already showing belongs to an earlier attempt: an invalid field or a new notice comes first.
+      const earlier = new Set(form.querySelectorAll('[role="alert"]'));
       let shown: HTMLElement | null = null;
 
       const check = () => {
@@ -38,7 +40,8 @@ export function useSubmitFeedback() {
         const active = document.activeElement;
         const lost = !active || active === document.body;
         if (!lost && !form.contains(active)) return stop();
-        const reason = [...scope.querySelectorAll<HTMLElement>(REASONS)].find((element) => !standing.has(element)) ?? null;
+        const reasons = [...scope.querySelectorAll<HTMLElement>(REASONS)].filter((element) => !standing.has(element));
+        const reason = reasons.find((element) => !earlier.has(element)) ?? reasons[0] ?? null;
         if (reason && (reason !== shown || lost || active === sender)) {
           shown = reason;
           reveal(reason);

@@ -88,13 +88,16 @@ describe('feedback after sending a form (A3)', () => {
 });
 
 // The follower on its own, with each state of a form set by hand: what a real screen only goes through for an instant.
-function Harness({ sending = false, rejected = false, standing = false }: { sending?: boolean; rejected?: boolean; standing?: boolean }) {
+function Harness({ sending = false, rejected = false, standing = false, invalid = false }: {
+  sending?: boolean; rejected?: boolean; standing?: boolean; invalid?: boolean;
+}) {
   useSubmitFeedback();
   return (
     <section data-feedback-scope>
       {standing ? <p role="alert">Standing</p> : null}
       <form onSubmit={(event) => event.preventDefault()}>
         {rejected ? <p role="alert">Rejected</p> : null}
+        <input aria-label="Name" aria-invalid={invalid || undefined} />
         <button type="submit" disabled={sending} aria-busy={sending}>
           Save
         </button>
@@ -114,6 +117,14 @@ async function send(standing = false) {
 }
 
 describe('following a form while it sends (A3)', () => {
+  it('goes to an invalid field before a notice the form was already showing', async () => {
+    const user = userEvent.setup();
+    const view = render(<Harness rejected />);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    view.rerender(<Harness rejected invalid />);
+    await waitFor(() => expect(screen.getByLabelText('Name')).toHaveFocus());
+  });
+
   it('gives the focus back to the button that was disabled while sending', async () => {
     const { view, button } = await send();
     // A browser drops the focus of a button that gets disabled. jsdom does not, and ignores blur() once it is disabled.

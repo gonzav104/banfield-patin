@@ -38,6 +38,7 @@ export function AdminLoginPage() {
         pending={login.isPending}
         errorMessage={login.error ? loginErrorMessage(login.error) : null}
         onSubmit={(credentials) => login.mutate(credentials)}
+        onInvalid={() => login.reset()}
       />
     </AuthShell>
   );
