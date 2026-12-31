@@ -4,7 +4,7 @@ import { ScreenHeading } from '@/app/screen-titles';
 import { Alert } from '@/components/ui/alert';
 import { ReadFailure } from '@/components/ui/read-failure';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
-import { COMPETITIONS_READ_ONLY, MODULES_ERROR, UNAVAILABLE } from './messages';
+import { COMPETITIONS_READ_ONLY, MODULES_CHECKING, MODULES_ERROR, UNAVAILABLE } from './messages';
 import { useModules, type ModuleKey } from './modules';
 
 /** Said once per portal, above every screen, while the modules could not be read. Nothing that depends on them is offered. */
@@ -21,6 +21,21 @@ export function ModulesError() {
 /** Actions and forms of a module: shown only once it is known to be switched on. */
 export function WhenActive({ module, children, otherwise = null }: { module: ModuleKey; children: ReactNode; otherwise?: ReactNode }) {
   return <>{useModules().active(module) ? children : otherwise}</>;
+}
+
+/** Shown where a screen depends on the modules while they are being read: nothing is claimed about any of them yet. */
+export function ModulesChecking() {
+  return <p role="status" className="text-sm text-muted">{MODULES_CHECKING}</p>;
+}
+
+/**
+ * What a screen says because a module is not switched on: only once the server has answered so. While it is asked the screen
+ * says it is checking, and after a failed read the portal explains why.
+ */
+export function WhenOff({ module, children }: { module: ModuleKey; children: ReactNode }) {
+  const modules = useModules();
+  if (modules.status === 'loading') return <ModulesChecking />;
+  return modules.status === 'ready' && !modules.active(module) ? <>{children}</> : null;
 }
 
 /**

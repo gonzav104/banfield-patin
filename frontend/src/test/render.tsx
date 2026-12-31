@@ -1,9 +1,10 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import type userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { App } from '@/app/App';
 import { AppProviders, createQueryClient } from '@/app/providers';
+import { broadcastSessionSignal } from '@/features/auth/sessionSync';
 import { FakeBackend, type FakeUser } from './fakeBackend';
 
 export const family: FakeUser = {
@@ -59,6 +60,13 @@ export function renderApp(path: string): { queryClient: QueryClient } {
 export async function signOutFromAccountMenu(user: ReturnType<typeof userEvent.setup>): Promise<void> {
   await user.click(await screen.findByRole('button', { name: /^Cuenta de / }));
   await user.click(await screen.findByRole('menuitem', { name: 'Cerrar sesión' }));
+}
+
+/** Another administrator of the school signs in from a second tab: this one re-checks who it is and reads the modules again. */
+export function anotherAdminSignsIn(backend: FakeBackend): void {
+  backend.addUser({ ...admin, id: 'u-admin-other', email: 'otra@example.com' });
+  backend.signIn('otra@example.com');
+  act(() => broadcastSessionSignal({ type: 'login' }));
 }
 
 /** Requests the application shell makes on its own (session, modules and the administration menu counters), not the screen under test. */

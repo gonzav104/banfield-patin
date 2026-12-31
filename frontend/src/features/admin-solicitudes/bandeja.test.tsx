@@ -1,7 +1,8 @@
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import { admin, createBackend, family, renderApp } from '@/test/render';
+import { anotherAdminSignsIn, admin, createBackend, family, renderApp } from '@/test/render';
+import { UNAVAILABLE } from '@/features/modulos/messages';
 
 const ruta = '/admin/solicitudes-familiares';
 const id = 'b46fa05a-3f19-4910-acc7-2c29aa973ef5';
@@ -188,4 +189,15 @@ it('sin tipo en la dirección muestra todas las solicitudes (M8)', async () => {
   renderApp(ruta);
   expect(await screen.findByRole('combobox', { name: 'Tipo de solicitud' })).toHaveValue('TODAS');
   expect(lecturas().at(-1)?.url).toBe(ruta + '?tipo=TODAS&page=0&size=20');
+});
+
+it('while another account reads its modules, does not say that the requested type is unavailable', async () => {
+  renderApp(ruta + '?tipo=ALTA_DEPORTISTA');
+  await screen.findByRole('option', { name: 'Incorporación de deportista' });
+  const modules = backend.hold('get', '/modulos');
+  anotherAdminSignsIn(backend);
+  expect(await screen.findByText('Comprobando qué funciones están disponibles…')).toBeInTheDocument();
+  expect(screen.queryByText(UNAVAILABLE.solicitudes!)).not.toBeInTheDocument();
+  modules.release();
+  await waitFor(() => expect(screen.queryByText('Comprobando qué funciones están disponibles…')).not.toBeInTheDocument());
 });

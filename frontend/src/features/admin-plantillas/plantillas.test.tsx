@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FakeBackend, FakeSeason } from '@/test/fakeBackend';
-import { createBackend, renderApp } from '@/test/render';
+import { anotherAdminSignsIn, createBackend, renderApp } from '@/test/render';
 
 // MOCK backend with the contract of docs/9bis/05-plantillas-maestras-lbf.md. Everything is made up.
 const BASE = '/admin/lista-buena-fe/plantillas';
@@ -89,6 +89,18 @@ describe('good-faith list templates', () => {
     expect(within(item).queryByRole('button', { name: /Descargar la prueba/ })).not.toBeInTheDocument();
     expect(within(item).queryByText(/Para activarla/)).not.toBeInTheDocument();
     expect(within(item).getByRole('button', { name: /Descargar el original/ })).toBeEnabled();
+  });
+
+  it('while another account reads its modules, checks instead of claiming that uploads are off', async () => {
+    list({ ...none, version: '1', revisiones: [rev(1)] });
+    open();
+    await screen.findByLabelText(/^Elegir/);
+    const modules = backend.hold('get', '/modulos');
+    anotherAdminSignsIn(backend);
+    expect(await screen.findByText('Comprobando qué funciones están disponibles…')).toBeInTheDocument();
+    expect(screen.queryByText(/no está habilitada/)).not.toBeInTheDocument();
+    modules.release();
+    expect(await screen.findByLabelText(/^Elegir/)).toBeInTheDocument();
   });
 
   it('opens from the competitions page on the active season and the National type', async () => {

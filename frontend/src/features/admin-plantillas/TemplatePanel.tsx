@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { TYPE_LABELS } from '@/features/admin-competencias/messages';
 import { useDialog } from '@/features/admin-competencias/ui';
+import { WhenOff } from '@/features/modulos/Modules';
 import { useModules } from '@/features/modulos/modules';
 import { ApiError } from '@/lib/api-error';
 import { saveFile } from '@/lib/save-file';
@@ -83,7 +84,11 @@ export function TemplatePanel({ seasonId, year, templates, outdated }: {
         <div className={AREAS.upload}>
           {uploads ? (
             <UploadTemplate seasonId={seasonId} type={type} known={templates.revisiones.map((r) => r.id)} file={file} disabled={disabled} onFile={setFile} onStart={start} onOutcome={setOutcome} onUploaded={(revision) => setUploaded(revision.id)} />
-          ) : <Alert tone="warning">La carga de archivos no está habilitada: por ahora no se pueden cargar plantillas ni generar pruebas.</Alert>}
+          ) : (
+            <WhenOff module="cargaPlantillas">
+              <Alert tone="warning">La carga de archivos no está habilitada: por ahora no se pueden cargar plantillas ni generar pruebas.</Alert>
+            </WhenOff>
+          )}
         </div>
         <section aria-labelledby="revisions-title" className={cn(AREAS.revisions, 'space-y-3')}>
           <div>

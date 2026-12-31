@@ -1,6 +1,7 @@
 import type { ModuleKey } from './modules';
 
 export const MODULES_ERROR = 'No pudimos comprobar qué funciones están disponibles.';
+export const MODULES_CHECKING = 'Comprobando qué funciones están disponibles…';
 
 const READ_ONLY = 'Podés consultar, pero no registrar cambios.';
 

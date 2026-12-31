@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FakeBackend } from '@/test/fakeBackend';
-import { createBackend, renderApp } from '@/test/render';
+import { anotherAdminSignsIn, createBackend, renderApp } from '@/test/render';
 import { http } from '@/lib/http';
 
 // MOCK backend with the contracts of docs/F7-LISTAS-DE-BUENA-FE.md.
@@ -106,6 +106,40 @@ describe('good-faith list', () => {
     expect(await screen.findByText(/no se puede confirmar la versión definitiva/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Confirmar versión definitiva' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Descargar borrador' })).toBeEnabled();
+  });
+
+  it('while another account reads its modules, checks instead of claiming that anything is off', async () => {
+    stub();
+    open();
+    await screen.findByRole('button', { name: 'Confirmar versión definitiva' });
+    const modules = backend.hold('get', '/modulos');
+    anotherAdminSignsIn(backend);
+    expect(await screen.findByText('Comprobando qué funciones están disponibles…')).toBeInTheDocument();
+    expect(screen.queryByText(/no está habilitado/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/No se generan nuevas versiones/)).not.toBeInTheDocument();
+    modules.release();
+    expect(await screen.findByRole('button', { name: 'Confirmar versión definitiva' })).toBeInTheDocument();
+    expect(screen.queryByText('Comprobando qué funciones están disponibles…')).not.toBeInTheDocument();
+  });
+
+  it('says the storage is off only once the server has answered so to the new account', async () => {
+    stub();
+    open();
+    await screen.findByRole('button', { name: 'Confirmar versión definitiva' });
+    backend.modules.confirmacionLista = 'AUSENTE';
+    anotherAdminSignsIn(backend);
+    expect(await screen.findByText(/no se puede confirmar la versión definitiva/)).toBeInTheDocument();
+  });
+
+  it('when the modules of another account cannot be read, says only that', async () => {
+    stub();
+    open();
+    await screen.findByRole('button', { name: 'Confirmar versión definitiva' });
+    backend.override('get', '/modulos', { status: 503, body: { codigo: 'ERROR', mensaje: 'x' } });
+    anotherAdminSignsIn(backend);
+    expect(await screen.findByText('No pudimos comprobar qué funciones están disponibles.')).toBeInTheDocument();
+    expect(screen.queryByText(/no está habilitado/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/No se generan nuevas versiones/)).not.toBeInTheDocument();
   });
 
   it('still offers the draft when a version cannot be stored', async () => {

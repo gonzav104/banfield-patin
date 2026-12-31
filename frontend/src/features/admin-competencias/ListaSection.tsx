@@ -1,3 +1,4 @@
+import { ModulesChecking, WhenOff } from '@/features/modulos/Modules';
 import { useModules } from '@/features/modulos/modules';
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -365,7 +366,9 @@ function Content({ competitionId, preview, heading, onSaved }: {
           </Button>
         ) : null}
       </div>
-      {canConfirm ? null : <Alert tone="warning">El almacenamiento de archivos no está habilitado: por ahora no se puede confirmar la versión definitiva.</Alert>}
+      <WhenOff module="confirmacionLista">
+        <Alert tone="warning">El almacenamiento de archivos no está habilitado: por ahora no se puede confirmar la versión definitiva.</Alert>
+      </WhenOff>
       <Versions competitionId={competitionId} onError={report} />
       {dialog.open ? (
         <ConfirmDialog title="Confirmar la versión definitiva" busy={confirm.isPending} returnFocus={dialog.open.trigger} onCancel={dialog.close}
@@ -407,11 +410,13 @@ function Archive({ competitionId, notice }: { competitionId: string; notice: str
 /** Good-faith list: one per competition, prepared only while it is closed. */
 export function ListaSection({ competitionId, state }: { competitionId: string; state: CompetitionState }) {
   const title = useRef<HTMLHeadingElement>(null);
-  const writable = useModules().active('competencias');
+  const modules = useModules();
+  const writable = modules.active('competencias');
   return (
     <section aria-labelledby="list-title" className="space-y-4">
       <h2 id="list-title" ref={title} tabIndex={-1} className="text-xl font-bold">Lista de buena fe</h2>
-      {state === 'CERRADA' && writable ? <Preparation competitionId={competitionId} focusTitle={() => title.current?.focus()} />
+      {state === 'CERRADA' && modules.status !== 'ready' ? (modules.status === 'loading' ? <ModulesChecking /> : null) // an error is the portal's to say
+        : state === 'CERRADA' && writable ? <Preparation competitionId={competitionId} focusTitle={() => title.current?.focus()} />
         : state === 'FINALIZADA' || state === 'CANCELADA' ? <Archive competitionId={competitionId} notice="La competencia ya no admite nuevas versiones de la lista." />
           : state === 'CERRADA' ? <Archive competitionId={competitionId} notice="No se generan nuevas versiones de la lista. Las confirmadas se pueden descargar." />
           : <p className="rounded-2xl border border-dashed border-line bg-surface p-6 text-sm text-muted">La lista se genera cuando la competencia está cerrada, con quienes confirmaron que participan.</p>}

@@ -1,3 +1,4 @@
+import { ModulesChecking } from '@/features/modulos/Modules';
 import { useModules, type ModuleKey } from '@/features/modulos/modules';
 import { UNAVAILABLE } from '@/features/modulos/messages';
 import { ReadFailure } from '@/components/ui/read-failure';
@@ -80,7 +81,7 @@ function Bandeja({ cuenta }: { cuenta: string }) {
   const modules = useModules();
   const ofrecido = (tipo: FiltroTipo) => tipo === 'TODAS' || modules.offered(moduloTipo[tipo]);
   // A saved address may name a type that is no longer offered: it is said, and the offered ones are shown.
-  const tipoNoOfrecido = ofrecido(pedidos.tipo ?? 'TODAS') ? null : moduloTipo[pedidos.tipo as TipoSolicitud];
+  const tipoNoOfrecido = modules.status !== 'ready' || ofrecido(pedidos.tipo ?? 'TODAS') ? null : moduloTipo[pedidos.tipo as TipoSolicitud];
   const filtros = tipoNoOfrecido ? { ...pedidos, tipo: 'TODAS' as const } : pedidos;
   const consulta = useQuery({ queryKey: [...claveAdminSolicitudes(cuenta), 'bandeja', filtros],
     queryFn: () => consultarBandeja(filtros), retry: false, gcTime: 0 });
@@ -122,6 +123,7 @@ function Bandeja({ cuenta }: { cuenta: string }) {
           )}
         </div>
       </FilterPanel>
+      {modules.status === 'loading' && <ModulesChecking />}
       {tipoNoOfrecido && <Alert>{UNAVAILABLE[tipoNoOfrecido]}</Alert>}
       {filtros.familiaId && <p className="break-words text-sm">{nombreFamilia ? 'Familia: ' + nombreFamilia : 'Resultados de una sola familia'}</p>}
       {selector && <FiltroFamilia cuenta={cuenta} cerrar={() => cambiarSelector(false)} elegir={(familia) => {
