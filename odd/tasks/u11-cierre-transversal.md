@@ -58,6 +58,7 @@ Plan aprobado (L3). Diseño en `docs/9bis/07-u11-cierre-transversal.md`.
 - [x] TACTIL · S29 · inline · Medir y, si se confirma, corregir las áreas táctiles de participaciones. Rama `fix/9bis-u11-areas-tactiles` · commit `e94b498` (RED en ficha y vínculos; GREEN, E2E 11/11 y 2685/2685) · PR #204, sin integrar
 - [x] AUD · S30, S31 · inline · Reclasificar hallazgos y detallar M6 · `docs/9bis/08-u11-hallazgos.md` y `11-m14-modulos-deshabilitados.md`
 - [x] DEMO · S32 · inline · Demo navegable de M14 para ambos roles · demo local en `~/banfield-patin-evidencias/9bis/u11/demo/`, sin integrar
+- [x] OBS-207 · L18 · inline · Integrar #207 y cerrar las observaciones de #203, #205 y #206. Commits `d5b6d29` (#203), `9b3460d` (#205), `8a8ed25` y `f107406` (#206); auditoría en PR #208 (`d83dba2`), pendiente de autorización de merge (L18). Risk: item 5 (dependencias, #208); el resto, ninguno
 - [ ] U11.4 · S5, S6 · Circuitos C1 a C10 en la CI, Firefox y WebKit
 - [ ] U11.5 · S7 · Simulación de la temporada
 - [ ] U11.6 · S8, S9 · Matriz final, verificación, documentación y aprobación
@@ -331,3 +332,67 @@ Textual:
   corregir; propuesta: condicionar el aviso a `status === 'ready'` en un cambio aparte.
 - #206 `5daa422` (78 archivos) queda **sin revisión RDD**: excede el presupuesto del revisor
   (`lens_context_budget_exceeded`) y partirlo exigiría reescribir historia publicada. Tiene verificación independiente y CI.
+
+### L18 — 2026-12-31 — Aprobación de la demo, integración de #207 y observaciones
+Textual:
+> Apruebo visualmente la demo de M14 y las correcciones de interfaz presentadas. Conservá los datos actuales de la demo sin volver a sembrar la base de datos.
+>
+> Autorizo integrar exclusivamente el PR #207 mediante merge commit, siempre que conserve todos los controles en verde. Verificá posteriormente la CI de main.
+>
+> Actualizá las ramas restantes respetando sus dependencias y comprobá que la auditoría de dependencias quede resuelta.
+>
+> Antes de integrar los demás PR, quiero cerrar las siguientes observaciones:
+>
+> 1. PR #203
+> Reforzá la prueba para distinguir inequívocamente el aviso anterior del nuevo y verificar el comportamiento del foco.
+>
+> 2. PR #205
+> Agregá la prueba faltante del resumen de la ficha sin permiso de lectura. Verificá también aislamiento por escuela, familia y rol.
+>
+> 3. PR #206
+> Reproducí en navegador la posible aparición incorrecta del aviso «almacenamiento no habilitado», incluyendo cambios de cuenta, respuestas lentas y errores de consulta.
+>
+> Corregí el comportamiento si corresponde. Diferenciá explícitamente los estados de carga, error y módulo deshabilitado.
+>
+> 4. Cobertura RDD de #206
+> El commit principal 5daa422 comprende 78 archivos y quedó fuera de la revisión nativa por presupuesto.
+>
+> Evaluá si es posible realizar una revisión focalizada por grupos funcionales, respetando el contrato de Gentle AI, especialmente sobre permisos, aislamiento de caché y disponibilidad de acciones.
+>
+> No reescribas el historial ni dividas artificialmente los commits para forzar la revisión. Si requiere consentimiento, presentámelo.
+>
+> 5. Verificación final
+> - Repetí la verificación independiente sobre los cambios definitivos.
+> - Confirmá la CI completa de cada PR.
+> - Actualizá ODD y Engram.
+> - Mantené disponible la demo navegable.
+>
+> Autorizo los commits y publicaciones necesarios para estas correcciones.
+>
+> No integres todavía #202 a #206.
+>
+> No avances con U11.4, M17, adecuación reglamentaria 2027, Fase 9-TER ni Fase 10.
+>
+> No actives banderas ni despliegues.
+
+**#207.** Integrado con merge commit (`b28a3e3`) con 18/18. CI de `main`: 8 de 9 en verde; falló la auditoría por cinco avisos altos de `ws` y `js-yaml` publicados después. Corrección en PR #208 (`d83dba2`, solo dependencias de desarrollo, 18/18), sin autorización de merge todavía.
+
+**#203 (`d5b6d29`).** La prueba distingue el aviso anterior del nuevo como elementos distintos y comprueba el foco; falla con el defecto sembrado.
+
+**#205 (`9b3460d`, head `3864b53`).** Resumen sin permiso de lectura y aislamiento entre deportistas, escuelas y rol. La prueba de permiso falla sin la comprobación. El aislamiento por familia de los datos se apoya en `ModulosHttpDbTest`.
+
+**#206 (`8a8ed25`, `f107406`).** Reproducido en navegador contra la demo, simulando otra identidad y demorando, fallando o recortando `GET /api/modulos`:
+- El aviso de almacenamiento no apareció por error en ningún caso.
+- Al ingresar otra cuenta desde otra pestaña, mientras se releían los módulos aparecían «No se generan nuevas versiones de la lista» y «La carga de archivos no está habilitada». Con la misma cuenta no se releen.
+- Con error de consulta solo se muestra el aviso del portal.
+- Corregido: las pantallas afectadas indican que están consultando, y los avisos de módulo apagado aparecen solo con respuesta del servidor. La descripción de `8a8ed25` menciona de más el aviso de almacenamiento; `f107406` lo aclara.
+
+**RDD de `5daa422`.** No se hizo. El commit solo (base `5317961`, 78 archivos) ya había sido rechazado con `lens_context_budget_exceeded`. El contrato 5.3.1 no ofrece selección por rutas (`--focus` solo elige la lente) y armar un candidato parcial equivale a dividir el commit y aprobar un árbol que nunca existió. La evaluación de riesgo es `medium` y `under_budget`, igual que la de los commits nuevos (`c4b17cc..f107406` y `5317961..3864b53`): no corresponde pedir consentimiento. La cobertura sobre permisos, caché y acciones es la verificación independiente, que no es un recibo RDD.
+
+**Verificación independiente.** `#203` y `#205` pasan. `#206` quedó parcial (pantallas sin indicador de consulta) y pasó en la segunda revisión limitada sobre `f107406`. Permisos, aislamiento de caché y acciones pasan. Quedan dos notas sin cambiar: con competencias apagadas y sin historial, el enlace a las plantillas activas solo se alcanza escribiendo la dirección (decisión de producto); las consultas de `perfil` y `adultos` no miran si la familia está activa, pero `SesionVigenteJdbc` ya rechaza su sesión. Durante la segunda revisión el verificador escribió por error una copia en el checkout principal y la borró; no quedó ningún archivo modificado.
+
+**Controles.** Frontend: 2725/2725, tipos y lint. Backend: `ResumenDeportistaDbTest` y `ModulosHttpDbTest` 13/13. CI de #202 a #206: 16/18, con las dos auditorías de dependencias como único rojo (se resuelve al integrar #208 y actualizar las ramas).
+
+**Demo.** Arriba, con los datos anteriores, sin resembrar; frontend reconstruido desde `f107406`.
+
+**Siguiente paso.** Autorización para integrar #208; después, actualizar #202 a #206 con `main`.
