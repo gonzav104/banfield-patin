@@ -71,12 +71,39 @@ describe.each([
     expect(password()).toHaveFocus();
   });
 
-  it('shows the new refusal and focuses it when the next attempt is also refused', async () => {
+  it('focuses the notice of this attempt, not the one before, when the next one is also refused', async () => {
     const user = userEvent.setup();
     await refusedOnce(user, route, url, button);
-    backend.override('post', url, { status: 401, body: { codigo: 'CREDENCIALES_INVALIDAS', mensaje: 'x' } }, { once: true });
+    const earlier = screen.getByRole('alert');
+    // No override here: it would answer at once and skip the hold. The server itself refuses these credentials.
+    const held = backend.hold('post', url);
+
     await user.type(password(), '{Enter}');
-    const notice = await screen.findByRole('alert');
-    await waitFor(() => expect(notice).toHaveFocus());
+
+    // While it is on its way there is no notice to go to: the one before is gone and the focus stays where the person is.
+    await waitFor(() => expect(earlier).not.toBeInTheDocument());
+    await settle();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(password()).toHaveFocus();
+
+    held.release();
+
+    const latest = await screen.findByRole('alert');
+    expect(latest).not.toBe(earlier);
+    await waitFor(() => expect(latest).toHaveFocus());
+    await settle();
+    expect(latest).toHaveFocus();
+  });
+
+  it('says why this attempt failed, not the one before, when the connection drops', async () => {
+    const user = userEvent.setup();
+    await refusedOnce(user, route, url, button);
+    const refusal = screen.getByRole('alert').textContent!;
+    backend.override('post', url, 'network', { once: true });
+
+    await user.type(password(), '{Enter}');
+
+    await waitFor(() => expect(screen.getByRole('alert').textContent).not.toBe(refusal));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveFocus());
   });
 });
