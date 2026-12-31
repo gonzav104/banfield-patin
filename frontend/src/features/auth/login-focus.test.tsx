@@ -98,7 +98,7 @@ describe.each([
   it('says why this attempt failed, not the one before, when the connection drops', async () => {
     const user = userEvent.setup();
     await refusedOnce(user, route, url, button);
-    const refusal = screen.getByRole('alert').textContent!;
+    const refusal = screen.getByRole('alert').textContent;
     backend.override('post', url, 'network', { once: true });
 
     await user.type(password(), '{Enter}');
