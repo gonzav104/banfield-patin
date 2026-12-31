@@ -1,4 +1,4 @@
-import { WhenActive } from '@/features/modulos/Modules';
+import { ModulesChecking, WhenActive } from '@/features/modulos/Modules';
 import { useModules } from '@/features/modulos/modules';
 import { ReadFailure } from '@/components/ui/read-failure';
 import { useRef, useState } from 'react';
@@ -275,6 +275,7 @@ function Absent() {
 }
 
 function Licenses({ athleteId, seasonId }: { athleteId: string; seasonId: string }) {
+  const modules = useModules();
   const header = useAthleteHeader(athleteId, true);
   const seasons = useAllSeasons(true);
   const licenses = useLicenses(athleteId, seasonId, true);
@@ -319,6 +320,7 @@ function Licenses({ athleteId, seasonId }: { athleteId: string; seasonId: string
         readError ? null : <LoadingBlock label="Cargando las licencias…" />
       ) : (
         <>
+          {modules.status === 'loading' ? <ModulesChecking /> : null}
           {!current && !pendingChange ? (
             <WhenActive module="empadronamiento" otherwise={<h2 className="text-xl font-bold">{NO_LICENSE_TITLE}</h2>}>
               <RegisterSection athleteId={athleteId} seasonId={seasonId} busy={busy || stale} onBusy={setBusy} />

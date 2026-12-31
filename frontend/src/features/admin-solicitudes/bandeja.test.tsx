@@ -198,6 +198,8 @@ it('while another account reads its modules, does not say that the requested typ
   anotherAdminSignsIn(backend);
   expect(await screen.findByText('Comprobando qué funciones están disponibles…')).toBeInTheDocument();
   expect(screen.queryByText(UNAVAILABLE.solicitudes!)).not.toBeInTheDocument();
+  // The filter keeps naming what is being asked for.
+  expect(screen.getByRole('option', { name: 'Incorporación de deportista', selected: true })).toBeInTheDocument();
   modules.release();
   await waitFor(() => expect(screen.queryByText('Comprobando qué funciones están disponibles…')).not.toBeInTheDocument());
 });

@@ -1,3 +1,4 @@
+import { ModulesChecking } from '@/features/modulos/Modules';
 import { useModules } from '@/features/modulos/modules';
 import { useRef, useState } from 'react';
 import { Alert } from '@/components/ui/alert';
@@ -22,7 +23,8 @@ const TONES: Record<PresentationState, StatusTone> = { PENDIENTE: 'warning', LIS
  * once it was prepared (it comes from the server, never inferred) and the document itself is not offered here.
  */
 export function AptoPresentationSection({ athleteId, seasonId }: { athleteId: string; seasonId: string }) {
-  const writable = useModules().active('empadronamiento');
+  const modules = useModules();
+  const writable = modules.active('empadronamiento');
   const query = usePresentation(athleteId, seasonId, true);
   const open = useOpenPresentation(athleteId, seasonId);
   const transition = useTransitionPresentation(athleteId, seasonId);
@@ -64,7 +66,8 @@ export function AptoPresentationSection({ athleteId, seasonId }: { athleteId: st
         <LoadingBlock label="Cargando la presentación del apto…" />
       ) : notOpened ? (
         <div className="space-y-3">
-          <p className="text-sm">{writable ? NOT_OPENED_TEXT : 'La presentación del apto no se abrió.'}</p>
+          {modules.status === 'loading' ? <ModulesChecking />
+            : <p className="text-sm">{writable ? NOT_OPENED_TEXT : 'La presentación del apto no se abrió.'}</p>}
           {writable ? <Button type="button" disabled={busy} onClick={() => guard((done) => open.mutate(undefined, done))}>{OPEN_ACTION}</Button> : null}
         </div>
       ) : query.error ? (

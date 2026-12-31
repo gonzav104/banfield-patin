@@ -1,3 +1,4 @@
+import { ModulesChecking } from '@/features/modulos/Modules';
 import { useModules } from '@/features/modulos/modules';
 import { ReadFailure } from '@/components/ui/read-failure';
 import { useRef, useState } from 'react';
@@ -197,13 +198,15 @@ function ProcedureSection({ athleteId, seasonId, enrollment, checklist }: { athl
 }
 
 function OpenSection({ athleteId, seasonId }: { athleteId: string; seasonId: string }) {
-  const writable = useModules().active('empadronamiento');
+  const modules = useModules();
+  const writable = modules.active('empadronamiento');
   const open = useOpenEnrollment(athleteId, seasonId);
   const [message, setMessage] = useState<string | null>(null);
   return (
     <section aria-labelledby="open-title" className="space-y-3 rounded-2xl border border-dashed border-line bg-surface p-6">
       <h2 id="open-title" className="text-lg font-bold">{NOT_OPENED_TITLE}</h2>
-      <p className="text-sm text-muted">{writable ? NOT_OPENED_TEXT : 'El trámite de esta temporada no se abrió.'}</p>
+      {modules.status === 'loading' ? <ModulesChecking />
+        : <p className="text-sm text-muted">{writable ? NOT_OPENED_TEXT : 'El trámite de esta temporada no se abrió.'}</p>}
       {message ? <Alert tone="error">{message}</Alert> : null}
       {writable ? <Button
         type="button"

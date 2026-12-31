@@ -1,4 +1,4 @@
-import { ModulesChecking, WhenOff } from '@/features/modulos/Modules';
+import { ModulesChecking } from '@/features/modulos/Modules';
 import { useModules } from '@/features/modulos/modules';
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -366,9 +366,7 @@ function Content({ competitionId, preview, heading, onSaved }: {
           </Button>
         ) : null}
       </div>
-      <WhenOff module="confirmacionLista">
-        <Alert tone="warning">El almacenamiento de archivos no está habilitado: por ahora no se puede confirmar la versión definitiva.</Alert>
-      </WhenOff>
+      {canConfirm ? null : <Alert tone="warning">El almacenamiento de archivos no está habilitado: por ahora no se puede confirmar la versión definitiva.</Alert>}
       <Versions competitionId={competitionId} onError={report} />
       {dialog.open ? (
         <ConfirmDialog title="Confirmar la versión definitiva" busy={confirm.isPending} returnFocus={dialog.open.trigger} onCancel={dialog.close}

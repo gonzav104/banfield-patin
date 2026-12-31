@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { BackToListLink } from '@/features/admin-deportistas/AthleteNotFound';
 import type { FakeBackend } from '@/test/fakeBackend';
-import { createBackend, renderApp } from '@/test/render';
+import { anotherAdminSignsIn, createBackend, renderApp } from '@/test/render';
 
 // MOCK backend (see src/test/fakeBackend.ts, which mirrors GET/POST …/empadronamiento[/transicion] and …/checklist-federativo).
 // The same rules against the real backend are covered by the db tests of U22-1 and U22-2; the real-backend E2E of the screens is T5-7.
@@ -310,5 +310,33 @@ describe('enrollment ficha with the module read only (M14)', () => {
     const checklist = await screen.findByRole('region', { name: 'Checklist federativo' });
     expect(await within(checklist).findByRole('link', { name: 'Registrar la licencia' })).toBeInTheDocument();
     expect(within(checklist).queryByRole('link', { name: 'Registrar el pago' })).not.toBeInTheDocument();
+  });
+});
+
+describe('enrollment ficha while another account reads its modules (M14)', () => {
+  const CHECKING = 'Comprobando qué funciones están disponibles…';
+
+  it('checks instead of wording the procedure as read only', async () => {
+    const { season, athlete } = setup();
+    await openFicha(athlete.id, season.id);
+    await screen.findByRole('button', { name: 'Abrir trámite' });
+    const modules = backend.hold('get', '/modulos');
+    anotherAdminSignsIn(backend);
+    expect(await screen.findAllByText(CHECKING)).not.toHaveLength(0);
+    expect(screen.queryByText('El trámite de esta temporada no se abrió.')).not.toBeInTheDocument();
+    modules.release();
+    expect(await screen.findByRole('button', { name: 'Abrir trámite' })).toBeInTheDocument();
+  });
+
+  it('checks instead of wording the apto presentation as read only', async () => {
+    const { season, athlete } = setup({ estado: 'PENDIENTE' });
+    await openFicha(athlete.id, season.id);
+    await screen.findByText(/presentación del apto/i, { selector: 'h2, h3' });
+    const modules = backend.hold('get', '/modulos');
+    anotherAdminSignsIn(backend);
+    expect(await screen.findAllByText(CHECKING)).not.toHaveLength(0);
+    expect(screen.queryByText('La presentación del apto no se abrió.')).not.toBeInTheDocument();
+    modules.release();
+    await waitFor(() => expect(screen.queryByText(CHECKING)).not.toBeInTheDocument());
   });
 });

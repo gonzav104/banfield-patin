@@ -5,6 +5,7 @@ import { Status } from '@/components/ui/status';
 import { forwardedListState } from '@/features/admin-datos-deportivos/navigation';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
 import { ENROLLMENT_READ_ONLY, UNAVAILABLE } from '@/features/modulos/messages';
+import { ModulesChecking } from '@/features/modulos/Modules';
 import { useModules } from '@/features/modulos/modules';
 import { SeasonSelect } from './SeasonSelect';
 import { useSheetParams } from './sheet-params';
@@ -31,6 +32,7 @@ export function EnrollmentPanel({ athleteId }: { athleteId: string }) {
     return (
       <section aria-label="Empadronamiento y licencia" className="space-y-4 rounded-2xl border border-line bg-surface p-5">
         <h2 className="text-base font-bold">Empadronamiento y licencia</h2>
+        {modules.status === 'loading' ? <ModulesChecking /> : null}
         {modules.status === 'ready' ? <p className="text-sm text-muted">{UNAVAILABLE.empadronamiento}</p> : null}
       </section>
     );
