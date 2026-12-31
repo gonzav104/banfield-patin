@@ -64,9 +64,7 @@ class ResumenDeportistaDbTest extends BaseVinculosDb {
 
 	@Test
 	void withTheModulesOffOnlyTheHistoryThatExistsIsSummarised() {
-		var apagado = new ResumenDeportistaService(jdbc, checklist, aptos,
-				new EmpadronamientoPropiedades(false, Duration.ofSeconds(3)),
-				new CompetenciasPropiedades(false, Duration.ofSeconds(3)), true);
+		var apagado = apagado();
 		var vacio = apagado.consultar(admin, deportista, null);
 		assertThat(vacio.empadronamiento()).isNull();
 		assertThat(vacio.participaciones()).isNull();
@@ -79,6 +77,57 @@ class ResumenDeportistaDbTest extends BaseVinculosDb {
 			assertThat(conHistoria.empadronamiento()).isNotNull().isNotEqualTo("SIN_TRAMITE");
 			assertThat(conHistoria.participaciones()).extracting(p -> p.nombre()).containsExactly("Copa Sintetica");
 		});
+	}
+
+	@Test
+	void withoutReadPermissionTheSwitchedOffBlocksAreLeftOutAndTheRestIsSummarised() {
+		var apagado = apagado();
+		new TransactionTemplate(transacciones).executeWithoutResult(estado -> {
+			// The role and its grants disappear with the rollback, like the history.
+			estado.setRollbackOnly();
+			sembrarHistoria();
+			String rol = "resumen_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+			jdbc.sql("CREATE ROLE " + rol).update();
+			jdbc.sql("GRANT USAGE ON SCHEMA gestion_patin TO " + rol).update();
+			jdbc.sql("GRANT SELECT ON ALL TABLES IN SCHEMA gestion_patin TO " + rol).update();
+			jdbc.sql("REVOKE SELECT ON gestion_patin.empadronamiento, gestion_patin.inscripcion_competencia FROM " + rol)
+					.update();
+			jdbc.sql("SET LOCAL ROLE " + rol).update();
+
+			var vista = apagado.consultar(admin, deportista, null);
+
+			assertThat(vista.empadronamiento()).isNull();
+			assertThat(vista.participaciones()).isNull();
+			// The read was not voided: what the role may read is still there.
+			assertThat(vista.temporadaId()).isEqualTo(activa);
+			assertThat(vista.temporadas()).isNotEmpty();
+			assertThat(vista.documentacion()).isNotNull();
+		});
+	}
+
+	@Test
+	void theHistoryOfOneAthleteOrSchoolNeverShowsInAnother() {
+		var apagado = apagado();
+		UUID otro = datos.deportista(escuelaA, "38" + (100000 + new java.util.Random().nextInt(899999)), "Otra", "Sintetica");
+		new TransactionTemplate(transacciones).executeWithoutResult(estado -> {
+			estado.setRollbackOnly();
+			sembrarHistoria();
+
+			var vista = apagado.consultar(admin, otro, null);
+
+			assertThat(vista.empadronamiento()).isNull();
+			assertThat(vista.participaciones()).isNull();
+			assertNotFound(() -> apagado.consultar(adminDeB, deportista, null), "DEPORTISTA_NO_ENCONTRADO");
+			var familiar = new UsuarioAutenticado(UUID.randomUUID(), escuelaA, UUID.randomUUID(), Rol.FAMILIA);
+			assertThatThrownBy(() -> apagado.consultar(familiar, deportista, null))
+					.isInstanceOfSatisfying(ExcepcionNegocio.class, e -> assertThat(e.getEstado().value()).isEqualTo(403));
+		});
+	}
+
+	private ResumenDeportistaService apagado() {
+		return new ResumenDeportistaService(jdbc, checklist, aptos,
+				new EmpadronamientoPropiedades(false, Duration.ofSeconds(3)),
+				new CompetenciasPropiedades(false, Duration.ofSeconds(3)), true);
 	}
 
 	private void sembrarHistoria() {
