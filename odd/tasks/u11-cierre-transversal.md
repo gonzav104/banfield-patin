@@ -58,7 +58,8 @@ Plan aprobado (L3). Diseño en `docs/9bis/07-u11-cierre-transversal.md`.
 - [x] TACTIL · S29 · inline · Medir y, si se confirma, corregir las áreas táctiles de participaciones. Rama `fix/9bis-u11-areas-tactiles` · commit `e94b498` (RED en ficha y vínculos; GREEN, E2E 11/11 y 2685/2685) · PR #204, sin integrar
 - [x] AUD · S30, S31 · inline · Reclasificar hallazgos y detallar M6 · `docs/9bis/08-u11-hallazgos.md` y `11-m14-modulos-deshabilitados.md`
 - [x] DEMO · S32 · inline · Demo navegable de M14 para ambos roles · demo local en `~/banfield-patin-evidencias/9bis/u11/demo/`, sin integrar
-- [x] OBS-207 · L18 · inline · Integrar #207 y cerrar las observaciones de #203, #205 y #206. Commits `d5b6d29` (#203), `9b3460d` (#205), `8a8ed25` y `f107406` (#206); auditoría en PR #208 (`d83dba2`), pendiente de autorización de merge (L18). Risk: item 5 (dependencias, #208); el resto, ninguno
+- [x] OBS-207 · L18 · inline · Integrar #207 y cerrar las observaciones de #203, #205 y #206. Commits `d5b6d29` (#203), `9b3460d` (#205), `8a8ed25` y `f107406` (#206); auditoría en PR #208 (`d83dba2`), integrado en `5a408d7` (L18, L19). Risk: item 5 (dependencias, #208); el resto, ninguno
+- [ ] PLANT-ACC · L19 · Acceso de ADMIN a las plantillas con competencias deshabilitadas. Propuesta presentada, sin implementar hasta su aprobación
 - [ ] U11.4 · S5, S6 · Circuitos C1 a C10 en la CI, Firefox y WebKit
 - [ ] U11.5 · S7 · Simulación de la temporada
 - [ ] U11.6 · S8, S9 · Matriz final, verificación, documentación y aprobación
@@ -396,3 +397,38 @@ Textual:
 **Demo.** Arriba, con los datos anteriores, sin resembrar; frontend reconstruido desde `f107406`.
 
 **Siguiente paso.** Autorización para integrar #208; después, actualizar #202 a #206 con `main`.
+
+### L19 — 2027-01-01 — Integración de #208, excepción de RDD y acceso a las plantillas
+Textual:
+> Autorizo integrar el PR #208 mediante merge commit, siempre que conserve los 18 controles en verde.
+>
+> 1. Verificá posteriormente la CI de main.
+> 2. Actualizá los PR #202 a #206 respetando sus dependencias, especialmente #205 → #206.
+> 3. Confirmá que todos los PR tengan la CI completa en verde.
+> 4. Si aparecen nuevas alertas de dependencias, investigalas sin desactivar controles ni reducir las exigencias de seguridad.
+>
+> Respecto de RDD, acepto la limitación documentada del commit 5daa422, considerando la verificación independiente realizada. Conservá el registro de esta excepción en ODD.
+>
+> Respecto de las plantillas activas con competencias deshabilitadas, quiero que ADMIN pueda acceder a ellas desde la interfaz cuando tenga permiso y existan plantillas que consultar, sin depender de escribir la URL manualmente.
+>
+> Presentame la solución propuesta antes de implementarla.
+>
+> Asegurate de que los verificadores independientes trabajen exclusivamente en los worktrees correspondientes y no escriban en el checkout principal.
+>
+> Mantené la demo disponible y conservá sus datos.
+>
+> No integres todavía #202 a #206.
+> No avances con U11.4 ni M17.
+> No actives banderas ni despliegues.
+
+**Excepción de RDD aceptada.** El commit `5daa422` (#206, 78 archivos) queda sin recibo de revisión nativa porque excede el presupuesto del revisor. El usuario acepta esta limitación considerando la verificación independiente (L18). La excepción vale solo para ese commit.
+
+**#208.** Integrado con merge commit (`5a408d7`) con 18/18. CI de `main` 9/9. Sin alertas nuevas de dependencias.
+
+**Ramas.** Actualizadas con merge, sin force push: #203 `d09a35f`, #204 `cba363b`, #205 `52510f7`, #206 `f9916ed` (contiene #205) y #202 `5d5072b`. Las cinco quedaron 18/18. En #202 se relanzó una vez «Extensión de formularios federativos» por un cierre inesperado del navegador (`Page crashed`), ajeno al cambio.
+
+**Regla para verificadores.** Trabajan solo en el worktree asignado, comprueban el directorio antes de escribir y no escriben en el checkout principal.
+
+**Demo.** Se cayó por un reinicio de WSL y se levantó con `revivir.sh` sobre la misma base: 27 familias, 34 deportistas, 4 competencias y 72 documentos.
+
+**Acceso a las plantillas.** Pendiente de aprobación; no se implementó. Propuesta: clave nueva `plantillasCargadas` en `GET /api/modulos` para ADMIN (bandera de plantillas encendida y al menos una plantilla de su escuela) y una entrada de menú solo cuando competencias no se ofrece.
