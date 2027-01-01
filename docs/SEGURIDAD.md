@@ -132,6 +132,10 @@ Sin parámetros y solo con sesión completa (anónimo `401`; ADMIN con segundo f
   ADMIN, que hoy es solo el comprobante de pago, exige también empadronamiento).
 - `cargaPlantillas` (solo ADMIN) acompaña a `plantillas`: cargar una plantilla y generar su prueba procesan un archivo, y exigen además
   la carga documental con almacenamiento; leerlas y activarlas no.
+- `accesoPlantillas` (solo ADMIN) dice qué puede hacer la sesión en la sección de plantillas, para ofrecer su acceso aunque
+  Competencias esté oculta: `ACTIVO` si puede cargar (plantillas y carga habilitadas, aunque todavía no haya ninguna), `CONSULTA`
+  si no puede cargar y la escuela tiene alguna plantilla guardada, ausente en el resto. Con las plantillas apagadas no se ofrece:
+  sus lecturas se rechazan. La tabla se consulta solo cuando no se puede cargar.
 - `confirmacionLista` (solo ADMIN): confirmar la versión definitiva de la lista de buena fe guarda su archivo y exige almacenamiento.
 - `CONSULTA`: la bandera está apagada, el backend permite hoy leer ese módulo y la escuela (ADMIN) o la familia (FAMILIA) tiene
   datos. Se comprueba con un único `EXISTS` acotado por módulo apagado, filtrado por la escuela o familia de la sesión.

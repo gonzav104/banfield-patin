@@ -9,6 +9,7 @@ import java.sql.Connection;
 import java.sql.Statement;
 import java.time.Duration;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -206,7 +207,7 @@ class ModulosHttpDbTest extends BaseDbTest {
 		assertThat(servicio.consultar(new UsuarioAutenticado(admin, escuela, null, Rol.ADMIN)).modulos().entrySet())
 				.allMatch(e -> e.getValue() == EstadoModulo.ACTIVO).extracting(Map.Entry::getKey)
 				.containsExactly("competencias", "confirmacionLista", "solicitudes", "responsabilidades", "correcciones", "empadronamiento",
-						"altaResponsables", "gestionCuentas", "plantillas", "cargaPlantillas", "cargaDocumentos");
+						"altaResponsables", "gestionCuentas", "plantillas", "cargaPlantillas", "accesoPlantillas", "cargaDocumentos");
 		assertThat(servicio.consultar(new UsuarioAutenticado(usuario, escuela, familia, Rol.FAMILIA)).modulos().entrySet())
 				.allMatch(e -> e.getValue() == EstadoModulo.ACTIVO).extracting(Map.Entry::getKey)
 				.containsExactly("competencias", "solicitudes", "responsabilidades", "correcciones", "empadronamiento",
@@ -237,6 +238,43 @@ class ModulosHttpDbTest extends BaseDbTest {
 	}
 
 	@Test
+	void theTemplatesAccessSaysWhatTheAdminCanDoThere() {
+		var deAdmin = new UsuarioAutenticado(admin, escuela, null, Rol.ADMIN);
+		var puedeCargar = servicio(jdbc, true, true, true);
+		var soloLee = servicio(jdbc, true, false, true);
+
+		// Loading is possible: the first template is reachable with nothing stored.
+		assertThat(puedeCargar.consultar(deAdmin).modulos()).containsEntry("accesoPlantillas", EstadoModulo.ACTIVO);
+		assertThat(soloLee.consultar(deAdmin).modulos()).doesNotContainKey("accesoPlantillas");
+		// Another school's template is no reason to open the section here.
+		plantilla(otraEscuela, otroAdmin);
+		assertThat(soloLee.consultar(deAdmin).modulos()).doesNotContainKey("accesoPlantillas");
+
+		plantilla(escuela, admin);
+
+		assertThat(soloLee.consultar(deAdmin).modulos()).containsEntry("accesoPlantillas", EstadoModulo.CONSULTA);
+		assertThat(servicio(jdbc, true, true, false).consultar(deAdmin).modulos())
+				.containsEntry("accesoPlantillas", EstadoModulo.CONSULTA);
+		// Templates switched off: their reads are refused, so nothing is offered even with templates stored.
+		assertThat(servicio(jdbc, false, true, true).consultar(deAdmin).modulos()).doesNotContainKey("accesoPlantillas");
+		var familiar = new UsuarioAutenticado(usuario, escuela, familia, Rol.FAMILIA);
+		for (var servicio : List.of(puedeCargar, soloLee)) {
+			assertThat(servicio.consultar(familiar).modulos()).doesNotContainKey("accesoPlantillas");
+		}
+	}
+
+	private void plantilla(UUID deEscuela, UUID actor) {
+		UUID temporada = jdbc.sql("SELECT id FROM gestion_patin.temporada WHERE escuela_id = :e LIMIT 1").param("e", deEscuela)
+				.query(UUID.class).optional().orElseGet(() -> datos.temporada(deEscuela, 2027, true));
+		jdbc.sql("""
+				INSERT INTO gestion_patin.lista_plantilla (id, escuela_id, temporada_id, tipo, revision, storage_bucket, objeto_id,
+				    tamanio_bytes, sha256, mapa, avisos, creado_por)
+				VALUES (:id, :e, :t, 'NACIONAL', 1, 'privado', :objeto, 10, :sha, '{}'::jsonb, '[]'::jsonb, :a)
+				""").param("id", UUID.randomUUID()).param("e", deEscuela).param("t", temporada).param("objeto", UUID.randomUUID())
+				.param("sha", "a".repeat(64)).param("a", actor).update();
+	}
+
+	@Test
 	void aTableTheApplicationRoleCannotReadIsNotOffered() throws Exception {
 		sembrar(escuela, admin, familia, usuario);
 		String rol = "modulos_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
@@ -250,5 +288,10 @@ class ModulosHttpDbTest extends BaseDbTest {
 		assertThat(servicio(sinPermisos, false, false, false)
 				.consultar(new UsuarioAutenticado(admin, escuela, null, Rol.ADMIN)).modulos())
 				.containsExactly(entry("gestionCuentas", EstadoModulo.CONSULTA));
+		// Templates on without uploads and no read permission over them: the section is not offered.
+		plantilla(escuela, admin);
+		assertThat(servicio(sinPermisos, true, false, false)
+				.consultar(new UsuarioAutenticado(admin, escuela, null, Rol.ADMIN)).modulos())
+				.doesNotContainKey("accesoPlantillas");
 	}
 }

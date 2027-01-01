@@ -551,7 +551,8 @@ public class OpenApiConfig {
 					+ "y no se registran en logs ni auditoria. Solo con el token de MFA pendiente.",
 			"GET /api/modulos",
 			"Que modulos se ofrecen al rol y la escuela (o familia) de la sesion: ACTIVO (operacion habilitada) o CONSULTA "
-					+ "(apagada, el backend permite leer y hay datos). Una clave ausente no se ofrece. Solo informa: cada "
+					+ "(apagada, el backend permite leer y hay datos). Una clave ausente no se ofrece. accesoPlantillas (ADMIN): "
+					+ "ACTIVO si puede cargar plantillas, CONSULTA si solo puede leer las que ya hay. Solo informa: cada "
 					+ "operacion conserva su autorizacion. Cache-Control: no-store.",
 			DESCARGA_TUTOR,
 			"Descarga un DNI vigente de un tutor (ADMIN con MFA completo y cabecera CSRF); las mismas verificaciones, "
