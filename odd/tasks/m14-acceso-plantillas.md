@@ -24,8 +24,8 @@ habilitadas, sin carga y al menos una plantilla de la escuela; ausente en el res
 
 - [x] T1 · S2-S8, S10 · inline · Servidor, OpenAPI, contrato documentado y pruebas de base. Commit `0355e61`
 - [x] T2 · S1-S3, S6, S9, S10 · inline · Menú, migas, regreso y estado vacío, con pruebas. Commit `286ccc7`
-- [ ] T3 · S1-S6, S10 · verificador independiente (solo worktrees) · Verificación y CI.
-- [ ] T4 · S9, S11 · inline · Demo navegable de los escenarios, sin tocar la demo existente.
+- [ ] T3 · S1-S6, S10 · verificador independiente (solo worktrees) · Verificación hecha sobre `7ab8331`; ajuste `1ef31fb`; CI en curso.
+- [x] T4 · S9, S11 · inline · Demo navegable en `http://127.0.0.1:5174/api/__demo` (scripts en `banfield-patin-evidencias/9bis/u11/demo-plantillas/`, fuera del repositorio).
 
 ## Log
 
@@ -74,3 +74,16 @@ El registro va en este documento y no en `u11-cierre-transversal.md` para no mod
 ### L2 — 2027-01-01 — Implementación
 Pruebas escritas antes: base (1 error y 2 fallos, luego 9/9 en `ModulosHttpDbTest`, y OpenAPI 3/3) y Vitest (6 fallos y 5 que fijan lo actual, luego 11/11).
 Frontend completo 2736/2736, tipos, lint y build.
+
+### L3 — 2027-01-01 — Verificación independiente y demo
+Verificador sobre `7ab8331`, solo en el worktree: sin bloqueantes, S1 a S10 cumplen. `ModulosHttpDbTest` 9/9, OpenAPI 3/3, Vitest 150/150, tipos.
+Corregido: la entrada repetía el ícono de «Documentos pendientes». Agregada la prueba de escuela sin temporadas (Vitest 151/151).
+
+Observaciones que quedan a criterio del usuario, sin cambios:
+- Con Competencias visible, solo lectura y sin plantillas, el enlace sigue dentro de Competencias (S1, acceso actual).
+- La pantalla abre en la temporada activa y Nacional: si la única plantilla es de otra temporada o de APM, primero se ve vacía.
+- Sin temporadas, la acción es «Creá la primera» (temporada); el texto «para cargar su plantilla» es anterior a este cambio.
+- Fuera de este cambio: pedir una descarga con un `Accept` que no la admite responde 500 en lugar de 406.
+
+Demo: nueve escenarios recorridos en navegador a 1280, 820 y 390 px (menú, migas, regreso, primera carga, FAMILIA), sin desbordes ni errores de consola.
+
