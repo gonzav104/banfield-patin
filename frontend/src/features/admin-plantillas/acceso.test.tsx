@@ -109,6 +109,12 @@ describe('the first template', () => {
     expect(document.activeElement).toHaveAttribute('type', 'file');
   });
 
+  it('in a school with no season, leads to create the first one', async () => {
+    backend = createBackend();
+    open(TEMPLATES_PATH);
+    expect(await screen.findByRole('link', { name: 'Creá la primera' })).toHaveAttribute('href', '/admin/temporadas');
+  });
+
   it('when it cannot be loaded, offers no action', async () => {
     open(TEMPLATES_PATH, { accesoPlantillas: 'CONSULTA', cargaPlantillas: 'AUSENTE' });
     expect(await screen.findByText(/Todavía no hay plantillas Nacional de 2027 cargadas\./)).toBeInTheDocument();
