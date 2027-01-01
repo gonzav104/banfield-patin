@@ -7,7 +7,8 @@ export const modulesKey = ['modulos'] as const;
 
 export type ModuleKey =
   | 'competencias' | 'confirmacionLista' | 'solicitudes' | 'responsabilidades' | 'correcciones' | 'empadronamiento' | 'perfil' | 'adultos' | 'contacto'
-  | 'altaResponsables' | 'gestionCuentas' | 'plantillas' | 'cargaPlantillas' | 'cargaDocumentos';
+  | 'altaResponsables' | 'gestionCuentas' | 'plantillas' | 'cargaPlantillas' |
+  'accesoPlantillas' | 'cargaDocumentos';
 
 export type ModuleState = 'ACTIVO' | 'CONSULTA';
 

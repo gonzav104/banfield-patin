@@ -3903,7 +3903,7 @@ export class FakeBackend {
       ? {
           competencias: 'ACTIVO', confirmacionLista: 'ACTIVO', solicitudes: requests, responsabilidades: requests, correcciones: on(this.correctionsEnabled),
           empadronamiento: 'ACTIVO', altaResponsables: on(this.altaEnabled, 'CONSULTA'),
-          gestionCuentas: on(this.accountsManagement.enabled, 'CONSULTA'), plantillas: 'ACTIVO', cargaPlantillas: 'ACTIVO', cargaDocumentos: on(this.documentUpload.enabled),
+          gestionCuentas: on(this.accountsManagement.enabled, 'CONSULTA'), plantillas: 'ACTIVO', cargaPlantillas: 'ACTIVO', accesoPlantillas: 'ACTIVO', cargaDocumentos: on(this.documentUpload.enabled),
         }
       : {
           solicitudes: requests, correcciones: on(this.correctionsEnabled), empadronamiento: on(this.familyEnrollmentEnabled),

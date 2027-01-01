@@ -9,6 +9,7 @@ import { typeSchema, type CompetitionType } from '@/features/admin-competencias/
 import { useAllSeasons } from '@/features/admin-datos-deportivos/hooks';
 import type { Season } from '@/features/admin-datos-deportivos/schemas';
 import { useSession } from '@/features/auth/session';
+import { useModules } from '@/features/modulos/modules';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
 import { ApiError, isAccessDenied } from '@/lib/api-error';
 import { useTemplateBusy, useTemplates } from './hooks';
@@ -53,6 +54,18 @@ function SeasonTemplates({ season, type, onType }: { season: Season; type: Compe
   );
 }
 
+/** On a phone there is no path above the page. It leads to «Competencias» only when that section exists for this account. */
+function BackLink() {
+  const modules = useModules();
+  if (modules.status !== 'ready') return null;
+  const competitions = modules.offered('competencias');
+  return (
+    <Link to={competitions ? '/admin/competencias' : '/admin'} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-fg underline-offset-4 hover:underline md:hidden">
+      {competitions ? 'Volver a competencias' : 'Volver al inicio'}
+    </Link>
+  );
+}
+
 function TemplatesScreen() {
   const [params, setParams] = useSearchParams();
   const seasons = useAllSeasons(true);
@@ -67,7 +80,7 @@ function TemplatesScreen() {
       <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div className="min-w-0">
           {/* From the tablet on, the path above the page already leads back. */}
-          <Link to="/admin/competencias" className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-fg underline-offset-4 hover:underline md:hidden">Volver a competencias</Link>
+          <BackLink />
           <h1 tabIndex={-1} className="text-3xl font-extrabold tracking-tight">{TEMPLATES_TITLE}</h1>
           <p className="mt-1 text-muted">Los Excel oficiales con los que se arman las listas.</p>
         </div>
