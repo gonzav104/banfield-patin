@@ -38,7 +38,7 @@ habilitadas, sin carga y al menos una plantilla de la escuela; ausente en el res
 - [x] T4 · S9, S11 · inline · Demo navegable en `http://127.0.0.1:5174/api/__demo` (scripts en `banfield-patin-evidencias/9bis/u11/demo-plantillas/`, fuera del repositorio).
 - [x] T5 · S4, S17 · inline · El mismo acceso en el menú, en Competencias y en la dirección escrita. Commit `bc13b67`
 - [x] T6 · S12-S16 · inline · Temporada y tipo al abrir, aviso de temporadas anteriores y su consulta. Commits `fcb8a17`, `bc13b67`
-- [ ] T7 · S18 · verificador independiente focalizado (solo worktrees) · Verificación, demo y CI.
+- [ ] T7 · S18 · verificador independiente focalizado (solo worktrees) · Verificación y demo hechas; CI y consentimiento de revisión en curso.
 
 ## Log
 
@@ -156,4 +156,12 @@ Sobre `fbaeeca`, solo en el worktree: sin bloqueantes; 25 pruebas de base, 225 d
 con datos en memoria la pantalla cambiaba sola de pestaña o temporada; se consultaban temporadas anteriores sin haberlas y se volvía a pedir tras la
 primera carga; sin temporada activa no se advertía; el tipo del enlace se arrastraba a otras temporadas; un fallo al releer ocultaba el aviso ya obtenido.
 Sin cambios: el aviso aparece cuando responde su consulta, y el backend simulado admite combinaciones que el real no da. Frontend 2762/2762.
+
+### L8 — 2027-01-01 — Recheque, demo y revisión nativa
+Recheque del verificador limitado a sus observaciones sobre `81dff80`: corregidas, sin problemas nuevos; 229 pruebas y tipos. Sin conexión y con datos en memoria,
+la pantalla espera la red en lugar de mostrarlos.
+Demo: quince escenarios recorridos en tema claro y oscuro a 1280, 820 y 390 px, más FAMILIA en cada uno; sin desbordes ni errores de consola. El pedido de
+temporadas con plantillas aparece solo en los dos escenarios de temporada anterior.
+Revisión nativa: el riesgo medio queda bajo el presupuesto, pero la ruta nueva de ADMIN es riesgo 2, así que se escala sobre la cabeza final y se pide
+el consentimiento al usuario.
 
