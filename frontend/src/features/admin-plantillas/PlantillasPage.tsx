@@ -36,17 +36,20 @@ function openingType(templates: Templates[]): CompetitionType {
   return !has('NACIONAL') && has('APM') ? 'APM' : 'NACIONAL';
 }
 
-/** The first value read after opening stays: a later reading never moves the screen by itself. */
+/**
+ * What the screen opens on, taken from the first reading made after opening and kept from then on: nothing is chosen from what was
+ * left in memory, and a later reading never moves the screen by itself.
+ */
 function useOpeningValue<T>(value: T | undefined, read: boolean): T | undefined {
   const [first, setFirst] = useState<T>();
   if (first === undefined && read && value !== undefined) setFirst(value);
-  return first ?? value;
+  return first;
 }
 
 /** The season the screen opens on has no template: says where the earlier ones are, without going there. */
 function EarlierTemplates({ season, seasons }: { season: Season; seasons: Season[] }) {
   const available = useAvailableTemplates();
-  if (available.isError) {
+  if (available.isError && !available.data) {
     return (
       <div className="space-y-3">
         <Alert tone="warning" icon="triangle-alert">No pudimos comprobar si hay plantillas en temporadas anteriores.</Alert>
@@ -54,11 +57,11 @@ function EarlierTemplates({ season, seasons }: { season: Season; seasons: Season
       </div>
     );
   }
-  const typesOf = (id: string) => TYPES.filter((type) => available.data?.some((a) => a.temporadaId === id && a.tipo === type));
   // `seasons` comes newest first.
-  const latest = seasons.find((s) => s.anio < season.anio && typesOf(s.id).length > 0);
+  const latest = seasons.find((s) => s.anio < season.anio && available.data?.some((a) => a.temporadaId === s.id));
   if (!latest) return null;
-  const query = new URLSearchParams({ temporada: latest.id, tipo: typesOf(latest.id)[0]! });
+  // The season alone: it opens on the type it has, and no type nobody chose travels on to other seasons.
+  const query = new URLSearchParams({ temporada: latest.id });
   return (
     <Alert>
       <p>La temporada {season.anio} todavía no tiene plantillas. Hay plantillas cargadas en {latest.anio}.</p>
@@ -79,16 +82,16 @@ function SeasonTemplates({ season, current, seasons, asked, onType }: {
   const templates = useTemplates(season.id);
   const busy = useTemplateBusy();
   const opening = useOpeningValue(templates.data && openingType(templates.data), templates.isFetchedAfterMount);
-  const type = asked ?? opening ?? 'NACIONAL';
+  const type = asked ?? opening;
   const error = templates.error ? ApiError.from(templates.error) : null;
   if (error?.code === 'PLANTILLAS_DESHABILITADAS') return <Alert>{DISABLED_TEXT}</Alert>;
   if (error && (!templates.data || isAccessDenied(error))) return <Failure error={error} onRetry={() => void templates.refetch()} />;
-  if (!templates.data) return <LoadingBlock label="Cargando plantillas…" />;
+  if (!templates.data || !type) return <LoadingBlock label="Cargando plantillas…" />;
   const panel = (tipo: CompetitionType): ReactNode => {
     const found = templates.data.find((t) => t.tipo === tipo);
     return found ? (
       <TemplatePanel seasonId={season.id} year={season.anio} templates={found} outdated={error !== null}
-        otherSeason={current.activa && !season.activa} past={season.anio < current.anio} />
+        notCurrent={season.id === current.id ? null : current.activa ? 'la activa' : 'la más reciente'} past={season.anio < current.anio} />
     ) : null;
   };
   return (
@@ -99,7 +102,8 @@ function SeasonTemplates({ season, current, seasons, asked, onType }: {
           <Button variant="outline" onClick={() => void templates.refetch()}>Actualizar</Button>
         </div>
       ) : null}
-      {season.id === current.id && templates.data.every((t) => t.revisiones.length === 0) ? <EarlierTemplates season={season} seasons={seasons} /> : null}
+      {season.id === current.id && seasons.some((s) => s.anio < season.anio) && templates.data.every((t) => t.revisiones.length === 0)
+        ? <EarlierTemplates season={season} seasons={seasons} /> : null}
       <Tabs label="Tipo de competencia" value={type} disabled={busy} onValueChange={(id) => onType(id as CompetitionType)}
         items={TYPES.map((tipo) => ({ id: tipo, label: TYPE_LABELS[tipo]!, content: tipo === type ? <div key={tipo}>{panel(tipo)}</div> : null }))} />
     </div>
@@ -127,7 +131,9 @@ function TemplatesScreen() {
   const current = sorted.find((s) => s.activa) ?? sorted[0];
   const openedOn = useOpeningValue(current?.id, seasons.isFetchedAfterMount);
   // A season of the address that does not exist is ignored.
-  const season = sorted.find((s) => s.id === params.get('temporada')) ?? sorted.find((s) => s.id === openedOn) ?? current;
+  const season = sorted.find((s) => s.id === params.get('temporada')) ?? (openedOn === undefined ? undefined : sorted.find((s) => s.id === openedOn) ?? current);
+  // Only a season of the address can be shown before the seasons are read again.
+  const choosing = seasons.isPending || (!season && !seasons.isFetchedAfterMount);
   // Only a type somebody chose goes to the address: otherwise each season opens on what it has.
   const go = (temporada: string, tipo: CompetitionType | undefined) => setParams(tipo ? { temporada, tipo } : { temporada });
   return (
@@ -148,7 +154,7 @@ function TemplatesScreen() {
         ) : null}
       </header>
       {seasons.isError && !seasons.data ? <Failure error={seasons.error} onRetry={() => void seasons.refetch()} />
-        : seasons.isPending ? <LoadingBlock label="Cargando temporadas…" />
+        : choosing ? <LoadingBlock label="Cargando temporadas…" />
           : !season || !current ? (
             <p className="rounded-2xl border border-dashed border-line bg-surface p-6 text-sm text-muted">
               Todavía no hay temporadas. <Link to="/admin/temporadas" className="font-semibold text-accent-fg underline underline-offset-4">Creá la primera</Link> para cargar su plantilla.

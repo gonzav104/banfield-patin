@@ -242,6 +242,32 @@ describe('what the screen opens on', () => {
   });
 });
 
+describe('coming back with an earlier reading still in memory', () => {
+  const shownTabs = () => {
+    const seen = new Set<string>();
+    const watch = new MutationObserver(() => {
+      const selected = screen.queryByRole('tab', { selected: true });
+      const picker = screen.queryByRole<HTMLSelectElement>('combobox', { name: 'Temporada' });
+      if (selected && picker) seen.add(`${picker.value === season.id ? 2027 : 2026} ${selected.textContent}`);
+    });
+    watch.observe(document.body, { childList: true, subtree: true, attributes: true });
+    return seen;
+  };
+
+  it('waits for the fresh one before choosing, so nothing moves on screen', async () => {
+    serve({ current: ['APM'] });
+    open(TEMPLATES_PATH);
+    await waitFor(async () => expect(await tab('APM')).toHaveAttribute('aria-selected', 'true'));
+    const user = userEvent.setup();
+    await user.click(within(await menu()).getByRole('link', { name: 'Inicio' }));
+    serve({ current: ['APM', 'NACIONAL'] });
+    const seen = shownTabs();
+    await user.click(within(await menu()).getByRole('link', { name: TEMPLATES_TITLE }));
+    await waitFor(async () => expect(await tab('Nacional')).toHaveAttribute('aria-selected', 'true'));
+    expect([...seen]).toEqual(['2027 Nacional']);
+  });
+});
+
 describe('templates of earlier seasons', () => {
   const NOTICE = /La temporada 2027 todavía no tiene plantillas\. Hay plantillas cargadas en 2026\./;
   const OTHER_SEASON = /Estás en la temporada 2026, que no es la activa/;
@@ -252,7 +278,8 @@ describe('templates of earlier seasons', () => {
     expect(await screen.findByText(NOTICE)).toBeInTheDocument();
     expect(selectedSeason()).toHaveValue(season.id);
     const link = screen.getByRole('link', { name: 'Ver las plantillas de 2026' });
-    expect(link).toHaveAttribute('href', `${TEMPLATES_PATH}?temporada=${old.id}&tipo=APM`);
+    // Only the season: it opens on what it has, and no type nobody chose travels to another one.
+    expect(link).toHaveAttribute('href', `${TEMPLATES_PATH}?temporada=${old.id}`);
     await userEvent.setup().click(link);
     expect(await screen.findByRole('heading', { name: 'Revisión 1' })).toBeInTheDocument();
     expect(selectedSeason()).toHaveValue(old.id);
@@ -264,6 +291,35 @@ describe('templates of earlier seasons', () => {
     expect(await screen.findByText(OTHER_SEASON)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: FIRST })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Cargar y validar' })).toBeInTheDocument();
+  });
+
+  it('warn the same with no active season, about one that is not the newest', async () => {
+    season.activa = false;
+    serve({ previous: ['APM'] });
+    open(`${TEMPLATES_PATH}?temporada=${old.id}&tipo=NACIONAL`);
+    expect(await screen.findByText(/Estás en la temporada 2026, que no es la más reciente/)).toBeInTheDocument();
+  });
+
+  it('are not looked for in a school with no earlier season', async () => {
+    backend = createBackend();
+    season = backend.addSeason(2027, true);
+    old = backend.addSeason(2028, false);
+    serve();
+    open(TEMPLATES_PATH);
+    expect(await screen.findByRole('button', { name: FIRST })).toBeInTheDocument();
+    expect(asked()).toBe(0);
+  });
+
+  it('are not asked for again after the first upload', async () => {
+    serve({ previous: ['APM'] });
+    backend.override('post', BASE, { status: 201, body: revision(season.id, 'NACIONAL') });
+    open(TEMPLATES_PATH);
+    expect(await screen.findByText(NOTICE)).toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.upload(document.querySelector<HTMLInputElement>('input[type="file"]')!, new File(['x'], 'plantilla.xlsx'));
+    await user.click(screen.getByRole('button', { name: 'Cargar y validar' }));
+    expect(await screen.findByText(/pasó los controles/)).toBeInTheDocument();
+    expect(asked()).toBe(1);
   });
 
   it('are not warned about on the active season', async () => {

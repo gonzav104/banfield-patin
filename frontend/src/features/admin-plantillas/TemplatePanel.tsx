@@ -35,14 +35,14 @@ const AREAS = {
 type Change = { action: 'activacion' | 'retiro'; revision: Revision; seen: Templates };
 
 /** Everything about the templates of one season and one type of competition. Mounted again when either changes. */
-export function TemplatePanel({ seasonId, year, templates, outdated, otherSeason, past }: {
+export function TemplatePanel({ seasonId, year, templates, outdated, notCurrent, past }: {
   seasonId: string;
   year: number;
   templates: Templates;
   /** The last reading failed: what is on screen may be old, so nothing can be changed from it. */
   outdated: boolean;
-  /** There is an active season and this is not it. */
-  otherSeason: boolean;
+  /** On a season that is not the one the screen opens on, what that one is; `null` on it. */
+  notCurrent: 'la activa' | 'la más reciente' | null;
   /** Earlier than the season the screen opens on: nothing invites to upload there. */
   past: boolean;
 }) {
@@ -88,9 +88,9 @@ export function TemplatePanel({ seasonId, year, templates, outdated, otherSeason
           <InForce templates={templates} year={year} scope={scope} disabled={disabled} onWithdraw={(revision, trigger) => dialog.show({ action: 'retiro', revision, seen: templates }, trigger)} />
         </div>
         <div className={AREAS.upload}>
-          {uploads && otherSeason ? (
+          {uploads && notCurrent ? (
             <div className="mb-3">
-              <Alert tone="warning" icon="triangle-alert">Estás en la temporada {year}, que no es la activa: lo que cargues queda en {year}.</Alert>
+              <Alert tone="warning" icon="triangle-alert">Estás en la temporada {year}, que no es {notCurrent}: lo que cargues queda en {year}.</Alert>
             </div>
           ) : null}
           {uploads ? (
