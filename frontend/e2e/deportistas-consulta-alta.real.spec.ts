@@ -2,6 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { expect, test, type BrowserContext, type Page, type Request } from '@playwright/test';
 import { dbQuery, hasDisposableDb } from './support/db';
 import { AdminSeed, csrfHeaders, loginAdminUi, syntheticDni, type SeededFamily } from './support/seed';
+import { holdHealthCheck } from './support/outage';
 
 /**
  * REAL flows of the administrative athlete screens (FE-05 / U7: list, detail and creation): browser -> Vite proxy -> Spring backend
@@ -213,6 +214,7 @@ test.describe('athlete list (real backend)', () => {
   test('simulated outage, the list fails and recovers with a retry', async () => {
     let fail = true;
     await page.route('**/api/admin/deportistas?**', (route) => (fail ? route.abort('failed') : route.continue()));
+    const releaseHealthCheck = await holdHealthCheck(page);
     await page.goto('/admin/deportistas');
     await expect(page.getByRole('alert')).toContainText('No pudimos conectar con el servidor');
     fail = false;
@@ -220,6 +222,7 @@ test.describe('athlete list (real backend)', () => {
     await expect(page.getByRole('alert')).toHaveCount(0);
     await expect(page.getByRole('list').getByRole('listitem').first()).toBeVisible();
     await page.unroute('**/api/admin/deportistas?**');
+    await releaseHealthCheck();
   });
 });
 

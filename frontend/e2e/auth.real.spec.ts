@@ -4,6 +4,7 @@ import { expect, request as playwrightRequest, test, type APIRequestContext, typ
 import { adminCredentials, loadState, saveState } from './support/state';
 import { freshCode } from './support/totp';
 import { accountButton, logoutFromMenu } from './support/menu';
+import { holdHealthCheck } from './support/outage';
 
 /**
  * REAL flows: browser -> Vite proxy -> Spring backend -> PostgreSQL. Tests run in order and share one
@@ -220,6 +221,7 @@ test.describe('family (real backend)', () => {
 
 test.describe('simulated outages (browser-level mock of /api/auth/me, not a real outage)', () => {
   test('503 shows the unavailable screen and recovers on retry; no connection shows its own message', async ({ page }) => {
+    await holdHealthCheck(page); // so that only the button brings the screen back
     await page.route('**/api/auth/me', (route) =>
       route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ codigo: 'SERVICIO_NO_DISPONIBLE', mensaje: 'x' }) }),
     );
