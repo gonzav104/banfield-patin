@@ -151,3 +151,9 @@ Pruebas antes: el endpoint no compilaba y 12 de Vitest fallaban. Después: `Plan
 `ModulosHttpDbTest` 9/9, web y OpenAPI en verde; frontend completo 2758/2758, tipos, lint y build.
 La consulta de temporadas con plantillas solo se pide cuando la temporada en la que abre la pantalla no tiene ninguna.
 
+### L7 — 2027-01-01 — Verificación independiente focalizada
+Sobre `fbaeeca`, solo en el worktree: sin bloqueantes; 25 pruebas de base, 225 de Vitest, web y OpenAPI en verde. Corregidas sus observaciones en `81dff80`:
+con datos en memoria la pantalla cambiaba sola de pestaña o temporada; se consultaban temporadas anteriores sin haberlas y se volvía a pedir tras la
+primera carga; sin temporada activa no se advertía; el tipo del enlace se arrastraba a otras temporadas; un fallo al releer ocultaba el aviso ya obtenido.
+Sin cambios: el aviso aparece cuando responde su consulta, y el backend simulado admite combinaciones que el real no da. Frontend 2762/2762.
+
