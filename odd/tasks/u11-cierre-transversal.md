@@ -51,15 +51,16 @@ Plan aprobado (L3). Diseño en `docs/9bis/07-u11-cierre-transversal.md`.
 - [x] M15 · S18 · delegada (paralela a U11.2a, superficie de backend) · Fecha de negocio en Argentina, PR propio desde `main`. PR #196, merge `196d90f` (L7, L16). Risk: item 5 (conexiones a la base)
 - [ ] M17-D · S20 · inline · Diseño de seguridad, sin implementar. Propuesta en `docs/9bis/10-m17-recuperacion-segundo-factor.md`, a la espera de revisión
 - [x] R2027 · S24 · inline · Registrar en el ROADMAP la adecuación reglamentaria 2027, sin diseñarla (L16)
-- [ ] M14-P · S25 · inline · Propuesta definitiva de módulos deshabilitados para los dos roles. Presentada en `docs/9bis/11-m14-modulos-deshabilitados.md`, a la espera de revisión
-- [x] M14-B · S26, S32 · delegada · `GET /api/modulos`: estado por módulo según rol, escuela y familia. Rama `feat/9bis-m14-modulos-api` · commit `1d9e5fa` · PR #205, sin integrar
-- [x] M14-F · S27, S32 · delegada (mismo writer que M14-B) · Portales de ADMIN y FAMILIA según ese estado. Rama `feat/9bis-m14-modulos-portales`, apilada sobre M14-B · commit `94bc118` · PR #206, sin integrar
-- [x] LOGIN · S28 · inline · Foco tras un ingreso rechazado. Rama `fix/9bis-u11-foco-login` · commit `00137a8` (RED 7 fallos; GREEN, 2694/2694) · PR #203, sin integrar
-- [x] TACTIL · S29 · inline · Medir y, si se confirma, corregir las áreas táctiles de participaciones. Rama `fix/9bis-u11-areas-tactiles` · commit `e94b498` (RED en ficha y vínculos; GREEN, E2E 11/11 y 2685/2685) · PR #204, sin integrar
+- [x] M14-P · S25 · inline · Propuesta definitiva de módulos deshabilitados para los dos roles. Presentada en `docs/9bis/11-m14-modulos-deshabilitados.md`, aprobada (L17)
+- [x] M14-B · S26, S32 · delegada · `GET /api/modulos`: estado por módulo según rol, escuela y familia. Rama `feat/9bis-m14-modulos-api` · commit `1d9e5fa` · PR #205, merge `64a255e`
+- [x] M14-F · S27, S32 · delegada (mismo writer que M14-B) · Portales de ADMIN y FAMILIA según ese estado. Rama `feat/9bis-m14-modulos-portales`, apilada sobre M14-B · commit `94bc118` · PR #206, merge `b3ae07e`
+- [x] LOGIN · S28 · inline · Foco tras un ingreso rechazado. Rama `fix/9bis-u11-foco-login` · commit `00137a8` (RED 7 fallos; GREEN, 2694/2694) · PR #203, merge `48d59e2`
+- [x] TACTIL · S29 · inline · Medir y, si se confirma, corregir las áreas táctiles de participaciones. Rama `fix/9bis-u11-areas-tactiles` · commit `e94b498` (RED en ficha y vínculos; GREEN, E2E 11/11 y 2685/2685) · PR #204, merge `97c48fb`
 - [x] AUD · S30, S31 · inline · Reclasificar hallazgos y detallar M6 · `docs/9bis/08-u11-hallazgos.md` y `11-m14-modulos-deshabilitados.md`
 - [x] DEMO · S32 · inline · Demo navegable de M14 para ambos roles · demo local en `~/banfield-patin-evidencias/9bis/u11/demo/`, sin integrar
 - [x] OBS-207 · L18 · inline · Integrar #207 y cerrar las observaciones de #203, #205 y #206. Commits `d5b6d29` (#203), `9b3460d` (#205), `8a8ed25` y `f107406` (#206); auditoría en PR #208 (`d83dba2`), integrado en `5a408d7` (L18, L19). Risk: item 5 (dependencias, #208); el resto, ninguno
-- [ ] PLANT-ACC · L19 · Acceso de ADMIN a las plantillas con competencias deshabilitadas. Propuesta presentada, sin implementar hasta su aprobación
+- [x] PLANT-ACC · L19, L22 · Acceso de ADMIN a las plantillas con competencias deshabilitadas (`m14-acceso-plantillas.md`) · PR #209, merge `076a950`
+- [ ] CONEXION · L22 · Plantillas sin conexión (`m14-plantillas-sin-conexion.md`) · PR propio, sin integrar hasta su aprobación
 - [ ] U11.4 · S5, S6 · Circuitos C1 a C10 en la CI, Firefox y WebKit
 - [ ] U11.5 · S7 · Simulación de la temporada
 - [ ] U11.6 · S8, S9 · Matriz final, verificación, documentación y aprobación
@@ -432,3 +433,18 @@ Textual:
 **Demo.** Se cayó por un reinicio de WSL y se levantó con `revivir.sh` sobre la misma base: 27 familias, 34 deportistas, 4 competencias y 72 documentos.
 
 **Acceso a las plantillas.** Pendiente de aprobación; no se implementó. Propuesta: clave nueva `plantillasCargadas` en `GET /api/modulos` para ADMIN (bandera de plantillas encendida y al menos una plantilla de su escuela) y una entrada de menú solo cuando competencias no se ofrece.
+
+### L22 — 2027-01-02 — Aprobación de M14 y #209, integración y pedido siguiente
+Textual:
+> Apruebo visualmente M14 y el PR #209. Apruebo también la ampliación del contrato mediante GET /api/admin/lista-buena-fe/plantillas/disponibles.
+> En adelante, cualquier ampliación de contrato que no esté expresamente autorizada deberá presentarse antes de implementarse.
+> Autorizo integrar mediante merge commit los PR en el siguiente orden: #202 → #203 → #204 → #205 → #206 → #209.
+> Autorizo corregir la observación de RDD mediante un PR independiente después de integrar #209.
+> Autorizo publicar el PR independiente de conexión, pero esperá mi aprobación para integrarlo.
+> No implementes M17 ni comiences U11.4 todavía. No avances con la adecuación reglamentaria 2027, Fase 9-TER ni Fase 10. No actives banderas ni despliegues.
+
+**Integración.** Los seis en el orden pedido, cada uno con 18/18, redirigiendo #206 y #209 a `main`. Cada árbol de `main` coincidió con el ensayo local
+de los seis merges (frontend 2773/2773 y backend compilado). CI de `main` 9/9 después de cada uno: `eb0cf7c`, `48d59e2`, `97c48fb`, `64a255e`, `b3ae07e`
+y `076a950`. Sin commits nuevos en las ramas revisadas, sin banderas ni despliegue.
+Estado consolidado y plan de U11.4 a U11.6 presentados en `docs/9bis/12-estado-y-plan-u11.md`, sin implementar. Hallazgo nuevo: sin conexión, las otras
+11 pantallas de ADMIN también quedan cargando.

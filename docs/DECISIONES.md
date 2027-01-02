@@ -207,3 +207,9 @@ Se prioriza una entrega funcional completa: POST familiar → validación/ClamAV
 Se conserva la semántica de JWT vigente; cuenta/escuela/familia/vínculo y expiración se revalidan al publicar bajo filas comunes a revocación. No se incorpora revocación persistida de jti por logout. Se añade PDFBox 3.0.8 como dependencia justificada para inspección estructural (no búsqueda textual); el proceso JVM hijo acota heap/tiempo porque cancelar un hilo no prueba que terminó un parser no confiable. ClamAV usa protocolo INSTREAM del JDK, sin biblioteca adicional, y fallo cerrado. No se promete inocuidad absoluta ni validación de proveedores/permisos reales.
 
 La integración sigue apagada por defecto; sólo se demuestran proveedores y datos sintéticos en entorno local aislado. Incertidumbre se conserva duraderamente, sin borrar ni reenviar; compensación supervisada corresponde a B6/B8. Valores iniciales de recursos son guardas configurables, no una política definitiva de rendimiento o retención legal. Los riesgos y requisitos operativos de `DOCUMENTOS.md` permanecen abiertos antes de producción. Esta decisión no autoriza publicar, desplegar ni ejecutar V5/V6 sobre bases compartidas.
+
+## Fase 9-BIS · contratos de la API (2027-01-02)
+
+- **Regla permanente del responsable:** «En adelante, cualquier ampliación de contrato que no esté expresamente autorizada deberá presentarse antes de implementarse.»
+- `GET /api/modulos` (M14, aprobado el 30/12/2026): estado por módulo según la sesión. La clave `accesoPlantillas`, solo para ADMIN, fue aprobada con el acceso a las plantillas.
+- `GET /api/admin/lista-buena-fe/plantillas/disponibles` → `[{temporadaId, tipo}]`: aprobado el 02/01/2027, ya implementado cuando se presentó. Solo lectura, acotado a la escuela, con la misma autorización y bandera que las plantillas y `no-store`.

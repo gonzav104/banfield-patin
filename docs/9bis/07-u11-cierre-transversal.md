@@ -1,6 +1,6 @@
 # Fase 9-BIS · 07 · U11: cierre transversal
 
-**Estado (27/12/2026):** U11.0 integrada (#193). U11.1 terminada: los hallazgos esperan la revisión del responsable en [`08-u11-hallazgos.md`](08-u11-hallazgos.md). Es la última unidad de la Fase 9-BIS.
+**Estado (02/01/2027):** U11.0 a U11.3 integradas; los hallazgos están en [`08-u11-hallazgos.md`](08-u11-hallazgos.md) y el plan de U11.4 a U11.6 en [`12-estado-y-plan-u11.md`](12-estado-y-plan-u11.md). Es la última unidad de la Fase 9-BIS.
 
 ## Qué se busca
 Comprobar la aplicación completa, corregir lo que impida cerrarla y dejar escrito lo que queda pendiente. U1 a U10-BIS se revisaron pantalla por pantalla; falta mirarlas juntas, con el backend y PostgreSQL reales y durante una temporada entera.

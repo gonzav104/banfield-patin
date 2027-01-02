@@ -48,6 +48,7 @@ import { CompetenciaDetallePage } from '@/features/admin-competencias/Competenci
 import { CompetenciaNuevaPage } from '@/features/admin-competencias/CompetenciaNuevaPage';
 import { CompetenciasPage } from '@/features/admin-competencias/CompetenciasPage';
 import { TEMPLATES_PATH } from '@/features/admin-plantillas/location';
+import { NeedsConnection } from '@/features/admin-plantillas/Connection';
 import { PlantillasPage } from '@/features/admin-plantillas/PlantillasPage';
 import { AdminInvitationsPage } from '@/features/invitations/AdminInvitationsPage';
 import { RegistrationPage } from '@/features/registration/RegistrationPage';
@@ -169,10 +170,13 @@ export function AppRoutes() {
           <Route element={<ModuleRoute modules={['competencias']} write home="/admin" />}>
             <Route path="/admin/competencias/nueva" element={<CompetenciaNuevaPage />} />
           </Route>
-          <Route element={<ModuleRoute modules={['plantillas']} home="/admin" />}>
-            {/* With the templates on, the address follows the same rule as the links that lead to it. */}
-            <Route element={<ModuleRoute modules={['accesoPlantillas']} home="/admin" />}>
-              <Route path={TEMPLATES_PATH} element={<PlantillasPage />} />
+          {/* Outside the module guards: without a connection they would wait for ever too. */}
+          <Route element={<NeedsConnection />}>
+            <Route element={<ModuleRoute modules={['plantillas']} home="/admin" />}>
+              {/* With the templates on, the address follows the same rule as the links that lead to it. */}
+              <Route element={<ModuleRoute modules={['accesoPlantillas']} home="/admin" />}>
+                <Route path={TEMPLATES_PATH} element={<PlantillasPage />} />
+              </Route>
             </Route>
           </Route>
           <Route path="/admin/*" element={<Navigate to="/admin" replace />} />

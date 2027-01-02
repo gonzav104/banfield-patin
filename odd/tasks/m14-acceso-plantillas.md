@@ -38,7 +38,7 @@ habilitadas, sin carga y al menos una plantilla de la escuela; ausente en el res
 - [x] T4 · S9, S11 · inline · Demo navegable en `http://127.0.0.1:5174/api/__demo` (scripts en `banfield-patin-evidencias/9bis/u11/demo-plantillas/`, fuera del repositorio).
 - [x] T5 · S4, S17 · inline · El mismo acceso en el menú, en Competencias y en la dirección escrita. Commit `bc13b67`
 - [x] T6 · S12-S16 · inline · Temporada y tipo al abrir, aviso de temporadas anteriores y su consulta. Commits `fcb8a17`, `bc13b67`
-- [ ] T7 · S18 · verificador independiente focalizado (solo worktrees) · Verificación y demo hechas; CI y consentimiento de revisión en curso.
+- [x] T7 · S18 · verificador independiente focalizado (solo worktrees) · Verificación, demo, CI, revisión nativa y aprobación visual. Integrado en `076a950`.
 
 ## Log
 
@@ -165,3 +165,10 @@ temporadas con plantillas aparece solo en los dos escenarios de temporada anteri
 Revisión nativa: el riesgo medio queda bajo el presupuesto, pero la ruta nueva de ADMIN es riesgo 2, así que se escala sobre la cabeza final y se pide
 el consentimiento al usuario.
 
+### L9 — 2027-01-02 — Revisión definitiva, aprobación e integración
+- Revisión nativa `review-457cff4f864d259a` (riesgo, resiliencia y fiabilidad) sobre `39a8ad7`, consentida, **aprobada** y reconocida. Dos advertencias no
+  bloqueantes con la misma causa (R4-001 y R3-001): sin conexión y con datos en memoria la pantalla quedaba en «Cargando temporadas…». Se corrigen en
+  `m14-plantillas-sin-conexion.md`.
+- Textual: «Apruebo visualmente M14 y el PR #209. Apruebo también la ampliación del contrato mediante GET /api/admin/lista-buena-fe/plantillas/disponibles.
+  En adelante, cualquier ampliación de contrato que no esté expresamente autorizada deberá presentarse antes de implementarse.»
+- #209 integrado con merge commit (`076a950`) con 18/18, después de #202 a #206.

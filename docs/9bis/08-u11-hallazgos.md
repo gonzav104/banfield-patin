@@ -134,14 +134,25 @@ Antes de producción hace falta una pasada en un Android y un iPhone.
 | U11.4 | M16, los circuitos C1 a C10 y los tres navegadores en la CI |
 | Aparte | M15, si se aprueba, en un PR propio de backend. M17, antes de producción |
 
-## Estado al 30/12/2026
-| Gravedad | Resueltos (en main) | Parciales o en PR | Pendientes | Deuda técnica | Fase 10 |
+## Estado al 02/01/2027
+Comprobado contra `main` (`076a950`), con #195 a #201 y #202 a #209 integrados.
+
+| Gravedad | Resueltos (en main) | Parciales | Pendientes | Deuda técnica | Fase 10 |
 | --- | --- | --- | --- | --- | --- |
-| Alta (4) | A1, A2, A4 | A3 (regresión, en PR) | — | — | — |
-| Media (17) | M1 a M5, M7 a M9, M11 a M13, M15 | M6 (parcial), M10 (en PR), M14 (FAMILIA en main; ADMIN en PR) | M16 (U11.4), M17 (solo diseño) | — | — |
+| Alta (4) | A1 a A4 | — | — | — | — |
+| Media (17) | M1 a M5, M7 a M15 | M6 | M16 (U11.4), M17 (solo diseño, antes de producción) | — | — |
 | Baja (18) | B1 a B11, B13, B14 | — | — | B15 a B18 | B12 |
 
-Un hallazgo «en PR» no cuenta como resuelto hasta que se integre.
+- **A3** se completó con la corrección del foco tras un ingreso rechazado (#203), **M10** con las áreas táctiles superpuestas (#204) y **M14** con
+  FAMILIA (#201) y ADMIN (#205, #206 y #209).
+- **M6:** «Mis datos» y el alta de otros adultos de FAMILIA siguen sin el aviso de cambios sin guardar (comprobado en el código).
+- **M16:** las pruebas intermitentes no se tocaron salvo por las fechas (U11.0).
+- **B12:** las listas siguen recibiendo el número de página sin máximo; no se volvió a provocar el error.
+- **B15 a B17:** visuales o de consola; no se volvieron a medir después del 27/12.
+
+### Detectado el 02/01/2027, sin clasificar
+- Sin conexión, las 11 pantallas de ADMIN del menú quedan cargando sin explicación (medido en navegador; FAMILIA sin medir). Plantillas se corrige en un PR
+  propio; el resto espera decisión (`12-estado-y-plan-u11.md`).
 
 ### M6 · Aviso de cambios sin guardar: parcial
 | Limitación | Qué hace falta | Recomendación |

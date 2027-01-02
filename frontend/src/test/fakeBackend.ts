@@ -34,7 +34,7 @@ export interface LoggedRequest {
 }
 
 /** `lost`: the server PROCESSES the request (side effects happen) but the client gets a network error instead of the answer. */
-type Override = { status: number; body?: unknown } | 'network' | 'lost';
+type Override = { status: number; body?: unknown; /** A `hold` on the same request delays this answer too. */ held?: boolean } | 'network' | 'lost';
 
 export type FakeDocumentStatus = 'PENDIENTE' | 'CARGADO' | 'APROBADO' | 'OBSERVADO' | 'VENCIDO';
 
@@ -3555,6 +3555,7 @@ export class FakeBackend {
     const idempotencyKey = (config.headers.get('Idempotency-Key') as string | null | undefined) ?? null;
     this.requests.push({ method, url, csrfHeader, idempotencyKey, body });
 
+    let forced: { status: number; body?: unknown } | undefined;
     const index = this.overrides.findIndex((o) => o.method === method && o.url === url);
     if (index >= 0) {
       const override = this.overrides[index]!;
@@ -3564,11 +3565,12 @@ export class FakeBackend {
         this.route(method, url, body, csrfHeader, idempotencyKey);
         return Promise.reject(new AxiosError('Network Error', 'ERR_NETWORK', config));
       }
-      return this.respond(config, override.value.status, override.value.body);
+      if (!override.value.held) return this.respond(config, override.value.status, override.value.body);
+      forced = override.value;
     }
 
     // The answer is computed NOW (with the identity and data of this moment); a held request only delays its delivery.
-    const result: { status: number; body?: unknown; headers?: Record<string, string> } = this.route(method, url, body, csrfHeader, idempotencyKey);
+    const result: { status: number; body?: unknown; headers?: Record<string, string> } = forced ?? this.route(method, url, body, csrfHeader, idempotencyKey);
     const holdIndex = this.holds.findIndex((h) => h.method === method && h.url === url);
     if (holdIndex >= 0) {
       const [hold] = this.holds.splice(holdIndex, 1);

@@ -1,6 +1,6 @@
 # M14 · Módulos deshabilitados
 
-**Estado (30/12/2026): aprobado e implementado en PR abiertos, sin integrar.** No se enciende ninguna bandera.
+**Estado (02/01/2027): aprobado visualmente e integrado (#205, #206 y #209).** No se enciende ninguna bandera. El acceso de ADMIN a las plantillas está en `odd/tasks/m14-acceso-plantillas.md`.
 
 ## Reglas
 1. **Sin nada que consultar, se oculta:** menú, tarjetas del inicio, filtros, contadores, botones y enlaces.

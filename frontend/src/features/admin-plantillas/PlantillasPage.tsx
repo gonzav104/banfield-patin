@@ -9,10 +9,10 @@ import { typeSchema, type CompetitionType } from '@/features/admin-competencias/
 import { useAllSeasons } from '@/features/admin-datos-deportivos/hooks';
 import type { Season } from '@/features/admin-datos-deportivos/schemas';
 import { useSession } from '@/features/auth/session';
-import { useModules } from '@/features/modulos/modules';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
 import { ApiError, isAccessDenied } from '@/lib/api-error';
 import type { Templates } from './api';
+import { BackLink } from './BackLink';
 import { useAvailableTemplates, useTemplateBusy, useTemplates } from './hooks';
 import { TEMPLATES_PATH, TEMPLATES_TITLE } from './location';
 import { DISABLED_TEXT, readErrorMessage } from './messages';
@@ -37,25 +37,26 @@ function openingType(templates: Templates[]): CompetitionType {
 }
 
 /**
- * What the screen opens on, taken from the first reading made after opening and kept from then on: nothing is chosen from what was
- * left in memory, and a later reading never moves the screen by itself.
+ * What the screen opens on, taken from the first reading that succeeds after opening and kept from then on: nothing is shown or
+ * chosen from what was left in memory, and a later reading never moves the screen by itself.
  */
-function useOpeningValue<T>(value: T | undefined, read: boolean): T | undefined {
+function useOpeningValue<T>(value: T | undefined, query: { isFetchedAfterMount: boolean; isError: boolean }): T | undefined {
   const [first, setFirst] = useState<T>();
-  if (first === undefined && read && value !== undefined) setFirst(value);
+  if (first === undefined && query.isFetchedAfterMount && !query.isError && value !== undefined) setFirst(value);
   return first;
 }
 
 /** The season the screen opens on has no template: says where the earlier ones are, without going there. */
 function EarlierTemplates({ season, seasons }: { season: Season; seasons: Season[] }) {
   const available = useAvailableTemplates();
-  if (available.isError && !available.data) {
-    return (
+  const read = useOpeningValue(true, available);
+  if (!read) {
+    return available.isError ? (
       <div className="space-y-3">
         <Alert tone="warning" icon="triangle-alert">No pudimos comprobar si hay plantillas en temporadas anteriores.</Alert>
         <Button variant="outline" onClick={() => void available.refetch()}>Volver a comprobar</Button>
       </div>
-    );
+    ) : null;
   }
   // `seasons` comes newest first.
   const latest = seasons.find((s) => s.anio < season.anio && available.data?.some((a) => a.temporadaId === s.id));
@@ -81,12 +82,13 @@ function SeasonTemplates({ season, current, seasons, asked, onType }: {
 }) {
   const templates = useTemplates(season.id);
   const busy = useTemplateBusy();
-  const opening = useOpeningValue(templates.data && openingType(templates.data), templates.isFetchedAfterMount);
+  // Set once something was read since the screen opened: until then nothing is on show, even with a type in the address.
+  const opening = useOpeningValue(templates.data && openingType(templates.data), templates);
   const type = asked ?? opening;
   const error = templates.error ? ApiError.from(templates.error) : null;
   if (error?.code === 'PLANTILLAS_DESHABILITADAS') return <Alert>{DISABLED_TEXT}</Alert>;
-  if (error && (!templates.data || isAccessDenied(error))) return <Failure error={error} onRetry={() => void templates.refetch()} />;
-  if (!templates.data || !type) return <LoadingBlock label="Cargando plantillas…" />;
+  if (error && (!opening || isAccessDenied(error))) return <Failure error={error} onRetry={() => void templates.refetch()} />;
+  if (!templates.data || !opening || !type) return <LoadingBlock label="Cargando plantillas…" />;
   const panel = (tipo: CompetitionType): ReactNode => {
     const found = templates.data.find((t) => t.tipo === tipo);
     return found ? (
@@ -110,18 +112,6 @@ function SeasonTemplates({ season, current, seasons, asked, onType }: {
   );
 }
 
-/** On a phone there is no path above the page. It leads to «Competencias» only when that section exists for this account. */
-function BackLink() {
-  const modules = useModules();
-  if (modules.status !== 'ready') return null;
-  const competitions = modules.offered('competencias');
-  return (
-    <Link to={competitions ? '/admin/competencias' : '/admin'} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-fg underline-offset-4 hover:underline md:hidden">
-      {competitions ? 'Volver a competencias' : 'Volver al inicio'}
-    </Link>
-  );
-}
-
 function TemplatesScreen() {
   const [params, setParams] = useSearchParams();
   const seasons = useAllSeasons(true);
@@ -129,11 +119,10 @@ function TemplatesScreen() {
   const asked = typeSchema.safeParse(params.get('tipo')).data;
   const sorted = [...(seasons.data ?? [])].sort((a, b) => b.anio - a.anio);
   const current = sorted.find((s) => s.activa) ?? sorted[0];
-  const openedOn = useOpeningValue(current?.id, seasons.isFetchedAfterMount);
+  const read = useOpeningValue(true, seasons);
+  const openedOn = useOpeningValue(current?.id, seasons);
   // A season of the address that does not exist is ignored.
-  const season = sorted.find((s) => s.id === params.get('temporada')) ?? (openedOn === undefined ? undefined : sorted.find((s) => s.id === openedOn) ?? current);
-  // Only a season of the address can be shown before the seasons are read again.
-  const choosing = seasons.isPending || (!season && !seasons.isFetchedAfterMount);
+  const season = read ? sorted.find((s) => s.id === params.get('temporada')) ?? sorted.find((s) => s.id === openedOn) ?? current : undefined;
   // Only a type somebody chose goes to the address: otherwise each season opens on what it has.
   const go = (temporada: string, tipo: CompetitionType | undefined) => setParams(tipo ? { temporada, tipo } : { temporada });
   return (
@@ -153,8 +142,8 @@ function TemplatesScreen() {
           </div>
         ) : null}
       </header>
-      {seasons.isError && !seasons.data ? <Failure error={seasons.error} onRetry={() => void seasons.refetch()} />
-        : choosing ? <LoadingBlock label="Cargando temporadas…" />
+      {seasons.isError && !read ? <Failure error={seasons.error} onRetry={() => void seasons.refetch()} />
+        : !read ? <LoadingBlock label="Cargando temporadas…" />
           : !season || !current ? (
             <p className="rounded-2xl border border-dashed border-line bg-surface p-6 text-sm text-muted">
               Todavía no hay temporadas. <Link to="/admin/temporadas" className="font-semibold text-accent-fg underline underline-offset-4">Creá la primera</Link> para cargar su plantilla.
