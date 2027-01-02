@@ -2,7 +2,7 @@ import type { InternalAxiosRequestConfig } from 'axios';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from './api-error';
 import { apiGet, apiGetBlob, apiWrite, BLOB_TIMEOUT_MS, http, setSessionEventListener } from './http';
-import { createBackend } from '@/test/render';
+import { admin, createBackend } from '@/test/render';
 
 afterEach(() => setSessionEventListener(null));
 
@@ -343,3 +343,32 @@ describe('http client: apiGetBlob (mock backend)', () => {
     expect(result.contentDisposition).toBeNull();
   });
 });
+
+describe('one write at a time for the same request', () => {
+  const posts = (backend: ReturnType<typeof createBackend>) => backend.requests.filter((r) => r.method === 'post' && r.url === '/admin/familias');
+  const send = (nombre: string) => apiWrite('post', '/admin/familias', { nombreReferencia: nombre });
+
+  it('sends a double click once and gives both callers the same answer', async () => {
+    const backend = createBackend(); backend.signIn(admin.email);
+    const held = backend.hold('post', '/admin/familias');
+    const first = send('Familia Prueba'), second = send('Familia Prueba');
+    await vi.waitFor(() => expect(posts(backend)).toHaveLength(1));
+    held.release();
+    const [a, b] = await Promise.all([first, second]);
+    expect(b).toEqual(a);
+    expect(posts(backend)).toHaveLength(1);
+  });
+
+  it('sends it again once the first one has been answered', async () => {
+    const backend = createBackend(); backend.signIn(admin.email);
+    await send('Familia Prueba'); await send('Familia Prueba');
+    expect(posts(backend)).toHaveLength(2);
+  });
+
+  it('does not mix writes that differ', async () => {
+    const backend = createBackend(); backend.signIn(admin.email);
+    await Promise.all([send('Familia Prueba'), send('Familia Otra')]);
+    expect(posts(backend)).toHaveLength(2);
+  });
+});
+

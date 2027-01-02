@@ -45,7 +45,7 @@ export function CompetenciaNuevaPage() {
       ) : seasons.data.length === 0 ? (
         <Alert>Primero creá una temporada desde <Link to="/admin/temporadas" className="underline">Temporadas</Link>.</Alert>
       ) : (
-        <CompetenciaForm seasons={seasons.data} busy={create.isPending || uncertain} submitLabel="Crear competencia" onSubmit={submit} />
+        <CompetenciaForm seasons={seasons.data} busy={create.isPending} blocked={uncertain} submitLabel="Crear competencia" onSubmit={submit} />
       )}
     </div>
   );
