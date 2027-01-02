@@ -35,12 +35,16 @@ const AREAS = {
 type Change = { action: 'activacion' | 'retiro'; revision: Revision; seen: Templates };
 
 /** Everything about the templates of one season and one type of competition. Mounted again when either changes. */
-export function TemplatePanel({ seasonId, year, templates, outdated }: {
+export function TemplatePanel({ seasonId, year, templates, outdated, otherSeason, past }: {
   seasonId: string;
   year: number;
   templates: Templates;
   /** The last reading failed: what is on screen may be old, so nothing can be changed from it. */
   outdated: boolean;
+  /** There is an active season and this is not it. */
+  otherSeason: boolean;
+  /** Earlier than the season the screen opens on: nothing invites to upload there. */
+  past: boolean;
 }) {
   const type = templates.tipo;
   const scope = `${TYPE_LABELS[type]} de ${year}`;
@@ -84,6 +88,11 @@ export function TemplatePanel({ seasonId, year, templates, outdated }: {
           <InForce templates={templates} year={year} scope={scope} disabled={disabled} onWithdraw={(revision, trigger) => dialog.show({ action: 'retiro', revision, seen: templates }, trigger)} />
         </div>
         <div className={AREAS.upload}>
+          {uploads && otherSeason ? (
+            <div className="mb-3">
+              <Alert tone="warning" icon="triangle-alert">Estás en la temporada {year}, que no es la activa: lo que cargues queda en {year}.</Alert>
+            </div>
+          ) : null}
           {uploads ? (
             <UploadTemplate seasonId={seasonId} type={type} known={templates.revisiones.map((r) => r.id)} file={file} disabled={disabled} inputRef={picker} onFile={setFile} onStart={start} onOutcome={setOutcome} onUploaded={(revision) => setUploaded(revision.id)} />
           ) : (
@@ -100,7 +109,7 @@ export function TemplatePanel({ seasonId, year, templates, outdated }: {
           {templates.revisiones.length === 0 ? (
             <div className="space-y-3 rounded-2xl border border-dashed border-line bg-surface p-6 text-sm text-muted">
               <p>Todavía no hay plantillas {scope} cargadas.</p>
-              {uploads ? (
+              {uploads && !past ? (
                 <>
                   <p className="max-w-prose">Para usar una propia, cargá el Excel oficial en blanco: se comprueba, se prueba y recién entonces se activa.</p>
                   {/* Focusing it first brings the upload into view, where the chosen file is then sent from. */}

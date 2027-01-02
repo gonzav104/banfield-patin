@@ -70,6 +70,14 @@ export async function getTemplates(seasonId: string): Promise<Templates[]> {
   return parse(z.array(templatesSchema), await apiGet(`${BASE}?${new URLSearchParams({ temporadaId: seasonId }).toString()}`));
 }
 
+const availableSchema = z.array(z.object({ temporadaId: z.string(), tipo: typeSchema }));
+export type Available = z.infer<typeof availableSchema>;
+
+/** Which seasons have stored templates, and of which type. */
+export async function getAvailableTemplates(): Promise<Available> {
+  return parse(availableSchema, await apiGet(`${BASE}/disponibles`));
+}
+
 /** The same file twice gives the revision that already exists, so repeating an upload is safe. */
 export async function uploadTemplate(input: { file: File; seasonId: string; type: CompetitionType; onProgress: (fraction: number) => void }): Promise<Revision> {
   const body = new FormData();

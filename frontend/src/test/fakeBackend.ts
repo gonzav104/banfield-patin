@@ -3910,6 +3910,8 @@ export class FakeBackend {
           perfil: on(this.profileSelfService.enabled, 'CONSULTA'), adultos: on(this.adultsSelfService.enabled, 'CONSULTA'),
           contacto: on(this.contactEnabled, 'CONSULTA'), cargaDocumentos: on(this.documentUpload.enabled),
         };
+    // Like the server: with the templates switched off there is nothing to do in their section, unless a test forces it.
+    if (this.modules.plantillas === 'AUSENTE') delete derived.accesoPlantillas;
     return Object.fromEntries(Object.entries({ ...derived, ...this.modules }).filter(([, state]) => state !== 'AUSENTE'));
   }
 
@@ -3920,6 +3922,9 @@ export class FakeBackend {
     csrfHeader: string | null,
     idempotencyKey: string | null = null,
   ): { status: number; body?: unknown; headers?: Record<string, string> } {
+    // No stored templates unless a test overrides it.
+    if (method === 'get' && url === '/admin/lista-buena-fe/plantillas/disponibles') return { status: 200, body: [] };
+
     if (method === 'get' && url === '/auth/csrf') {
       if (!this.csrfToken) this.setCsrfCookie(`csrf-${this.requests.length}`);
       return { status: 200, body: { headerName: 'X-XSRF-TOKEN', token: `masked-${this.csrfToken}` } };
