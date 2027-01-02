@@ -31,6 +31,7 @@ const asentar = () => new Promise((listo) => setImmediate(listo));
 /** Carga fondo.js y deja la pestaña nueva en el estado indicado; las navegaciones quedan anotadas. */
 function fondo(estado) {
   const navegaciones = [];
+  const plazos = [];
   const chrome = {
     runtime: { id: 'extension', onMessage: evento() },
     alarms: { create: async () => {}, onAlarm: evento() },
@@ -43,10 +44,11 @@ function fondo(estado) {
       onRemoved: evento(),
     },
   };
-  vm.runInNewContext(readFileSync(new URL('../src/fondo.js', import.meta.url), 'utf8'), { chrome, importScripts: () => {}, URL });
+  vm.runInNewContext(readFileSync(new URL('../src/fondo.js', import.meta.url), 'utf8'), { chrome, importScripts: () => {}, URL,
+    setTimeout: (accion, ms) => plazos.push({ accion, ms }), clearTimeout: () => {} });
   const abrir = () => new Promise((responder) => chrome.runtime.onMessage.emitir(
     { tipo: 'abrir', entrega: ENTREGA }, { id: 'extension', tab: { id: 1 } }, responder));
-  return { chrome, navegaciones, abrir };
+  return { chrome, navegaciones, plazos, abrir };
 }
 
 test('no navega la pestaña nueva hasta que terminó de cargar su página en blanco', async () => {
@@ -71,4 +73,16 @@ test('si la página en blanco ya había cargado, navega sin esperar ningún avis
   const { navegaciones, abrir } = fondo('complete');
   assert.equal((await abrir()).ok, true);
   assert.deepEqual(navegaciones, [ENLACE]);
+});
+
+test('si la pestaña nunca termina de cargar, navega igual al vencer el plazo y no deja al panel sin respuesta', async () => {
+  const { chrome, navegaciones, plazos, abrir } = fondo('loading');
+  const respuesta = abrir();
+  await asentar();
+  assert.deepEqual(plazos.map((p) => p.ms), [10_000]);
+
+  plazos[0].accion();
+  assert.equal((await respuesta).ok, true);
+  assert.deepEqual(navegaciones, [ENLACE]);
+  assert.equal(chrome.tabs.onUpdated.cantidad(), 0);
 });
