@@ -59,26 +59,26 @@ export function ConnectionNotice() {
   }, [online, silent]);
 
   if (!down) return null;
+  // A strip of the whole width, above everything: it pushes the screen down and never covers it.
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 pt-3">
-      <Alert tone="warning">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p>
-            {online
-              ? 'El servidor no está respondiendo. Volvemos a comprobarlo solos; lo que ves puede estar desactualizado.'
-              : 'Estás sin conexión a internet. Lo que ves puede estar desactualizado y no se puede guardar.'}
-          </p>
-          <Button
-            variant="outline"
-            onClick={() => {
-              onlineManager.setOnline(navigator.onLine);
-              void checkServer();
-            }}
-          >
-            Reintentar ahora
-          </Button>
-        </div>
-      </Alert>
-    </div>
+    <Alert tone="warning" className="rounded-none border-x-0 border-t-0 py-2">
+      <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-center sm:gap-4">
+        <p>
+          {online
+            ? 'El servidor no está respondiendo. Volvemos a comprobarlo solos; lo que ves puede estar desactualizado.'
+            : 'Estás sin conexión a internet. Lo que ves puede estar desactualizado y no se puede guardar.'}
+        </p>
+        <Button
+          variant="outline"
+          className="shrink-0 whitespace-nowrap"
+          onClick={() => {
+            onlineManager.setOnline(navigator.onLine);
+            void checkServer();
+          }}
+        >
+          Reintentar ahora
+        </Button>
+      </div>
+    </Alert>
   );
 }
