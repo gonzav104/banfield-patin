@@ -229,11 +229,11 @@ test.describe('simulated outages (browser-level mock of /api/auth/me, not a real
 
     await page.unroute('**/api/auth/me');
     await page.route('**/api/auth/me', (route) => route.abort('connectionrefused'));
-    await page.getByRole('button', { name: 'Reintentar' }).click();
+    await page.getByRole('button', { name: 'Reintentar', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Sin conexión con el servidor' })).toBeVisible();
 
     await page.unroute('**/api/auth/me');
-    await page.getByRole('button', { name: 'Reintentar' }).click();
+    await page.getByRole('button', { name: 'Reintentar', exact: true }).click();
     await expect(page).toHaveURL(/\/login$/);
   });
 });
