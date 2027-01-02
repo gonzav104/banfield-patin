@@ -212,8 +212,13 @@ class SupabaseAlmacenLecturaTest {
 
 	@Test
 	void unaLongitudIlegibleODuplicadaEsUnaRespuestaInesperada() {
-		objeto = salida -> salida.write(("HTTP/1.1 200 X\r\nContent-Type: application/pdf\r\nContent-Length: +19\r\n"
-				+ "Connection: close\r\n\r\n").getBytes(StandardCharsets.ISO_8859_1));
+		// El cliente HTTP entiende «+19» como 19, así que el cuerpo va completo: la cabecera es el único defecto. Sin
+		// cuerpo, el cierre competía con la entrega de la respuesta y a veces se clasificaba como fallo de red.
+		objeto = salida -> {
+			salida.write(("HTTP/1.1 200 X\r\nContent-Type: application/pdf\r\nContent-Length: +19\r\n"
+					+ "Connection: close\r\n\r\n").getBytes(StandardCharsets.ISO_8859_1));
+			salida.write(CONTENIDO);
+		};
 		fallaCon(() -> adaptador().leer(destino(), CONTENIDO.length), FalloAlmacenDocumentos.Codigo.RESPUESTA_INESPERADA);
 	}
 
