@@ -69,7 +69,7 @@ function Selector({ familyId, active, onClose }: { familyId: string; active: boo
   const list = useAthleteList({ estado: 'ACTIVOS', busqueda: term, page, size: ATHLETE_PAGE_SIZE });
   const links = useFamilyAthletes(familyId, true); const { mutation, pending, refresh } = useFamilyLinkWrite(familyId);
   const busy = checking || pending; const searchPending = search.trim() !== term;
-  const guard = useUnsavedChangesGuard(selected.length > 0);
+  const guard = useUnsavedChangesGuard(selected.length > 0 && !pending); // sending: free to leave, the lock stays
   // Only a new search goes back to the first page: an unconditional timer undid a page change made right after opening.
   useEffect(() => {
     const next = search.trim();

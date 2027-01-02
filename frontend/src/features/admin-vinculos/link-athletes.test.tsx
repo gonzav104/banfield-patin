@@ -142,6 +142,13 @@ describe('family athlete selection and linking', () => {
     const held = backend.hold('post', endpoint); const button = modal().getByRole('button', { name: 'Confirmar vinculación' });
     fireEvent.click(button); fireEvent.click(button); await waitFor(() => expect(posts()).toHaveLength(1)); expect(button).toBeDisabled(); held.release(); await screen.findByText(/Vinculación confirmada:/);
   });
+  it('does not hold the person while the link is being sent: leaving is allowed, as in every other save', async () => {
+    const { user, endpoint } = await start(); await select(user); await prepare(user);
+    expect(warnsBeforeLeaving()).toBe(true);
+    const held = backend.hold('post', endpoint); await confirm(user); await waitFor(() => expect(posts()).toHaveLength(1));
+    expect(warnsBeforeLeaving()).toBe(false);
+    held.release(); expect(await screen.findByText(/Vinculación confirmada:/)).toBeInTheDocument();
+  });
   it('keeps the pending lock across route unmount/remount', async () => {
     const data = seed(); const client = createQueryClient();
     function Navigator() { const navigate = useNavigate(); return <><button onClick={() => { void navigate('/admin/familias'); }}>Salir prueba</button><button onClick={() => { void navigate(`/admin/familias/${data.family.id}`); }}>Volver prueba</button><App /></>; }
