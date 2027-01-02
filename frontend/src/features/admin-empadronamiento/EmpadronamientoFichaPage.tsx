@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from '@/features/admin-familias/useUnsavedChangesGuard';
 import { ModulesChecking } from '@/features/modulos/Modules';
 import { useModules } from '@/features/modulos/modules';
 import { ReadFailure } from '@/components/ui/read-failure';
@@ -86,6 +87,7 @@ function ProcedureSection({ athleteId, seasonId, enrollment, checklist }: { athl
   const writable = useModules().active('empadronamiento');
   const actions = writable ? ACTIONS_BY_STATE[enrollment.estado] : [];
   const busy = run.isPending;
+  const guard = useUnsavedChangesGuard(observation !== '');
 
   function submit(action: EnrollmentAction) {
     if (sending.current) return;
@@ -142,6 +144,7 @@ function ProcedureSection({ athleteId, seasonId, enrollment, checklist }: { athl
       ) : null}
 
       {message ? <Alert tone="error">{message}</Alert> : null}
+      {guard.panel}
 
       {actions.length === 0 ? null : (
         <div className="space-y-3">

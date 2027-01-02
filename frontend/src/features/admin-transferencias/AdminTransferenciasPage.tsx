@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from '@/features/admin-familias/useUnsavedChangesGuard';
 import { useModules } from '@/features/modulos/modules';
 import { ReadFailure } from '@/components/ui/read-failure';
 import { useMemo, useRef, useState } from 'react';
@@ -149,6 +150,9 @@ function Transfers({ seasonId }: { seasonId: string }) {
   const [drafts, setDrafts] = useState<Record<string, Typed>>({});
   const trigger = useRef<HTMLElement | null>(null);
   const sending = useRef(false);
+  // The open dialog, or what an unconfirmed attempt left for a closed one.
+  const hasText = (value: Typed) => value.date !== '' || value.note !== '' || value.reason !== '';
+  const guard = useUnsavedChangesGuard((dialog !== null && hasText(typed)) || Object.values(drafts).some(hasText));
 
   const season = seasons.data?.find((s) => s.id === seasonId);
   const rows = useMemo(() => summary.data?.licencias ?? [], [summary.data]);
@@ -228,6 +232,7 @@ function Transfers({ seasonId }: { seasonId: string }) {
         </header>
       </div>
 
+      {dialog ? null : guard.panel}
       {readError ? (
         <div className="space-y-3">
           <ReadFailure error={readError} message={loaded && ApiError.from(readError).kind !== 'forbidden' ? STALE_TEXT : readErrorMessage(ApiError.from(readError))} onRetry={() => { void seasons.refetch(); void summary.refetch(); }} />
@@ -275,6 +280,7 @@ function Transfers({ seasonId }: { seasonId: string }) {
       {dialog?.kind === 'register' ? (
         <ConfirmDialog title={REGISTER_TITLE} busy={busy} returnFocus={trigger.current} description={<>{about}<p>{REGISTER_TEXT}</p></>} onCancel={() => setDialog(null)}>
           {problem ? <Alert tone="error">{problem}</Alert> : null}
+          {guard.panel}
           <div>
             <label htmlFor="transfer-date" className="mb-1 block text-sm font-semibold">{DATE_LABEL}</label>
             <Input id="transfer-date" type="date" value={typed.date} min={dialog.row.fechaPago ?? undefined} max={schoolToday()} disabled={busy} onChange={(e) => setTyped({ ...typed, date: e.target.value })} />
@@ -290,6 +296,7 @@ function Transfers({ seasonId }: { seasonId: string }) {
       {dialog?.kind === 'annul' ? (
         <ConfirmDialog title={ANNUL_TITLE} busy={busy} returnFocus={trigger.current} description={<>{about}<p>{ANNUL_TEXT}</p></>} onCancel={() => setDialog(null)}>
           {problem ? <Alert tone="error">{problem}</Alert> : null}
+          {guard.panel}
           <div>
             <label htmlFor="annul-reason" className="mb-1 block text-sm font-semibold">{REASON_LABEL}</label>
             <Textarea id="annul-reason" rows={3} maxLength={500} value={typed.reason} disabled={busy} onChange={(e) => setTyped({ ...typed, reason: e.target.value })} />

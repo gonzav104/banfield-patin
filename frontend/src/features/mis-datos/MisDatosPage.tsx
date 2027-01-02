@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { FormSection } from '@/components/ui/form-section';
 import { validate, EMPTY, sameValues, type Errors, type FieldName, type Values } from '@/features/admin-familias/tutor-form';
+import { useUnsavedChangesGuard } from '@/features/admin-familias/useUnsavedChangesGuard';
 import { PedirCorreccionAdulto } from '@/features/correcciones-familia/PedirCorreccion';
 import { useFamilyAccount } from '@/features/familia/account';
 import { ErrorBlock, LoadingBlock } from '@/features/familia/FamilyStates';
@@ -134,6 +135,9 @@ function ProfileEditor({ identity, profile, editable, onNotice, onStale }: { ide
   const sending = useRef(false);
   const pending = create.isPending || update.isPending;
   const unchanged = profile !== null && sameValues(values, initial);
+  // What the server last accepted: a failed or unconfirmed save leaves the typed data unsaved.
+  const [saved, setSaved] = useState<Values | null>(null);
+  const guard = useUnsavedChangesGuard(editable && !sameValues(values, saved ?? initial));
 
   function change(field: FieldName, value: string) {
     setValues((current) => ({ ...current, [field]: value }));
@@ -154,6 +158,7 @@ function ProfileEditor({ identity, profile, editable, onNotice, onStale }: { ide
     const input = toInput(values);
     const done = {
       onSuccess: () => {
+        setSaved(values);
         onNotice({ tone: 'success', text: profile ? 'Listo: guardamos tus datos.' : 'Listo: tus datos quedaron cargados. El club los va a revisar.' });
       },
       onError: (failure: unknown) => {
@@ -195,6 +200,7 @@ function ProfileEditor({ identity, profile, editable, onNotice, onStale }: { ide
           <span className="font-semibold">Lo que pidió el club:</span> {profile.motivoObservacion} Corregí tus datos y guardá: el club los vuelve a revisar.
         </Alert>
       ) : null}
+      {guard.panel}
       <ProfileForm values={values} errors={errors} lockedIdentity={profile ? !profile.identidadEditable : false} maskedDni={profile?.dniEnmascarado ?? null} onChange={change} />
       {editable ? (
         <Button type="submit" disabled={pending || unchanged}>

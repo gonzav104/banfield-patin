@@ -1,8 +1,9 @@
+import { useUnsavedChangesGuard } from '@/features/admin-familias/useUnsavedChangesGuard';
 import { useModules } from '@/features/modulos/modules';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -46,12 +47,15 @@ function MotivoFormulario({ observar, estricto, inicial, alCambiar, ocupado, sin
   });
   const form = useForm({ resolver: zodResolver(esquema), defaultValues: inicial ?? { motivo: '', detalle: '' } });
   const { errors } = form.formState;
+  // A retained draft is the default value and still unsaved: compare with empty.
+  const guard = useUnsavedChangesGuard(Object.values(useWatch({ control: form.control })).some(Boolean));
   return (
     <form noValidate className="space-y-3" onSubmit={(e) => void form.handleSubmit(enviar)(e)}
       onChange={() => alCambiar(form.getValues())}>
       <FocusIfLost as="h3" active={estricto} className="font-bold">
         {observar ? 'Pedir correcciones' : 'Rechazar solicitud'}
       </FocusIfLost>
+      {guard.panel}
       <label htmlFor="motivo-resolucion" className="block text-sm font-semibold">Motivo</label>
       <select id="motivo-resolucion" {...form.register('motivo')} required disabled={ocupado} aria-invalid={Boolean(errors.motivo)}
         aria-describedby={errors.motivo ? 'error-motivo-resolucion' : undefined} className="min-h-11 w-full rounded-lg border border-line bg-surface px-2">

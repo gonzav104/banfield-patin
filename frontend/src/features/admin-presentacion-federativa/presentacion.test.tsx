@@ -1,3 +1,4 @@
+import { tryToLeave, warnsBeforeLeaving } from '@/test/unsaved';
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -213,3 +214,13 @@ describe('assisted federation submission', () => {
   });
 });
 
+describe('unsaved changes (M6)', () => {
+  it('asks before leaving a typed resolution of the cases', async () => {
+    const user = userEvent.setup();
+    await open({ casos: ['SOLO_TUTOR_LEGAL'] });
+    const box = await screen.findByRole('textbox');
+    expect(warnsBeforeLeaving()).toBe(false);
+    await user.type(box, 'Resuelto');
+    expect(await tryToLeave(user)).toBeInTheDocument();
+  });
+});

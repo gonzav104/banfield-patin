@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from '@/features/admin-familias/useUnsavedChangesGuard';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { AuthUser } from '@/features/auth/api';
@@ -35,6 +36,9 @@ export function useDocumentReview(athleteId: string, kind: DocumentOwnerKind = '
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   // In memory only, for this document and until it is saved: a failed attempt never costs what was already written.
   const [draft, setDraft] = useState<{ documentId: string; reason: string; dates?: WadaDates | undefined } | null>(null);
+
+  // With the dialog closed, what an unconfirmed attempt left written still exists only here. While it is open, the dialog guards it.
+  const guard = useUnsavedChangesGuard(selection === null && draft !== null && (draft.reason !== '' || draft.dates !== undefined));
 
   // The detail remounts for a different athlete or identity. Abort the old request; the server may already have confirmed it.
   useLayoutEffect(() => () => active.current?.abort(), [athleteId]);
@@ -118,5 +122,5 @@ export function useDocumentReview(athleteId: string, kind: DocumentOwnerKind = '
   }
 
   const kept = selection !== null && draft?.documentId === selection.document.id ? draft : null;
-  return { selection, draft: kept?.reason ?? '', draftDates: kept?.dates, pending, feedback, open, close, confirm };
+  return { unsavedPanel: guard.panel, selection, draft: kept?.reason ?? '', draftDates: kept?.dates, pending, feedback, open, close, confirm };
 }

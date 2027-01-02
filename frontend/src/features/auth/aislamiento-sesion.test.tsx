@@ -2,7 +2,7 @@
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AxiosError, type AxiosAdapter } from 'axios';
-import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App } from '@/app/App';
 import { AppProviders, createQueryClient } from '@/app/providers';
@@ -10,7 +10,7 @@ import { logout } from '@/features/auth/api';
 import { broadcastSessionSignal } from '@/features/auth/sessionSync';
 import { apiWrite, http } from '@/lib/http';
 import { fail, harness, ok, recheckSession, settle, type Reply } from '@/test/adapterHarness';
-import { admin, family, newAdmin, renderApp } from '@/test/render';
+import { admin, family, newAdmin, renderApp, TestRouter } from '@/test/render';
 
 const otraAdmin = { ...admin, id: 'u-admin-b', email: 'b-admin@example.com', nombre: 'Bruna', apellido: 'Otra' };
 const otroSinMfa = { ...newAdmin, id: 'u-admin-c', email: 'c-admin@example.com', nombre: 'Carla' };
@@ -623,7 +623,7 @@ function conHistorialAdministrativo() {
       <span data-testid="atras" onClick={() => void navigate(-1)} /></>;
   }
   render(<AppProviders client={queryClient}>
-    <MemoryRouter initialEntries={['/admin', portal + '/' + solicitudId]} initialIndex={1}><App /><Navegacion /></MemoryRouter>
+    <TestRouter initialEntries={['/admin', portal + '/' + solicitudId]} initialIndex={1}><App /><Navegacion /></TestRouter>
   </AppProviders>);
   return { queryClient };
 }

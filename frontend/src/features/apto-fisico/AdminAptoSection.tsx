@@ -96,6 +96,7 @@ export function AdminAptoSection({ athleteId }: { athleteId: string }) {
           decisions={adminDoc && adminDoc.id === viewer.state.document.id ? REVIEW_ACTIONS.filter((action) => canReview(adminDoc, action)) : []}
           onReview={(action) => adminDoc && review.open(adminDoc, action)} />
       ) : null}
+      {review.unsavedPanel}
       {review.selection ? <DocumentReviewDialog document={review.selection.document} action={review.selection.action} draft={review.draft} pending={review.pending} onCancel={review.close} onConfirm={review.confirm} /> : null}
       {correction.open && doc ? (
         <AptoCorrectionDialog document={doc} pending={correction.pending} error={correction.dialogError} onCancel={correction.close} onConfirm={(data) => correction.confirm(doc.id, doc.revision, data)} />

@@ -1,3 +1,4 @@
+import { tryToLeave, warnsBeforeLeaving } from '@/test/unsaved';
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -324,5 +325,27 @@ describe('Otros adultos (mock backend)', () => {
       await new Promise((resolve) => setTimeout(resolve, 30));
     });
     expect(within(list()).queryAllByRole('button', { name: /Pedir una corrección/ })).toHaveLength(buttons);
+  });
+});
+
+describe('unsaved changes (M6)', () => {
+  it('asks before leaving a half-typed new adult', async () => {
+    await open();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Agregar otro adulto' }));
+    expect(warnsBeforeLeaving()).toBe(false);
+    await user.type(screen.getByLabelText(/^Nombre/), 'Carla');
+    expect(await tryToLeave(user)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Nombre/)).toHaveValue('Carla');
+  });
+
+  it('asks before leaving the edition of an adult, only once something changed', async () => {
+    backend.addAdult('familia-1', { nombre: 'Ana', apellido: 'Pérez', estado: 'DECLARADO' });
+    await open();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Editar los datos de Ana Pérez' }));
+    expect(warnsBeforeLeaving()).toBe(false);
+    await user.type(screen.getByLabelText(/^Teléfono/), '11 5555');
+    expect(await tryToLeave(user)).toBeInTheDocument();
   });
 });

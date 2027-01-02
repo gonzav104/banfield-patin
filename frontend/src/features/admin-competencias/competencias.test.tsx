@@ -1,4 +1,4 @@
-import { warnsBeforeLeaving } from '@/test/unsaved';
+import { warnsBeforeLeaving, tryToLeave } from '@/test/unsaved';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -436,5 +436,38 @@ describe('competition detail with the module read only (M14)', () => {
     expect(within(screen.getByRole('main')).queryByRole('button', { name: /Editar|Cerrar|Cancelar|Reabrir|Desconvocar|Responder|Registrar/ })).not.toBeInTheDocument();
     expect(within(screen.getByRole('main')).queryByRole('link', { name: /Editar/ })).not.toBeInTheDocument();
     expect(writes()).toHaveLength(0);
+  });
+});
+
+describe('unsaved changes (M6)', () => {
+  it('asks before leaving a half-typed administration response', async () => {
+    stubDetail(competition());
+    const user = open(BASE);
+    await user.click(await screen.findByRole('button', { name: 'Registrar respuesta de Alfa, Ana' }));
+    const dialog = screen.getByRole('dialog');
+    expect(warnsBeforeLeaving()).toBe(false);
+    await user.type(within(dialog).getByLabelText(/Observación/), 'Avisó');
+    expect(dialog).toContainElement(await tryToLeave(user));
+  });
+
+  it('asks before leaving a half-typed cancellation motive', async () => {
+    stubDetail(competition());
+    const user = open(BASE);
+    await user.click(await screen.findByRole('button', { name: 'Cancelar competencia' }));
+    const dialog = screen.getByRole('dialog');
+    expect(warnsBeforeLeaving()).toBe(false);
+    await user.type(within(dialog).getByLabelText('Motivo (obligatorio)'), 'Lluvia');
+    expect(dialog).toContainElement(await tryToLeave(user));
+  });
+
+  it('asks before leaving athletes selected to be called up', async () => {
+    // The first stub of a route wins: the candidates go before the rest of the detail.
+    get(`${BASE}/candidatos?page=0&size=20`, page([{ deportistaId: 'd-2', nombre: 'Bea', apellido: 'Beta', categoria: null, divisional: null, elegible: true, motivo: null, convocado: false, advertencias: [] }]));
+    stubDetail(competition({ estado: 'BORRADOR' }));
+    const user = open(BASE);
+    const athlete = await screen.findByRole('checkbox', { name: /Beta, Bea/ });
+    expect(warnsBeforeLeaving()).toBe(false);
+    await user.click(athlete);
+    expect(await tryToLeave(user)).toBeInTheDocument();
   });
 });

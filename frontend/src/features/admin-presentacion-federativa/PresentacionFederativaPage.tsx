@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from '@/features/admin-familias/useUnsavedChangesGuard';
 import { useModules } from '@/features/modulos/modules';
 import { ReadFailure } from '@/components/ui/read-failure';
 import { useEffect, useRef, useState } from 'react';
@@ -102,6 +103,7 @@ function StartSection({ target, preparation }: { target: Target; preparation: Pr
   const [message, setMessage] = useState<string | null>(null);
   const sending = useRef(false);
   const needsResolution = preparation.casos.length > 0;
+  const guard = useUnsavedChangesGuard(observation !== '' && !start.isSuccess);
   // The review belongs to what was on screen: a different fingerprint has to be reviewed again.
   const checked = reviewed === preparation.huella;
 
@@ -124,6 +126,7 @@ function StartSection({ target, preparation }: { target: Target; preparation: Pr
     <section aria-labelledby="start-title" className={boxClass}>
       <h2 id="start-title" className="text-lg font-bold">Revisión y envío</h2>
       {message ? <Alert tone="error">{message}</Alert> : null}
+      {guard.panel}
       {preparation.listo ? (
         <>
           <p className="text-sm text-muted">{START_HELP}</p>
@@ -156,6 +159,7 @@ function OpenSubmission({ target, preparation, submission, onPressed }: {
   const trigger = useRef<HTMLElement | null>(null);
   const sending = useRef(false);
   const uncertain = submission.estado === 'INCIERTO';
+  const guard = useUnsavedChangesGuard(observation !== '');
 
   const [sent, setSent] = useState(false);
   const recorded = useRef(false);
@@ -217,6 +221,7 @@ function OpenSubmission({ target, preparation, submission, onPressed }: {
         />
       )}
       {message ? <Alert tone="error">{message}</Alert> : null}
+      {guard.panel}
       <Observation
         label={uncertain ? 'Cómo verificaste el resultado (obligatorio)' : 'Observación (obligatoria para anular)'}
         value={observation}

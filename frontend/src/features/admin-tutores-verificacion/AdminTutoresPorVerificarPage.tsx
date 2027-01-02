@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from '@/features/admin-familias/useUnsavedChangesGuard';
 import { ReadFailure } from '@/components/ui/read-failure';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
@@ -43,10 +44,11 @@ function Fact({ label, children, breakAll = false }: { label: string; children: 
   );
 }
 
-function ObservePanel({ id, name, busy, onSend, onCancel }: { id: string; name: string; busy: boolean; onSend: (reason: string) => void; onCancel: () => void }) {
+function ObservePanel({ id, name, busy, sent, onSend, onCancel }: { id: string; name: string; busy: boolean; sent: boolean; onSend: (reason: string) => void; onCancel: () => void }) {
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
   const trimmed = reason.trim();
+  const guard = useUnsavedChangesGuard(trimmed !== '' && !sent);
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -59,6 +61,7 @@ function ObservePanel({ id, name, busy, onSend, onCancel }: { id: string; name: 
   return (
     <form onSubmit={submit} noValidate aria-label={`Observar los datos de ${name}`} className="space-y-3 rounded-xl border border-amber-300 bg-amber-50 p-4">
       <label htmlFor={`reason-${id}`} className="block text-sm font-semibold">Qué tiene que corregir la familia</label>
+      {guard.panel}
       <p className="text-sm text-muted">{OBSERVE_WARNING}</p>
       <textarea
         id={`reason-${id}`}
@@ -82,7 +85,7 @@ function ObservePanel({ id, name, busy, onSend, onCancel }: { id: string; name: 
   );
 }
 
-function TutorRow({ tutor, search, selected, busy, onSelect, onVerify, onObserve }: { tutor: PendingTutor; search: string; selected: boolean; busy: boolean; onSelect: (on: boolean) => void; onVerify: () => void; onObserve: (reason: string) => void }) {
+function TutorRow({ tutor, search, selected, busy, sent, onSelect, onVerify, onObserve }: { tutor: PendingTutor; search: string; selected: boolean; busy: boolean; sent: boolean; onSelect: (on: boolean) => void; onVerify: () => void; onObserve: (reason: string) => void }) {
   const [observing, setObserving] = useState(false);
   const name = `${tutor.nombre} ${tutor.apellido}`;
   const declared = tutor.estado === 'DECLARADO';
@@ -125,7 +128,7 @@ function TutorRow({ tutor, search, selected, busy, onSelect, onVerify, onObserve
       ) : null}
       {tutor.estado === 'OBSERVADO' && tutor.motivoObservacion ? <p className="text-sm text-muted">Motivo que ve la familia: {tutor.motivoObservacion}</p> : null}
       {observing ? (
-        <ObservePanel id={tutor.tutorId} name={name} busy={busy} onSend={onObserve} onCancel={() => setObserving(false)} />
+        <ObservePanel id={tutor.tutorId} name={name} busy={busy} sent={sent} onSend={onObserve} onCancel={() => setObserving(false)} />
       ) : (
         <div className="flex flex-wrap gap-3">
           <Button type="button" disabled={busy} aria-label={`Verificar a ${name}`} onClick={onVerify}>Verificar</Button>
@@ -214,6 +217,7 @@ function PendingList() {
   const rows = data?.contenido ?? [];
   const selectable = rows.filter((row) => row.estado === 'DECLARADO');
   const chosen = selectable.filter((row) => selected.has(row.tutorId));
+  const selectionGuard = useUnsavedChangesGuard(chosen.length > 0);
 
   function verifySelected() {
     if (sending.current || chosen.length === 0 || chosen.length > BATCH_MAX) return;
@@ -268,6 +272,7 @@ function PendingList() {
       {/* A rejection takes the person to its reason: it shows far from the button that caused it (A3). */}
       {notice?.tone === 'error' ? <ErrorNotice>{notice.text}</ErrorNotice> : null}
       {notice?.tone === 'success' ? <Alert tone="success" role="status">{notice.text}</Alert> : null}
+      {selectionGuard.panel}
       {outcome ? <BatchResults outcome={outcome} onClose={() => setOutcome(null)} /> : null}
 
       <section aria-label="Resultados" aria-busy={query.isFetching} className="space-y-3">
@@ -309,6 +314,7 @@ function PendingList() {
                   search={params.toString()}
                   selected={selected.has(tutor.tutorId)}
                   busy={busy}
+                  sent={decide.isSuccess && decide.variables.tutorId === tutor.tutorId}
                   onSelect={(on) => toggle(tutor.tutorId, on)}
                   onVerify={() => resolve(tutor, { decision: 'VERIFICAR', versionEsperada: tutor.version }, 'Listo: los datos quedaron verificados.')}
                   onObserve={(motivo) => resolve(tutor, { decision: 'OBSERVAR', motivo, versionEsperada: tutor.version }, 'Listo: la familia va a ver tu observación.')}

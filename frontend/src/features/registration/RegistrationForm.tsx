@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from '@/features/admin-familias/useUnsavedChangesGuard';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -45,11 +46,13 @@ export function RegistrationForm({ token, suggestedEmail, pending, error, onSubm
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: { nombre: '', apellido: '', email: suggestedEmail ?? '', password: '', confirm: '' },
   });
+
+  const guard = useUnsavedChangesGuard(isDirty);
 
   const emailTaken = error?.status === 409 && error.code === 'EMAIL_YA_REGISTRADO';
   const detailFor = (field: DetailField) =>
@@ -74,6 +77,7 @@ export function RegistrationForm({ token, suggestedEmail, pending, error, onSubm
       }
       className="space-y-5"
     >
+      {guard.panel}
       {generalError ? <Alert tone="error">{generalError}</Alert> : null}
       <Field label="Nombre" autoComplete="given-name" required error={errors.nombre?.message ?? detailFor('nombre')} {...register('nombre')} />
       <Field label="Apellido" autoComplete="family-name" required error={errors.apellido?.message ?? detailFor('apellido')} {...register('apellido')} />

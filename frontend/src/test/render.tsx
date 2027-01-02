@@ -1,7 +1,8 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { act, render, screen } from '@testing-library/react';
 import type userEvent from '@testing-library/user-event';
-import { MemoryRouter, useLocation } from 'react-router-dom';
+import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createMemoryRouter, RouterProvider, useLocation, type MemoryRouterProps } from 'react-router-dom';
 import { App } from '@/app/App';
 import { AppProviders, createQueryClient } from '@/app/providers';
 import { broadcastSessionSignal } from '@/features/auth/sessionSync';
@@ -42,18 +43,36 @@ function LocationProbe() {
   return <output data-testid="location">{`${location.pathname}${location.search}${location.hash}`}</output>;
 }
 
-/** Renders the whole app (real providers, router and guards) at `path`. */
-export function renderApp(path: string): { queryClient: QueryClient } {
+const Children = createContext<ReactNode>(null);
+const Slot = () => useContext(Children);
+
+/** `MemoryRouter` backed by a data router, as the app runs (src/main.tsx): needed to intercept history traversal. */
+export function TestRouter({ children, initialEntries, initialIndex }: Omit<MemoryRouterProps, 'basename'>) {
+  const [router] = useState(() => createMemoryRouter([{ path: '*', element: <Slot /> }], {
+    ...(initialEntries ? { initialEntries } : {}),
+    ...(initialIndex === undefined ? {} : { initialIndex }),
+  }));
+  return (
+    <Children.Provider value={children}>
+      <RouterProvider router={router} />
+    </Children.Provider>
+  );
+}
+
+/** Renders the whole app (real providers, router and guards) at `path`; `previous` is the history entry behind it. */
+export function renderApp(path: string, previous?: string): { queryClient: QueryClient; back: () => Promise<void> } {
   const queryClient = createQueryClient();
+  const router = createMemoryRouter(
+    [{ path: '*', element: (<><App /><LocationProbe /></>) }],
+    { initialEntries: previous ? [previous, path] : [path], initialIndex: previous ? 1 : 0 },
+  );
   render(
     <AppProviders client={queryClient}>
-      <MemoryRouter initialEntries={[path]}>
-        <App />
-        <LocationProbe />
-      </MemoryRouter>
+      <RouterProvider router={router} />
     </AppProviders>,
   );
-  return { queryClient };
+  // The browser's Back button.
+  return { queryClient, back: () => act(() => router.navigate(-1)) };
 }
 
 /** Signs out of the administration portal through its account menu (top right), as a person does. */

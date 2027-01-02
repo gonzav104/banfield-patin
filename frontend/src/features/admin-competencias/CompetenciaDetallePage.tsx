@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from '@/features/admin-familias/useUnsavedChangesGuard';
 import { useModules } from '@/features/modulos/modules';
 import { ScreenHeading } from '@/app/screen-titles';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -116,6 +117,8 @@ function TransitionDialog({ competition, transition, trigger, onClose, onFailure
   const [version] = useState(competition.version);
   const run = useWrite((observed: string) => changeState(competition.id, transition, observed, transition === 'cancelar' ? motivo.trim() : undefined));
 
+  const guard = useUnsavedChangesGuard(motivo !== '' && !run.isSuccess);
+
   function submit(observed: string) {
     if (run.isPending) return;
     if (transition === 'cancelar' && motivo.trim() === '') return setProblem('Escribí el motivo.');
@@ -143,6 +146,7 @@ function TransitionDialog({ competition, transition, trigger, onClose, onFailure
           {problem ? <p id="cancel-problem" role="alert" className="text-sm font-medium text-red-800">{problem}</p> : null}
         </div>
       ) : null}
+      {guard.panel}
       {transition === 'cerrar' ? null : confirm(version)}
     </ConfirmDialog>
   );
@@ -212,6 +216,7 @@ function Detail({ id }: { id: string }) {
   const [saved, setSaved] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const dialog = useDialog<Transition>();
+  const selectionGuard = useUnsavedChangesGuard(selected.size > 0);
   const title = useRef<HTMLHeadingElement>(null);
   const state = query.data?.estado;
   const writable = useModules().active('competencias'); // read-only (M14): data and history, no actions
@@ -284,6 +289,7 @@ function Detail({ id }: { id: string }) {
         <Progress state={competition.estado} />
         {hint ? <p className="text-sm"><span className="font-semibold">Próximo paso: </span>{hint}</p> : null}
         {editable || !writable ? null : <Alert>{competition.estado === 'CERRADA' ? 'Los datos y las inscripciones ya no se modifican.' : 'Esta competencia es de solo lectura: conserva su listado y sus datos.'}</Alert>}
+        {selectionGuard.panel}
         {failure ? <Alert tone="error">{failure}</Alert> : null}
         {saved ? <Alert tone="success">Cambios guardados.</Alert> : null}
         {editable || transitions.length > 0 ? (

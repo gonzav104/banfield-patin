@@ -1,3 +1,4 @@
+import { tryToLeave, warnsBeforeLeaving } from '@/test/unsaved';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -289,5 +290,18 @@ describe('apto correction failures', () => {
     }
     expect(correctionFailure(api(404, 'DOCUMENTO_NO_ENCONTRADO')).message).toMatch(/No encontramos/);
     expect(correctionFailure(new Error('x')).message).toMatch(/No se pudo confirmar/);
+  });
+});
+
+describe('unsaved changes (M6)', () => {
+  it('asks before leaving a correction that was not saved', async () => {
+    backend.seedApto(athlete.id, season.id, { estado: 'CARGADO', uploaderFamilyId: 'familia-1' });
+    const { region } = await openDetail();
+    const user = userEvent.setup();
+    await user.click(await within(region).findByRole('button', { name: 'Corregir los datos del apto físico' }));
+    const dialog = screen.getByRole('dialog');
+    expect(warnsBeforeLeaving()).toBe(false);
+    await user.type(within(dialog).getByLabelText('Nombre del médico'), ' bis');
+    expect(dialog).toContainElement(await tryToLeave(user));
   });
 });

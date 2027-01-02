@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from '@/features/admin-familias/useUnsavedChangesGuard';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useId, useMemo, useRef } from 'react';
 import { useForm } from 'react-hook-form';
@@ -26,6 +27,8 @@ export function AptoCorrectionDialog({ document, pending, error, onCancel, onCon
   const approved = document.estado === 'APROBADO';
   const current = watch();
   const unchanged = current.fechaEmision?.trim() === defaults.fechaEmision && current.medicoNombre?.trim() === defaults.medicoNombre && current.medicoMatricula?.trim() === defaults.medicoMatricula;
+
+  const guard = useUnsavedChangesGuard(!unchanged);
 
   useEffect(() => {
     const element = dialog.current;
@@ -76,6 +79,7 @@ export function AptoCorrectionDialog({ document, pending, error, onCancel, onCon
         {field('fechaEmision', 'Fecha de emisión', { type: 'date', min: EMISSION_MIN, max: day })}
         {field('medicoNombre', 'Nombre del médico', { type: 'text', maxLength: 150 })}
         {field('medicoMatricula', 'Matrícula', { type: 'text', maxLength: 50 })}
+        {guard.panel}
         {error ? <Alert tone="error">{error}</Alert> : null}
         {unchanged ? <p className="text-sm text-muted">Todavía no cambiaste ningún dato.</p> : null}
         <div className="flex flex-wrap justify-end gap-2">

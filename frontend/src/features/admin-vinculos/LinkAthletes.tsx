@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from '@/features/admin-familias/useUnsavedChangesGuard';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
@@ -68,6 +69,7 @@ function Selector({ familyId, active, onClose }: { familyId: string; active: boo
   const list = useAthleteList({ estado: 'ACTIVOS', busqueda: term, page, size: ATHLETE_PAGE_SIZE });
   const links = useFamilyAthletes(familyId, true); const { mutation, pending, refresh } = useFamilyLinkWrite(familyId);
   const busy = checking || pending; const searchPending = search.trim() !== term;
+  const guard = useUnsavedChangesGuard(selected.length > 0);
   // Only a new search goes back to the first page: an unconditional timer undid a page change made right after opening.
   useEffect(() => {
     const next = search.trim();
@@ -124,6 +126,7 @@ function Selector({ familyId, active, onClose }: { familyId: string; active: boo
     <p className="text-sm">Seleccioná hasta 50. Los vínculos activos se conservarán sin cambios.</p>
     <label className="block">Buscar deportistas<input className="block w-full rounded border p-2" value={search} maxLength={SEARCH_MAX_LENGTH} disabled={busy || !!intent} onChange={(e) => setSearch(e.target.value)} /></label>
     <p role="status">{selected.length} seleccionados de 50</p>
+    {guard.panel}
     {notice ? <p role={notice.startsWith('Vinculación confirmada:') ? 'status' : 'alert'}>{notice}</p> : null}
     {list.isError ? <div role="alert">No pudimos consultar los deportistas. <Button onClick={() => void list.refetch()} disabled={busy}>Reintentar listado</Button></div> : null}
     {links.isError ? <div role="alert">No pudimos consultar los vínculos. <Button onClick={() => void links.refetch()} disabled={busy}>Reintentar vínculos</Button></div> : null}

@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from '@/features/admin-familias/useUnsavedChangesGuard';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
@@ -103,6 +104,7 @@ function AddAdultForm({ identity, onNotice, onRefresh, onClose }: FormCommon) {
   const sending = useRef(false);
   // One key per add attempt: it is kept while the outcome is uncertain and the data are the same, and replaced as soon as the data change.
   const attempt = useRef<{ key: string; signature: string } | null>(null);
+  const guard = useUnsavedChangesGuard(!sameValues(values, EMPTY));
 
   function change(field: FieldName, value: string) {
     setValues((current) => ({ ...current, [field]: value }));
@@ -147,6 +149,7 @@ function AddAdultForm({ identity, onNotice, onRefresh, onClose }: FormCommon) {
     <form onSubmit={submit} noValidate aria-labelledby="add-title" className="space-y-5 rounded-2xl border border-line bg-surface p-5">
       <h2 id="add-title" className="text-lg font-bold">Agregar otro adulto</h2>
       <p className="text-sm text-muted">No hace falta que tenga una cuenta. {NO_ACCESS_TEXT} El club revisa los datos que cargues.</p>
+      {guard.panel}
       <AdultFields values={values} errors={errors} lockedIdentity={false} maskedDni={null} onChange={change} />
       <div className="flex flex-wrap gap-3">
         <Button type="submit" disabled={create.isPending}>Guardar adulto</Button>
@@ -172,6 +175,7 @@ function EditAdultForm({ adult, identity, onNotice, onRefresh, onClose }: FormCo
   const [errors, setErrors] = useState<Errors>({});
   const sending = useRef(false);
   const unchanged = sameValues(values, initial);
+  const guard = useUnsavedChangesGuard(!unchanged);
   const titleId = `edit-title-${adult.id}`;
 
   function change(field: FieldName, value: string) {
@@ -210,6 +214,7 @@ function EditAdultForm({ adult, identity, onNotice, onRefresh, onClose }: FormCo
   return (
     <form onSubmit={submit} noValidate aria-labelledby={titleId} className="space-y-5 border-t border-line pt-4">
       <h3 id={titleId} className="text-base font-bold">Editar los datos de {adult.nombre} {adult.apellido}</h3>
+      {guard.panel}
       <AdultFields values={values} errors={errors} lockedIdentity={!adult.identidadEditable} maskedDni={adult.dniEnmascarado ?? null} onChange={change} />
       <div className="flex flex-wrap gap-3">
         <Button type="submit" disabled={update.isPending || unchanged}>Guardar cambios</Button>

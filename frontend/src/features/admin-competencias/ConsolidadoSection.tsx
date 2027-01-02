@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from '@/features/admin-familias/useUnsavedChangesGuard';
 import { useModules } from '@/features/modulos/modules';
 import { useEffect, useRef, useState } from 'react';
 import { Alert } from '@/components/ui/alert';
@@ -79,6 +80,7 @@ function ActionDialog({ competitionId, action, trigger, onClose, onFailure }: {
     kind === 'answer'
       ? answer(competitionId, row.id, { respuesta: response as AnswerableResponse, observacion: text.trim(), versionEsperada: row.version })
       : uncall(competitionId, row.id, row.version, text.trim()));
+  const guard = useUnsavedChangesGuard(!write.isSuccess && (response !== '' || text !== ''));
   const name = `${row.apellido}, ${row.nombre}`;
   const label = kind === 'answer' ? 'Observación (obligatoria)' : 'Motivo (obligatorio)';
 
@@ -119,6 +121,7 @@ function ActionDialog({ competitionId, action, trigger, onClose, onFailure }: {
           <textarea id="action-text" rows={3} maxLength={500} value={text} onChange={(e) => setText(e.target.value)} className={textareaClass}
             aria-invalid={problem ? true : undefined} aria-describedby={problem ? 'action-problem' : undefined} />
         </div>
+        {guard.panel}
         {problem ? <p id="action-problem" role="alert" className="text-sm font-medium text-red-800">{problem}</p> : null}
         <Button type="submit" disabled={write.isPending}>{kind === 'answer' ? 'Guardar respuesta' : 'Desconvocar'}</Button>
       </form>

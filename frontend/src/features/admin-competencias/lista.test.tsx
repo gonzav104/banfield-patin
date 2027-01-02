@@ -1,3 +1,4 @@
+import { tryToLeave, warnsBeforeLeaving } from '@/test/unsaved';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -275,5 +276,30 @@ describe('good-faith list', () => {
     open();
     await userEvent.click(await screen.findByRole('button', { name: 'Descargar borrador' }));
     expect(await screen.findByText(message)).toBeInTheDocument();
+  });
+});
+
+describe('unsaved changes (M6)', () => {
+  it.each([
+    ['the heading', () => screen.getByLabelText('Organizador')],
+    ['a person in charge', () => within(screen.getByRole('group', { name: 'Entrenador' })).getByLabelText('Apellido')],
+  ])('asks before leaving a change to %s that was not saved', async (_what, field) => {
+    stub();
+    open();
+    await screen.findByLabelText('Organizador');
+    const user = userEvent.setup();
+    expect(warnsBeforeLeaving()).toBe(false);
+    await user.type(field(), 'Sintético');
+    expect(await tryToLeave(user)).toBeInTheDocument();
+  });
+
+  it('asks before leaving a category exception that was not saved', async () => {
+    stub();
+    open();
+    const category = await screen.findByRole('combobox', { name: 'Categoría de Alfa, Ana' });
+    const user = userEvent.setup();
+    expect(warnsBeforeLeaving()).toBe(false);
+    await user.selectOptions(category, 'MAYOR');
+    expect(await tryToLeave(user)).toBeInTheDocument();
   });
 });

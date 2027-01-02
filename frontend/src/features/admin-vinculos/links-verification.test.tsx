@@ -1,13 +1,13 @@
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StrictMode } from 'react';
-import { MemoryRouter, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '@/app/App';
 import { AppProviders, createQueryClient } from '@/app/providers';
 import { sessionKey } from '@/features/auth/session';
 import type { FakeBackend } from '@/test/fakeBackend';
-import { admin, createBackend, renderApp } from '@/test/render';
+import { admin, createBackend, renderApp, TestRouter } from '@/test/render';
 import { athleteLinksSchema, familyAthletesSchema } from './schemas';
 import { getAthleteLinks, getFamilyAthletes } from './api';
 import { rawLink, seedMixedLinks, seedAthlete } from './links-fixtures';
@@ -34,10 +34,10 @@ function renderWithNavigation(path: string, strict = false) {
   }
   const tree = (
     <AppProviders client={queryClient}>
-      <MemoryRouter initialEntries={[path]}>
+      <TestRouter initialEntries={[path]}>
         <App />
         <Probe />
-      </MemoryRouter>
+      </TestRouter>
     </AppProviders>
   );
   render(strict ? <StrictMode>{tree}</StrictMode> : tree);

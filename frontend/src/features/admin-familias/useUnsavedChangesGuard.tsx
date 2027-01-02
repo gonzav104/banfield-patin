@@ -1,27 +1,50 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { NavigationType, useBlocker, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 
 interface Pending {
   run: () => void;
   leaveLabel: string;
+  /** Gives up a held history traversal (Back or Forward). */
+  stay?: () => void;
 }
 
 // A screen can hold several guards. One confirmation covers the whole screen, so while a confirmed link is being followed
 // none of them intercepts it again (they would otherwise take turns asking forever).
 let following = false;
 
+// A router supports a single blocker: the active guards register here and <HistoryGuard> asks the most recently activated one
+// (a dialog opens after the screen behind it).
+const guards: ((proceed: () => void, stay: () => void) => void)[] = [];
+
+/** Holds the browser's Back and Forward buttons while there is unsaved work. Rendered once, inside the data router. */
+export function HistoryGuard() {
+  // Only history traversal: links are intercepted by each guard, and the navigation that follows a save is never held.
+  const blocker = useBlocker(
+    ({ historyAction, currentLocation, nextLocation }) => historyAction === NavigationType.Pop && currentLocation.pathname !== nextLocation.pathname && guards.length > 0,
+  );
+  useEffect(() => {
+    if (blocker.state !== 'blocked') return;
+    const ask = guards.at(-1);
+    if (ask) ask(blocker.proceed, blocker.reset);
+    else blocker.proceed();
+  }, [blocker]);
+  return null;
+}
+
 /**
- * Warns before unsaved work is lost. The app uses a plain BrowserRouter, which has no `useBlocker`, so this covers what
- * can be covered without one: closing or reloading the tab (`beforeunload`), clicks on in-app links (the menu, «Volver
- * al listado»…) and the editor's own «Cancelar» (through `ask`). Known limit: the browser's Back button is not
- * intercepted. The panel returned is plain, inline and focus-managed (no modal, no extra dependency).
+ * Warns before unsaved work is lost: closing or reloading the tab (`beforeunload`), clicks on in-app links (the menu, «Volver
+ * al listado»…), the browser's Back and Forward buttons (through `HistoryGuard`) and the editor's own «Cancelar» (through
+ * `ask`). Known limit: leaving the app by traversing to another site or document only gets the browser's own `beforeunload`
+ * warning. The panel returned is plain, inline and focus-managed (no modal, no extra dependency).
  */
 export function useUnsavedChangesGuard(active: boolean): { ask: (run: () => void, leaveLabel?: string) => void; panel: ReactNode } {
   const navigate = useNavigate();
   const [pending, setPending] = useState<Pending | null>(null);
   const navigateRef = useRef(navigate);
   navigateRef.current = navigate;
+  const pendingRef = useRef<Pending | null>(null);
+  pendingRef.current = pending;
 
   useEffect(() => {
     if (!active) {
@@ -50,9 +73,14 @@ export function useUnsavedChangesGuard(active: boolean): { ask: (run: () => void
       };
       setPending({ run, leaveLabel: 'Descartar y salir' });
     };
+    const onHistory = (proceed: () => void, stay: () => void) => setPending({ run: proceed, stay, leaveLabel: 'Descartar y salir' });
+    guards.push(onHistory);
     window.addEventListener('beforeunload', onBeforeUnload);
     document.addEventListener('click', onClick, true);
     return () => {
+      guards.splice(guards.indexOf(onHistory), 1);
+      // Saved, or the form is gone, while the question was on screen: the traversal is given up.
+      pendingRef.current?.stay?.();
       window.removeEventListener('beforeunload', onBeforeUnload);
       document.removeEventListener('click', onClick, true);
     };
@@ -64,13 +92,23 @@ export function useUnsavedChangesGuard(active: boolean): { ask: (run: () => void
         <strong>Tenés cambios sin guardar.</strong> Si salís ahora, se pierden.
       </p>
       <div className="flex flex-col gap-2 sm:flex-row">
-        <Button autoFocus onClick={() => setPending(null)}>
+        <Button
+          type="button"
+          autoFocus
+          onClick={() => {
+            pending.stay?.();
+            pendingRef.current = null;
+            setPending(null);
+          }}
+        >
           Seguir editando
         </Button>
         <Button
+          type="button"
           variant="outline"
           onClick={() => {
             const current = pending;
+            pendingRef.current = null;
             setPending(null);
             current.run();
           }}

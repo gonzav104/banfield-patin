@@ -181,7 +181,7 @@ it.each([
   detallePropio.mockResolvedValue({ data: { id, estado: 'PENDIENTE', version: '1',
     creadaEn: '2026-01-01T00:00:00Z', actualizadaEn: '2026-01-01T00:00:00Z' } });
   write.mockRejectedValue(new ApiError('unknown', 'no', { status, code }));
-  render(<QueryClientProvider client={new QueryClient()}><DetalleResponsabilidadPropia cuenta="u:f" id={id} /></QueryClientProvider>);
+  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><DetalleResponsabilidadPropia cuenta="u:f" id={id} /></MemoryRouter></QueryClientProvider>);
   await userEvent.click(await screen.findByRole('button', { name: 'Retirar solicitud' }));
   await userEvent.click(screen.getByRole('button', { name: 'Sí, retirar solicitud' }));
   expect(await screen.findByText(texto)).toBeVisible();

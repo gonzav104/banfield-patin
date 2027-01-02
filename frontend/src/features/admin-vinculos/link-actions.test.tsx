@@ -1,4 +1,4 @@
-import { MemoryRouter, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { App } from '@/app/App';
 import { AppProviders, createQueryClient } from '@/app/providers';
 import { http } from '@/lib/http';
@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { sessionKey } from '@/features/auth/session';
 import { athleteLinksKey, familyAthletesKey } from './hooks';
 import type { FakeBackend } from '@/test/fakeBackend';
-import { admin, createBackend, renderApp } from '@/test/render';
+import { admin, createBackend, renderApp, TestRouter } from '@/test/render';
 import { REVISION, seedMixedLinks } from './links-fixtures';
 
 let backend: FakeBackend;
@@ -297,7 +297,7 @@ describe('administrative link actions (mock backend)', () => {
       return null;
     }
     const path = `/admin/deportistas/${data.athlete.id}/vinculos`;
-    render(<AppProviders client={queryClient}><MemoryRouter initialEntries={[path]}><App /><NavigationProbe /></MemoryRouter></AppProviders>);
+    render(<AppProviders client={queryClient}><TestRouter initialEntries={[path]}><App /><NavigationProbe /></TestRouter></AppProviders>);
     const user = userEvent.setup();
     const adapter = http.defaults.adapter;
     if (typeof adapter !== 'function') throw new Error('Expected the installed fake adapter');

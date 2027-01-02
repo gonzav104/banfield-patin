@@ -1,6 +1,7 @@
+import { tryToLeave, warnsBeforeLeaving } from '@/test/unsaved';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { describe, afterEach, beforeEach, expect, it } from 'vitest';
 import { apiGet } from '@/lib/http';
 import { admin, createBackend, family, renderApp } from '@/test/render';
 
@@ -143,4 +144,14 @@ it('relee el contador aunque la resolución falle porque la solicitud cambió', 
   await userEvent.click(screen.getByRole('button', { name: 'Confirmar creación y vínculo' }));
   expect(await screen.findByText('La solicitud cambió. Revisá los datos actualizados antes de volver a decidir.')).toBeVisible();
   await waitFor(() => expect(lecturas()).toBeGreaterThan(antes));
+});
+
+describe('unsaved changes (M6)', () => {
+  it('asks before leaving a half-written resolution', async () => {
+    await abrir();
+    await userEvent.click(screen.getByRole('button', { name: 'Pedir correcciones' }));
+    expect(warnsBeforeLeaving()).toBe(false);
+    await userEvent.type(screen.getByLabelText('Qué debe corregir la familia'), 'Revisá');
+    expect(await tryToLeave(userEvent.setup())).toBeInTheDocument();
+  });
 });

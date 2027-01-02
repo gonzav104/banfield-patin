@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from '@/features/admin-familias/useUnsavedChangesGuard';
 import { useId } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -103,6 +104,9 @@ export function DniSlot(props: {
   const status = document ? STATUS[expired ? 'VENCIDO' : document.estado] : { label: 'Falta', tone: 'neutral' as const };
   const date = document ? uploadedOn(document.creadoEn) : null;
   const state = upload?.state;
+  // A chosen photo that was not sent, or not confirmed, is lost by leaving the screen. Like the other forms, not while
+  // it is in flight: the request goes on and the screen reconciles it when the family comes back.
+  const guard = useUnsavedChangesGuard(state?.step === 'ready' || state?.step === 'failed');
 
   return (
     <article id={anchorId} tabIndex={anchorId ? -1 : undefined} aria-labelledby={headingId} className={cn('space-y-3 border-t border-line pt-4 first:border-t-0 first:pt-0', anchorId && 'scroll-mt-20 outline-none')}>
@@ -142,6 +146,7 @@ export function DniSlot(props: {
 
       {/* Shown even when the list now reports a document (for example after a 409 refreshed it). */}
       {state?.step === 'idle' && state.notice ? <Alert tone="error">{state.notice}</Alert> : null}
+      {guard.panel}
       {canSend && upload && state ? (
         <div className="space-y-3">
           {state.step === 'idle' ? <Pickers title={title} article={article} onFile={upload.choose} /> : null}

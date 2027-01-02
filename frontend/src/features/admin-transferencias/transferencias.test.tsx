@@ -1,3 +1,4 @@
+import { tryToLeave, warnsBeforeLeaving } from '@/test/unsaved';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -273,5 +274,20 @@ describe('economic summary and transfers (mock backend)', () => {
     cleanup();
     renderApp('/admin/temporadas/no-existe/transferencias');
     expect(await screen.findByRole('heading', { name: 'No encontramos esta temporada' })).toBeInTheDocument();
+  });
+});
+
+describe('unsaved changes (M6)', () => {
+  it('asks before leaving what was typed in a transfer, also after the dialog is closed over an unconfirmed save', async () => {
+    const season = backend.addSeason(2027, true);
+    const ana = athleteIn(season.id, 'Ana', 'Alfa');
+    backend.addLicense({ deportistaId: ana.id, temporadaId: season.id, tipo: 'FEDERATIVA', estado: 'APROBADA', pagoFecha: '2026-03-01' });
+    await open(season.id);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Registrar transferencia: Alfa, Ana' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(warnsBeforeLeaving()).toBe(false);
+    await user.type(within(dialog).getByRole('textbox'), 'Lote uno');
+    expect(dialog).toContainElement(await tryToLeave(user));
   });
 });

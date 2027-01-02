@@ -1,3 +1,4 @@
+import { tryToLeave, warnsBeforeLeaving } from '@/test/unsaved';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -443,5 +444,15 @@ describe('seasons administration: access', () => {
     renderApp('/admin/temporadas');
     expect(await screen.findByRole('heading', { name: 'No tenés permiso para ver esta sección' })).toBeInTheDocument();
     expect(backend.requests.filter((r) => r.url.startsWith('/admin/temporadas'))).toHaveLength(0);
+  });
+});
+
+describe('unsaved changes (M6)', () => {
+  it('asks before leaving a typed year', async () => {
+    const { user } = open();
+    const year = await screen.findByLabelText('Año de la temporada');
+    expect(warnsBeforeLeaving()).toBe(false);
+    await user.type(year, '2031');
+    expect(await tryToLeave(user)).toBeInTheDocument();
   });
 });

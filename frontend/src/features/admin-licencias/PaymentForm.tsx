@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from '@/features/admin-familias/useUnsavedChangesGuard';
 import { useEffect, useRef, useState } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -40,6 +41,8 @@ export function PaymentForm({ athleteId, seasonId, license, busy, stale, onBusy 
   const sending = useRef(false);
   const mounted = useRef(true);
   const input = useRef<HTMLInputElement>(null);
+  const [recorded, setRecorded] = useState(false);
+  const guard = useUnsavedChangesGuard(!recorded && (date !== '' || file !== null));
   useEffect(() => {
     mounted.current = true;
     return () => { mounted.current = false; prepared.current = null; attempt.current = null; };
@@ -90,6 +93,7 @@ export function PaymentForm({ athleteId, seasonId, license, busy, stale, onBusy 
       }
       try {
         await register.mutateAsync({ licenseId: license.id, paymentDate: date, receiptId: current.receiptId });
+        if (mounted.current) setRecorded(true);
       } catch (error) {
         const failure = ApiError.from(error);
         if (failure.code === 'COMPROBANTE_PAGO_INVALIDO') {
@@ -112,6 +116,7 @@ export function PaymentForm({ athleteId, seasonId, license, busy, stale, onBusy 
       <h4 id={`${id}-title`} className="font-bold">{PAYMENT_TITLE}</h4>
       <p className="text-sm text-muted">{PAYMENT_TEXT}</p>
       <p className="text-sm">Importe a pagar: <strong className="tabular-nums">{formatMoney(license.importe)}</strong></p>
+      {guard.panel}
       {message && !stale ? <Alert tone="error">{message}</Alert> : null}
       <div>
         <label htmlFor={`${id}-date`} className="mb-1 block text-sm font-semibold">{PAYMENT_DATE_LABEL}</label>

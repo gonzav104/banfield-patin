@@ -32,6 +32,7 @@ export function AthleteDocumentsSection({ athleteId, kind = 'deportista' }: { at
         onDownload={viewer.downloadPdf}
         owner={kind}
       />
+      {review.unsavedPanel}
       {review.selection ? (
         <DocumentReviewDialog document={review.selection.document} action={review.selection.action}
           draft={review.draft} draftDates={review.draftDates} pending={review.pending} onCancel={review.close} onConfirm={review.confirm} />
