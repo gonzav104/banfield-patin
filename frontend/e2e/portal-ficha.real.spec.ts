@@ -623,7 +623,7 @@ test.describe('sessions and identity changes', () => {
     expect(await page.locator('main').innerText()).not.toContain(CASES.complete.name);
 
     await page.unroute(`**${fichaApi(ids.complete)}`);
-    await page.getByRole('button', { name: 'Reintentar' }).click();
+    await page.getByRole('button', { name: 'Reintentar', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1 })).toContainText(CASES.complete.name);
     await closeContext(context);
   });

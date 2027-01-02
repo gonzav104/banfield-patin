@@ -312,7 +312,7 @@ test('SIMULATED lost response (CDP response interception): the backend stores th
   await expect(badge(page, 'frente', 'Falta')).toBeVisible(); // the screen does not claim what it could not confirm
   expect(statuses).toEqual([201]); // ...although the backend did store it
 
-  await slot(page, 'frente').getByRole('button', { name: 'Reintentar' }).click();
+  await slot(page, 'frente').getByRole('button', { name: 'Reintentar', exact: true }).click();
   await expect(slot(page, 'frente').getByText(SENT)).toBeVisible();
   await expect(badge(page, 'frente', 'En revisión')).toBeVisible();
   await cdp.detach();
@@ -352,7 +352,7 @@ test('a PDF carrying the EICAR test string is rejected by the scan with 422: the
   expect(((await response.json()) as { codigo?: string }).codigo).toBe('ARCHIVO_PELIGROSO'); // the scan, not the PDF inspection (ARCHIVO_INVALIDO)
 
   await expect(slot(page, 'dorso').getByRole('alert').filter({ hasText: DANGEROUS })).toBeVisible();
-  await expect(slot(page, 'dorso').getByRole('button', { name: 'Reintentar' })).toHaveCount(0); // the same file is never retried
+  await expect(slot(page, 'dorso').getByRole('button', { name: 'Reintentar', exact: true })).toHaveCount(0); // the same file is never retried
   await expect(slot(page, 'dorso').getByLabel('Elegir archivo para el DNI – dorso', { exact: true })).toBeAttached(); // another file can be chosen
   await expect(badge(page, 'dorso', 'Falta')).toBeVisible();
   expect(await backendDocuments(page, ids.eicar)).toEqual([]);

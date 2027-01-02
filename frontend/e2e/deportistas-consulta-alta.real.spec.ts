@@ -216,7 +216,7 @@ test.describe('athlete list (real backend)', () => {
     await page.goto('/admin/deportistas');
     await expect(page.getByRole('alert')).toContainText('No pudimos conectar con el servidor');
     fail = false;
-    await page.getByRole('button', { name: 'Reintentar' }).click();
+    await page.getByRole('button', { name: 'Reintentar', exact: true }).click();
     await expect(page.getByRole('alert')).toHaveCount(0);
     await expect(page.getByRole('list').getByRole('listitem').first()).toBeVisible();
     await page.unroute('**/api/admin/deportistas?**');

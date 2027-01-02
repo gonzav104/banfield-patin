@@ -148,7 +148,7 @@ test.describe('sports history (real backend)', () => {
 
     await expect(page.getByText('El servicio no está disponible por el momento. Intentá de nuevo en unos instantes.')).toBeVisible();
     await expect(page.getByRole('list', { name: 'Historial deportivo' })).toHaveCount(0);
-    await page.getByRole('button', { name: 'Reintentar' }).click();
+    await page.getByRole('button', { name: 'Reintentar', exact: true }).click();
     await expect(page.getByRole('list', { name: 'Historial deportivo' })).toBeVisible();
   });
 });

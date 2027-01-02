@@ -230,7 +230,7 @@ test.describe('athletes of a family (real backend)', () => {
     await expect(section.getByText('El servicio no está disponible por el momento. Intentá de nuevo en unos instantes.')).toBeVisible();
     await expect(page.getByRole('heading', { level: 1, name: families.one.name })).toBeVisible();
     await expect(section.getByRole('list')).toHaveCount(0);
-    await section.getByRole('button', { name: 'Reintentar' }).click();
+    await section.getByRole('button', { name: 'Reintentar', exact: true }).click();
     await expect(section.getByRole('list', { name: 'Vínculos activos' })).toBeVisible();
   });
 
@@ -240,7 +240,7 @@ test.describe('athletes of a family (real backend)', () => {
 
     await expect(page.getByText('El servicio no está disponible por el momento. Intentá de nuevo en unos instantes.')).toBeVisible();
     await expect(page.getByRole('list', { name: 'Vínculos activos' })).toHaveCount(0);
-    await page.getByRole('button', { name: 'Reintentar' }).click();
+    await page.getByRole('button', { name: 'Reintentar', exact: true }).click();
     await expect(page.getByRole('list', { name: 'Vínculos activos' })).toBeVisible();
   });
 });
@@ -249,7 +249,7 @@ test.describe('not found, permissions, privacy and layout (real backend)', () =>
   test('an athlete or a family that does not exist is the uniform «not found» screen', async () => {
     await page.goto(linksPath(randomUUID()));
     await expect(page.getByRole('heading', { name: 'No encontramos este deportista' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Reintentar' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Reintentar', exact: true })).toHaveCount(0);
 
     await page.goto(`/admin/familias/${randomUUID()}`);
     await expect(page.getByRole('heading', { name: 'No encontramos esta familia' })).toBeVisible();

@@ -362,7 +362,7 @@ test.describe('family portal (real backend)', () => {
     await expectSignedIn(page); // still signed in
 
     await page.unroute('**/api/familia/deportistas?page=0&size=10');
-    await page.getByRole('button', { name: 'Reintentar' }).click();
+    await page.getByRole('button', { name: 'Reintentar', exact: true }).click();
     await expect(page.getByText('Página 1 de 2 · 12 en total')).toBeVisible();
     await context.close();
   });
