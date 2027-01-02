@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
 import { Status, type StatusTone } from '@/components/ui/status';
+import { useModules } from '@/features/modulos/modules';
 import { CHECKLIST_INCIDENCE, CHECKLIST_NOTICES, CHECKLIST_OUTDATED, LICENSE_TYPE_LABELS, REQUIREMENT_LABELS, REQUIREMENT_STATE_LABELS } from './messages';
 import { requirementHelp } from './requirement-help';
 import type { Checklist, Requirement } from './schemas';
@@ -18,6 +19,9 @@ export function ChecklistSection({ checklist, athleteId, seasonId, linkState }: 
   const done = checklist.requisitos.filter(isDone);
   const applicable = checklist.requisitos.filter((r) => r.estado !== 'NO_APLICA').length;
   const met = applicable - pending.length;
+  const modules = useModules();
+  const license = modules.active('empadronamiento');
+  const can = { license, payment: license && modules.active('cargaDocumentos') };
   return (
     <section aria-labelledby="checklist-title" className="space-y-4 rounded-2xl border border-line bg-surface p-5">
       <div className="space-y-2">
@@ -39,7 +43,7 @@ export function ChecklistSection({ checklist, athleteId, seasonId, linkState }: 
           <h3 id="checklist-pending" className="text-sm font-bold">Por resolver</h3>
           <ul aria-labelledby="checklist-pending" className="divide-y divide-line overflow-hidden rounded-xl border border-line">
             {pending.map((requirement) => {
-              const { text, link } = requirementHelp(requirement, athleteId, seasonId);
+              const { text, link } = requirementHelp(requirement, athleteId, seasonId, can);
               return (
                 <li key={requirement.codigo} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 px-4 py-3">
                   <p className="min-w-0 break-words font-semibold">{REQUIREMENT_LABELS[requirement.codigo] ?? 'Otro requisito'}</p>

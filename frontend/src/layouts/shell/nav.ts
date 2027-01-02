@@ -85,3 +85,9 @@ export function withBadges(config: ShellConfig, badges: Readonly<Record<string, 
     })),
   };
 }
+
+/** The same menu without these entries. */
+export function withoutPaths(config: ShellConfig, paths: readonly string[]): ShellConfig {
+  if (paths.length === 0) return config;
+  return { ...config, groups: config.groups.map((group) => ({ ...group, items: group.items.filter((item) => !paths.includes(item.to)) })) };
+}

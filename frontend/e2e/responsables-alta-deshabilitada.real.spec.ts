@@ -5,7 +5,7 @@ import { AdminSeed, csrfHeaders, loginAdminUi } from './support/seed';
 /**
  * The alta of responsables with the flag OFF, as in production (`banfield.responsables.alta-habilitada=false`): this file runs in its own
  * shard, whose disposable backend starts with the flag off (E2E_ALTA_RESPONSABLES=false). The server must refuse the alta before reading
- * or writing anything, the screen must say so without alarm and create nothing, and the read screens must keep working.
+ * or writing anything, the screen must say so before any form and create nothing, and the read screens must keep working.
  */
 test.describe.configure({ mode: 'serial' });
 
@@ -46,24 +46,17 @@ test('the real server refuses the alta with 503 before checking anything else, a
   expect(list.contenido).toHaveLength(0);
 });
 
-test('the screen reads normally, the alta is refused with an informational message and nothing is created or retried', async () => {
+test('the screen reads normally and says before any form that the alta is not offered', async () => {
   const posts: string[] = [];
   page.on('request', (request) => {
-    if (request.method() === 'POST' && /vinculos-tutores$/.test(request.url())) posts.push(request.headers()['idempotency-key'] ?? '');
+    if (request.method() === 'POST' && /vinculos-tutores$/.test(request.url())) posts.push(request.url());
   });
+  expect(await (await adminContext.request.get('/api/modulos')).json()).not.toMatchObject({ modulos: { altaResponsables: 'ACTIVO' } });
   await page.goto(`/admin/deportistas/${athleteId}/responsables`);
   await expect(page.getByText('Este deportista no tiene responsables vigentes.')).toBeVisible();
-  await page.getByRole('button', { name: 'Agregar responsable' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Agregar responsable' });
-  await dialog.getByRole('radio', { name: new RegExp(`Ana${suffix}`) }).check();
-  await dialog.getByRole('button', { name: 'Continuar' }).click();
-  await dialog.getByRole('button', { name: 'Confirmar alta' }).click();
-  await expect(dialog.getByText(/no está habilitada por el momento/)).toBeVisible();
-  await expect(dialog.getByRole('button', { name: 'Reintentar la misma solicitud' })).toHaveCount(0);
-  expect(posts).toHaveLength(1);
-  await dialog.getByRole('button', { name: 'Cancelar' }).click();
-  await page.reload();
-  await expect(page.getByText('Este deportista no tiene responsables vigentes.')).toBeVisible();
+  await expect(page.getByText('El alta de responsables no está habilitada por el momento.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Agregar responsable' })).toHaveCount(0);
+  expect(posts).toHaveLength(0);
   const list = (await (await adminContext.request.get(`${api()}?historial=true&page=0&size=20`)).json()) as { contenido: unknown[] };
   expect(list.contenido).toHaveLength(0);
 });

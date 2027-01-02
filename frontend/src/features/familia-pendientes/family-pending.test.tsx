@@ -7,6 +7,7 @@ import { fetchFamilyPending } from './api';
 import { AthleteStates } from './AthleteStates';
 import { FamilyPendingTasks } from './FamilyPendingTasks';
 
+vi.mock('@/features/modulos/modules', () => ({ useModules: () => ({ active: () => true }) }));
 vi.mock('./api', () => ({ fetchFamilyPending: vi.fn() }));
 const fetchMock = vi.mocked(fetchFamilyPending);
 const identity = { userId: 'u1', familyId: 'f1' } as FamilyIdentity;

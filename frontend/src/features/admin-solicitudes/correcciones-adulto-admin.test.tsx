@@ -42,6 +42,7 @@ afterEach(() => { cleanup(); focusManager.setFocused(undefined); });
 function preparar(dato: unknown = detalle()) {
   const h = harness();
   h.backend.signIn(admin.email);
+  h.backend.modules = { solicitudes: 'ACTIVO', responsabilidades: 'ACTIVO', correcciones: 'ACTIVO', altaResponsables: 'ACTIVO' };
   h.on('get', ruta, ok(dato));
   return h;
 }
@@ -57,6 +58,7 @@ describe('corrección de identidad de un adulto (ADMIN)', () => {
   it('filtra la bandeja por el tipo nuevo', async () => {
     const h = harness();
     h.backend.signIn(admin.email);
+    h.backend.modules = { solicitudes: 'ACTIVO', responsabilidades: 'ACTIVO', correcciones: 'ACTIVO', altaResponsables: 'ACTIVO' };
     const vacia = { contenido: [], pagina: 0, tamanio: 20, totalElementos: 0, pendientes: 0 };
     h.on('get', bandeja + '?tipo=ALTA_DEPORTISTA&page=0&size=20', ok(vacia));
     h.on('get', bandeja + '?tipo=' + tipo + '&page=0&size=20', ok({ ...vacia, pendientes: 1, totalElementos: 1, contenido: [solicitud()] }));

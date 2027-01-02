@@ -31,8 +31,10 @@ async function open(path = '/admin/tutores/por-verificar') {
 
 describe('Tutores por verificar (mock backend)', () => {
   it('has a menu entry in its group and keeps the previous entries', async () => {
+    backend.habilitarSolicitudesFamilia();
     renderApp('/admin/documentos/pendientes');
     const nav = await screen.findByRole('navigation', { name: 'Principal' });
+    await within(nav).findByRole('link', { name: 'Solicitudes familiares' });
     const labels = within(nav).getAllByRole('link').map((a) => a.textContent);
     expect(labels).toContain('Documentos pendientes');
     // The approved grouping (9-BIS) moves the entry out from under «Documentos pendientes» into «Gestión de personas», still in the same order.

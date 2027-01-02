@@ -7,6 +7,7 @@ import { AthletesPage } from '@/features/familia/AthletesPage';
 import { AthleteSheetPage } from '@/features/familia/AthleteSheetPage';
 import { TutorDocumentsPage } from '@/features/familia/TutorDocumentsPage';
 import { AltaCorreccionAdultoPage, AltaCorreccionPage } from '@/features/correcciones-familia/AltaCorreccionPage';
+import { TODAVIA_NO } from '@/features/correcciones-familia/lectura';
 import { CorreccionesFamiliaPage } from '@/features/correcciones-familia/CorreccionesFamiliaPage';
 import { ResponsabilidadesFamiliaPage } from '@/features/responsabilidades-familia/ResponsabilidadesFamiliaPage';
 import { SolicitudesFamiliaPage } from '@/features/solicitudes-familia/SolicitudesFamiliaPage';
@@ -51,6 +52,7 @@ import { PlantillasPage } from '@/features/admin-plantillas/PlantillasPage';
 import { AdminInvitationsPage } from '@/features/invitations/AdminInvitationsPage';
 import { RegistrationPage } from '@/features/registration/RegistrationPage';
 import { LoadingScreen, NotFoundScreen } from '@/features/auth/screens';
+import { ModuleRoute } from '@/features/modulos/Modules';
 import { AdminLayout } from '@/layouts/AdminLayout';
 import { FamiliaLayout } from '@/layouts/FamiliaLayout';
 
@@ -91,20 +93,34 @@ export function AppRoutes() {
       <Route element={<RequireRole role="FAMILIA" />}>
         <Route element={<FamiliaLayout />}>
           <Route path="/familia" element={<FamilyDashboardPage />} />
-          <Route path="/familia/responsabilidades" element={<ResponsabilidadesFamiliaPage />} />
-          <Route path="/familia/responsabilidades/:id" element={<ResponsabilidadesFamiliaPage />} />
-          <Route path="/familia/correcciones" element={<CorreccionesFamiliaPage />} />
-          <Route path="/familia/correcciones/:id" element={<CorreccionesFamiliaPage />} />
-          <Route path="/familia/deportistas/:deportistaId/correccion/:tipo" element={<AltaCorreccionPage />} />
-          <Route path="/familia/solicitudes" element={<SolicitudesFamiliaPage />} />
-          <Route path="/familia/solicitudes/:solicitudId" element={<SolicitudesFamiliaPage />} />
-          <Route path="/familia/mis-datos" element={<MisDatosPage />} />
-          <Route path="/familia/adultos" element={<AdultosFamiliaPage />} />
-          <Route path="/familia/adultos/:tutorId/correccion" element={<AltaCorreccionAdultoPage />} />
-          <Route path="/familia/competencias" element={<CompetitionsPage />} />
           <Route path="/familia/deportistas" element={<AthletesPage />} />
           <Route path="/familia/deportistas/:deportistaId" element={<AthleteSheetPage />} />
           <Route path="/familia/tutores/:tutorId" element={<TutorDocumentsPage />} />
+          <Route element={<ModuleRoute modules={['responsabilidades']} home="/familia" />}>
+            <Route path="/familia/responsabilidades" element={<ResponsabilidadesFamiliaPage />} />
+            <Route path="/familia/responsabilidades/:id" element={<ResponsabilidadesFamiliaPage />} />
+          </Route>
+          <Route element={<ModuleRoute modules={['correcciones']} message={TODAVIA_NO} home="/familia" />}>
+            <Route path="/familia/correcciones" element={<CorreccionesFamiliaPage />} />
+            <Route path="/familia/correcciones/:id" element={<CorreccionesFamiliaPage />} />
+          </Route>
+          <Route element={<ModuleRoute modules={['correcciones']} write message={TODAVIA_NO} home="/familia" />}>
+            <Route path="/familia/deportistas/:deportistaId/correccion/:tipo" element={<AltaCorreccionPage />} />
+            <Route path="/familia/adultos/:tutorId/correccion" element={<AltaCorreccionAdultoPage />} />
+          </Route>
+          <Route element={<ModuleRoute modules={['solicitudes']} message="Las solicitudes no están disponibles por ahora." home="/familia" />}>
+            <Route path="/familia/solicitudes" element={<SolicitudesFamiliaPage />} />
+            <Route path="/familia/solicitudes/:solicitudId" element={<SolicitudesFamiliaPage />} />
+          </Route>
+          <Route element={<ModuleRoute modules={['perfil']} home="/familia" />}>
+            <Route path="/familia/mis-datos" element={<MisDatosPage />} />
+          </Route>
+          <Route element={<ModuleRoute modules={['adultos']} home="/familia" />}>
+            <Route path="/familia/adultos" element={<AdultosFamiliaPage />} />
+          </Route>
+          <Route element={<ModuleRoute modules={['competencias']} message="Las competencias todavía no están disponibles." home="/familia" />}>
+            <Route path="/familia/competencias" element={<CompetitionsPage />} />
+          </Route>
           <Route path="/familia/*" element={<Navigate to="/familia" replace />} />
         </Route>
       </Route>
@@ -127,25 +143,35 @@ export function AppRoutes() {
           <Route path="/admin/deportistas/:id/temporadas" element={<AdminDatosDeportivosHistorialPage />} />
           <Route path="/admin/deportistas/:id/temporadas/nueva" element={<AdminDatosDeportivosAltaPage />} />
           <Route path="/admin/deportistas/:id/temporadas/:temporadaId" element={<AdminDatosDeportivosDetallePage />} />
-          <Route path="/admin/temporadas/:temporadaId/transferencias" element={<AdminTransferenciasPage />} />
-          <Route path="/admin/temporadas/:temporadaId/aranceles" element={<AdminArancelesPage />} />
-          <Route path="/admin/deportistas/:id/temporadas/:temporadaId/licencias" element={<AdminLicenciasPage />} />
-          <Route path="/admin/deportistas/:id/temporadas/:temporadaId/empadronamiento" element={<EmpadronamientoFichaPage />} />
-          <Route path="/admin/deportistas/:id/temporadas/:temporadaId/presentacion-federativa/:tramite" element={<PresentacionFederativaPage />} />
           <Route path="/admin/deportistas/:id/temporadas/:temporadaId/editar" element={<AdminDatosDeportivosEdicionPage />} />
-          <Route path="/admin/solicitudes-familiares" element={<SolicitudesAdminPage />} />
-          <Route path="/admin/solicitudes-familiares/:solicitudId" element={<SolicitudesAdminPage />} />
           <Route path="/admin/auditoria" element={<AuditoriaPage />} />
           <Route path="/admin/aptos/pendientes" element={<AptosPendientesPage />} />
           <Route path="/admin/documentos/pendientes" element={<AdminDocumentosPendientesPage />} />
           <Route path="/admin/tutores/por-verificar" element={<AdminTutoresPorVerificarPage />} />
           <Route path="/admin/temporadas" element={<AdminTemporadasPage />} />
-          <Route path="/admin/empadronamiento" element={<EmpadronamientoPanelPage />} />
-          <Route path="/admin/competencias" element={<CompetenciasPage />} />
-          <Route path="/admin/competencias/nueva" element={<CompetenciaNuevaPage />} />
-          <Route path={TEMPLATES_PATH} element={<PlantillasPage />} />
-          <Route path="/admin/competencias/:id" element={<CompetenciaDetallePage />} />
           <Route path="/admin/invitaciones" element={<AdminInvitationsPage />} />
+          <Route element={<ModuleRoute modules={['solicitudes', 'responsabilidades', 'correcciones']} home="/admin" />}>
+            <Route path="/admin/solicitudes-familiares" element={<SolicitudesAdminPage />} />
+            <Route path="/admin/solicitudes-familiares/:solicitudId" element={<SolicitudesAdminPage />} />
+          </Route>
+          <Route element={<ModuleRoute modules={['empadronamiento']} home="/admin" />}>
+            <Route path="/admin/temporadas/:temporadaId/transferencias" element={<AdminTransferenciasPage />} />
+            <Route path="/admin/temporadas/:temporadaId/aranceles" element={<AdminArancelesPage />} />
+            <Route path="/admin/deportistas/:id/temporadas/:temporadaId/licencias" element={<AdminLicenciasPage />} />
+            <Route path="/admin/deportistas/:id/temporadas/:temporadaId/empadronamiento" element={<EmpadronamientoFichaPage />} />
+            <Route path="/admin/deportistas/:id/temporadas/:temporadaId/presentacion-federativa/:tramite" element={<PresentacionFederativaPage />} />
+            <Route path="/admin/empadronamiento" element={<EmpadronamientoPanelPage />} />
+          </Route>
+          <Route element={<ModuleRoute modules={['competencias']} home="/admin" />}>
+            <Route path="/admin/competencias" element={<CompetenciasPage />} />
+            <Route path="/admin/competencias/:id" element={<CompetenciaDetallePage />} />
+          </Route>
+          <Route element={<ModuleRoute modules={['competencias']} write home="/admin" />}>
+            <Route path="/admin/competencias/nueva" element={<CompetenciaNuevaPage />} />
+          </Route>
+          <Route element={<ModuleRoute modules={['plantillas']} home="/admin" />}>
+            <Route path={TEMPLATES_PATH} element={<PlantillasPage />} />
+          </Route>
           <Route path="/admin/*" element={<Navigate to="/admin" replace />} />
         </Route>
       </Route>

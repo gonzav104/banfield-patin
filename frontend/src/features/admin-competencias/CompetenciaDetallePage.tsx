@@ -1,3 +1,4 @@
+import { useModules } from '@/features/modulos/modules';
 import { ScreenHeading } from '@/app/screen-titles';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
@@ -213,6 +214,7 @@ function Detail({ id }: { id: string }) {
   const dialog = useDialog<Transition>();
   const title = useRef<HTMLHeadingElement>(null);
   const state = query.data?.estado;
+  const writable = useModules().active('competencias'); // read-only (M14): data and history, no actions
   // A state change removes the button that opened the dialog: the focus it got back goes to the title, not to nowhere.
   useEffect(() => {
     if (state && document.activeElement === document.body) title.current?.focus();
@@ -230,8 +232,9 @@ function Detail({ id }: { id: string }) {
     );
   }
   const competition = query.data;
-  const editable = competition.estado === 'BORRADOR' || competition.estado === 'ABIERTA';
-  const hint = nextStep(competition, totals?.convocados);
+  const editable = writable && (competition.estado === 'BORRADOR' || competition.estado === 'ABIERTA');
+  const transitions = writable ? AVAILABLE[competition.estado] : [];
+  const hint = writable ? nextStep(competition, totals?.convocados) : null;
   const facts: [string, string][] = [
     ['Fecha', formatDay(competition.fecha)],
     ['Lugar', competition.lugar],
@@ -240,7 +243,7 @@ function Detail({ id }: { id: string }) {
 
   const sections: DetailTab[] = editable ? ['convocar', 'inscripciones', 'lista', 'historial'] : ['inscripciones', 'lista', 'historial'];
   // A draft starts by calling up; from then on, what matters is who answered.
-  const initial: DetailTab = competition.estado === 'BORRADOR' ? 'convocar' : 'inscripciones';
+  const initial: DetailTab = competition.estado === 'BORRADOR' && editable ? 'convocar' : 'inscripciones';
   const tab = view.tab && sections.includes(view.tab) ? view.tab : initial;
   const page = view.tab === null || view.tab === tab ? view.page : 0;
   const goToPage = (next: number) => show({ ...view, tab, page: next });
@@ -280,16 +283,16 @@ function Detail({ id }: { id: string }) {
         </dl>
         <Progress state={competition.estado} />
         {hint ? <p className="text-sm"><span className="font-semibold">Próximo paso: </span>{hint}</p> : null}
-        {editable ? null : <Alert>{competition.estado === 'CERRADA' ? 'Los datos y las inscripciones ya no se modifican.' : 'Esta competencia es de solo lectura: conserva su listado y sus datos.'}</Alert>}
+        {editable || !writable ? null : <Alert>{competition.estado === 'CERRADA' ? 'Los datos y las inscripciones ya no se modifican.' : 'Esta competencia es de solo lectura: conserva su listado y sus datos.'}</Alert>}
         {failure ? <Alert tone="error">{failure}</Alert> : null}
         {saved ? <Alert tone="success">Cambios guardados.</Alert> : null}
-        {editable || AVAILABLE[competition.estado].length > 0 ? (
+        {editable || transitions.length > 0 ? (
           <div className="flex flex-wrap gap-2">
-            {AVAILABLE[competition.estado].filter((transition) => transition !== 'cancelar').map((transition) => (
+            {transitions.filter((transition) => transition !== 'cancelar').map((transition) => (
               <Button key={transition} onClick={(event) => { setFailure(null); setSaved(false); dialog.show(transition, event.currentTarget); }}>{TRANSITIONS[transition].button}</Button>
             ))}
             {editable && !editing ? <Button variant="outline" onClick={() => { setSaved(false); setEditing(true); }}>Editar datos</Button> : null}
-            {AVAILABLE[competition.estado].includes('cancelar') ? (
+            {transitions.includes('cancelar') ? (
               <Button variant="danger" onClick={(event) => { setFailure(null); setSaved(false); dialog.show('cancelar', event.currentTarget); }}>{TRANSITIONS.cancelar.button}</Button>
             ) : null}
           </div>
@@ -307,7 +310,7 @@ function Detail({ id }: { id: string }) {
       <Tabs label="Secciones de la competencia" value={tab} onValueChange={(next) => show({ tab: next as DetailTab })}
         items={sections.map((section) => ({ id: section, label: SECTION_LABELS[section], content: section === tab ? content[section]() : null }))} />
 
-      {dialog.open ? (
+      {writable && dialog.open ? (
         <TransitionDialog competition={competition} transition={dialog.open.value} trigger={dialog.open.trigger} onClose={dialog.close} onFailure={setFailure} />
       ) : null}
     </div>

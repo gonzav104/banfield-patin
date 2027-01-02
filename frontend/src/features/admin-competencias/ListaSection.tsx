@@ -1,3 +1,5 @@
+import { ModulesChecking } from '@/features/modulos/Modules';
+import { useModules } from '@/features/modulos/modules';
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -79,7 +81,8 @@ const missingText = (m: Missing) => FIELD_NAMES[m.campo] ?? m.campo;
 /** The template belongs to the season and the type of this competition, already read by the page. */
 function TemplateLink({ competitionId }: { competitionId: string }) {
   const { data } = useCompetition(competitionId);
-  if (!data) return null;
+  const offered = useModules().active('plantillas');
+  if (!data || !offered) return null;
   return <p className="mt-2">La plantilla se activa en <Link className="font-semibold underline underline-offset-4" to={`${TEMPLATES_PATH}?${new URLSearchParams({ temporada: data.temporadaId, tipo: data.tipo }).toString()}`}>{TEMPLATES_TITLE}</Link>.</p>;
 }
 
@@ -317,6 +320,7 @@ function Content({ competitionId, preview, heading, onSaved }: {
   const [failure, setFailure] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const dialog = useDialog<string>();
+  const canConfirm = useModules().active('confirmacionLista');
   const draft = useWrite(async () => saveFile(await downloadDraft(competitionId), 'lista-buena-fe-borrador.xlsx'));
   const confirm = useWrite((revision: string) => confirmVersion(competitionId, revision));
   const report = (text: string | null) => { setDone(null); setFailure(text); };
@@ -349,17 +353,20 @@ function Content({ competitionId, preview, heading, onSaved }: {
       <Participants competitionId={competitionId} participants={preview.participantes} onError={report} onSaved={setDone} />
       <div>
         <h3 className="text-lg font-bold">Generar</h3>
-        <p className="text-sm text-muted">{preview.exportable ? 'Descargá el borrador, revisalo y después confirmá la versión definitiva.' : 'Completá los datos que faltan para poder generar la lista.'}</p>
+        <p className="text-sm text-muted">{preview.exportable ? (canConfirm ? 'Descargá el borrador, revisalo y después confirmá la versión definitiva.' : 'Podés descargar el borrador y revisarlo.') : 'Completá los datos que faltan para poder generar la lista.'}</p>
       </div>
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" disabled={!preview.exportable || draft.isPending}
           onClick={() => { report(null); draft.mutate(undefined, { onError: (e) => report(draftErrorText(ApiError.from(e))) }); }}>
           Descargar borrador
         </Button>
-        <Button disabled={!preview.exportable || confirm.isPending} onClick={(e) => { report(null); dialog.show(preview.revision, e.currentTarget); }}>
-          Confirmar versión definitiva
-        </Button>
+        {canConfirm ? (
+          <Button disabled={!preview.exportable || confirm.isPending} onClick={(e) => { report(null); dialog.show(preview.revision, e.currentTarget); }}>
+            Confirmar versión definitiva
+          </Button>
+        ) : null}
       </div>
+      {canConfirm ? null : <Alert tone="warning">El almacenamiento de archivos no está habilitado: por ahora no se puede confirmar la versión definitiva.</Alert>}
       <Versions competitionId={competitionId} onError={report} />
       {dialog.open ? (
         <ConfirmDialog title="Confirmar la versión definitiva" busy={confirm.isPending} returnFocus={dialog.open.trigger} onCancel={dialog.close}
@@ -387,11 +394,11 @@ function Preparation({ competitionId, focusTitle }: { competitionId: string; foc
 }
 
 /** What was confirmed stays available once the competition is finished or cancelled; nothing new can be generated. */
-function Archive({ competitionId }: { competitionId: string }) {
+function Archive({ competitionId, notice }: { competitionId: string; notice: string }) {
   const [failure, setFailure] = useState<string | null>(null);
   return (
     <>
-      <Alert>La competencia ya no admite nuevas versiones de la lista.</Alert>
+      <Alert>{notice}</Alert>
       {failure ? <Alert tone="error">{failure}</Alert> : null}
       <Versions competitionId={competitionId} onError={setFailure} />
     </>
@@ -401,11 +408,15 @@ function Archive({ competitionId }: { competitionId: string }) {
 /** Good-faith list: one per competition, prepared only while it is closed. */
 export function ListaSection({ competitionId, state }: { competitionId: string; state: CompetitionState }) {
   const title = useRef<HTMLHeadingElement>(null);
+  const modules = useModules();
+  const writable = modules.active('competencias');
   return (
     <section aria-labelledby="list-title" className="space-y-4">
       <h2 id="list-title" ref={title} tabIndex={-1} className="text-xl font-bold">Lista de buena fe</h2>
-      {state === 'CERRADA' ? <Preparation competitionId={competitionId} focusTitle={() => title.current?.focus()} />
-        : state === 'FINALIZADA' || state === 'CANCELADA' ? <Archive competitionId={competitionId} />
+      {state === 'CERRADA' && modules.status !== 'ready' ? (modules.status === 'loading' ? <ModulesChecking /> : null) // an error is the portal's to say
+        : state === 'CERRADA' && writable ? <Preparation competitionId={competitionId} focusTitle={() => title.current?.focus()} />
+        : state === 'FINALIZADA' || state === 'CANCELADA' ? <Archive competitionId={competitionId} notice="La competencia ya no admite nuevas versiones de la lista." />
+          : state === 'CERRADA' ? <Archive competitionId={competitionId} notice="No se generan nuevas versiones de la lista. Las confirmadas se pueden descargar." />
           : <p className="rounded-2xl border border-dashed border-line bg-surface p-6 text-sm text-muted">La lista se genera cuando la competencia está cerrada, con quienes confirmaron que participan.</p>}
     </section>
   );

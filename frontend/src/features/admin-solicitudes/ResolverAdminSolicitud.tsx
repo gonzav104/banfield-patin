@@ -1,3 +1,4 @@
+import { useModules } from '@/features/modulos/modules';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
@@ -191,6 +192,8 @@ export function ResolverAdminSolicitud({ detalle, cuenta, lecturaBloqueada, acce
   });
   const [sesionCambiada, bloquearSesion] = useState(false);
   const [altaApagada, apagarAlta] = useState(false);
+  const modules = useModules();
+  const sinAlta = !modules.active('altaResponsables');
   const [tipoApagado, apagarTipo] = useState(false);
   const [descartada, marcarDescartada] = useState(false);
   const aviso = useRef<HTMLDivElement>(null);
@@ -208,7 +211,7 @@ export function ResolverAdminSolicitud({ detalle, cuenta, lecturaBloqueada, acce
   // A correction keeps its panel mounted during a reread, so nothing typed is lost; sending waits for the reading.
   const disponible = solicitud.estado === 'PENDIENTE' && (cuidadosa || Boolean(detalle.datosDeclarados))
     && (!lecturaBloqueada || Boolean(deCorreccion && intencion)) && !sesionCambiada && !tipoApagado;
-  const confirmable = esResponsabilidad(detalle) && detalle.elegible && puedeConfirmarResponsabilidad && !altaApagada;
+  const confirmable = esResponsabilidad(detalle) && detalle.elegible && puedeConfirmarResponsabilidad && !altaApagada && !sinAlta;
   const aprobable = (adulto ? adultoAprobable(adulto) : Boolean(correccion?.vinculoActivo && !correccion.coincidencias.length && !nacimientoInvalido(correccion)))
     && !altaApagada;
   // A prepared approval or confirmation only holds while what it was prepared on does.
@@ -366,6 +369,8 @@ export function ResolverAdminSolicitud({ detalle, cuenta, lecturaBloqueada, acce
     <section aria-label="Resolución de la solicitud" className="space-y-3">
       {mensaje && <div ref={aviso} tabIndex={-1}><Alert tone={mensaje.error ? 'error' : 'success'}>{mensaje.texto}</Alert></div>}
       {ocupado && <p role="status">Actualizando la solicitud…</p>}
+      {disponible && sinAlta && modules.status === 'ready' && esResponsabilidad(detalle)
+        && <p className="text-sm text-muted">El alta de responsables no está habilitada. Podés observar o rechazar la solicitud.</p>}
       {disponible && (
         <div className="space-y-3 rounded-2xl border border-line bg-surface p-4">
           {!seleccion ? (

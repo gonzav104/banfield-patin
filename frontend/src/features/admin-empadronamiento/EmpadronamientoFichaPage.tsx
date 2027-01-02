@@ -1,3 +1,5 @@
+import { ModulesChecking } from '@/features/modulos/Modules';
+import { useModules } from '@/features/modulos/modules';
 import { ReadFailure } from '@/components/ui/read-failure';
 import { useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
@@ -81,7 +83,8 @@ function ProcedureSection({ athleteId, seasonId, enrollment, checklist }: { athl
   const [confirming, setConfirming] = useState(false);
   const sending = useRef(false);
   const confirmTrigger = useRef<HTMLElement | null>(null);
-  const actions = ACTIONS_BY_STATE[enrollment.estado];
+  const writable = useModules().active('empadronamiento');
+  const actions = writable ? ACTIONS_BY_STATE[enrollment.estado] : [];
   const busy = run.isPending;
 
   function submit(action: EnrollmentAction) {
@@ -114,7 +117,7 @@ function ProcedureSection({ athleteId, seasonId, enrollment, checklist }: { athl
         <Status tone={ENROLLMENT_TONES[enrollment.estado] ?? 'neutral'}>{PROCEDURE_LABELS[enrollment.estado]}</Status>
       </div>
       <Steps state={enrollment.estado} />
-      <p className="text-sm">{NEXT_STEP[enrollment.estado]}</p>
+      {writable ? <p className="text-sm">{NEXT_STEP[enrollment.estado]}</p> : null}
       {enrollment.fechaPresentacion || enrollment.fechaConfirmacion || enrollment.observacion ? (
         <dl className="grid gap-x-6 gap-y-2 rounded-xl border border-line bg-surface-2 p-4 text-sm sm:grid-cols-2">
           {enrollment.fechaPresentacion ? (
@@ -183,7 +186,7 @@ function ProcedureSection({ athleteId, seasonId, enrollment, checklist }: { athl
         </div>
       )}
 
-      {confirming ? (
+      {writable && confirming ? (
         <ConfirmDialog title={CONFIRM_TITLE} busy={busy} returnFocus={confirmTrigger.current} description={<p>{CONFIRM_TEXT}</p>} onCancel={() => setConfirming(false)}>
           <Button type="button" disabled={busy} onClick={() => submit('REGISTRAR_CONFIRMACION')}>
             {CONFIRM_ACTION}
@@ -195,14 +198,17 @@ function ProcedureSection({ athleteId, seasonId, enrollment, checklist }: { athl
 }
 
 function OpenSection({ athleteId, seasonId }: { athleteId: string; seasonId: string }) {
+  const modules = useModules();
+  const writable = modules.active('empadronamiento');
   const open = useOpenEnrollment(athleteId, seasonId);
   const [message, setMessage] = useState<string | null>(null);
   return (
     <section aria-labelledby="open-title" className="space-y-3 rounded-2xl border border-dashed border-line bg-surface p-6">
       <h2 id="open-title" className="text-lg font-bold">{NOT_OPENED_TITLE}</h2>
-      <p className="text-sm text-muted">{NOT_OPENED_TEXT}</p>
+      {modules.status === 'loading' ? <ModulesChecking />
+        : <p className="text-sm text-muted">{writable ? NOT_OPENED_TEXT : 'El trámite de esta temporada no se abrió.'}</p>}
       {message ? <Alert tone="error">{message}</Alert> : null}
-      <Button
+      {writable ? <Button
         type="button"
         disabled={open.isPending}
         onClick={() => {
@@ -211,7 +217,7 @@ function OpenSection({ athleteId, seasonId }: { athleteId: string; seasonId: str
         }}
       >
         Abrir trámite
-      </Button>
+      </Button> : null}
       {open.isPending ? <p role="status" className="text-sm text-muted">Abriendo el trámite…</p> : null}
     </section>
   );
@@ -234,6 +240,7 @@ function Ficha({ athleteId, seasonId }: { athleteId: string; seasonId: string })
   const header = useAthleteHeader(athleteId, true);
   const seasons = useAllSeasons(true);
   const enrollment = useEnrollment(athleteId, seasonId, true);
+  const writable = useModules().active('empadronamiento');
   const checklist = useChecklist(athleteId, seasonId, true);
 
   const season = seasons.data?.find((s) => s.id === seasonId);
@@ -265,16 +272,16 @@ function Ficha({ athleteId, seasonId }: { athleteId: string; seasonId: string })
         </div>
         <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline">
-            <Link to={licensesPath(athleteId, seasonId)} state={origin}>Gestionar licencias de la temporada</Link>
+            <Link to={licensesPath(athleteId, seasonId)} state={origin}>{writable ? 'Gestionar licencias de la temporada' : 'Ver licencias de la temporada'}</Link>
           </Button>
           {enrollment.data ? (
             <Button asChild variant="outline">
-              <Link to={submissionPath(athleteId, seasonId, 'EMPADRONAMIENTO')} state={origin}>Preparar la presentación del empadronamiento</Link>
+              <Link to={submissionPath(athleteId, seasonId, 'EMPADRONAMIENTO')} state={origin}>{writable ? 'Preparar la presentación del empadronamiento' : 'Ver la presentación del empadronamiento'}</Link>
             </Button>
           ) : null}
           {enrollment.data?.estado === 'EMPADRONADO' ? (
             <Button asChild variant="outline">
-              <Link to={submissionPath(athleteId, seasonId, 'APTO')} state={origin}>Preparar la presentación del apto físico</Link>
+              <Link to={submissionPath(athleteId, seasonId, 'APTO')} state={origin}>{writable ? 'Preparar la presentación del apto físico' : 'Ver la presentación del apto físico'}</Link>
             </Button>
           ) : null}
         </div>

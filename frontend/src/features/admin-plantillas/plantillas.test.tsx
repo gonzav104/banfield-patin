@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FakeBackend, FakeSeason } from '@/test/fakeBackend';
-import { createBackend, renderApp } from '@/test/render';
+import { anotherAdminSignsIn, createBackend, renderApp } from '@/test/render';
 
 // MOCK backend with the contract of docs/9bis/05-plantillas-maestras-lbf.md. Everything is made up.
 const BASE = '/admin/lista-buena-fe/plantillas';
@@ -79,6 +79,30 @@ const pick = (file: File) => userEvent.upload(screen.getByLabelText(/^Elegir/), 
 const xlsx = (name = 'Modelo Nacional 2027.xlsx', size = 10) => new File([new Uint8Array(size)], name, { type: XLSX });
 
 describe('good-faith list templates', () => {
+  it('with file uploads off, offers neither the upload nor the trial and says why, keeping the rest', async () => {
+    backend.modules.cargaPlantillas = 'AUSENTE';
+    list({ ...none, version: '1', revisiones: [rev(1)] });
+    open();
+    const item = await revisionItem(1);
+    expect(screen.getByText(/La carga de archivos no está habilitada/)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/^Elegir/)).not.toBeInTheDocument();
+    expect(within(item).queryByRole('button', { name: /Descargar la prueba/ })).not.toBeInTheDocument();
+    expect(within(item).queryByText(/Para activarla/)).not.toBeInTheDocument();
+    expect(within(item).getByRole('button', { name: /Descargar el original/ })).toBeEnabled();
+  });
+
+  it('while another account reads its modules, checks instead of claiming that uploads are off', async () => {
+    list({ ...none, version: '1', revisiones: [rev(1)] });
+    open();
+    await screen.findByLabelText(/^Elegir/);
+    const modules = backend.hold('get', '/modulos');
+    anotherAdminSignsIn(backend);
+    expect(await screen.findByText('Comprobando qué funciones están disponibles…')).toBeInTheDocument();
+    expect(screen.queryByText(/no está habilitada/)).not.toBeInTheDocument();
+    modules.release();
+    expect(await screen.findByLabelText(/^Elegir/)).toBeInTheDocument();
+  });
+
   it('opens from the competitions page on the active season and the National type', async () => {
     list(none);
     backend.signIn('marcos@example.com');

@@ -313,3 +313,15 @@ describe('athlete sheet: tab, season and list filters survive navigating (U7)', 
     expect(screen.getByRole('link', { name: 'Volver al listado' })).toHaveAttribute('href', '/admin/deportistas?estado=TODOS');
   });
 });
+
+describe('athlete detail: enrollment tab while the modules are read (M14)', () => {
+  it('says it is checking when the address asks for the tab', async () => {
+    const athlete = seedFull();
+    const modules = backend.hold('get', '/modulos');
+    open(`/admin/deportistas/${athlete.id}?pestana=empadronamiento`);
+    const panel = await screen.findByRole('region', { name: 'Empadronamiento y licencia' });
+    expect(within(panel).getByText('Comprobando qué funciones están disponibles…')).toBeInTheDocument();
+    modules.release();
+    await waitFor(() => expect(within(screen.getByRole('region', { name: 'Empadronamiento y licencia' })).queryByText('Comprobando qué funciones están disponibles…')).not.toBeInTheDocument());
+  });
+});

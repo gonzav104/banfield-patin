@@ -32,6 +32,12 @@ test('the family can look but nothing is written while the feature is off', asyn
   await page.getByRole('button', { name: 'Ingresar' }).click();
   await expect(page).toHaveURL(/\/familia$/);
 
+  // There are adults to read back, so the entry stays (M14: read-only); «Mis datos» has nothing and is not offered.
+  const menu = page.getByRole('navigation', { name: 'Principal' });
+  await expect(menu.getByRole('link', { name: 'Otros adultos' })).toBeVisible();
+  await expect(menu.getByRole('link', { name: 'Mis datos' })).toHaveCount(0);
+  expect(await (await context.request.get('/api/modulos')).json()).toMatchObject({ modulos: { adultos: 'CONSULTA' } });
+
   await page.goto('/familia/adultos');
   await expect(page.getByRole('heading', { level: 1, name: 'Otros adultos' })).toBeVisible();
   await expect(page.getByText(/todavía no está disponible/)).toBeVisible();

@@ -13,9 +13,11 @@ beforeEach(() => {
   backend.signIn('marcos@example.com');
 });
 
+/** The module entries appear once `GET /modulos` answers. */
 async function currentEntries(path: string): Promise<string[]> {
   renderApp(path);
   const nav = await screen.findByRole('navigation', { name: 'Principal' });
+  await within(nav).findByRole('link', { name: 'Competencias' });
   return within(nav)
     .getAllByRole('link')
     .filter((link) => link.getAttribute('aria-current') === 'page')

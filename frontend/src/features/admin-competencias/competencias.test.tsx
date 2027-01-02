@@ -424,3 +424,17 @@ describe('unsaved changes of a new competition (M6)', () => {
     expect(warnsBeforeLeaving()).toBe(true);
   });
 });
+
+describe('competition detail with the module read only (M14)', () => {
+  it('keeps the calls and history readable, with no action', async () => {
+    stubDetail(competition());
+    backend.modules = { competencias: 'CONSULTA' };
+    open(BASE);
+    expect(await screen.findByRole('heading', { level: 1, name: /Copa Río/ })).toBeInTheDocument();
+    expect(await screen.findByText('Las competencias están deshabilitadas. Podés consultar, pero no registrar cambios.')).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: /Convocar/ })).not.toBeInTheDocument();
+    expect(within(screen.getByRole('main')).queryByRole('button', { name: /Editar|Cerrar|Cancelar|Reabrir|Desconvocar|Responder|Registrar/ })).not.toBeInTheDocument();
+    expect(within(screen.getByRole('main')).queryByRole('link', { name: /Editar/ })).not.toBeInTheDocument();
+    expect(writes()).toHaveLength(0);
+  });
+});

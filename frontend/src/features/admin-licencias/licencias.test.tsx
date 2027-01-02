@@ -2,7 +2,7 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FakeBackend, FakeLicense } from '@/test/fakeBackend';
-import { createBackend, renderApp } from '@/test/render';
+import { anotherAdminSignsIn, createBackend, renderApp } from '@/test/render';
 
 // MOCK backend (see src/test/fakeBackend.ts, which mirrors the license routes of LicenciaAdminController). The same rules against
 // the real backend are covered by LicenciaHttpDbTest (U22-3); the real-backend E2E of the screens is T5-7.
@@ -256,5 +256,29 @@ describe('licenses page (mock backend)', () => {
     renderApp(`/admin/deportistas/${athlete.id}/temporadas/${season.id}/empadronamiento`);
     await userEvent.setup().click(await screen.findByRole('link', { name: 'Gestionar licencias de la temporada' }));
     expect(await screen.findByRole('heading', { name: 'Licencia Federativa' })).toBeInTheDocument();
+  });
+});
+
+describe('licenses page with enrollment read only (M14)', () => {
+  it('shows the registered licence and offers neither to register nor to change it', async () => {
+    const { season, athlete } = setup(() => [{ tipo: 'FEDERATIVA' }]);
+    backend.modules = { empadronamiento: 'CONSULTA' };
+    await openPage(athlete.id, season.id);
+    expect(await screen.findByRole('heading', { name: 'Licencia Federativa' })).toBeInTheDocument();
+    expect(screen.getByText('El empadronamiento está deshabilitado. Podés consultar, pero no registrar cambios.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Registrar|Solicitar cambio|Anular/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('licenses page while another account reads its modules (M14)', () => {
+  it('says it is checking while the register form is not offered yet', async () => {
+    const { season, athlete } = setup();
+    await openPage(athlete.id, season.id);
+    await screen.findByRole('button', { name: 'Registrar licencia' });
+    const modules = backend.hold('get', '/modulos');
+    anotherAdminSignsIn(backend);
+    expect(await screen.findByText('Comprobando qué funciones están disponibles…')).toBeInTheDocument();
+    modules.release();
+    expect(await screen.findByRole('button', { name: 'Registrar licencia' })).toBeInTheDocument();
   });
 });

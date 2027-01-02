@@ -20,6 +20,7 @@ afterEach(cleanup);
 function preparar(respuesta: unknown) {
   const h = harness();
   h.backend.signIn(admin.email);
+  h.backend.modules = { solicitudes: 'ACTIVO', responsabilidades: 'ACTIVO', correcciones: 'ACTIVO', altaResponsables: 'ACTIVO' };
   h.on('get', ruta, ok(respuesta));
   return h;
 }

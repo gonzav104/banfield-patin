@@ -1,3 +1,4 @@
+import { useModules } from '@/features/modulos/modules';
 import { ReadFailure } from '@/components/ui/read-failure';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -69,6 +70,7 @@ function Row({ row, seasonId, panelSearch }: { row: PanelRow; seasonId: string; 
 }
 
 function Panel() {
+  const writable = useModules().active('empadronamiento');
   const [params, setParams] = useSearchParams();
   const seasons = useAllSeasons(true);
   const { temporada, estado, page } = readPanelFilters(params);
@@ -105,7 +107,7 @@ function Panel() {
           {season ? (
             <div className="mt-4 flex flex-wrap gap-2">
               <Button asChild variant="outline">
-                <Link to={tariffsPath(season.id)} state={{ panelSearch }}>Configurar los aranceles de la temporada</Link>
+                <Link to={tariffsPath(season.id)} state={{ panelSearch }}>{writable ? 'Configurar los aranceles de la temporada' : 'Ver los aranceles de la temporada'}</Link>
               </Button>
               <Button asChild variant="outline">
                 <Link to={transfersPath(season.id)} state={{ panelSearch }}>Resumen económico y transferencias</Link>

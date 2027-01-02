@@ -3,7 +3,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { SesionSinVerificar } from '@/features/auth/api';
 import { clearPrivateState, endSession, identityInDoubt, resetSessionCache, sessionKey } from '@/features/auth/session';
 import { subscribeSessionSignals } from '@/features/auth/sessionSync';
-import { setSessionEventListener, setWriteBarrier } from '@/lib/http';
+import { modulesKey } from '@/features/modulos/modules';
+import { setModuleOffListener, setSessionEventListener, setWriteBarrier } from '@/lib/http';
 import { ThemeProvider } from '@/lib/theme';
 
 export function createQueryClient(): QueryClient {
@@ -35,6 +36,7 @@ export function AppProviders({ children, client }: { children: ReactNode; client
         void queryClient.invalidateQueries({ queryKey: sessionKey });
       }
     });
+    setModuleOffListener(() => void queryClient.invalidateQueries({ queryKey: modulesKey }));
     setWriteBarrier(() => {
       if (identityInDoubt(queryClient)) throw new SesionSinVerificar();
     });
@@ -49,6 +51,7 @@ export function AppProviders({ children, client }: { children: ReactNode; client
     return () => {
       setSessionEventListener(null);
       setWriteBarrier(null);
+      setModuleOffListener(null);
       unsubscribe();
     };
   }, [queryClient]);

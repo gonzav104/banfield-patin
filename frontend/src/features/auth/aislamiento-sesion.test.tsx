@@ -25,6 +25,7 @@ beforeEach(() => {
   me = null;
   h = harness();
   h.backend.addUser(otraAdmin).addUser(otroSinMfa);
+  h.backend.modules = { solicitudes: 'ACTIVO', responsabilidades: 'ACTIVO', correcciones: 'ACTIVO', perfil: 'ACTIVO', altaResponsables: 'ACTIVO' };
   const inner = http.defaults.adapter as AxiosAdapter;
   http.defaults.adapter = (config) => {
     if (config.url !== '/auth/me' || !me) return inner(config);

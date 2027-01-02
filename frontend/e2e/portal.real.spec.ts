@@ -83,9 +83,11 @@ test.describe('family portal (real backend)', () => {
   test('dashboard shows the real family, the real total and only a short preview', async () => {
     const { context, page } = await newContext();
     const portalRequests = new Set<string>();
+    let moduleReads = 0;
     page.on('request', (request) => {
       const url = new URL(request.url());
       if (url.pathname.startsWith('/api/familia/')) portalRequests.add(`${url.pathname}${url.search}`);
+      if (url.pathname === '/api/modulos') moduleReads += 1;
     });
     await loginFamilyUi(page, familyA);
 
@@ -97,9 +99,10 @@ test.describe('family portal (real backend)', () => {
     await expect(page.getByRole('link', { name: 'Ver todos los deportistas (12)' })).toBeVisible();
     // It downloads only what it shows, with no request per athlete: the states come with the pending tasks.
     await expect.poll(() => portalRequests.has('/api/familia/pendientes')).toBe(true);
-    // The last three only ask each switchable module whether it is on (M14).
-    await expect.poll(() => portalRequests.size).toBe(8);
-    expect([...portalRequests].sort()).toEqual(['/api/familia/competencias?situacion=PENDIENTES&page=0&size=3', '/api/familia/deportistas?page=0&size=3', '/api/familia/documentos/disponibilidad', '/api/familia/mi-familia', '/api/familia/pendientes', '/api/familia/solicitudes/correcciones?page=0&size=1', '/api/familia/solicitudes/deportistas', '/api/familia/solicitudes/responsabilidades?page=0&size=1']);
+    // No switchable module is probed: one read of /api/modulos says which are on, uploads included (M14).
+    await expect.poll(() => portalRequests.size).toBe(4);
+    expect([...portalRequests].sort()).toEqual(['/api/familia/competencias?situacion=PENDIENTES&page=0&size=3', '/api/familia/deportistas?page=0&size=3', '/api/familia/mi-familia', '/api/familia/pendientes']);
+    expect(moduleReads).toBe(1);
     await context.close();
   });
 

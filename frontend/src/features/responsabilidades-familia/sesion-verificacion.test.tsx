@@ -28,6 +28,7 @@ afterEach(() => { cleanup(); focusManager.setFocused(undefined); });
 function preparar() {
   const h = harness();
   h.backend.signIn(family.email);
+  h.backend.modules = { responsabilidades: 'ACTIVO' };
   h.on('get', lista, ok({ contenido: [fila], pagina: 0, tamanio: 20, totalElementos: 1 }));
   h.on('get', '/familia/mi-familia', familia);
   h.on('get', rutaAtletas, atletas);
@@ -74,7 +75,8 @@ describe('sesión sin verificar (401 sin código en /auth/me)', () => {
     me.fallo = null;
     await confirmarSesion();
     expect(await screen.findByText(noEnviado)).toBeVisible();
-    expect(selector()).toHaveValue('PADRE');
+    // The screen mounts again once the modules of the confirmed session are read (M14).
+    await waitFor(() => expect(selector()).toHaveValue('PADRE'));
     expect(document.activeElement).not.toBe(document.body);
     await enviarCorreccion();
     await waitFor(() => expect(h.find('put', ruta)).toHaveLength(1));
@@ -116,7 +118,8 @@ describe('sesión sin verificar (401 sin código en /auth/me)', () => {
     me.fallo = null;
     await confirmarSesion();
     await waitFor(() => expect(screen.queryByText(sinVerificar)).not.toBeInTheDocument());
-    expect(selector()).toHaveValue('SIN_DETERMINAR');
+    // The screen mounts again once the modules of the confirmed session are read (M14).
+    await waitFor(() => expect(selector()).toHaveValue('SIN_DETERMINAR'));
   });
 
   it.each<[string, Reply]>([['503', fail(503)], ['sin conexión', 'network']])(

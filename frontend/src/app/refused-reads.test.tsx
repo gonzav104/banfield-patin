@@ -19,7 +19,7 @@ const RETRY = { name: /Reintentar|Volver a intentar/ };
 
 /** Every read of the screen fails; the session and the menu keep working. */
 function failReads(how: 'refused' | 'offline') {
-  createBackend().signIn(admin.email);
+  createBackend().habilitarSolicitudesFamilia().signIn(admin.email);
   const real = http.defaults.adapter as AxiosAdapter;
   http.defaults.adapter = (config: InternalAxiosRequestConfig) => {
     if ((config.method ?? 'get') !== 'get' || SHELL_READS.test(config.url ?? '')) return real(config);

@@ -26,6 +26,7 @@ afterEach(() => { cleanup(); focusManager.setFocused(undefined); });
 function preparar() {
   const h = harness();
   h.backend.signIn(admin.email);
+  h.backend.modules = { solicitudes: 'ACTIVO', responsabilidades: 'ACTIVO', correcciones: 'ACTIVO', altaResponsables: 'ACTIVO' };
   h.on('get', ruta, ok(detalle()));
   h.on('get', consultaBandeja, ok({ contenido: [solicitud], pagina: 0, tamanio: 20, totalElementos: 1, pendientes: 1 }));
   return h;

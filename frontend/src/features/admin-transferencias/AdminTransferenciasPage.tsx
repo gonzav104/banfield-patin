@@ -1,3 +1,4 @@
+import { useModules } from '@/features/modulos/modules';
 import { ReadFailure } from '@/components/ui/read-failure';
 import { useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
@@ -96,6 +97,7 @@ function Absent() {
 
 function LicenseItem({ row, seasonId, busy, state, onOpen }: { row: LicenseRow; seasonId: string; busy: boolean; state: object; onOpen: (kind: Kind, element: HTMLElement) => void }) {
   const name = `${row.apellido}, ${row.nombre}`;
+  const writable = useModules().active('empadronamiento');
   return (
     <li className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 px-4 py-3 xl:grid-cols-[minmax(0,1fr)_7rem_13rem_13rem] xl:items-center">
       <div className="min-w-0">
@@ -115,7 +117,7 @@ function LicenseItem({ row, seasonId, busy, state, onOpen }: { row: LicenseRow; 
         <div>
           <Status tone={STATE_TONES[row.estado]}>{STATE_LABELS[row.estado]}</Status>
         </div>
-        {row.estado === 'COBRO_PENDIENTE' ? null : (
+        {!writable || row.estado === 'COBRO_PENDIENTE' ? null : (
           <div className="xl:justify-self-end">
             {row.estado === 'TRANSFERENCIA_PENDIENTE' ? (
               <Button type="button" variant="outline" disabled={busy} aria-label={`${REGISTER_ACTION}: ${name}`} onClick={(e) => onOpen('register', e.currentTarget)}>{REGISTER_ACTION}</Button>

@@ -1,4 +1,5 @@
 import { ReadFailure } from '@/components/ui/read-failure';
+import { useModules } from '@/features/modulos/modules';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Icon, type IconName } from '@/components/ui/icon';
@@ -42,6 +43,7 @@ export function useFamilyPending(identity: FamilyIdentity) {
 /** RF-24: what the family can do now, grouped by athlete. Hidden when every source module is off. */
 export function FamilyPendingTasks({ identity }: { identity: FamilyIdentity }) {
   const pending = useFamilyPending(identity);
+  const competitionsOn = useModules().active('competencias');
   if (pending.isPending) return <LoadingBlock label="Cargando tus pendientes…" />;
   if (!pending.data) {
     return (
@@ -72,7 +74,7 @@ export function FamilyPendingTasks({ identity }: { identity: FamilyIdentity }) {
       ) : count > 0 ? (
         <p className="text-sm text-muted">{count === 1 ? 'Tenés 1 cosa para hacer.' : `Tenés ${count} cosas para hacer.`}</p>
       ) : null}
-      {answers > 0 ? (
+      {competitionsOn && answers > 0 ? (
         <Link to="/familia/competencias" className="flex min-h-12 items-center gap-3 rounded-lg py-2 text-sm font-semibold hover:bg-accent-soft">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent-strong">
             <Icon name="trophy" />

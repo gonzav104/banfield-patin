@@ -20,6 +20,7 @@ import { EnrollmentPanel } from './EnrollmentPanel';
 import { useSheetParams, type SheetTab } from './sheet-params';
 import { APTO_STATES, APTO_TONES, dniState, ENROLLMENT_STATES, ENROLLMENT_TONES, useAthleteSummary } from './summary-state';
 import { AdminAptoSection } from '@/features/apto-fisico/AdminAptoSection';
+import { useModules } from '@/features/modulos/modules';
 import { AthleteNotFound, BackToListLink } from './AthleteNotFound';
 import { AthleteStatusBadge } from './AthleteStatusBadge';
 import { AthleteStatusControl } from './AthleteStatusControl';
@@ -104,6 +105,7 @@ function HeaderStates({ athleteId }: { athleteId: string }) {
 function Detail({ athlete, notice: initialNotice, reload }: { athlete: AthleteDetail; notice: string | null; reload: () => Promise<Reloaded> }) {
   const [notice, setNotice] = useState<string | null>(initialNotice);
   const { tab, setTab } = useSheetParams();
+  const enrollmentOffered = useModules().offered('empadronamiento');
   const location = useLocation();
   const pendingFocus = useRef<string | null>(null);
 
@@ -163,7 +165,10 @@ function Detail({ athlete, notice: initialNotice, reload }: { athlete: AthleteDe
         </div>
       ),
     },
-    { id: 'empadronamiento', label: 'Empadronamiento y licencia', content: <EnrollmentPanel athleteId={athlete.id} /> },
+    // Not offered: no tab, unless the address asks for it (then the panel explains) (M14).
+    ...(enrollmentOffered || tab === 'empadronamiento'
+      ? [{ id: 'empadronamiento', label: 'Empadronamiento y licencia', content: <EnrollmentPanel athleteId={athlete.id} /> }]
+      : []),
     { id: 'deportivos', label: 'Datos deportivos', content: <SportsAccess athleteId={athlete.id} /> },
     {
       id: 'familia',

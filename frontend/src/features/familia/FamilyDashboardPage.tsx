@@ -5,14 +5,14 @@ import { Button } from '@/components/ui/button';
 import { CompetitionsHomeCard } from '@/features/familia-competencias/CompetitionsHomeCard';
 import { AthleteStates } from '@/features/familia-pendientes/AthleteStates';
 import { FamilyPendingTasks, useFamilyPending } from '@/features/familia-pendientes/FamilyPendingTasks';
+import { useModules } from '@/features/modulos/modules';
 import { AthleteCard } from './AthleteCard';
 import { useFamilyAccount } from './account';
 import { ATHLETES_EXPANDED_SIZE, ATHLETES_PREVIEW_SIZE, isFamilyUnavailable } from './api';
 import { UPLOAD_DISABLED_TEXT } from './DocumentsSection';
 import { ErrorBlock, FamilyUnavailableNotice, LoadingBlock, NoAthletesNotice, NoFamilyNotice } from './FamilyStates';
-import { useAthletes, useMyFamily, useUploadAvailability } from './hooks';
+import { useAthletes, useMyFamily } from './hooks';
 import { identityKey, type FamilyIdentity } from './identity';
-import { useFamilyModules } from './modules';
 
 function FamilyCard({ identity }: { identity: FamilyIdentity }) {
   const family = useMyFamily(identity);
@@ -52,13 +52,13 @@ function FamilyCard({ identity }: { identity: FamilyIdentity }) {
 }
 
 /** Entry to «Mis datos»: short, in plain words; the detail lives on its own screen. */
-function MyDataCard() {
+function MyDataCard({ readOnly }: { readOnly: boolean }) {
   return (
     <section aria-labelledby="my-data-title" className="rounded-2xl border border-line bg-surface p-5">
       <h2 id="my-data-title" className="text-lg font-bold">
         Mis datos
       </h2>
-      <p className="mt-1 text-sm text-muted">Revisá o completá tus datos de contacto para que el club pueda comunicarse con vos.</p>
+      <p className="mt-1 text-sm text-muted">{readOnly ? 'Consultá los datos que el club tiene tuyos.' : 'Revisá o completá tus datos de contacto para que el club pueda comunicarse con vos.'}</p>
       <Button asChild variant="outline" className="mt-3">
         <Link to="/familia/mis-datos">Ver mis datos</Link>
       </Button>
@@ -67,13 +67,13 @@ function MyDataCard() {
 }
 
 /** Entry to «Otros adultos»: adding an adult never gives access to athletes, and the card says so. */
-function OtherAdultsCard() {
+function OtherAdultsCard({ readOnly }: { readOnly: boolean }) {
   return (
     <section aria-labelledby="other-adults-title" className="rounded-2xl border border-line bg-surface p-5">
       <h2 id="other-adults-title" className="text-lg font-bold">
         Otros adultos
       </h2>
-      <p className="mt-1 text-sm text-muted">Cargá los datos de otros adultos de tu familia, aunque no tengan una cuenta. Esto no les da acceso a los deportistas.</p>
+      <p className="mt-1 text-sm text-muted">{readOnly ? 'Consultá los otros adultos de tu familia.' : 'Cargá los datos de otros adultos de tu familia, aunque no tengan una cuenta. Esto no les da acceso a los deportistas.'}</p>
       <Button asChild variant="outline" className="mt-3">
         <Link to="/familia/adultos">Ver otros adultos</Link>
       </Button>
@@ -85,10 +85,10 @@ function AthletesSummary({ identity }: { identity: FamilyIdentity }) {
   const [expanded, setExpanded] = useState(false);
   const athletes = useAthletes(identity, 0, expanded ? ATHLETES_EXPANDED_SIZE : ATHLETES_PREVIEW_SIZE);
   const states = useFamilyPending(identity).data?.estados;
-  // Only a server that says uploads are off turns a missing document into plain information.
-  const availability = useUploadAvailability(identity);
-  const uploadEnabled = availability.data?.habilitada !== false;
-  const uploadOff = availability.data?.habilitada === false && !!states?.some((state) => state.estadoDni || state.apto);
+  // A family is asked to upload only once uploading is known to be on; until then the states are information.
+  const modules = useModules();
+  const uploadEnabled = modules.active('cargaDocumentos');
+  const uploadOff = modules.status === 'ready' && !uploadEnabled && !!states?.some((state) => state.estadoDni || state.apto);
   if (athletes.isPending) return <LoadingBlock label="Cargando deportistas…" />;
   if (athletes.isError) return <ErrorBlock error={athletes.error} onRetry={() => (expanded ? setExpanded(false) : void athletes.refetch())} />;
   const { contenido, totalElementos } = athletes.data;
@@ -106,7 +106,7 @@ function AthletesSummary({ identity }: { identity: FamilyIdentity }) {
       <ul className="space-y-3">
         {contenido.map((athlete) => (
           <AthleteCard key={athlete.id} athlete={athlete}>
-            {availability.isPending
+            {modules.status === 'loading'
               ? null
               : states?.filter((state) => state.deportistaId === athlete.id).map((state) => <AthleteStates key={state.deportistaId} state={state} uploadEnabled={uploadEnabled} />)}
           </AthleteCard>
@@ -131,19 +131,19 @@ function FamilySections({ identity }: { identity: FamilyIdentity }) {
   const family = useMyFamily(identity);
   // Same query as the athlete list below: with nobody linked there is nothing to call «up to date».
   const athletes = useAthletes(identity, 0, ATHLETES_PREVIEW_SIZE);
-  const modules = useFamilyModules(identity);
+  const modules = useModules();
   if (isFamilyUnavailable(family.error)) return <FamilyUnavailableNotice />;
   return (
     <>
       {/* Waits for the athlete list: with nobody linked, «todo al día» must not even flash. */}
       {athletes.isPending || athletes.data?.totalElementos === 0 ? null : <FamilyPendingTasks identity={identity} />}
       <AthletesSummary identity={identity} />
-      <CompetitionsHomeCard identity={identity} />
+      {modules.active('competencias') ? <CompetitionsHomeCard identity={identity} /> : null}
       <div className="grid gap-4 sm:grid-cols-2">
       <FamilyCard identity={identity} />
-      <MyDataCard />
-      <OtherAdultsCard />
-      {modules.responsabilidades ? (
+      {modules.offered('perfil') ? <MyDataCard readOnly={!modules.active('perfil')} /> : null}
+      {modules.offered('adultos') ? <OtherAdultsCard readOnly={!modules.active('adultos')} /> : null}
+      {modules.offered('responsabilidades') ? (
         <section className="rounded-2xl border border-line bg-surface p-5">
           <h2 className="text-lg font-bold">Responsabilidades</h2>
           <p className="mt-1 text-sm text-muted">Solicitá y consultá responsabilidades familiares.</p>
@@ -152,7 +152,7 @@ function FamilySections({ identity }: { identity: FamilyIdentity }) {
           </Button>
         </section>
       ) : null}
-      {modules.correcciones ? (
+      {modules.offered('correcciones') ? (
         <section aria-labelledby="correcciones-title" className="rounded-2xl border border-line bg-surface p-5">
           <h2 id="correcciones-title" className="text-lg font-bold">Correcciones de datos</h2>
           <p className="mt-1 text-sm text-muted">Seguí tus pedidos para corregir datos de un deportista.</p>
@@ -161,7 +161,7 @@ function FamilySections({ identity }: { identity: FamilyIdentity }) {
           </Button>
         </section>
       ) : null}
-      {modules.solicitudes ? (
+      {modules.offered('solicitudes') ? (
         <section aria-labelledby="solicitudes-title" className="rounded-2xl border border-line bg-surface p-5">
           <h2 id="solicitudes-title" className="text-lg font-bold">Solicitudes de deportistas</h2>
           <p className="mt-1 text-sm text-muted">Consultá el estado de tus pedidos de incorporación.</p>

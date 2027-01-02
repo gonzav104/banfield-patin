@@ -1,3 +1,4 @@
+import { WhenActive } from '@/features/modulos/Modules';
 import { ReadFailure } from '@/components/ui/read-failure';
 import { useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -90,12 +91,16 @@ export function CompetenciasPage() {
           <p className="mt-2 text-muted">Creá competencias, convocá deportistas y seguí las confirmaciones.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button asChild variant="outline">
-            <Link to={TEMPLATES_PATH}>{TEMPLATES_TITLE}</Link>
-          </Button>
-          <Button asChild>
-            <Link to="/admin/competencias/nueva">Nueva competencia</Link>
-          </Button>
+          <WhenActive module="plantillas">
+            <Button asChild variant="outline">
+              <Link to={TEMPLATES_PATH}>{TEMPLATES_TITLE}</Link>
+            </Button>
+          </WhenActive>
+          <WhenActive module="competencias">
+            <Button asChild>
+              <Link to="/admin/competencias/nueva">Nueva competencia</Link>
+            </Button>
+          </WhenActive>
         </div>
       </header>
 

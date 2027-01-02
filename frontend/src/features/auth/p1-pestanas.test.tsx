@@ -20,6 +20,7 @@ let me: Reply | null;
 beforeEach(() => {
   me = null;
   h = harness();
+  h.backend.modules = { responsabilidades: 'ACTIVO', correcciones: 'ACTIVO', altaResponsables: 'ACTIVO', solicitudes: 'ACTIVO' };
   h.backend.addUser(otraAdmin);
   const inner = http.defaults.adapter as AxiosAdapter;
   http.defaults.adapter = (config) => {

@@ -1,3 +1,5 @@
+import { ModulesChecking } from '@/features/modulos/Modules';
+import { useModules } from '@/features/modulos/modules';
 import { useRef, useState } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -21,6 +23,8 @@ const TONES: Record<PresentationState, StatusTone> = { PENDIENTE: 'warning', LIS
  * once it was prepared (it comes from the server, never inferred) and the document itself is not offered here.
  */
 export function AptoPresentationSection({ athleteId, seasonId }: { athleteId: string; seasonId: string }) {
+  const modules = useModules();
+  const writable = modules.active('empadronamiento');
   const query = usePresentation(athleteId, seasonId, true);
   const open = useOpenPresentation(athleteId, seasonId);
   const transition = useTransitionPresentation(athleteId, seasonId);
@@ -62,8 +66,9 @@ export function AptoPresentationSection({ athleteId, seasonId }: { athleteId: st
         <LoadingBlock label="Cargando la presentación del apto…" />
       ) : notOpened ? (
         <div className="space-y-3">
-          <p className="text-sm">{NOT_OPENED_TEXT}</p>
-          <Button type="button" disabled={busy} onClick={() => guard((done) => open.mutate(undefined, done))}>{OPEN_ACTION}</Button>
+          {modules.status === 'loading' ? <ModulesChecking />
+            : <p className="text-sm">{writable ? NOT_OPENED_TEXT : 'La presentación del apto no se abrió.'}</p>}
+          {writable ? <Button type="button" disabled={busy} onClick={() => guard((done) => open.mutate(undefined, done))}>{OPEN_ACTION}</Button> : null}
         </div>
       ) : query.error ? (
         <div className="space-y-3">
@@ -89,7 +94,7 @@ export function AptoPresentationSection({ athleteId, seasonId }: { athleteId: st
               <div className="sm:col-span-2"><dt className="text-muted">Última observación</dt><dd className="break-words">{presentation.observacion}</dd></div>
             ) : null}
           </dl>
-          {ACTIONS_BY_STATE[presentation.estado].length > 0 ? (
+          {writable && ACTIONS_BY_STATE[presentation.estado].length > 0 ? (
             <div className="space-y-2">
               <div>
                 <label htmlFor="apto-observation" className="mb-1 block text-sm font-semibold">{OBSERVATION_LABEL}</label>
@@ -123,7 +128,7 @@ export function AptoPresentationSection({ athleteId, seasonId }: { athleteId: st
           ) : null}
         </div>
       ) : null}
-      {confirming ? (
+      {writable && confirming ? (
         <ConfirmDialog title={PRESENT_TITLE} busy={busy} returnFocus={trigger.current} description={<p>{PRESENT_TEXT}</p>} onCancel={() => setConfirming(false)}>
           <Button type="button" disabled={busy} onClick={() => run('REGISTRAR_PRESENTACION')}>{ACTION_LABELS.REGISTRAR_PRESENTACION}</Button>
         </ConfirmDialog>

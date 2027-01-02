@@ -45,6 +45,7 @@ it('nombra al deportista en la lista y no inventa un nombre cuando la solicitud 
 });
 
 it('la respuesta del backend decide si está disponible y no expone el mensaje técnico', async () => {
+  backend.modules = { solicitudes: 'ACTIVO' }; // switched off after the session read the modules
   renderApp(pantalla);
   expect(await screen.findByText('Las solicitudes no están disponibles por ahora.')).toBeVisible();
   expect(backend.requests.some((r) => r.method === 'get' && r.url === ruta)).toBe(true);

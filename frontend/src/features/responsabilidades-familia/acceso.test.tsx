@@ -5,6 +5,7 @@ import { createBackend, family, renderApp } from '@/test/render';
 
 it('mantiene el acceso desde el panel familiar y respeta la bandera apagada', async () => {
   const backend = createBackend().signIn(family.email);
+  backend.modules = { responsabilidades: 'ACTIVO' };
   backend.override('get', '/familia/solicitudes/responsabilidades?page=0&size=20',
     { status: 503, body: { codigo: 'AUTOSERVICIO_RESPONSABILIDADES_DESHABILITADO' } });
   renderApp('/familia');

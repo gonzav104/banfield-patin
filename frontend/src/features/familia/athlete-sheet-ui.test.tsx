@@ -152,7 +152,7 @@ describe('athlete sheet: what it shows', () => {
     renderApp(sheetPath(athlete.id));
 
     await screen.findByRole('heading', { level: 1, name: 'Ana Paz' });
-    await waitFor(() => expect(backend.requests.some((r) => r.url.startsWith('/familia/solicitudes/correcciones'))).toBe(true));
+    await waitFor(() => expect(backend.requests.some((r) => r.url === '/modulos')).toBe(true));
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 30));
     });
@@ -232,10 +232,9 @@ describe('athlete sheet: navigation and access', () => {
     const urls = backend.requests.filter((r) => r.url.startsWith('/familia/')).map((r) => r.url);
     // One sheet request per load. The only other family requests are the document metadata and the upload
     // availability of the documents section (U15), the partial checklist (U20), the read-only responsables (C3) and the list of the athlete's seasons that the apto section (U21) needs to pick one.
-    // The menu checks availability with the minimum competition page, never the 15-field detail of a season.
     expect(urls.filter((u) => u === sheetUrl(ana.id))).toHaveLength(2);
-    // The menu also asks each switchable module whether it is on (M14).
-    expect(new Set(urls)).toEqual(new Set(['/familia/solicitudes/correcciones?page=0&size=1', '/familia/solicitudes/deportistas', '/familia/solicitudes/responsabilidades?page=0&size=1', sheetUrl(ana.id), `${sheetPath(ana.id)}/documentos?page=0&size=100`, `${sheetPath(ana.id)}/checklist-documental`, `${sheetPath(ana.id)}/responsables`, `${sheetPath(ana.id)}/temporadas`, '/familia/documentos/disponibilidad', '/familia/competencias?situacion=PENDIENTES&page=0&size=3']));
+    // The switchable modules are not probed one by one (M14): `GET /modulos` says which are offered.
+    expect(new Set(urls)).toEqual(new Set([sheetUrl(ana.id), `${sheetPath(ana.id)}/documentos?page=0&size=100`, `${sheetPath(ana.id)}/checklist-documental`, `${sheetPath(ana.id)}/responsables`, `${sheetPath(ana.id)}/temporadas`, '/familia/documentos/disponibilidad']));
   });
 
   it('keeps the protected routes: without a session it goes to login, and an administrator never reaches the data', async () => {
@@ -276,7 +275,8 @@ describe('athlete sheet: states', () => {
 
     expect(await screen.findByText('No encontramos este deportista')).toBeInTheDocument();
     expect(screen.getByText(/Revisá el enlace o volvé al listado/)).toBeInTheDocument();
-    expect(backend.requests.filter((r) => r.url.startsWith('/familia/')).map((r) => r.url).sort()).toEqual(['/familia/competencias?situacion=PENDIENTES&page=0&size=3', '/familia/solicitudes/correcciones?page=0&size=1', '/familia/solicitudes/deportistas', '/familia/solicitudes/responsabilidades?page=0&size=1']);
+    await waitFor(() => expect(backend.requests.filter((r) => r.url === '/modulos')).toHaveLength(1));
+    expect(backend.requests.filter((r) => r.url.startsWith('/familia/')).map((r) => r.url)).toEqual([]);
   });
 
   it('a foreign, a non-existent and a revoked athlete get the SAME screen, which names nobody', async () => {

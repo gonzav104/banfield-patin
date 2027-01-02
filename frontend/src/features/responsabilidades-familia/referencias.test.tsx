@@ -23,6 +23,7 @@ afterEach(cleanup);
 function preparar(filas: unknown[], respuesta: unknown = detalle({ referencias })) {
   const h = harness();
   h.backend.signIn(family.email);
+  h.backend.modules = { responsabilidades: 'ACTIVO' };
   h.on('get', lista, ok({ contenido: filas, pagina: 0, tamanio: 20, totalElementos: filas.length }));
   h.on('get', ruta, ok(respuesta));
   return h;

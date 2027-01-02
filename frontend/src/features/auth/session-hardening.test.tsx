@@ -104,7 +104,9 @@ describe('private state is cleared when the identity changes', () => {
     // Nothing of the previous identity survives; only the session and the new family's own queries (the dashboard loads them).
     const keys = queryClient.getQueryCache().getAll().map((q) => q.queryKey[0]);
     expect(keys).toContain('session');
-    expect(keys.every((key) => key === 'session' || key === 'familia')).toBe(true);
+    expect(keys.every((key) => key === 'session' || key === 'familia' || key === 'modulos')).toBe(true);
+    // The modules of the previous session are gone: only the new identity's answer can be there.
+    expect(queryClient.getQueryCache().findAll({ queryKey: ['modulos'] }).filter((q) => q.state.data !== undefined).every((q) => q.queryKey.includes('u-family'))).toBe(true);
   });
 
   it('drops cached data when the second factor upgrades the session', async () => {

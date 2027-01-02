@@ -55,6 +55,7 @@ afterEach(() => { cleanup(); focusManager.setFocused(undefined); });
 function preparar(detalle: unknown = identidad()) {
   const h = harness();
   h.backend.signIn(admin.email);
+  h.backend.modules = { solicitudes: 'ACTIVO', responsabilidades: 'ACTIVO', correcciones: 'ACTIVO', altaResponsables: 'ACTIVO' };
   h.on('get', ruta, ok(detalle));
   return h;
 }
@@ -80,6 +81,7 @@ describe('bandeja', () => {
   ])('filtra por %s y conserva el filtro de la dirección', async (tipo, etiqueta) => {
     const h = harness();
     h.backend.signIn(admin.email);
+    h.backend.modules = { solicitudes: 'ACTIVO', responsabilidades: 'ACTIVO', correcciones: 'ACTIVO', altaResponsables: 'ACTIVO' };
     const consulta = bandeja + '?tipo=' + tipo + '&page=0&size=20';
     h.on('get', consulta, ok({ ...vacia, pendientes: 1, totalElementos: 1, contenido: [solicitud(tipo as Tipo)] }));
     h.on('get', bandeja + '?tipo=ALTA_DEPORTISTA&page=0&size=20', ok(vacia));
@@ -93,6 +95,7 @@ describe('bandeja', () => {
   it('explica la función apagada y deja cambiar de tipo', async () => {
     const h = harness();
     h.backend.signIn(admin.email);
+    h.backend.modules = { solicitudes: 'ACTIVO', responsabilidades: 'ACTIVO', correcciones: 'ACTIVO', altaResponsables: 'ACTIVO' };
     h.on('get', bandeja + '?tipo=CORRECCION_CONTACTO&page=0&size=20', fail(503, 'AUTOSERVICIO_CORRECCIONES_DESHABILITADO'));
     renderApp(bandeja + '?tipo=CORRECCION_CONTACTO');
     expect(await screen.findByText('Las solicitudes de corrección no están disponibles por ahora.')).toBeVisible();

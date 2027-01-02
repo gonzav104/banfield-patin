@@ -44,8 +44,3 @@ export const FAMILIA_SHELL: ShellConfig = {
     },
   ],
 };
-
-/** The same menu without the entries of the modules that are off (or not known yet). */
-export function familiaShellWithout(paths: readonly string[]): ShellConfig {
-  return { ...FAMILIA_SHELL, groups: FAMILIA_SHELL.groups.map((group) => ({ ...group, items: group.items.filter((item) => !paths.includes(item.to)) })) };
-}
