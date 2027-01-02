@@ -13,7 +13,7 @@ import { useFamilyAccount } from '@/features/familia/account';
 import { ErrorBlock, LoadingBlock } from '@/features/familia/FamilyStates';
 import type { FamilyIdentity } from '@/features/familia/identity';
 import { StatusBadge, type BadgeTone } from '@/features/familia/StatusBadge';
-import { ApiError } from '@/lib/api-error';
+import { ApiError, readLost } from '@/lib/api-error';
 import type { AdultInput } from './api';
 import { useAdults, useCreateAdult, useUpdateAdult } from './hooks';
 import { CAP_REACHED_TEXT, classify, DISABLED_TEXT, failureText, LOCKED_IDENTITY_TEXT, NO_ACCESS_TEXT, OWN_ACCOUNT_TEXT, STATE_TEXT, type AdultFailure } from './messages';
@@ -274,7 +274,7 @@ function Content({ identity }: { identity: FamilyIdentity }) {
   // The message outlives the form that produced it: saving closes the form.
   const [notice, setNotice] = useState<Notice | null>(null);
   if (state.isPending) return <LoadingBlock label="Cargando los adultos de tu familia…" />;
-  if (state.isError) return <ErrorBlock error={state.error} onRetry={() => void state.refetch()} />;
+  if (!state.data || readLost(state)) return <ErrorBlock error={state.error} onRetry={() => void state.refetch()} />;
   const { habilitado, tope, cargadosPorLaFamilia, adultos } = state.data;
   const capReached = cargadosPorLaFamilia >= tope;
   const refresh = () => void state.refetch();

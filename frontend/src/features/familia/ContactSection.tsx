@@ -6,7 +6,7 @@ import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { PedirCorreccion } from '@/features/correcciones-familia/PedirCorreccion';
-import { ApiError } from '@/lib/api-error';
+import { ApiError, readLost } from '@/lib/api-error';
 import { contactFormSchema, CONTACT_FIELDS as FIELDS, contactValuesOf, toContactInput, type ContactValues as Values } from './contact-form';
 import { CONTACT_DISABLED, CONTACT_SAVED, CONTACT_THROUGH_CLUB, contactFailure } from './contact-messages';
 import { ErrorBlock, LoadingBlock } from './FamilyStates';
@@ -78,14 +78,14 @@ function ContactDetails({ identity, athleteId, onFocusTitle }: { identity: Famil
   const [editing, setEditing] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   // A failed refresh (for example the 404 after the link was revoked) must not leave the previous data on screen.
-  const contact = query.isError ? undefined : query.data;
+  const contact = readLost(query) ? undefined : query.data;
   const canEdit = !!contact && contact.habilitado && contact.editable;
 
   return (
     <>
       {notice ? <Alert tone={notice.tone}>{notice.text}</Alert> : null}
       {query.isPending ? <LoadingBlock label="Cargando datos de contacto" /> : null}
-      {query.isError ? <ErrorBlock error={query.error} onRetry={() => void query.refetch()} /> : null}
+      {readLost(query) ? <ErrorBlock error={query.error} onRetry={() => void query.refetch()} /> : null}
       {contact && editing ? (
         <ContactForm
           identity={identity}

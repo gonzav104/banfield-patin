@@ -1,5 +1,6 @@
 import axios, { AxiosError, AxiosHeaders, isAxiosError } from 'axios';
 import { ApiError } from './api-error';
+import { reportAnswer, reportSilence } from './connection';
 
 /**
  * Single HTTP client for the whole app.
@@ -59,10 +60,23 @@ function rejectAsApiError(error: unknown): Promise<never> {
     }
   }
   if (apiError.code !== null && MODULE_OFF_CODE.test(apiError.code)) moduleOffListener?.();
+  reportReachability(error, apiError);
   return Promise.reject(apiError);
 }
 
-http.interceptors.response.use((response) => response, rejectAsApiError);
+/**
+ * No answer, or a proxy that could not reach the server. Only a successful answer ends the silence: a failure that arrives is not
+ * the server being back. A request the app itself cancelled says nothing.
+ */
+function reportReachability(error: unknown, apiError: ApiError): void {
+  if (isAxiosError(error) && error.code === AxiosError.ERR_CANCELED) return;
+  if (apiError.kind === 'network' || (apiError.kind === 'unavailable' && apiError.code === null)) reportSilence();
+}
+
+http.interceptors.response.use((response) => {
+  if (response.status < 400) reportAnswer(); // binary reads accept every status here and reject it later
+  return response;
+}, rejectAsApiError);
 
 let writeBarrier: (() => void) | null = null;
 
@@ -135,6 +149,17 @@ function withCsrfHeader(headers: Record<string, string> | undefined, headerName:
   return { ...extra, [headerName]: token };
 }
 
+/** Signing in or out and the second-factor steps: repeating them duplicates nothing, so a missing answer leaves no doubt to solve. */
+const SAFE_TO_REPEAT = /^\/auth\/(login$|admin\/login$|logout$|mfa\/)/;
+
+/** No answer, or a server failure that the backend did not explain with a code: the change may have been applied. */
+function markUnconfirmed(url: string, error: unknown): never {
+  if (error instanceof ApiError && !SAFE_TO_REPEAT.test(url)) {
+    error.unconfirmed = error.kind === 'network' || (error.status !== null && error.status >= 500 && error.code === null);
+  }
+  throw error;
+}
+
 /** State-changing request with a fresh CSRF header. Never retried automatically: a failed write is ambiguous. */
 export async function apiWrite<T = void>(
   method: 'post' | 'put' | 'patch' | 'delete',
@@ -162,7 +187,7 @@ export async function apiWrite<T = void>(
     ...(options.verifyBeforeDispatch ? { withXSRFToken: false } : {}),
     ...(options.timeout === undefined ? {} : { timeout: options.timeout }),
     ...(progress ? { onUploadProgress: (event) => event.total && progress(Math.min(event.loaded / event.total, 1)) } : {}),
-  });
+  }).catch((error: unknown) => markUnconfirmed(url, error));
   stillCurrent(); // a late answer never restores anything of a session that is gone
   return response.data;
 }

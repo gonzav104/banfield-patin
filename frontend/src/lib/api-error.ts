@@ -28,11 +28,15 @@ export class ApiError extends Error {
   readonly status: number | null;
   readonly code: string | null;
   readonly details: ApiFieldDetail[];
+  /** The wait ran out. */
+  readonly timedOut: boolean;
+  /** A change was sent and no definite answer came back: it may have been saved or not. */
+  unconfirmed = false;
 
   constructor(
     kind: ApiErrorKind,
     message: string,
-    options: { status?: number | null; code?: string | null; details?: ApiFieldDetail[] } = {},
+    options: { status?: number | null; code?: string | null; details?: ApiFieldDetail[]; timedOut?: boolean } = {},
   ) {
     super(message);
     this.name = 'ApiError';
@@ -40,6 +44,7 @@ export class ApiError extends Error {
     this.status = options.status ?? null;
     this.code = options.code ?? null;
     this.details = options.details ?? [];
+    this.timedOut = options.timedOut ?? false;
   }
 
   static from(error: unknown): ApiError {
@@ -49,7 +54,8 @@ export class ApiError extends Error {
     }
     const response = error.response;
     if (!response) {
-      return new ApiError('network', 'No pudimos conectar con el servidor.');
+      const timedOut = error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT';
+      return new ApiError('network', 'No pudimos conectar con el servidor.', { timedOut });
     }
     const body = (response.data ?? {}) as BackendErrorBody;
     const code = typeof body.codigo === 'string' ? body.codigo : null;
@@ -82,3 +88,16 @@ export const isPlainRefusal = (error: ApiError): boolean => error.status === 429
 
 /** Data already read must not stay on screen when the server no longer lets this session read it. */
 export const isAccessDenied = (error: ApiError): boolean => error.kind === 'forbidden' || error.kind === 'unauthenticated';
+
+/** The server could not be reached, which says nothing about the data: what was read before is still the best there is. */
+const isOutage = (error: unknown): boolean => {
+  const problem = ApiError.from(error);
+  return problem.kind === 'network' || (problem.kind === 'unavailable' && problem.code === null);
+};
+
+/**
+ * Nothing of a failed read may stay on screen: nothing was read, or the server answered something else than an outage (no permission,
+ * gone, refused). During an outage the screen keeps what it had, and with it what the person is typing.
+ */
+export const readLost = (query: { isError: boolean; data: unknown; error: unknown }): boolean =>
+  query.isError && (query.data === undefined || !isOutage(query.error));

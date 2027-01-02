@@ -11,7 +11,7 @@ import { useFamilyAccount } from '@/features/familia/account';
 import { ErrorBlock, LoadingBlock } from '@/features/familia/FamilyStates';
 import type { FamilyIdentity } from '@/features/familia/identity';
 import { StatusBadge, type BadgeTone } from '@/features/familia/StatusBadge';
-import { ApiError } from '@/lib/api-error';
+import { ApiError, readLost } from '@/lib/api-error';
 import type { ProfileInput } from './api';
 import { useClaimPerson, useCreateProfile, useProfile, useUpdateProfile } from './hooks';
 import { classify, DISABLED_TEXT, failureText, LOCKED_IDENTITY_TEXT } from './messages';
@@ -211,7 +211,7 @@ function Content({ identity }: { identity: FamilyIdentity }) {
   // The message outlives the form that produced it: saving replaces the profile and re-creates the form.
   const [notice, setNotice] = useState<Notice | null>(null);
   if (state.isPending) return <LoadingBlock label="Cargando tus datos…" />;
-  if (state.isError) return <ErrorBlock error={state.error} onRetry={() => void state.refetch()} />;
+  if (!state.data || readLost(state)) return <ErrorBlock error={state.error} onRetry={() => void state.refetch()} />;
   const { habilitado, perfil, personasSinCuenta } = state.data;
   const profile = perfil ?? null;
   const showClaims = habilitado && !profile && personasSinCuenta.length > 0 && !declined;
