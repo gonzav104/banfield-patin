@@ -36,6 +36,7 @@ import com.banfieldpatin.backend.documentos.carga.CargaDocumentalService;
 import com.banfieldpatin.backend.familias.FamiliaAdminService;
 import com.banfieldpatin.backend.lbf.PlantillasGuardadas.Registro;
 import com.banfieldpatin.backend.lbf.PlantillasGuardadas.Vigencia;
+import com.banfieldpatin.backend.lbf.dto.PlantillaDisponible;
 import com.banfieldpatin.backend.lbf.dto.AvisoPlantilla;
 import com.banfieldpatin.backend.lbf.dto.EventoPlantilla;
 import com.banfieldpatin.backend.lbf.dto.PlantillaEnUso;
@@ -110,6 +111,14 @@ public class PlantillaListaService {
 		exigir(admin);
 		int anio = exigirTemporada(admin.escuelaId(), temporada, "");
 		return Arrays.stream(TipoCompetencia.values()).map(tipo -> porTipo(admin.escuelaId(), temporada, anio, tipo)).toList();
+	}
+
+	/** En qué temporadas hay plantillas guardadas y de qué tipo, con una sola lectura. */
+	public List<PlantillaDisponible> disponibles(UsuarioAutenticado admin) {
+		exigir(admin);
+		return jdbc.sql("SELECT DISTINCT temporada_id, tipo FROM gestion_patin.lista_plantilla WHERE escuela_id = :escuela")
+				.param("escuela", admin.escuelaId())
+				.query((rs, n) -> new PlantillaDisponible(rs.getObject(1, UUID.class), TipoCompetencia.valueOf(rs.getString(2)))).list();
 	}
 
 	public Carga cargar(UsuarioAutenticado admin, UUID temporada, TipoCompetencia tipo, byte[] contenido, DatosSolicitud solicitud) {

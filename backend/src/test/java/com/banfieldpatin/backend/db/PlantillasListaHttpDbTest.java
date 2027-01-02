@@ -280,6 +280,32 @@ class PlantillasListaHttpDbTest {
 		assertThat(codigo(enviar("POST", lista + "/borrador", null))).isEqualTo("409 LISTA_INCOMPLETA");
 	}
 
+	/** Una sola lectura dice en qué temporadas hay plantillas, de qué tipo y solo de la propia escuela. */
+	@Test
+	void informaEnQueTemporadasHayPlantillas() throws Exception {
+		assertThat(texto(enviar("GET", "/disponibles", null))).isEqualTo("[]");
+		var d = new DatosDb(jdbc);
+		UUID actual = temporada;
+		String propia = sesion;
+		assertThat(cargar("", partes("NACIONAL", PlantillasDePrueba.oficial())).statusCode()).isEqualTo(201);
+		UUID anterior = d.temporada(escuela, 2026, false);
+		temporada = anterior;
+		assertThat(cargar("", partes("APM", PlantillasDePrueba.apmOficial())).statusCode()).isEqualTo(201);
+		UUID otra = d.escuela("plantillas-ajena-" + UUID.randomUUID());
+		UUID cuenta = d.admin(otra, "ajeno-" + UUID.randomUUID() + "@example.invalid", true);
+		temporada = d.temporada(otra, 2027, true);
+		sesion = tokens.emitir(cuenta, Rol.ADMIN, otra, null);
+		assertThat(cargar("", partes("NACIONAL", PlantillasDePrueba.oficial())).statusCode()).isEqualTo(201);
+		sesion = propia;
+
+		var respuesta = enviar("GET", "/disponibles", null);
+
+		assertThat(respuesta.statusCode()).isEqualTo(200);
+		assertThat(respuesta.headers().firstValue("cache-control")).hasValueSatisfying(v -> assertThat(v).contains("no-store"));
+		assertThat(JsonPath.<List<Map<String, String>>>read(texto(respuesta), "$")).containsExactlyInAnyOrder(
+				Map.of("temporadaId", actual.toString(), "tipo", "NACIONAL"), Map.of("temporadaId", anterior.toString(), "tipo", "APM"));
+	}
+
 	@Test
 	void loQueNoPasaLosControlesNoSeGuarda(CapturedOutput salida) throws Exception {
 		byte[] oficial = PlantillasDePrueba.oficial();

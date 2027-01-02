@@ -72,13 +72,13 @@ class PlantillaListaControllerWebMvcTest {
 	@Test
 	void soloAdmin() throws Exception {
 		String cuerpo = "{\"versionEsperada\":\"0\"}";
-		for (var ruta : List.of("", "/original", "/prueba", "/activacion", "/retiro")) {
-			boolean lectura = ruta.isEmpty() || ruta.equals("/original");
-			String url = ruta.isEmpty() ? BASE + "?temporadaId=" + UUID.randomUUID() : UNA + ruta;
+		for (var ruta : List.of("", "/disponibles", "/original", "/prueba", "/activacion", "/retiro")) {
+			boolean lectura = ruta.isEmpty() || ruta.equals("/disponibles") || ruta.equals("/original");
+			String url = ruta.isEmpty() ? BASE + "?temporadaId=" + UUID.randomUUID() : ruta.equals("/disponibles") ? BASE + ruta : UNA + ruta;
 			mvc.perform(conCsrf(lectura ? get(url) : post(url).contentType(MediaType.APPLICATION_JSON).content(cuerpo))).andExpect(status().isUnauthorized());
 			mvc.perform(conCsrf(lectura ? get(url) : post(url).contentType(MediaType.APPLICATION_JSON).content(cuerpo)).cookie(sesion(Rol.FAMILIA)))
 					.andExpect(status().isForbidden());
-			if (!ruta.isEmpty()) {
+			if (!ruta.isEmpty() && !ruta.equals("/disponibles")) {
 				// La descarga también exige CSRF aunque sea una lectura.
 				mvc.perform((lectura ? get(url) : post(url).contentType(MediaType.APPLICATION_JSON).content(cuerpo)).cookie(sesion(Rol.ADMIN)))
 						.andExpect(status().isForbidden());

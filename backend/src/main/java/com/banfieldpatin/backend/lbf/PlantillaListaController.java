@@ -30,6 +30,7 @@ import com.banfieldpatin.backend.compartido.error.ExcepcionNegocio;
 import com.banfieldpatin.backend.compartido.web.DatosSolicitud;
 import com.banfieldpatin.backend.competencias.TipoCompetencia;
 import com.banfieldpatin.backend.documentos.descarga.CsrfDescarga;
+import com.banfieldpatin.backend.lbf.dto.PlantillaDisponible;
 import com.banfieldpatin.backend.lbf.dto.PlantillaRespuesta;
 import com.banfieldpatin.backend.lbf.dto.PlantillasPorTipo;
 import com.banfieldpatin.backend.lbf.dto.VigenciaPlantillaSolicitud;
@@ -61,6 +62,11 @@ public class PlantillaListaController {
 	@GetMapping
 	public List<PlantillasPorTipo> listar(@AuthenticationPrincipal Jwt jwt, @RequestParam UUID temporadaId) {
 		return servicio.listar(UsuarioAutenticado.desde(jwt), temporadaId);
+	}
+
+	@GetMapping("/disponibles")
+	public ResponseEntity<List<PlantillaDisponible>> disponibles(@AuthenticationPrincipal Jwt jwt) {
+		return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(servicio.disponibles(UsuarioAutenticado.desde(jwt)));
 	}
 
 	/** El nombre original del archivo no se usa ni se guarda. */
