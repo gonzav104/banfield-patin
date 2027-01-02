@@ -45,3 +45,8 @@ Sin cargas indefinidas ni datos de antes o de otra cuenta a la vista. Dos regres
 estricto, y se corrigió la decisión escrita). Faltaba la prueba del aviso de temporadas anteriores (agregada). `hold` del backend falso ahora
 retiene también las respuestas forzadas.
 
+### L4 — 2027-01-02 — Recheque y dos casos bajos
+El recheque dio por corregidas la respuesta perdida y la prueba faltante, y el texto de la decisión coincide con el código. Señaló que un mensaje ya dicho
+reaparecía tras otro corte o al cambiar de temporada por el enlace: corregido con sus pruebas. Salir de Plantillas con algo en curso sigue perdiendo su
+respuesta, como antes de este cambio. El verificador mutó por error dos archivos del worktree en una repetición y los restauró: árbol limpio comprobado.
+

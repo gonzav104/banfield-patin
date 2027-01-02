@@ -215,6 +215,40 @@ describe('something under way when the connection drops', () => {
     expect(screen.queryByText(REJECTED)).not.toBeInTheDocument();
   });
 
+  it('is not said again after a later cut', async () => {
+    const held = await send();
+    await act(() => Promise.resolve(held.release()));
+    await screen.findByText(REJECTED);
+    disconnect();
+    await screen.findByText(OFFLINE);
+    reconnect();
+    await screen.findByRole('heading', { name: 'Revisión 1' });
+    expect(screen.queryByText(REJECTED)).not.toBeInTheDocument();
+  });
+
+  it('is forgotten by going to another season through the link to the earlier ones', async () => {
+    const earlier = backend.addSeason(2026, false);
+    serve();
+    backend.override('get', `${BASE}?temporadaId=${earlier.id}`, { status: 200, body: ['APM', 'NACIONAL'].map((tipo) => ({ tipo, version: '0', enUso: 'NINGUNA', historial: [], revisiones: [] })) }, { once: false });
+    open(TEMPLATES_PATH);
+    await screen.findByRole('button', { name: FIRST });
+    backend.override('get', `${BASE}/disponibles`, { status: 200, body: [{ temporadaId: earlier.id, tipo: 'NACIONAL' }] }, { once: false });
+    backend.override('post', BASE, rejection);
+    await go('Inicio');
+    await go(TEMPLATES_TITLE);
+    await screen.findByRole('link', { name: 'Ver las plantillas de 2026' });
+    const user = userEvent.setup();
+    await user.upload(document.querySelector<HTMLInputElement>('input[type="file"]')!, new File(['x'], 'plantilla.xlsx'));
+    await user.click(screen.getByRole('button', { name: SEND }));
+    await screen.findByText(REJECTED);
+    await user.click(screen.getByRole('link', { name: 'Ver las plantillas de 2026' }));
+    await screen.findByRole('tab', { name: 'Nacional' });
+    await waitFor(() => expect(screen.queryByText(REJECTED)).not.toBeInTheDocument());
+    await go(TEMPLATES_TITLE);
+    await screen.findByRole('link', { name: 'Ver las plantillas de 2026' });
+    expect(screen.queryByText(REJECTED)).not.toBeInTheDocument();
+  });
+
   it('is never said to whoever signed in afterwards', async () => {
     const held = await send();
     anotherAdminSignsIn(backend);

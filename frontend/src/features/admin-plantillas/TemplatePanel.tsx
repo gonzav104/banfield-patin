@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { TYPE_LABELS } from '@/features/admin-competencias/messages';
@@ -56,6 +56,10 @@ export function TemplatePanel({ seasonId, year, templates, outdated, notCurrent,
   const where = `${session.status === 'authenticated' ? identityOf(session.user) : ''}|${seasonId}|${type}`;
   const outcome = kept.said?.where === where ? kept.said.outcome : null;
   const setOutcome = (value: Outcome | null) => kept.say(value && { where, outcome: value });
+  // Whatever was said somewhere else is left behind, however this place was reached.
+  useEffect(() => {
+    if (kept.said && kept.said.where !== where) kept.say(null);
+  }, [kept, where]);
   const [file, setFile] = useState<File | null>(null);
   const [uploaded, setUploaded] = useState<string | null>(null);
   const [downloaded, setDownloaded] = useState<string | null>(null);

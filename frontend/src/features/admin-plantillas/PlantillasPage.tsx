@@ -14,7 +14,6 @@ import { ApiError, isAccessDenied } from '@/lib/api-error';
 import type { Templates } from './api';
 import { BackLink } from './BackLink';
 import { useAvailableTemplates, useTemplateBusy, useTemplates } from './hooks';
-import { useKept } from './kept';
 import { TEMPLATES_PATH, TEMPLATES_TITLE } from './location';
 import { DISABLED_TEXT, readErrorMessage } from './messages';
 import { TemplatePanel } from './TemplatePanel';
@@ -125,12 +124,7 @@ function TemplatesScreen() {
   // A season of the address that does not exist is ignored.
   const season = read ? sorted.find((s) => s.id === params.get('temporada')) ?? sorted.find((s) => s.id === openedOn) ?? current : undefined;
   // Only a type somebody chose goes to the address: otherwise each season opens on what it has.
-  const { say } = useKept();
-  // Choosing another season or type leaves behind what was said about this one.
-  const go = (temporada: string, tipo: CompetitionType | undefined) => {
-    say(null);
-    setParams(tipo ? { temporada, tipo } : { temporada });
-  };
+  const go = (temporada: string, tipo: CompetitionType | undefined) => setParams(tipo ? { temporada, tipo } : { temporada });
   return (
     <div className="max-w-7xl space-y-3">
       <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">

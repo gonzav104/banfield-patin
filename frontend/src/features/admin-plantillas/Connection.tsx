@@ -42,6 +42,12 @@ export function NeedsConnection() {
   const busy = useTemplateBusy();
   const [said, say] = useState<Kept['said']>(null);
   const [interrupted, setInterrupted] = useState(false);
+  const [connected, setConnected] = useState(online);
+  if (connected !== online) {
+    setConnected(online);
+    // What was said before the cut is already old. An answer that arrives during it is kept.
+    if (!online) say(null);
+  }
   if (!online && busy && !interrupted) setInterrupted(true);
   if (online && !busy && interrupted) setInterrupted(false);
   const kept = useMemo(() => ({ said, say, interrupted }), [said, interrupted]);
