@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { expect, type APIRequestContext, type Page } from '@playwright/test';
+import { expect, type APIRequestContext, type BrowserContext, type Page } from '@playwright/test';
 import { adminCredentials, loadState, saveState } from './state';
 import { freshCode } from './totp';
 
@@ -31,6 +31,18 @@ export async function loginAdminUi(page: Page): Promise<void> {
   await page.getByLabel(/^Código de 6 dígitos/).fill(code);
   await page.getByRole('button', { name: 'Verificar e ingresar' }).click();
   await expect(page).toHaveURL(/\/admin$/);
+}
+
+/**
+ * Another browser with the administrator session a file already opened. No new sign-in: each one has to wait for the next 30 s
+ * TOTP step, and doing it in every test was half of the suite's time. Signing in is covered by auth.real and by every file's first one.
+ */
+export async function adminPageFrom(session: BrowserContext): Promise<{ context: BrowserContext; page: Page }> {
+  const context = await session.browser()!.newContext({ baseURL: 'http://127.0.0.1:5173', storageState: await session.storageState() });
+  const page = await context.newPage();
+  await page.goto('/admin');
+  await expect(page).toHaveURL(/\/admin$/);
+  return { context, page };
 }
 
 /** Today's calendar date in the SCHOOL's time zone (the one the backend uses to compute ages), as YYYY-MM-DD. */

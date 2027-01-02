@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
-import { AdminSeed, csrfHeaders, loginAdminUi, type SeededFamily } from './support/seed';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { AdminSeed, adminPageFrom, csrfHeaders, loginAdminUi, type SeededFamily } from './support/seed';
 
 /**
  * REAL flows of the administrative family detail and creation (FE-05 / U2, PR B): browser -> Vite proxy -> Spring backend
@@ -20,19 +20,13 @@ const DETAIL_NAME = `E2E Detalle ${suffix}`;
 const EMPTY_NAME = `E2E Vacia ${suffix}`;
 const TUTOR_EMAIL = `tutor.${suffix}@example.test`;
 
-let browserRef: Browser;
 let adminContext: BrowserContext;
 let detailFamilyId = '';
 let emptyFamilyId = '';
 let tutorDni = '';
 let familyUser: SeededFamily;
 
-async function adminPage(): Promise<{ context: BrowserContext; page: Page }> {
-  const context = await browserRef.newContext({ baseURL: 'http://127.0.0.1:5173' });
-  const page = await context.newPage();
-  await loginAdminUi(page);
-  return { context, page };
-}
+const adminPage = () => adminPageFrom(adminContext);
 
 const noHorizontalOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 
@@ -43,7 +37,6 @@ async function countByName(name: string): Promise<number> {
 }
 
 test.beforeAll(async ({ browser }) => {
-  browserRef = browser;
   adminContext = await browser.newContext({ baseURL: 'http://127.0.0.1:5173' });
   await loginAdminUi(await adminContext.newPage());
   const seed = new AdminSeed(adminContext.request);
