@@ -131,6 +131,8 @@ public class OpenApiConfig {
             entry("POST /api/familia/tutores/{id}/documentos/{documentoId}/reemplazo", ruta(201, "404 TUTOR_NO_ENCONTRADO o DOCUMENTO_NO_ENCONTRADO", "409 OPERACION_NO_REPETIBLE o OPERACION_EN_CURSO", "413 ARCHIVO_DEMASIADO_GRANDE", "422 ARCHIVO_INVALIDO", "429 CARGA_OCUPADA", "503 CARGA_NO_DISPONIBLE o RESULTADO_CARGA_INCIERTO")),
 			entry("GET /api/familia/tutores/{id}/documentos", ruta(200, "404 TUTOR_NO_ENCONTRADO")),
 			entry("GET /api/familia/documentos/disponibilidad", ruta(200)),
+			// --- M14: módulos que se ofrecen a la sesión
+			entry("GET /api/modulos", ruta(200)),
 			// --- Familias
 			entry("GET /api/admin/familias", ruta(200)),
 			entry("GET /api/admin/familias/listado", ruta(200)),
@@ -547,6 +549,10 @@ public class OpenApiConfig {
 			"POST /api/auth/admin/mfa/enrolar",
 			"Enrola el TOTP del ADMIN. El secreto y la URI otpauth se devuelven una sola vez (Cache-Control: no-store) "
 					+ "y no se registran en logs ni auditoria. Solo con el token de MFA pendiente.",
+			"GET /api/modulos",
+			"Que modulos se ofrecen al rol y la escuela (o familia) de la sesion: ACTIVO (operacion habilitada) o CONSULTA "
+					+ "(apagada, el backend permite leer y hay datos). Una clave ausente no se ofrece. Solo informa: cada "
+					+ "operacion conserva su autorizacion. Cache-Control: no-store.",
 			DESCARGA_TUTOR,
 			"Descarga un DNI vigente de un tutor (ADMIN con MFA completo y cabecera CSRF); las mismas verificaciones, "
 					+ "auditoria y cabeceras que la descarga del deportista. La familia no descarga documentos.",

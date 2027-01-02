@@ -71,8 +71,36 @@ public class ResumenDeportistaService {
 				elegida == null ? null : deportivo(escuela, deportistaId, elegida.id()),
 				documentos ? documentacion(admin, deportistaId) : null,
 				documentos && elegida != null ? aptos.consultar(admin, deportistaId, elegida.id()).estado().name() : null,
-				empadronamiento.habilitado() && elegida != null ? tramite(escuela, deportistaId, elegida.id()) : null,
-				competencias.habilitado() && elegida != null ? participaciones(escuela, deportistaId, elegida.id()) : null);
+				elegida == null ? null : tramiteVisible(escuela, deportistaId, elegida.id()),
+				elegida == null ? null : participacionesVisibles(escuela, deportistaId, elegida.id()));
+	}
+
+	/** With the module off only what already happened is shown (M14). */
+	private String tramiteVisible(UUID escuela, UUID deportista, UUID temporada) {
+		if (empadronamiento.habilitado()) {
+			return tramite(escuela, deportista, temporada);
+		}
+		if (!puedeLeer("gestion_patin.empadronamiento")) {
+			return null;
+		}
+		var estado = tramite(escuela, deportista, temporada);
+		return "SIN_TRAMITE".equals(estado) ? null : estado;
+	}
+
+	private List<ResumenDeportista.Participacion> participacionesVisibles(UUID escuela, UUID deportista, UUID temporada) {
+		if (competencias.habilitado()) {
+			return participaciones(escuela, deportista, temporada);
+		}
+		if (!puedeLeer("gestion_patin.inscripcion_competencia")) {
+			return null;
+		}
+		var anteriores = participaciones(escuela, deportista, temporada);
+		return anteriores.isEmpty() ? null : anteriores;
+	}
+
+	/** Asked beforehand: a module never switched on may have no grant, and a refused query would void the whole read. */
+	private boolean puedeLeer(String tabla) {
+		return jdbc.sql("SELECT has_table_privilege(:tabla, 'SELECT')").param("tabla", tabla).query(Boolean.class).single();
 	}
 
 	private ResumenDeportista.Deportivo deportivo(UUID escuela, UUID deportista, UUID temporada) {

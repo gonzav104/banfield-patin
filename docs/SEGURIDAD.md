@@ -123,6 +123,25 @@ en todos los perfiles). OpenAPI **no cambia** ninguna regla de autorización, CS
   de las solicitudes de login y registro. Una prueba (`OpenApiSinDatosSensiblesTest`) fija esa lista.
 - Se obtiene con `curl --cookie "BP_SESION=<sesión de ADMIN>" http://host/v3/api-docs` o, en `dev`, sin cookie.
 
+### 4.2 Módulos ofrecidos a la sesión (`GET /api/modulos`, M14)
+
+Sin parámetros y solo con sesión completa (anónimo `401`; ADMIN con segundo factor pendiente `403`). Responde
+`{"modulos": {"<clave>": "ACTIVO" | "CONSULTA"}}` con `Cache-Control: no-store`. Una clave ausente no se ofrece.
+
+- `ACTIVO`: la bandera está encendida (y lo que la operación además necesite: la carga documental exige almacenamiento, y la del
+  ADMIN, que hoy es solo el comprobante de pago, exige también empadronamiento).
+- `cargaPlantillas` (solo ADMIN) acompaña a `plantillas`: cargar una plantilla y generar su prueba procesan un archivo, y exigen además
+  la carga documental con almacenamiento; leerlas y activarlas no.
+- `confirmacionLista` (solo ADMIN): confirmar la versión definitiva de la lista de buena fe guarda su archivo y exige almacenamiento.
+- `CONSULTA`: la bandera está apagada, el backend permite hoy leer ese módulo y la escuela (ADMIN) o la familia (FAMILIA) tiene
+  datos. Se comprueba con un único `EXISTS` acotado por módulo apagado, filtrado por la escuela o familia de la sesión.
+- Si las lecturas se rechazan con la bandera apagada, la clave se omite. El endpoint no habilita ni relaja ninguna lectura o
+  escritura: cada operación conserva su autorización y su bandera.
+
+Solo informa las claves del rol y capacidades visibles; no expone almacenamiento, arranque ni configuración interna. Si el rol
+de la aplicación no puede leer una tabla (instalación sin el script de permisos de un módulo apagado), ese módulo se omite y
+se registra una advertencia.
+
 ### Aislamiento de FAMILIA en el portal de solo lectura
 
 El portal (`/api/familia/**`, detalle en [FAMILIAS-DEPORTISTAS.md](FAMILIAS-DEPORTISTAS.md)) aplica estas reglas, cada una fijada por pruebas:
