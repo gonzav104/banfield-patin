@@ -82,15 +82,16 @@ export function UploadTemplate({ seasonId, type, known, file, disabled, inputRef
     if (!file) return;
     onStart();
     setProgress(0);
-    upload.mutate({ file, seasonId, type, onProgress: setProgress }, {
-      onSuccess: (revision) => {
+    // Not the callbacks of `mutate`: those are dropped with the panel, and the answer has to be said all the same.
+    void upload.mutateAsync({ file, seasonId, type, onProgress: setProgress }).then(
+      (revision) => {
         drop();
         onOutcome({ tone: 'success', content: known.includes(revision.id)
           ? `Ese archivo ya estaba cargado: es la revisión ${revision.revision}.`
           : `La plantilla pasó los controles: es la revisión ${revision.revision}. Todavía no se usa: revisá los campos, descargá la prueba y activala.` });
         onUploaded(revision);
       },
-      onError: (raw) => {
+      (raw: unknown) => {
         const error = ApiError.from(raw);
         const rejected = error.code === 'PLANTILLA_RECHAZADA';
         const otherType = rejected ? error.details.find((d) => d.campo === OTHER_TYPE)?.mensaje : undefined;
@@ -98,7 +99,7 @@ export function UploadTemplate({ seasonId, type, known, file, disabled, inputRef
         onOutcome({ tone: 'error', content: rejected ? explanation : uploadErrorMessage(error) });
         if (rejected || error.code === 'ARCHIVO_PELIGROSO' || error.status === 413) drop(); // sending it again would give the same answer
       },
-    });
+    );
   };
 
   return (

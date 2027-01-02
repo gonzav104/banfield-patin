@@ -164,6 +164,87 @@ describe('opening the templates without a connection', () => {
   });
 });
 
+describe('something under way when the connection drops', () => {
+  const REJECTED = /«plantilla.xlsx» no sirve como plantilla/;
+  const STILL_ENDING = /Todavía se está terminando lo que quedó en curso/;
+  const rejection = { status: 422, body: { codigo: 'PLANTILLA_RECHAZADA', mensaje: 'No sirve.', detalles: [{ campo: 'ESTRUCTURA', mensaje: 'Falta una columna.' }] } };
+
+  async function send() {
+    serve(1);
+    open(TEMPLATES_PATH);
+    await screen.findByRole('heading', { name: 'Revisión 1' });
+    backend.override('post', BASE, { ...rejection, held: true });
+    const held = backend.hold('post', BASE);
+    const user = userEvent.setup();
+    await user.upload(document.querySelector<HTMLInputElement>('input[type="file"]')!, new File(['x'], 'plantilla.xlsx'));
+    await user.click(screen.getByRole('button', { name: SEND }));
+    await waitFor(() => expect(backend.requests.some((r) => r.method === 'post' && r.url === BASE)).toBe(true));
+    return held;
+  }
+
+  it('is said on coming back when its answer arrived during the cut', async () => {
+    const held = await send();
+    disconnect();
+    await screen.findByText(INTERRUPTED);
+    await act(() => Promise.resolve(held.release()));
+    expect(screen.queryByText(REJECTED)).not.toBeInTheDocument();
+    reconnect();
+    expect(await screen.findByText(REJECTED)).toBeInTheDocument();
+    expect(screen.queryByText(STILL_ENDING)).not.toBeInTheDocument();
+  });
+
+  it('is waited for, and then said, when the connection comes back first', async () => {
+    const held = await send();
+    disconnect();
+    await screen.findByText(INTERRUPTED);
+    reconnect();
+    expect(await screen.findByText(STILL_ENDING)).toBeInTheDocument();
+    await act(() => Promise.resolve(held.release()));
+    expect(await screen.findByText(REJECTED)).toBeInTheDocument();
+    expect(screen.queryByText(STILL_ENDING)).not.toBeInTheDocument();
+  });
+
+  it('is forgotten once another type is chosen', async () => {
+    const held = await send();
+    await act(() => Promise.resolve(held.release()));
+    await screen.findByText(REJECTED);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('tab', { name: 'APM' }));
+    await user.click(screen.getByRole('tab', { name: 'Nacional' }));
+    await screen.findByRole('heading', { name: 'Revisión 1' });
+    expect(screen.queryByText(REJECTED)).not.toBeInTheDocument();
+  });
+
+  it('is never said to whoever signed in afterwards', async () => {
+    const held = await send();
+    anotherAdminSignsIn(backend);
+    await screen.findByRole('heading', { name: 'Revisión 1' });
+    await act(() => Promise.resolve(held.release()));
+    await screen.findByRole('heading', { name: 'Revisión 1' });
+    expect(screen.queryByText(REJECTED)).not.toBeInTheDocument();
+  });
+});
+
+describe('the notice about earlier seasons', () => {
+  it('is not repeated from an earlier reading when it cannot be checked again', async () => {
+    const earlier = backend.addSeason(2026, false);
+    const stored = () => backend.override('get', `${BASE}/disponibles`, { status: 200, body: [{ temporadaId: earlier.id, tipo: 'APM' }] }, { once: false });
+    stored();
+    open(TEMPLATES_PATH);
+    expect(await screen.findByRole('link', { name: 'Ver las plantillas de 2026' })).toBeInTheDocument();
+    await go('Inicio');
+    backend.clearOverrides();
+    serve();
+    backend.override('get', `${BASE}/disponibles`, 'network');
+    await go(TEMPLATES_TITLE);
+    expect(await screen.findByRole('button', { name: 'Volver a comprobar' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Ver las plantillas de 2026' })).not.toBeInTheDocument();
+    stored();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Volver a comprobar' }));
+    expect(await screen.findByRole('link', { name: 'Ver las plantillas de 2026' })).toBeInTheDocument();
+  });
+});
+
 describe('a server that cannot be reached', () => {
   it.each([
     ['the templates', () => `${BASE}?temporadaId=${season.id}`],

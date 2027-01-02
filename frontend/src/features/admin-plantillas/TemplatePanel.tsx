@@ -5,6 +5,7 @@ import { TYPE_LABELS } from '@/features/admin-competencias/messages';
 import { useDialog } from '@/features/admin-competencias/ui';
 import { WhenOff } from '@/features/modulos/Modules';
 import { useModules } from '@/features/modulos/modules';
+import { identityOf, useSession } from '@/features/auth/session';
 import { ApiError } from '@/lib/api-error';
 import { saveFile } from '@/lib/save-file';
 import { cn } from '@/lib/utils';
@@ -12,6 +13,7 @@ import { changeTemplateInForce, downloadOriginal, downloadTrial, type Revision, 
 import { ActivateDialog, WithdrawDialog } from './ChangeDialogs';
 import { InForce } from './InForce';
 import { useTemplateBusy, useTemplateWrite } from './hooks';
+import { useKept } from './kept';
 import { changeErrorMessage, downloadErrorMessage } from './messages';
 import { Notice, type Outcome } from './Notice';
 import { RevisionList } from './RevisionList';
@@ -48,7 +50,12 @@ export function TemplatePanel({ seasonId, year, templates, outdated, notCurrent,
 }) {
   const type = templates.tipo;
   const scope = `${TYPE_LABELS[type]} de ${year}`;
-  const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const session = useSession();
+  const kept = useKept();
+  // Held outside the panel, under who did it and where: a lost connection takes the panel down before the answer arrives.
+  const where = `${session.status === 'authenticated' ? identityOf(session.user) : ''}|${seasonId}|${type}`;
+  const outcome = kept.said?.where === where ? kept.said.outcome : null;
+  const setOutcome = (value: Outcome | null) => kept.say(value && { where, outcome: value });
   const [file, setFile] = useState<File | null>(null);
   const [uploaded, setUploaded] = useState<string | null>(null);
   const [downloaded, setDownloaded] = useState<string | null>(null);
@@ -57,7 +64,8 @@ export function TemplatePanel({ seasonId, year, templates, outdated, notCurrent,
   const trial = useTemplateWrite(async (r: Revision) => saveFile(await downloadTrial(r.id), name(r, '-prueba')));
   const original = useTemplateWrite(async (r: Revision) => saveFile(await downloadOriginal(r.id), name(r)));
   const change = useTemplateWrite(({ action, revision, seen }: Change) => changeTemplateInForce(revision.id, action, seen.version));
-  const disabled = useTemplateBusy() || outdated;
+  const busy = useTemplateBusy();
+  const disabled = busy || outdated;
   const uploads = useModules().active('cargaPlantillas');
   const picker = useRef<HTMLInputElement>(null);
 
@@ -65,13 +73,14 @@ export function TemplatePanel({ seasonId, year, templates, outdated, notCurrent,
   const downloadFailed = (error: unknown) => setOutcome({ tone: 'error', content: downloadErrorMessage(ApiError.from(error)) });
   const confirm = (value: Change) => {
     start();
-    change.mutate(value, {
-      onSuccess: () => {
+    // Not the callbacks of `mutate`: those are dropped with the panel, and the answer has to be said all the same.
+    void change.mutateAsync(value).then(
+      () => {
         dialog.close();
         setOutcome({ tone: 'success', content: `La revisión ${value.revision.revision} ${value.action === 'activacion' ? 'ya es' : 'dejó de ser'} la vigente.` });
       },
-      onError: (error) => { dialog.close(); setOutcome({ tone: 'error', content: changeErrorMessage(ApiError.from(error)) }); },
-    });
+      (error: unknown) => { dialog.close(); setOutcome({ tone: 'error', content: changeErrorMessage(ApiError.from(error)) }); },
+    );
   };
   const changeDialog = ({ value, trigger }: { value: Change; trigger: HTMLElement }) => {
     const props = { revision: value.revision, templates: value.seen, scope, busy: change.isPending, returnFocus: trigger, onCancel: dialog.close, onConfirm: () => confirm(value) };
@@ -83,6 +92,7 @@ export function TemplatePanel({ seasonId, year, templates, outdated, notCurrent,
   return (
     <div className="space-y-5">
       {outcome ? <Notice outcome={outcome} /> : null}
+      {kept.interrupted && busy ? <Alert>Todavía se está terminando lo que quedó en curso al cortarse la conexión.</Alert> : null}
       <div className={GRID}>
         <div className={AREAS.inForce}>
           <InForce templates={templates} year={year} scope={scope} disabled={disabled} onWithdraw={(revision, trigger) => dialog.show({ action: 'retiro', revision, seen: templates }, trigger)} />
@@ -119,8 +129,8 @@ export function TemplatePanel({ seasonId, year, templates, outdated, notCurrent,
             </div>
           ) : (
             <RevisionList templates={templates} stressed={!file} expanded={uploaded} downloaded={downloaded} disabled={disabled}
-              onTrial={uploads ? (r) => { start(); trial.mutate(r, { onSuccess: () => setDownloaded(r.id), onError: downloadFailed }); } : undefined}
-              onOriginal={(r) => { start(); original.mutate(r, { onError: downloadFailed }); }}
+              onTrial={uploads ? (r) => { start(); void trial.mutateAsync(r).then(() => setDownloaded(r.id), downloadFailed); } : undefined}
+              onOriginal={(r) => { start(); void original.mutateAsync(r).then(undefined, downloadFailed); }}
               onActivate={(revision, trigger) => dialog.show({ action: 'activacion', revision, seen: templates }, trigger)} />
           )}
         </section>

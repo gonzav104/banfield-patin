@@ -15,8 +15,10 @@ Entrega: un PR. Pruebas: Vitest (`frontend`), más recorrido en navegador. Solo 
 - S8. «Verificar el comportamiento en navegador.»
 
 Decisiones: sin conexión (aviso del navegador) la pantalla se quita entera y, al volver, se monta de nuevo y relee todo. Con el navegador en línea y el
-servidor inalcanzable, no se muestra nada que no se haya leído desde que se abrió la pantalla. Lo ya leído en esta visita sigue a la vista con la
-advertencia existente y sin acciones de cambio, como antes.
+servidor inalcanzable, no se muestra nada que no se haya leído desde que se abrió la temporada en pantalla (cambiar de temporada la abre de nuevo). Lo leído
+desde entonces sigue a la vista con la advertencia existente y sin acciones de cambio, como antes.
+La respuesta de algo enviado antes del corte se conserva y se dice al volver, solo a la misma cuenta, temporada y tipo. El archivo elegido y no
+enviado y un diálogo abierto se descartan con la pantalla.
 Supuesto: el alcance es Plantillas; las demás pantallas usan la misma biblioteca de lecturas y no se tocan.
 
 ## Tasks
@@ -36,3 +38,10 @@ pero esperá mi aprobación para integrarlo.» Los puntos están en S1-S8.
 RED 9 de 10 pruebas nuevas (la de temporadas ya se cumplía: no quedan en memoria) → GREEN; Vitest 2783/2783, tipos, lint y build. Navegador sobre la
 demo: corte y regreso en tema claro y oscuro a 1280, 820 y 390 px, sin nada leído y con lectura anterior; sin problemas ni desbordes. Se preparó en
 local mientras corría la CI de las integraciones; se publica recién con #209 en `main`.
+
+### L3 — 2027-01-01 — Verificación independiente de `db99457`
+Sin cargas indefinidas ni datos de antes o de otra cuenta a la vista. Dos regresiones: un corte con una escritura en curso perdía su respuesta
+(corregida: se guarda fuera de la pantalla que se quita), y al volver a una temporada ya leída no se muestra lo anterior (se mantiene el código, más
+estricto, y se corrigió la decisión escrita). Faltaba la prueba del aviso de temporadas anteriores (agregada). `hold` del backend falso ahora
+retiene también las respuestas forzadas.
+

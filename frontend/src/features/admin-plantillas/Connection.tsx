@@ -1,16 +1,14 @@
 import { onlineManager } from '@tanstack/react-query';
-import { useState, useSyncExternalStore } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import { Outlet } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { BackLink } from './BackLink';
 import { useTemplateBusy } from './hooks';
+import { KeptContext, type Kept } from './kept';
 import { TEMPLATES_TITLE } from './location';
 
-function Offline() {
-  // Read once, as the screen is taken down: whatever was being written or downloaded then may not have got through.
-  const busy = useTemplateBusy();
-  const [interrupted] = useState(busy);
+function Offline({ interrupted }: { interrupted: boolean }) {
   const [stillOffline, setStillOffline] = useState(false);
   const retry = () => {
     // The browser's notice may have been missed: ask it again.
@@ -36,8 +34,16 @@ const isOnline = () => onlineManager.isOnline();
 
 /**
  * Around the templates screens. Without a connection nothing of them can be checked, so nothing of them stays: no data and no
- * action. Coming back mounts them again, and they read everything anew.
+ * action. Coming back mounts them again, and they read everything anew. Only the answer to something already sent is kept here,
+ * to be said then: the screen that asked is gone.
  */
 export function NeedsConnection() {
-  return useSyncExternalStore(subscribe, isOnline) ? <Outlet /> : <Offline />;
+  const online = useSyncExternalStore(subscribe, isOnline);
+  const busy = useTemplateBusy();
+  const [said, say] = useState<Kept['said']>(null);
+  const [interrupted, setInterrupted] = useState(false);
+  if (!online && busy && !interrupted) setInterrupted(true);
+  if (online && !busy && interrupted) setInterrupted(false);
+  const kept = useMemo(() => ({ said, say, interrupted }), [said, interrupted]);
+  return <KeptContext.Provider value={kept}>{online ? <Outlet /> : <Offline interrupted={interrupted} />}</KeptContext.Provider>;
 }
