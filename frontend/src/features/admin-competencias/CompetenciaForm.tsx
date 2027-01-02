@@ -52,10 +52,12 @@ function Labelled({ label, error, hint, children }: { label: string; error?: str
  * Creation and edition. `competition` is the snapshot the administrator is editing: a published one keeps its type and season and
  * accepts a reason of the change.
  */
-export function CompetenciaForm({ seasons, competition, busy, submitLabel, reasonError, onSubmit, onCancel }: {
+export function CompetenciaForm({ seasons, competition, busy, blocked = false, submitLabel, reasonError, onSubmit, onCancel }: {
   seasons: Season[];
   competition?: Competition;
   busy: boolean;
+  /** Nothing is being sent, but sending again could create it twice. */
+  blocked?: boolean;
   submitLabel: string;
   reasonError?: string | undefined;
   onSubmit: (input: CompetitionSubmit) => void;
@@ -143,7 +145,7 @@ export function CompetenciaForm({ seasons, competition, busy, submitLabel, reaso
         </Labelled>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={busy}>{busy ? 'Guardando…' : submitLabel}</Button>
+        <Button type="submit" disabled={busy || blocked}>{busy ? 'Guardando…' : submitLabel}</Button>
         {onCancel ? <Button type="button" variant="outline" disabled={busy} onClick={() => guard.ask(onCancel)}>Cancelar edición</Button> : null}
       </div>
     </form>

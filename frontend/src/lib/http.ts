@@ -161,7 +161,7 @@ function markUnconfirmed(url: string, error: unknown): never {
 }
 
 /** State-changing request with a fresh CSRF header. Never retried automatically: a failed write is ambiguous. */
-export async function apiWrite<T = void>(
+async function sendWrite<T = void>(
   method: 'post' | 'put' | 'patch' | 'delete',
   url: string,
   data?: unknown,
@@ -190,6 +190,41 @@ export async function apiWrite<T = void>(
   }).catch((error: unknown) => markUnconfirmed(url, error));
   stillCurrent(); // a late answer never restores anything of a session that is gone
   return response.data;
+}
+
+/** Writes on their way, so that a double click (which arrives before the button is disabled) does not send a second one. */
+const inFlight = new Map<string, { sameSession: () => void; answer: Promise<unknown> }>();
+
+/**
+ * Two identical writes at the same moment are one: both callers get the single answer. Files and writes with per-call hooks are
+ * always sent, and so is a repeat once the first has been answered.
+ */
+export function apiWrite<T = void>(
+  method: 'post' | 'put' | 'patch' | 'delete',
+  url: string,
+  data?: unknown,
+  beforeWrite?: () => void,
+  options: WriteOptions = {},
+): Promise<T> {
+  const alone = beforeWrite !== undefined || Object.keys(options).length > 0 || data instanceof FormData || data instanceof Blob;
+  if (alone) return sendWrite<T>(method, url, data, beforeWrite, options);
+  const key = JSON.stringify([method, url, data ?? null]);
+  const pending = inFlight.get(key);
+  if (pending) {
+    try {
+      pending.sameSession();
+      return pending.answer as Promise<T>;
+    } catch {
+      // Sent by a session that is gone: this is a new write.
+    }
+  }
+  const entry = { sameSession: sameSession(), answer: sendWrite<T>(method, url, data, beforeWrite, options) };
+  inFlight.set(key, entry);
+  const settle = () => {
+    if (inFlight.get(key) === entry) inFlight.delete(key);
+  };
+  void entry.answer.then(settle, settle);
+  return entry.answer;
 }
 
 export async function apiGet<T>(url: string): Promise<T> {
