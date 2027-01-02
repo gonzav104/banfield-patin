@@ -1,4 +1,5 @@
 import { TIPO_DISCLAIMER, tipoLabel } from '@/features/responsables/tipo';
+import { readLost } from '@/lib/api-error';
 import { ErrorBlock, LoadingBlock } from './FamilyStates';
 import { useAthleteResponsables } from './hooks';
 import type { FamilyIdentity } from './identity';
@@ -12,7 +13,7 @@ import { RESPONSABLES_EMPTY, RESPONSABLES_INTRO, RESPONSABLES_LOADING, RESPONSAB
 export function ResponsablesSection({ identity, athleteId }: { identity: FamilyIdentity; athleteId: string }) {
   const query = useAthleteResponsables(identity, athleteId);
   // A failed refresh (for example the 404 after the link was revoked) must not leave the previous list on screen: only the error is drawn.
-  const rows = query.isError ? undefined : query.data;
+  const rows = readLost(query) ? undefined : query.data;
   return (
     <section aria-labelledby="responsables-title" className="space-y-4 rounded-2xl border border-line bg-surface p-5">
       <div className="space-y-2">
@@ -22,7 +23,7 @@ export function ResponsablesSection({ identity, athleteId }: { identity: FamilyI
         <p className="text-sm leading-relaxed text-muted">{RESPONSABLES_INTRO}</p>
       </div>
       {query.isPending ? <LoadingBlock label={RESPONSABLES_LOADING} /> : null}
-      {query.isError ? <ErrorBlock error={query.error} onRetry={() => void query.refetch()} /> : null}
+      {readLost(query) ? <ErrorBlock error={query.error} onRetry={() => void query.refetch()} /> : null}
       {rows && rows.length === 0 ? <p className="text-sm text-muted">{RESPONSABLES_EMPTY}</p> : null}
       {rows && rows.length > 0 ? (
         <>

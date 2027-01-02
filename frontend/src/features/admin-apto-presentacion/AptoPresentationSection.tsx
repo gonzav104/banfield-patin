@@ -8,7 +8,7 @@ import { Status, type StatusTone } from '@/components/ui/status';
 import { formatDay, formatInstant } from '@/features/admin-licencias/format';
 import { ConfirmDialog } from '@/features/admin-temporadas/ConfirmDialog';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
-import { ApiError } from '@/lib/api-error';
+import { ApiError, readLost } from '@/lib/api-error';
 import { useOpenPresentation, usePresentation, useTransitionPresentation } from './hooks';
 import {
   ACTION_LABELS, ACTIONS_BY_STATE, NO_DATA_TEXT, NOT_OPENED_TEXT, OBSERVATION_LABEL, OPEN_ACTION, PRESENT_TEXT, PRESENT_TITLE, readErrorMessage, SECTION_TEXT,
@@ -35,7 +35,7 @@ export function AptoPresentationSection({ athleteId, seasonId }: { athleteId: st
   const sending = useRef(false);
   const busy = open.isPending || transition.isPending;
 
-  const notOpened = query.error !== null && ApiError.from(query.error).code === 'PRESENTACION_APTO_NO_ENCONTRADA';
+  const notOpened = query.data === null && !readLost(query);
   const presentation = query.data;
 
   function guard(write: (done: { onSuccess: () => void; onError: (error: unknown) => void; onSettled: () => void }) => void) {
@@ -70,7 +70,7 @@ export function AptoPresentationSection({ athleteId, seasonId }: { athleteId: st
             : <p className="text-sm">{writable ? NOT_OPENED_TEXT : 'La presentación del apto no se abrió.'}</p>}
           {writable ? <Button type="button" disabled={busy} onClick={() => guard((done) => open.mutate(undefined, done))}>{OPEN_ACTION}</Button> : null}
         </div>
-      ) : query.error ? (
+      ) : readLost(query) ? (
         <div className="space-y-3">
           <Alert tone="error">{readErrorMessage(ApiError.from(query.error))}</Alert>
           <Button variant="outline" onClick={() => void query.refetch()}>Reintentar</Button>

@@ -17,7 +17,10 @@ const isOnline = () => onlineManager.isOnline();
 /** The token read is public, changes nothing and is what every write asks for first; its answer updates the state by itself. */
 const checkServer = () => apiGet('/auth/csrf').catch(() => undefined);
 
-/** Reads again what failed, after making sure whose session this still is. Writes are never sent again. */
+/**
+ * Reads again what failed, the session first. When the connection itself returns, `refetchOnReconnect` may already have started
+ * reads before the session answers. Writes are never sent again.
+ */
 async function readAgain(queryClient: QueryClient): Promise<void> {
   await queryClient.refetchQueries({ queryKey: sessionKey, type: 'active' });
   await queryClient.refetchQueries({ type: 'active', predicate: (query) => query.state.status === 'error' });
@@ -46,16 +49,20 @@ export function ConnectionNotice() {
   useEffect(() => {
     if (!online || !silent) return undefined;
     let timer = 0;
+    let stopped = false; // a check may still be under way when this loop ends: it must not schedule another one
     const schedule = () => {
       timer = window.setTimeout(() => {
         checks.current += 1;
         void checkServer().then(() => {
-          if (isServerSilent()) schedule();
+          if (!stopped && isServerSilent()) schedule();
         });
       }, CHECK_DELAYS_MS[Math.min(checks.current, CHECK_DELAYS_MS.length - 1)]);
     };
     schedule();
-    return () => window.clearTimeout(timer);
+    return () => {
+      stopped = true;
+      window.clearTimeout(timer);
+    };
   }, [online, silent]);
 
   if (!down) return null;

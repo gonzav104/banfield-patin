@@ -5,7 +5,7 @@ import { AthleteNotFound } from '@/features/admin-deportistas/AthleteNotFound';
 import { AthleteStatusBadge } from '@/features/admin-deportistas/AthleteStatusBadge';
 import { useSession } from '@/features/auth/session';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
-import { ApiError } from '@/lib/api-error';
+import { ApiError, readLost } from '@/lib/api-error';
 import { isSafeId } from './api';
 import { useAthleteHeader, useSeasonCount, useSportsHistory } from './hooks';
 import {
@@ -61,7 +61,7 @@ function LoadLink({ athleteId }: { athleteId: string }) {
 /** An empty history: the school has no season at all, or it has some and this athlete has no data in any of them. */
 function EmptyHistory({ athlete }: { athlete: AthleteHeader }) {
   const seasons = useSeasonCount(true);
-  if (seasons.isError) return <ReadError error={ApiError.from(seasons.error)} onRetry={() => void seasons.refetch()} />;
+  if (readLost(seasons)) return <ReadError error={ApiError.from(seasons.error)} onRetry={() => void seasons.refetch()} />;
   if (seasons.data === undefined) return <LoadingBlock label={LOADING_TEXT} />;
   if (seasons.data === 0) return <Notice title={NO_SEASONS_TITLE}>{NO_SEASONS_TEXT}</Notice>;
   return (

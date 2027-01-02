@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { useFamilyAccount } from '@/features/familia/account';
 import { LoadingBlock, NoFamilyNotice } from '@/features/familia/FamilyStates';
 import { identityKey } from '@/features/familia/identity';
-import { ApiError } from '@/lib/api-error';
+import { ApiError, readLost } from '@/lib/api-error';
 import { AltaSolicitud } from './AltaSolicitud';
 import { GestionarSolicitud } from './GestionarSolicitud';
 import { EstadoSolicitud } from './EstadoSolicitud';
@@ -37,7 +37,7 @@ function Listado({ cuenta }: { cuenta: string }) {
     gcTime: 0,
   });
   if (consultas.isPending) return <LoadingBlock label="Cargando tus solicitudes…" />;
-  if (consultas.isError) return <ErrorSolicitudes error={consultas.error} reintentar={() => void consultas.refetch()} />;
+  if (!consultas.data || readLost(consultas)) return <ErrorSolicitudes error={consultas.error} reintentar={() => void consultas.refetch()} />;
   return (
     <>
       {alta
@@ -84,7 +84,7 @@ function Detalle({ cuenta, id }: { cuenta: string; id: string }) {
           {estado === 'OBSERVADA' && motivoDetalle && <p className="whitespace-pre-wrap break-words">{motivoDetalle}</p>}
         </RespuestaDelClub>
       )}
-      <GestionarSolicitud cuenta={cuenta} detalle={consulta.data} lecturaFallo={consulta.isError} />
+      <GestionarSolicitud cuenta={cuenta} detalle={consulta.data} lecturaFallo={consulta.isError} lecturaPerdida={readLost(consulta)} />
       {consulta.isError && <ErrorSolicitudes error={consulta.error} reintentar={() => void consulta.refetch()} />}
     </section>
   );

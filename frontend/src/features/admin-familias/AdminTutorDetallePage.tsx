@@ -9,7 +9,7 @@ import { useSession } from '@/features/auth/session';
 import { AthleteDocumentsSection } from '@/features/admin-deportistas/AthleteDocumentsSection';
 import { reviewQueueLink, reviewQueueState } from '@/features/admin-documentos-pendientes/review-queue';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
-import { ApiError } from '@/lib/api-error';
+import { ApiError, readLost } from '@/lib/api-error';
 import { isSafeFamilyId, isSafeTutorId } from './api';
 import { BackToListLink } from './FamilyNotFound';
 import { useTutorDetail } from './hooks';
@@ -117,7 +117,7 @@ function TutorScreen() {
   const tutor = useTutorDetail(validTutor ? tutorId : '', validFamily && validTutor);
 
   if (!validFamily || !validTutor) return <TutorNotFound familyId={validFamily ? id : undefined} />;
-  if (tutor.isError) {
+  if (readLost(tutor)) {
     const error = ApiError.from(tutor.error);
     if (isNotFound(error)) return <TutorNotFound familyId={id} />;
     return (

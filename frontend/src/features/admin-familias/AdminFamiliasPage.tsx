@@ -8,7 +8,7 @@ import { useSession } from '@/features/auth/session';
 import { Pagination } from '@/features/familia/Pagination';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
 import { useDebouncedValue } from '@/features/invitations/useDebouncedValue';
-import { ApiError } from '@/lib/api-error';
+import { ApiError, readLost } from '@/lib/api-error';
 import { FAMILY_PAGE_SIZE, SEARCH_MAX_LENGTH } from './api';
 import { FamilyMembers } from './FamilyMembers';
 import { FamilyStatusBadge } from './FamilyStatusBadge';
@@ -111,7 +111,7 @@ function FamilyList() {
       </FilterPanel>
 
       <section aria-label="Resultados" aria-busy={families.isFetching} className="space-y-3">
-        {families.isError ? (
+        {readLost(families) ? (
           <div className="space-y-3">
             <ReadFailure error={families.error} message={listErrorMessage(ApiError.from(families.error))} onRetry={() => void families.refetch()} />
           </div>
