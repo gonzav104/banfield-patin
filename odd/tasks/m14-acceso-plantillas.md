@@ -24,7 +24,7 @@ habilitadas, sin carga y al menos una plantilla de la escuela; ausente en el res
 
 - [x] T1 · S2-S8, S10 · inline · Servidor, OpenAPI, contrato documentado y pruebas de base. Commit `0355e61`
 - [x] T2 · S1-S3, S6, S9, S10 · inline · Menú, migas, regreso y estado vacío, con pruebas. Commit `286ccc7`
-- [ ] T3 · S1-S6, S10 · verificador independiente (solo worktrees) · Verificación hecha sobre `7ab8331`; ajuste `1ef31fb`; CI en curso.
+- [x] T3 · S1-S6, S10 · verificador independiente (solo worktrees) · Verificación hecha sobre `7ab8331`; ajuste `1ef31fb`; CI 18/18 sobre `c0bd197`.
 - [x] T4 · S9, S11 · inline · Demo navegable en `http://127.0.0.1:5174/api/__demo` (scripts en `banfield-patin-evidencias/9bis/u11/demo-plantillas/`, fuera del repositorio).
 
 ## Log
@@ -87,3 +87,6 @@ Observaciones que quedan a criterio del usuario, sin cambios:
 
 Demo: nueve escenarios recorridos en navegador a 1280, 820 y 390 px (menú, migas, regreso, primera carga, FAMILIA), sin desbordes ni errores de consola.
 
+### L4 — 2027-01-01 — CI y revisión nativa
+PR #209: 18/18 sobre `c0bd197`. `gentle-ai review assess` contra `f9916ed`: riesgo medio, `under_budget`; no corresponde revisión nativa y queda pendiente.
+Siguiente paso: aprobación visual del usuario. Sin integrar #202 a #206 ni #209.
