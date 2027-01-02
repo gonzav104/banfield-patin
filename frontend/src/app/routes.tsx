@@ -170,7 +170,10 @@ export function AppRoutes() {
             <Route path="/admin/competencias/nueva" element={<CompetenciaNuevaPage />} />
           </Route>
           <Route element={<ModuleRoute modules={['plantillas']} home="/admin" />}>
-            <Route path={TEMPLATES_PATH} element={<PlantillasPage />} />
+            {/* With the templates on, the address follows the same rule as the links that lead to it. */}
+            <Route element={<ModuleRoute modules={['accesoPlantillas']} home="/admin" />}>
+              <Route path={TEMPLATES_PATH} element={<PlantillasPage />} />
+            </Route>
           </Route>
           <Route path="/admin/*" element={<Navigate to="/admin" replace />} />
         </Route>

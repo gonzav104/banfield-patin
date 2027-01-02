@@ -88,6 +88,15 @@ describe('good-faith list', () => {
     expect(await screen.findByRole('link', { name: 'Plantillas de listas de buena fe' })).toHaveAttribute('href', `/admin/competencias/plantillas?temporada=s-1&tipo=${tipo}`);
   });
 
+  it('offers no way to the templates to an account with nothing to do there', async () => {
+    backend.modules = { accesoPlantillas: 'AUSENTE' };
+    stub([{ alcance: 'PLANTILLA', id: null, campo: 'temporada' }]);
+    open();
+    const missing = await screen.findByRole('list', { name: 'Datos faltantes' });
+    expect(within(missing).getByText('no hay una plantilla aprobada para la temporada')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Plantillas de listas de buena fe' })).toBeNull();
+  });
+
   it('confirms the revision on screen only after the dialog', async () => {
     stub();
     backend.override('post', `${LIST}/versiones`, { status: 200, body: { numero: 1, revision, participantes: 1, confirmadaEn: '2027-05-01T12:00:00Z' } });

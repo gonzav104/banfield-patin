@@ -59,6 +59,8 @@ export const ADMIN_SHELL: ShellConfig = {
         { to: '/admin/temporadas', label: 'Temporadas', icon: 'calendar-range' },
         { to: '/admin/empadronamiento', label: 'Empadronamiento', icon: 'clipboard-check' },
         { to: '/admin/competencias', label: 'Competencias', icon: 'trophy' },
+        // Its own entry only while «Competencias», which leads there, is not offered (see the shell's modules).
+        { to: TEMPLATES_PATH, label: TEMPLATES_TITLE, icon: 'archive' },
       ],
     },
     { id: 'sistema', title: 'Sistema', items: [{ to: '/admin/auditoria', label: 'Auditoría', icon: 'history' }] },

@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useState, type RefObject } from 'react';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import type { CompetitionType } from '@/features/admin-competencias/schemas';
@@ -47,7 +47,7 @@ function OtherType({ name, reason }: { name: string; reason: string }) {
   );
 }
 
-export function UploadTemplate({ seasonId, type, known, file, disabled, onFile, onStart, onOutcome, onUploaded }: {
+export function UploadTemplate({ seasonId, type, known, file, disabled, inputRef, onFile, onStart, onOutcome, onUploaded }: {
   seasonId: string;
   type: CompetitionType;
   /** Ids already on screen: the server answers with the same revision when the file was already uploaded. */
@@ -55,6 +55,8 @@ export function UploadTemplate({ seasonId, type, known, file, disabled, onFile, 
   /** The chosen file, waiting to be sent. */
   file: File | null;
   disabled: boolean;
+  /** The file picker, so that the empty list of revisions can open it. */
+  inputRef: RefObject<HTMLInputElement | null>;
   onFile: (file: File | null) => void;
   /** Something else begins: what the previous action left on screen is no longer true. */
   onStart: () => void;
@@ -62,12 +64,11 @@ export function UploadTemplate({ seasonId, type, known, file, disabled, onFile, 
   onUploaded: (revision: Revision) => void;
 }) {
   const id = useId();
-  const input = useRef<HTMLInputElement>(null);
   const [progress, setProgress] = useState(0);
   const upload = useTemplateWrite(uploadTemplate);
   const busy = disabled || upload.isPending;
 
-  const drop = () => { onFile(null); if (input.current) input.current.value = ''; };
+  const drop = () => { onFile(null); if (inputRef.current) inputRef.current.value = ''; };
   const choose = (selected: File | undefined) => {
     if (!selected) return; // the picker was cancelled: what was chosen stays
     onStart();
@@ -108,7 +109,7 @@ export function UploadTemplate({ seasonId, type, known, file, disabled, onFile, 
         {type === 'APM' ? <p className="max-w-prose text-sm text-muted">Conservá la hoja oculta del archivo oficial: es parte de la plantilla.</p> : null}
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <input id={`${id}-file`} ref={input} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={busy}
+        <input id={`${id}-file`} ref={inputRef} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={busy}
           aria-describedby={`${id}-help`} onChange={(event) => choose(event.target.files?.[0])} className="peer sr-only" />
         <label htmlFor={`${id}-file`} className={cn(PICKER, busy ? 'opacity-60' : 'cursor-pointer hover:bg-accent-soft')}><Icon name="files" />{file ? 'Elegir otro archivo' : 'Elegir el archivo'}</label>
         <Button variant={file ? 'primary' : 'outline'} disabled={!file || busy} loading={upload.isPending} onClick={send}>{upload.isPending ? null : <Icon name="upload" />}Cargar y validar</Button>

@@ -260,6 +260,11 @@ class PlantillasListaRuntimeDbTest {
 				String errorTemporada = Map.of("ajeno", "TEMPORADA_NO_ENCONTRADA", "familia", "ACCESO_DENEGADO", "apagado", "PLANTILLAS_DESHABILITADAS").get(caso.getKey());
 				String errorPlantilla = caso.getKey().equals("ajeno") ? "PLANTILLA_NO_ENCONTRADA" : errorTemporada;
 				falla(errorTemporada, () -> s.listar(quien, e.temporada()));
+				if (caso.getKey().equals("ajeno")) {
+					assertThat(s.disponibles(quien)).isEmpty();
+				} else {
+					falla(errorTemporada, () -> s.disponibles(quien));
+				}
 				falla(errorTemporada, () -> s.cargar(quien, e.temporada(), NACIONAL, oficial, SIN_DATOS));
 				falla(errorPlantilla, () -> s.original(quien, id, SIN_DATOS));
 				falla(errorPlantilla, () -> s.probar(quien, id, SIN_DATOS));

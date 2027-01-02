@@ -17,4 +17,5 @@ export const UNAVAILABLE: Partial<Record<ModuleKey, string>> = {
   perfil: 'Completar tus datos desde acá todavía no está habilitado.',
   adultos: 'Cargar adultos desde acá todavía no está habilitado.',
   plantillas: 'Las plantillas de la lista de buena fe no están disponibles.',
+  accesoPlantillas: 'No hay plantillas cargadas y la carga de archivos no está habilitada.',
 };

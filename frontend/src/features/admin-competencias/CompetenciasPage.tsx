@@ -1,4 +1,5 @@
 import { WhenActive } from '@/features/modulos/Modules';
+import { useModules } from '@/features/modulos/modules';
 import { ReadFailure } from '@/components/ui/read-failure';
 import { useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -61,6 +62,7 @@ function CompetitionRow({ competition, listSearch }: { competition: ListedCompet
 }
 
 export function CompetenciasPage() {
+  const templatesAccess = useModules().offered('accesoPlantillas');
   const [params, setParams] = useSearchParams();
   const filters = readListFilters(params);
   const seasons = useAllSeasons(true);
@@ -91,11 +93,11 @@ export function CompetenciasPage() {
           <p className="mt-2 text-muted">Creá competencias, convocá deportistas y seguí las confirmaciones.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <WhenActive module="plantillas">
+          {templatesAccess ? (
             <Button asChild variant="outline">
               <Link to={TEMPLATES_PATH}>{TEMPLATES_TITLE}</Link>
             </Button>
-          </WhenActive>
+          ) : null}
           <WhenActive module="competencias">
             <Button asChild>
               <Link to="/admin/competencias/nueva">Nueva competencia</Link>

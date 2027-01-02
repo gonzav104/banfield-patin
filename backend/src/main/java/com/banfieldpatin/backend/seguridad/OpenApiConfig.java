@@ -507,6 +507,7 @@ public class OpenApiConfig {
 					ruta(200, "403 CSRF_INVALIDO", "404 VERSION_NO_ENCONTRADA", "503 ALMACEN_NO_DISPONIBLE")),
 			// --- Plantillas de la lista (U10-BIS B2)
 			entry("GET /api/admin/lista-buena-fe/plantillas", ruta(200, "404 TEMPORADA_NO_ENCONTRADA", "503 PLANTILLAS_DESHABILITADAS")),
+			entry("GET /api/admin/lista-buena-fe/plantillas/disponibles", ruta(200, "503 PLANTILLAS_DESHABILITADAS")),
 			entry("POST /api/admin/lista-buena-fe/plantillas",
 					ruta(201, "404 TEMPORADA_NO_ENCONTRADA", "409 CONFLICTO_CONCURRENCIA", "413 ARCHIVO_DEMASIADO_GRANDE", "422 ARCHIVO_PELIGROSO",
 							"422 PLANTILLA_RECHAZADA", "429 CARGA_OCUPADA", "503 ALMACEN_NO_DISPONIBLE", "503 CARGA_NO_DISPONIBLE",
@@ -551,7 +552,8 @@ public class OpenApiConfig {
 					+ "y no se registran en logs ni auditoria. Solo con el token de MFA pendiente.",
 			"GET /api/modulos",
 			"Que modulos se ofrecen al rol y la escuela (o familia) de la sesion: ACTIVO (operacion habilitada) o CONSULTA "
-					+ "(apagada, el backend permite leer y hay datos). Una clave ausente no se ofrece. Solo informa: cada "
+					+ "(apagada, el backend permite leer y hay datos). Una clave ausente no se ofrece. accesoPlantillas (ADMIN): "
+					+ "ACTIVO si puede cargar plantillas, CONSULTA si solo puede leer las que ya hay. Solo informa: cada "
 					+ "operacion conserva su autorizacion. Cache-Control: no-store.",
 			DESCARGA_TUTOR,
 			"Descarga un DNI vigente de un tutor (ADMIN con MFA completo y cabecera CSRF); las mismas verificaciones, "

@@ -116,6 +116,12 @@ public class ModulosService {
 		siActivo(modulos, "plantillas", plantillas);
 		// Loading a template and generating its trial process a file; reading and activating one do not.
 		siActivo(modulos, "cargaPlantillas", plantillas && carga);
+		// What there is to do in the templates section: load one (ACTIVO, so the first is reachable) or only consult the stored
+		// ones (CONSULTA). Read only when loading is not possible.
+		if (plantillas) {
+			conConsulta(modulos, "accesoPlantillas", carga,
+					"SELECT 1 FROM gestion_patin.lista_plantilla WHERE escuela_id = :escuela", params);
+		}
 		// The only upload of the administration is the licence payment receipt, which also belongs to the enrolment flag.
 		conConsulta(modulos, "cargaDocumentos", carga && empadronamiento, """
 				SELECT 1 FROM gestion_patin.documento
