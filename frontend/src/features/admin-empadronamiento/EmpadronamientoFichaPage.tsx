@@ -12,7 +12,7 @@ import { AptoPresentationSection } from '@/features/admin-apto-presentacion/Apto
 import { ConfirmDialog } from '@/features/admin-temporadas/ConfirmDialog';
 import { useSession } from '@/features/auth/session';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
-import { ApiError } from '@/lib/api-error';
+import { ApiError, readLost } from '@/lib/api-error';
 import { schoolDateTime } from '@/lib/school-time';
 import { cn } from '@/lib/utils';
 import { forwardedListState, athleteDetailPath, withSheetState } from '@/features/admin-datos-deportivos/navigation';
@@ -247,10 +247,10 @@ function Ficha({ athleteId, seasonId }: { athleteId: string; seasonId: string })
   const checklist = useChecklist(athleteId, seasonId, true);
 
   const season = seasons.data?.find((s) => s.id === seasonId);
-  const notFound = (error: Error | null) => error !== null && ApiError.from(error).status === 404 && ApiError.from(error).code !== 'EMPADRONAMIENTO_NO_ENCONTRADO';
+  const notFound = (error: Error | null) => error !== null && ApiError.from(error).status === 404;
   const missing = notFound(header.error) || notFound(enrollment.error) || notFound(checklist.error) || (seasons.data !== undefined && season === undefined);
-  const notOpened = enrollment.error !== null && ApiError.from(enrollment.error).code === 'EMPADRONAMIENTO_NO_ENCONTRADO';
-  const readError = [header.error, seasons.error, checklist.error, notOpened ? null : enrollment.error].find((e) => e !== null && e !== undefined);
+  const notOpened = enrollment.data === null;
+  const readError = [header, seasons, checklist, enrollment].find(readLost)?.error;
 
   const state: unknown = useLocation().state;
   // Everything that brought the administrator here travels on; `procedure` marks the screens that come back to this one.

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Input } from '@/components/ui/field';
 import { commonErrorMessage } from '@/features/auth/messages';
-import { ApiError } from '@/lib/api-error';
+import { ApiError, readLost } from '@/lib/api-error';
 import { useFamilySearch } from './hooks';
 import { useDebouncedValue } from './useDebouncedValue';
 
@@ -32,7 +32,7 @@ export function FamilyPicker({ value, onChange, error }: FamilyPickerProps) {
         onChange={(event) => setSearch(event.target.value)}
         autoComplete="off"
       />
-      {families.isError ? (
+      {readLost(families) ? (
         <Alert tone="error">{commonErrorMessage(ApiError.from(families.error)) ?? 'No pudimos cargar las familias.'}</Alert>
       ) : families.isPending ? (
         <p role="status" className="text-sm text-muted">Buscando familias…</p>

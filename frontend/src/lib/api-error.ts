@@ -101,3 +101,11 @@ const isOutage = (error: unknown): boolean => {
  */
 export const readLost = (query: { isError: boolean; data: unknown; error: unknown }): boolean =>
   query.isError && (query.data === undefined || !isOutage(query.error));
+
+/** For a read whose «there is none yet» arrives as an error with its own code: that answer is data (`null`), like any other. */
+export const noneWhen =
+  (code: string) =>
+  (error: unknown): null => {
+    if (ApiError.from(error).code === code) return null;
+    throw error;
+  };

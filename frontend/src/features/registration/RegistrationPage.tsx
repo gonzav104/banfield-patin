@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { AuthShell } from '@/features/auth/AuthShell';
 import { commonErrorMessage } from '@/features/auth/messages';
-import { ApiError } from '@/lib/api-error';
+import { ApiError, readLost } from '@/lib/api-error';
 import { isInvitationUnavailable, registerFamily, validateInvitation, type RegistrationInput } from './api';
 import { RegistrationForm } from './RegistrationForm';
 import { readInvitationToken } from './token';
@@ -78,7 +78,7 @@ export function RegistrationPage() {
     );
   }
 
-  if (validation.isError) {
+  if (!validation.data || readLost(validation)) {
     if (isInvitationUnavailable(validation.error)) return <UnavailableInvitation missing={false} />;
     const error = ApiError.from(validation.error);
     return (

@@ -34,8 +34,8 @@ function FormularioCorreccion({ detalle, ejecutando, cerrar, guardar }: {
   );
 }
 
-export function GestionarSolicitud({ cuenta, detalle, lecturaFallo }: {
-  cuenta: string; detalle: DetalleSolicitud; lecturaFallo: boolean;
+export function GestionarSolicitud({ cuenta, detalle, lecturaFallo, lecturaPerdida }: {
+  cuenta: string; detalle: DetalleSolicitud; lecturaFallo: boolean; lecturaPerdida: boolean;
 }) {
   const cliente = useQueryClient();
   const [edicion, cambiarEdicion] = useState<{ tipo: Accion; inicial: DetalleSolicitud } | null>(null);
@@ -104,7 +104,8 @@ export function GestionarSolicitud({ cuenta, detalle, lecturaFallo }: {
   return (
     <div className="space-y-3">
       {mensaje && (mensaje.error ? <ErrorNotice>{mensaje.texto}</ErrorNotice> : <Alert tone="success">{mensaje.texto}</Alert>)}
-      {abierta && !lecturaFallo && (
+      {/* What is already open stays through an outage; nothing new is started over data that could not be read again. */}
+      {abierta && (edicion ? !lecturaPerdida : !lecturaFallo) && (
         edicion?.tipo === 'corregir' ? (
           <FormularioCorreccion detalle={edicion.inicial} ejecutando={ejecutando} cerrar={cerrar}
             guardar={(borrador) => resolver(edicion.inicial, { tipo: 'corregir', borrador })} />

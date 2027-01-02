@@ -13,7 +13,7 @@ import { INVALID_BIRTH_DATE } from '@/features/admin-deportistas/messages';
 import { TEMPLATES_PATH, TEMPLATES_TITLE } from '@/features/admin-plantillas/location';
 import { ConfirmDialog } from '@/features/admin-temporadas/ConfirmDialog';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
-import { ApiError } from '@/lib/api-error';
+import { ApiError, readLost } from '@/lib/api-error';
 import { saveFile } from '@/lib/save-file';
 import { formatDay, formatInstant } from './datetime';
 import { competitionsKey, useCompetition, useListVersions, useWrite } from './hooks';
@@ -399,8 +399,8 @@ function Content({ competitionId, preview, heading, onSaved }: {
 function Preparation({ competitionId, focusTitle }: { competitionId: string; focusTitle: () => void }) {
   const preview = useQuery({ queryKey: [...competitionsKey, competitionId, 'list-preview'], queryFn: () => getPreview(competitionId), gcTime: 0, retry: false });
   const heading = useQuery({ queryKey: [...competitionsKey, competitionId, 'list-heading'], queryFn: () => getHeading(competitionId), gcTime: 0, retry: false });
-  const error = preview.error ?? heading.error;
-  if (error) return <ReadFailure error={error} onRetry={() => { void preview.refetch(); void heading.refetch(); }} />;
+  const lost = [preview, heading].find(readLost);
+  if (lost) return <ReadFailure error={lost.error} onRetry={() => { void preview.refetch(); void heading.refetch(); }} />;
   if (!preview.data || !heading.data) return <LoadingBlock label="Preparando la lista…" />;
   return <Content competitionId={competitionId} preview={preview.data} heading={heading.data} onSaved={focusTitle} />;
 }

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
 import { useSession } from '@/features/auth/session';
 import { apiGet } from '@/lib/http';
+import { readLost } from '@/lib/api-error';
 
 export const modulesKey = ['modulos'] as const;
 
@@ -42,7 +43,8 @@ export function useModules(): Modules {
     refetchOnReconnect: false,
     retryOnMount: false, // a failed read is retried by the person, not by each screen that opens
   });
-  const status = query.isError ? 'error' : query.data ? 'ready' : 'loading';
+  // What was already read still holds through an outage: a screen with something typed is not taken away.
+  const status = readLost(query) ? 'error' : query.data ? 'ready' : 'loading';
   const stateOf = (key: ModuleKey) => (status === 'ready' ? query.data?.[key] : undefined);
   return {
     status,

@@ -20,7 +20,7 @@ import { nombreCompletoDe } from '@/features/responsables/referencias';
 import { tipoLabel } from '@/features/responsables/tipo';
 import { EstadoSolicitud, etiquetasEstadoAdmin } from '@/features/solicitudes-familia/EstadoSolicitud';
 import { estadoSolicitud } from '@/features/solicitudes-familia/lectura';
-import { ApiError } from '@/lib/api-error';
+import { ApiError, readLost } from '@/lib/api-error';
 import { claveAdminSolicitudes, consultarBandeja, consultarDetalleAdmin, esCorreccion, esCorreccionAdulto, esResponsabilidad,
   esTipoCorreccion, filtrosTipo, rutaAdminSolicitudes, uuidSolicitud, type DatosDeclarados, type DetalleAdminResponsabilidad,
   type DetalleAdminSolicitud, type FiltroTipo, type FiltrosBandeja, type TipoSolicitud } from './api';
@@ -104,7 +104,7 @@ function Bandeja({ cuenta }: { cuenta: string }) {
 
   // With one request type switched off, the filters stay so the other type remains reachable.
   const apagada = consulta.isError && banderaApagada(consulta.error);
-  if (consulta.isError && !apagada) return <ErrorAdmin error={consulta.error} reintentar={() => void consulta.refetch()} />;
+  if (!apagada && readLost(consulta)) return <ErrorAdmin error={consulta.error} reintentar={() => void consulta.refetch()} />;
   return (
     <div className="space-y-4">
       <FilterPanel label="Filtros de solicitudes" active={activos} columns="md:grid-cols-3">
@@ -272,7 +272,8 @@ function Detalle({ id, cuenta, vistaCuidadosa }: { id: string; cuenta: string; v
       ? fallo
       : <InfoSolicitud detalle={consulta.data} releer={() => void consulta.refetch()} />}
     <ResolverAdminSolicitud cuenta={cuenta} detalle={consulta.data} puedeConfirmarResponsabilidad={'referencias' in consulta.data && Boolean(consulta.data.referencias)}
-      lecturaBloqueada={consulta.isFetching || consulta.isError} accesoRetirado={accesoRetirado} />
+      lecturaBloqueada={consulta.isFetching || consulta.isError} lecturaPerdida={readLost(consulta)}
+      accesoRetirado={accesoRetirado} />
   </>;
 }
 

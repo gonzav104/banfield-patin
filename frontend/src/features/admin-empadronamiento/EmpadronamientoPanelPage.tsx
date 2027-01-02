@@ -13,7 +13,7 @@ import { useSession } from '@/features/auth/session';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
 import { Pagination } from '@/features/familia/Pagination';
 import { useDebouncedValue } from '@/features/invitations/useDebouncedValue';
-import { ApiError } from '@/lib/api-error';
+import { ApiError, readLost } from '@/lib/api-error';
 import { cn } from '@/lib/utils';
 import { PANEL_PAGE_SIZE, PANEL_SEARCH_MAX_LENGTH } from './api';
 import { usePanel } from './hooks';
@@ -129,7 +129,7 @@ function Panel() {
         ) : null}
       </header>
 
-      {seasons.isError ? (
+      {readLost(seasons) ? (
         <div className="space-y-3">
           <ReadFailure error={seasons.error} message={panelErrorMessage(ApiError.from(seasons.error))} onRetry={() => void seasons.refetch()} />
         </div>
@@ -187,7 +187,7 @@ function Panel() {
           </div>
 
           <section aria-label="Resultados" aria-busy={panel.isFetching} className="space-y-3">
-            {panel.isError ? (
+            {readLost(panel) ? (
               <div className="space-y-3">
                 <ReadFailure error={panel.error} message={panelErrorMessage(ApiError.from(panel.error))} onRetry={() => void panel.refetch()} />
               </div>
