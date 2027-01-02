@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
-import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
-import { AdminSeed, loginAdminUi, type SeededFamily } from './support/seed';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { AdminSeed, adminPageFrom, loginAdminUi, type SeededFamily } from './support/seed';
 
 /**
  * REAL flows of the administrative family list (FE-05 / U2, PR A): browser -> Vite proxy -> Spring backend -> PostgreSQL.
@@ -21,21 +21,14 @@ const TOTAL = 25;
 const INACTIVE = 25;
 const WITH_ATHLETE = 1;
 
-let browserRef: Browser;
 let adminContext: BrowserContext;
 let familyUser: SeededFamily;
 
-async function adminPage(): Promise<{ context: BrowserContext; page: Page }> {
-  const context = await browserRef.newContext({ baseURL: 'http://127.0.0.1:5173' });
-  const page = await context.newPage();
-  await loginAdminUi(page);
-  return { context, page };
-}
+const adminPage = () => adminPageFrom(adminContext);
 
 const rows = (page: Page) => page.getByRole('main').getByRole('listitem');
 
 test.beforeAll(async ({ browser }) => {
-  browserRef = browser;
   adminContext = await browser.newContext({ baseURL: 'http://127.0.0.1:5173' });
   await loginAdminUi(await adminContext.newPage());
   const seed = new AdminSeed(adminContext.request);

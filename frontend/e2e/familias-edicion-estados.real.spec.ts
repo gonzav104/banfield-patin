@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { expect, test, type APIRequestContext, type Browser, type BrowserContext, type Page } from '@playwright/test';
-import { AdminSeed, csrfHeaders, loginAdminUi, type SeededFamily } from './support/seed';
+import { AdminSeed, adminPageFrom, csrfHeaders, loginAdminUi, type SeededFamily } from './support/seed';
 import { adminCredentials } from './support/state';
 
 /**
@@ -19,7 +19,6 @@ test.describe.configure({ mode: 'serial' });
 const suffix = randomBytes(3).toString('hex');
 const name = (label: string) => `E2E ${label} ${suffix}`;
 
-let browserRef: Browser;
 let adminContext: BrowserContext;
 let seed: AdminSeed;
 let lockout: SeededFamily;
@@ -32,12 +31,7 @@ interface Stored {
   version: string;
 }
 
-async function adminPage(): Promise<{ context: BrowserContext; page: Page }> {
-  const context = await browserRef.newContext({ baseURL: 'http://127.0.0.1:5173' });
-  const page = await context.newPage();
-  await loginAdminUi(page);
-  return { context, page };
-}
+const adminPage = () => adminPageFrom(adminContext);
 
 /** What the backend really has, read through the admin API. */
 async function stored(id: string): Promise<Stored> {
@@ -70,7 +64,6 @@ async function familyLoginStatus(browser: Browser, user: SeededFamily): Promise<
 }
 
 test.beforeAll(async ({ browser }) => {
-  browserRef = browser;
   adminContext = await browser.newContext({ baseURL: 'http://127.0.0.1:5173' });
   await loginAdminUi(await adminContext.newPage());
   seed = new AdminSeed(adminContext.request);

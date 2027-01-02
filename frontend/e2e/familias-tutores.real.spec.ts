@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { dbQuery, hasDisposableDb } from './support/db';
-import { AdminSeed, csrfHeaders, loginAdminUi, syntheticDni, type SeededFamily } from './support/seed';
+import { AdminSeed, adminPageFrom, csrfHeaders, loginAdminUi, syntheticDni, type SeededFamily } from './support/seed';
 
 /**
  * REAL flows of the tutors inside the administrative family screens (FE-05 / U5-A: detail and creation): browser -> Vite proxy ->
@@ -24,7 +24,6 @@ const PHONE = '11 4444-0187';
 const EMAIL = `tutor.${suffix}@example.test`;
 const PII = [DNI, PHONE, EMAIL, '4444-0187'];
 
-let browserRef: Browser;
 let adminContext: BrowserContext;
 let seed: AdminSeed;
 let intruder: SeededFamily;
@@ -39,12 +38,7 @@ interface StoredFamily {
   tutores: { id: string; nombre: string; apellido: string }[];
 }
 
-async function adminPage(): Promise<{ context: BrowserContext; page: Page }> {
-  const context = await browserRef.newContext({ baseURL: 'http://127.0.0.1:5173' });
-  const page = await context.newPage();
-  await loginAdminUi(page);
-  return { context, page };
-}
+const adminPage = () => adminPageFrom(adminContext);
 
 /** What the backend really has, read through the admin API. */
 async function stored(id: string): Promise<StoredFamily> {
@@ -104,7 +98,6 @@ const accounts = () => countOf("SELECT 'USERS=' || count(*) FROM gestion_patin.u
 const invitations = () => countOf("SELECT 'INV=' || count(*) FROM gestion_patin.invitacion;", 'INV');
 
 test.beforeAll(async ({ browser }) => {
-  browserRef = browser;
   adminContext = await browser.newContext({ baseURL: 'http://127.0.0.1:5173' });
   await loginAdminUi(await adminContext.newPage());
   seed = new AdminSeed(adminContext.request);
