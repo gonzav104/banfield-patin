@@ -1,6 +1,6 @@
 # Fase 9-BIS · 08 · U11.1: hallazgos de la auditoría
 
-**Estado (27/12/2026):** auditoría terminada, a la espera de la revisión del responsable. No se cambió la aplicación.
+**Estado (29/12/2026):** auditoría aprobada; U11.2 y U11.3 integradas. El estado de cada hallazgo está al final. Las tablas describen lo encontrado el 27/12.
 
 ## Resumen
 | Gravedad | Cantidad | Qué se propone |
@@ -133,3 +133,25 @@ Antes de producción hace falta una pasada en un Android y un iPhone.
 | U11.3 | A4, M1, M2, M8, M9, M10, M12, los retoques bajos y lo que se apruebe de M7 y M14 |
 | U11.4 | M16, los circuitos C1 a C10 y los tres navegadores en la CI |
 | Aparte | M15, si se aprueba, en un PR propio de backend. M17, antes de producción |
+
+## Estado al 30/12/2026
+| Gravedad | Resueltos (en main) | Parciales o en PR | Pendientes | Deuda técnica | Fase 10 |
+| --- | --- | --- | --- | --- | --- |
+| Alta (4) | A1, A2, A4 | A3 (regresión, en PR) | — | — | — |
+| Media (17) | M1 a M5, M7 a M9, M11 a M13, M15 | M6 (parcial), M10 (en PR), M14 (FAMILIA en main; ADMIN en PR) | M16 (U11.4), M17 (solo diseño) | — | — |
+| Baja (18) | B1 a B11, B13, B14 | — | — | B15 a B18 | B12 |
+
+Un hallazgo «en PR» no cuenta como resuelto hasta que se integre.
+
+### M6 · Aviso de cambios sin guardar: parcial
+| Limitación | Qué hace falta | Recomendación |
+| --- | --- | --- |
+| El botón Atrás del navegador (y el gesto de volver) no avisa | La aplicación usa `BrowserRouter`; interceptarlo exige migrar a un router con datos | Deuda técnica: cambio transversal de navegación, fuera de esta unidad |
+| «Mis datos» y el alta o edición de otros adultos (FAMILIA) no avisan | Usar el mismo aviso que el resto de los formularios | Corrección chica de U11; requiere aprobación |
+| Tampoco avisan los formularios de resolución (solicitudes, convocados, revisión de documentos) ni los de datos de la lista | Revisar uno por uno cuáles tienen texto que vale la pena proteger | Decidir junto con la anterior |
+
+### Detectado al integrar (29/12/2026)
+- **A3:** tras un ingreso rechazado, al reintentar con un campo inválido el foco iba al aviso anterior. Corregido en su PR, con pruebas
+  permanentes para los dos accesos.
+- **M10:** áreas táctiles superpuestas, medidas en navegador (escritorio, celular y zoom 200 %): participaciones de la ficha (7 px),
+  auditoría (12 px) y vínculos (4 px). Corregidas en su PR; los E2E comprueban que no se crucen a 360, 390, 640 y 1280 px.
