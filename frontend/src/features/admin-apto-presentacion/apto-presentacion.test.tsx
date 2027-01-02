@@ -1,3 +1,4 @@
+import { tryToLeave, warnsBeforeLeaving } from '@/test/unsaved';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -113,5 +114,18 @@ describe('apto presentation inside the ficha (mock backend)', () => {
     await screen.findByText(/Todavía no/);
     expect(screen.queryByRole('region', { name: 'Presentación del apto físico' })).not.toBeInTheDocument();
     expect(backend.requests.filter((r) => /apto-presentacion/.test(r.url))).toHaveLength(0);
+  });
+});
+
+describe('unsaved changes (M6)', () => {
+  it('asks before leaving a typed observation', async () => {
+    const { season, athlete } = setup();
+    const section = await open(athlete.id, season.id);
+    const user = userEvent.setup();
+    await user.click(await within(section).findByRole('button', { name: 'Abrir la presentación' }));
+    const box = await within(section).findByRole('textbox');
+    expect(warnsBeforeLeaving()).toBe(false);
+    await user.type(box, 'Nota');
+    expect(await tryToLeave(user)).toBeInTheDocument();
   });
 });

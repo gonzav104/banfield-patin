@@ -1,3 +1,4 @@
+import { tryToLeave, warnsBeforeLeaving } from '@/test/unsaved';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -159,5 +160,22 @@ describe('tutor documents: upload and replacement', () => {
     await user.click(await within(front).findByRole('button', { name: 'Enviar' }));
     expect(await within(front).findByText('No encontramos este adulto. Volvé a tu familia.')).toBeInTheDocument();
     await waitFor(() => expect(backend.requests.filter((r) => r.method === 'get' && r.url.startsWith(docsUrl(TUTOR.id))).length).toBeGreaterThan(1));
+  });
+});
+
+describe('unsaved changes (M6)', () => {
+  it('asks before leaving a photo that was not sent, and not once it was', async () => {
+    backend.enableDocumentUpload();
+    renderApp(`/familia/tutores/${TUTOR.id}`);
+    const front = await slot('DNI – frente');
+    const user = userEvent.setup();
+    expect(warnsBeforeLeaving()).toBe(false);
+    await user.upload(within(front).getByLabelText('Sacar foto del DNI – frente'), photo());
+    const send = await within(front).findByRole('button', { name: 'Enviar' });
+    expect(await tryToLeave(user)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Seguir editando' }));
+    await user.click(send);
+    await within(front).findByText(/Documento enviado/);
+    expect(warnsBeforeLeaving()).toBe(false);
   });
 });

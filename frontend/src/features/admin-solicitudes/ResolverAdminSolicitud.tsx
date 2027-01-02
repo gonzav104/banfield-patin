@@ -1,8 +1,9 @@
+import { useUnsavedChangesGuard } from '@/features/admin-familias/useUnsavedChangesGuard';
 import { useModules } from '@/features/modulos/modules';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -46,12 +47,15 @@ function MotivoFormulario({ observar, estricto, inicial, alCambiar, ocupado, sin
   });
   const form = useForm({ resolver: zodResolver(esquema), defaultValues: inicial ?? { motivo: '', detalle: '' } });
   const { errors } = form.formState;
+  // A retained draft is the default value and still unsaved: compare with empty.
+  const guard = useUnsavedChangesGuard(Object.values(useWatch({ control: form.control })).some(Boolean));
   return (
     <form noValidate className="space-y-3" onSubmit={(e) => void form.handleSubmit(enviar)(e)}
       onChange={() => alCambiar(form.getValues())}>
       <FocusIfLost as="h3" active={estricto} className="font-bold">
         {observar ? 'Pedir correcciones' : 'Rechazar solicitud'}
       </FocusIfLost>
+      {guard.panel}
       <label htmlFor="motivo-resolucion" className="block text-sm font-semibold">Motivo</label>
       <select id="motivo-resolucion" {...form.register('motivo')} required disabled={ocupado} aria-invalid={Boolean(errors.motivo)}
         aria-describedby={errors.motivo ? 'error-motivo-resolucion' : undefined} className="min-h-11 w-full rounded-lg border border-line bg-surface px-2">
@@ -319,9 +323,14 @@ export function ResolverAdminSolicitud({ detalle, cuenta, lecturaBloqueada, lect
       const api = ApiError.from(error);
       // Any answer other than an unverifiable 401 settles what is known about the attempt: it is on screen.
       if (!(api.status === 401 && api.code === null)) nota.current = null;
-      // Nothing was applied and the same decision can still be sent: a careful draft is not thrown away.
-      const recuperable = cuidadosa && orden.accion !== 'CONFIRMAR' && orden.accion !== 'APROBAR'
-        && (api.kind === 'csrf' || api.status === 400 || error instanceof SesionSinVerificar);
+      // Written text (observation or rejection) survives any failure that does not say the request is stale, refused or
+      // switched off: no answer, a server error, an unreadable or unverifiable one, or (careful requests) a refusal the same text can repeat.
+      // Nothing is sent again by itself. Approvals and confirmations hold no text and are always decided again.
+      const recuperable = (orden.accion === 'OBSERVAR' || orden.accion === 'RECHAZAR')
+        && !(error instanceof SesionAdminCambiada) && !api.code?.startsWith('AUTOSERVICIO_')
+        && (api.status === null || api.status >= 500 || api.status === 429 || (api.status === 401 && api.code === null)
+          // Incorporation keeps its rule of starting over after a refused operation or value.
+          || (cuidadosa && (api.kind === 'csrf' || api.status === 400 || error instanceof SesionSinVerificar)));
       if (!recuperable) cambiarSeleccion(null);
       if (error instanceof SesionSinVerificar) {
         if (cuidadosa) nota.current = 'No pudimos confirmar tu sesión. No se envió nada.';
@@ -340,7 +349,7 @@ export function ResolverAdminSolicitud({ detalle, cuenta, lecturaBloqueada, lect
       if (api.code === 'AUTOSERVICIO_RESPONSABILIDADES_DESHABILITADO'
         || api.code === 'AUTOSERVICIO_CORRECCIONES_DESHABILITADO') apagarTipo(true);
       const rechazo = cuidadosa && api.kind === 'csrf' ? 'No pudimos validar la operación. Volvé a intentarlo.'
-        : recuperable ? 'El servidor no aceptó los datos. Revisalos antes de volver a enviar.' : undefined;
+        : cuidadosa && recuperable && api.status === 400 ? 'El servidor no aceptó los datos. Revisalos antes de volver a enviar.' : undefined;
       const avisos = adulto ? avisosAdulto : correccion ? avisosCorreccion : avisosPorCodigo;
       const texto = rechazo ?? (api.code ? avisos.get(api.code) : undefined) ?? (api.status === 409
         ? 'La solicitud cambió. Revisá los datos actualizados antes de volver a decidir.'
@@ -420,9 +429,7 @@ export function ResolverAdminSolicitud({ detalle, cuenta, lecturaBloqueada, lect
             <MotivoFormulario observar={seleccion.accion === 'OBSERVAR'} estricto={cuidadosa}
               ocupado={deCorreccion ? ocupado : bloqueado} sinEnvio={lecturaBloqueada}
               inicial={seleccion.borrador} volver={volver}
-              alCambiar={(borrador) => {
-                if (cuidadosa) cambiarSeleccion((actual) => actual && { ...actual, borrador });
-              }}
+              alCambiar={(borrador) => cambiarSeleccion((actual) => actual && { ...actual, borrador })}
               enviar={async (motivos) => {
               const motivoCodigo = motivosResolucion.parse(motivos.motivo);
               if (seleccion.accion === 'OBSERVAR') {

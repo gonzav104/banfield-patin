@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from '@/features/admin-familias/useUnsavedChangesGuard';
 import { commonErrorMessage } from '@/features/auth/messages';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
@@ -110,6 +111,7 @@ function DetallePorCuenta({ cuenta, id }: { cuenta: string; id: string }) {
   const panel = useRef<HTMLHeadingElement>(null);
   const aviso = useRef<HTMLDivElement>(null);
   useEffect(() => () => peticion.current?.abort(), []);
+  const salida = useUnsavedChangesGuard(decision?.accion === 'corregir' && decision.tipo !== query.data?.tipoDeclarado);
   useEffect(() => { if (mensaje?.error) aviso.current?.focus(); }, [mensaje]);
 
   const detalle = !query.isError && !query.isFetching ? query.data : undefined;
@@ -189,6 +191,7 @@ function DetallePorCuenta({ cuenta, id }: { cuenta: string; id: string }) {
     <section aria-labelledby="seguimiento-c4" className="space-y-3 rounded-2xl border border-line bg-surface p-4">
       <h2 id="seguimiento-c4" ref={panel} tabIndex={-1} className="text-lg font-bold">Estado de la solicitud</h2>
       {mensaje && <div ref={aviso} tabIndex={-1}><Alert tone={mensaje.error ? 'error' : 'success'}>{mensaje.texto}</Alert></div>}
+      {salida.panel}
       {!z.uuid().safeParse(id).success && <Alert tone="error">No encontramos la solicitud.</Alert>}
       {query.isFetching && <p role="status">Cargando el estado de la solicitud…</p>}
       {query.isError && <Alert tone="error">{ApiError.from(query.error).code === banderaApagadaC4 ? mensajeDe(query.error) : commonErrorMessage(ApiError.from(query.error)) ?? mensajeDe(query.error)}</Alert>}

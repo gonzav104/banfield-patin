@@ -1,4 +1,4 @@
-import { warnsBeforeLeaving } from '@/test/unsaved';
+import { warnsBeforeLeaving, tryToLeave } from '@/test/unsaved';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -245,5 +245,24 @@ describe('unsaved changes of a tariff (M6)', () => {
     await user.click(screen.getAllByRole('button', { name: 'Guardar el arancel' })[0]!);
     expect(await screen.findByText('Arancel guardado.')).toBeInTheDocument();
     await waitFor(() => expect(warnsBeforeLeaving()).toBe(false));
+  });
+});
+
+describe('unsaved changes (M6)', () => {
+  it('asks before leaving a chosen receipt, and not once the payment is recorded', async () => {
+    const { season, athlete } = setup();
+    backend.addLicense({ deportistaId: athlete.id, temporadaId: season.id, tipo: 'FEDERATIVA', estado: 'APROBADA' });
+    await openLicenses(athlete.id, season.id);
+    const user = userEvent.setup();
+    const picker = await screen.findByLabelText(/Comprobante de pago/);
+    expect(warnsBeforeLeaving()).toBe(false);
+    await user.upload(picker, pdf());
+    await screen.findByText('Archivo elegido: transferencia.pdf');
+    expect(await tryToLeave(user)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Seguir editando' }));
+    fireEvent.change(screen.getByLabelText('Fecha del pago'), { target: { value: '2026-12-01' } });
+    await user.click(screen.getByRole('button', { name: 'Registrar el pago' }));
+    await screen.findByText(/Pago completo registrado el/);
+    expect(warnsBeforeLeaving()).toBe(false);
   });
 });

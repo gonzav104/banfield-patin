@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
@@ -99,7 +99,7 @@ export function RegistrationPage() {
       variant="family"
       title="Creá tu cuenta"
       description={`Te invitaron a ${validation.data.escuelaNombre}. Completá tus datos para crear tu cuenta de familia.`}
-      footer={<a href="/login" className="inline-flex min-h-11 items-center font-semibold text-accent-fg underline">Ya tengo cuenta</a>}
+      footer={<Link to="/login" className="inline-flex min-h-11 items-center font-semibold text-accent-fg underline">Ya tengo cuenta</Link>}
     >
       <RegistrationForm
         token={token}

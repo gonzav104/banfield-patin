@@ -1,12 +1,12 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '@/app/App';
 import { AppProviders, createQueryClient } from '@/app/providers';
 import { sessionKey } from '@/features/auth/session';
 import type { FakeBackend } from '@/test/fakeBackend';
-import { admin, createBackend, renderApp, SHELL_READS } from '@/test/render';
+import { admin, createBackend, renderApp, SHELL_READS, TestRouter } from '@/test/render';
 
 // MOCK backend. Real-backend evidence lives in e2e/deportistas-datos-deportivos.real.spec.ts.
 let backend: FakeBackend;
@@ -45,10 +45,10 @@ function renderWithNavigation(path: string) {
   }
   render(
     <AppProviders client={queryClient}>
-      <MemoryRouter initialEntries={[path]}>
+      <TestRouter initialEntries={[path]}>
         <App />
         <NavigationProbe />
-      </MemoryRouter>
+      </TestRouter>
     </AppProviders>,
   );
   return {

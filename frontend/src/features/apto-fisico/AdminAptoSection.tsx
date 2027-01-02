@@ -87,7 +87,7 @@ export function AdminAptoSection({ athleteId }: { athleteId: string }) {
           <Button variant="outline" disabled={viewer.state.status === 'loading'} onClick={() => viewer.open(adminDoc)} aria-label="Abrir documento: Apto físico">Abrir documento</Button>
           {canReview(adminDoc, 'APROBADO') ? <Button disabled={busy} onClick={() => review.open(adminDoc, 'APROBADO')} aria-label="Aprobar documento: Apto físico">Aprobar</Button> : null}
           {canReview(adminDoc, 'OBSERVADO') ? <Button variant="outline" disabled={busy} onClick={() => review.open(adminDoc, 'OBSERVADO')} aria-label="Observar documento: Apto físico">Observar</Button> : null}
-          {correctable ? <Button variant="outline" disabled={busy} onClick={correction.start} aria-label="Corregir los datos del apto físico">Corregir los datos</Button> : null}
+          {correctable ? <Button variant="outline" disabled={busy} onClick={() => correction.start(doc)} aria-label="Corregir los datos del apto físico">Corregir los datos</Button> : null}
         </div>
       ) : null}
       {viewer.state.status === 'loading' ? <p role="status" className="text-sm text-muted">Abriendo el documento…</p> : null}
@@ -96,9 +96,10 @@ export function AdminAptoSection({ athleteId }: { athleteId: string }) {
           decisions={adminDoc && adminDoc.id === viewer.state.document.id ? REVIEW_ACTIONS.filter((action) => canReview(adminDoc, action)) : []}
           onReview={(action) => adminDoc && review.open(adminDoc, action)} />
       ) : null}
+      {review.unsavedPanel}
       {review.selection ? <DocumentReviewDialog document={review.selection.document} action={review.selection.action} draft={review.draft} pending={review.pending} onCancel={review.close} onConfirm={review.confirm} /> : null}
       {correction.open && doc ? (
-        <AptoCorrectionDialog document={doc} pending={correction.pending} error={correction.dialogError} onCancel={correction.close} onConfirm={(data) => correction.confirm(doc.id, doc.revision, data)} />
+        <AptoCorrectionDialog document={doc} pending={correction.pending} error={correction.dialogError} onCancel={correction.close} onConfirm={correction.confirm} />
       ) : null}
     </section>
   );

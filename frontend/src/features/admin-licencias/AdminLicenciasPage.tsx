@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from '@/features/admin-familias/useUnsavedChangesGuard';
 import { ModulesChecking, WhenActive } from '@/features/modulos/Modules';
 import { useModules } from '@/features/modulos/modules';
 import { ReadFailure } from '@/components/ui/read-failure';
@@ -66,6 +67,7 @@ function LicenseCard({ license, athleteId, seasonId, previous, onBusy, busy, sta
   const modules = useModules();
   const writable = modules.active('empadronamiento');
   const [reason, setReason] = useState('');
+  const guard = useUnsavedChangesGuard(observation !== '' || reason !== '');
   const [message, setMessage] = useState<string | null>(null);
   const [dialog, setDialog] = useState<{ kind: 'effective' | 'cancel'; version: string } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -137,6 +139,7 @@ function LicenseCard({ license, athleteId, seasonId, previous, onBusy, busy, sta
       </dl>
 
       {message && !stale ? <Alert tone="error">{message}</Alert> : null}
+      {dialog?.kind === 'cancel' ? null : guard.panel}
 
       {actions.length > 0 || unpaid ? (
         <div className={actions.length > 0 && unpaid ? 'grid items-start gap-4 lg:grid-cols-2' : 'grid gap-4'}>
@@ -197,6 +200,7 @@ function LicenseCard({ license, athleteId, seasonId, previous, onBusy, busy, sta
       {writable && dialog?.kind === 'cancel' ? (
         <ConfirmDialog title={CANCEL_TITLE} busy={busy} returnFocus={trigger.current} description={<p>{CANCEL_TEXT}</p>} onCancel={() => setDialog(null)}>
           {problem ? <Alert tone="error">{problem}</Alert> : null}
+          {guard.panel}
           <div>
             <label htmlFor={`reason-${license.id}`} className="mb-1 block text-sm font-semibold">{CANCEL_REASON_LABEL}</label>
             <Textarea id={`reason-${license.id}`} rows={3} maxLength={500} value={reason} disabled={busy} onChange={(e) => setReason(e.target.value)} />

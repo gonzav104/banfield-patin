@@ -1,3 +1,4 @@
+import { leaving, useUnsavedChangesGuard } from '@/features/admin-familias/useUnsavedChangesGuard';
 import { useModules } from '@/features/modulos/modules';
 import { ScreenHeading } from '@/app/screen-titles';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -22,7 +23,7 @@ import { formatDay, formatInstant } from './datetime';
 import { useDetailParams, type DetailTab } from './detail-params';
 import { useChanges, useCompetition, useConsolidated, useCurrentTotals, useListVersions, useWrite } from './hooks';
 import { backToListPath } from './list-params';
-import { FIELD_LABELS, REPEATED_REASON, STATE_LABELS, TYPE_LABELS, writeErrorMessage } from './messages';
+import { FIELD_LABELS, REPEATED_REASON, STATE_LABELS, TYPE_LABELS, keepsTypedText, writeErrorMessage } from './messages';
 import type { Change, Competition, CompetitionState } from './schemas';
 import { deadlinePassed, PagedList, ReadFailure, StateBadge, textareaClass, useDialog } from './ui';
 
@@ -114,24 +115,36 @@ function TransitionDialog({ competition, transition, trigger, onClose, onFailure
   const [motivo, setMotivo] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const [version] = useState(competition.version);
+  const [failure, setFailure] = useState<string | null>(null);
   const run = useWrite((observed: string) => changeState(competition.id, transition, observed, transition === 'cancelar' ? motivo.trim() : undefined));
+
+  const guard = useUnsavedChangesGuard(motivo !== '' && !run.isSuccess);
 
   function submit(observed: string) {
     if (run.isPending) return;
     if (transition === 'cancelar' && motivo.trim() === '') return setProblem('Escribí el motivo.');
+    setFailure(null);
     run.mutate(observed, {
       onSuccess: onClose,
       onError: (error) => {
+        // Only the cancellation has typed text to keep.
+        if (transition === 'cancelar' && keepsTypedText(error)) return setFailure(writeErrorMessage(error));
         onFailure(writeErrorMessage(error));
         onClose();
       },
     });
   }
 
+  // Closing a kept dialog leaves its warning on the page: the attempt may have been applied.
+  function cancel() {
+    if (failure) onFailure(failure);
+    onClose();
+  }
+
   const confirm = (observed: string) => <Button disabled={run.isPending} onClick={() => submit(observed)}>{texts.confirm}</Button>;
 
   return (
-    <ConfirmDialog title={texts.title} busy={run.isPending} returnFocus={trigger} onCancel={onClose} description={<p className="text-sm">{texts.text}</p>}>
+    <ConfirmDialog title={texts.title} busy={run.isPending} returnFocus={trigger} onCancel={cancel} description={<p className="text-sm">{texts.text}</p>}>
       {transition === 'cerrar' ? <ClosingTotals competitionId={competition.id} onReady={confirm} /> : null}
       {transition === 'finalizar' ? <ConfirmedVersions competitionId={competition.id} /> : null}
       {transition === 'cancelar' && competition.estado === 'CERRADA' ? <p className="text-sm">Tampoco se podrán generar nuevas versiones de la lista de buena fe.</p> : null}
@@ -143,6 +156,8 @@ function TransitionDialog({ competition, transition, trigger, onClose, onFailure
           {problem ? <p id="cancel-problem" role="alert" className="text-sm font-medium text-red-800">{problem}</p> : null}
         </div>
       ) : null}
+      {guard.panel}
+      {failure ? <Alert tone="error">{failure}</Alert> : null}
       {transition === 'cerrar' ? null : confirm(version)}
     </ConfirmDialog>
   );
@@ -212,6 +227,7 @@ function Detail({ id }: { id: string }) {
   const [saved, setSaved] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const dialog = useDialog<Transition>();
+  const selectionGuard = useUnsavedChangesGuard(selected.size > 0);
   const title = useRef<HTMLHeadingElement>(null);
   const state = query.data?.estado;
   const writable = useModules().active('competencias'); // read-only (M14): data and history, no actions
@@ -284,6 +300,7 @@ function Detail({ id }: { id: string }) {
         <Progress state={competition.estado} />
         {hint ? <p className="text-sm"><span className="font-semibold">Próximo paso: </span>{hint}</p> : null}
         {editable || !writable ? null : <Alert>{competition.estado === 'CERRADA' ? 'Los datos y las inscripciones ya no se modifican.' : 'Esta competencia es de solo lectura: conserva su listado y sus datos.'}</Alert>}
+        {selectionGuard.panel}
         {failure ? <Alert tone="error">{failure}</Alert> : null}
         {saved ? <Alert tone="success">Cambios guardados.</Alert> : null}
         {editable || transitions.length > 0 ? (
@@ -304,10 +321,10 @@ function Detail({ id }: { id: string }) {
       ) : null}
       {totals ? (
         <section aria-label="Resumen de la convocatoria">
-          <TotalsList totals={totals} cancelled={competition.estado === 'CANCELADA'} onPick={(response) => show({ tab: 'inscripciones', response })} />
+          <TotalsList totals={totals} cancelled={competition.estado === 'CANCELADA'} onPick={(response) => leaving(() => show({ tab: 'inscripciones', response }))} />
         </section>
       ) : null}
-      <Tabs label="Secciones de la competencia" value={tab} onValueChange={(next) => show({ tab: next as DetailTab })}
+      <Tabs label="Secciones de la competencia" value={tab} onValueChange={(next) => { if (next !== tab) leaving(() => show({ tab: next as DetailTab })); }}
         items={sections.map((section) => ({ id: section, label: SECTION_LABELS[section], content: section === tab ? content[section]() : null }))} />
 
       {writable && dialog.open ? (

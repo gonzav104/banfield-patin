@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from '@/features/admin-familias/useUnsavedChangesGuard';
 import { ModulesChecking } from '@/features/modulos/Modules';
 import { useModules } from '@/features/modulos/modules';
 import { useRef, useState } from 'react';
@@ -34,6 +35,7 @@ export function AptoPresentationSection({ athleteId, seasonId }: { athleteId: st
   const trigger = useRef<HTMLElement | null>(null);
   const sending = useRef(false);
   const busy = open.isPending || transition.isPending;
+  const unsaved = useUnsavedChangesGuard(observation !== '');
 
   const notOpened = query.data === null && !readLost(query);
   const presentation = query.data;
@@ -62,6 +64,7 @@ export function AptoPresentationSection({ athleteId, seasonId }: { athleteId: st
       </div>
       <p className="text-sm text-muted">{SECTION_TEXT}</p>
       {message ? <Alert tone="error">{message}</Alert> : null}
+      {unsaved.panel}
       {query.isPending ? (
         <LoadingBlock label="Cargando la presentación del apto…" />
       ) : notOpened ? (

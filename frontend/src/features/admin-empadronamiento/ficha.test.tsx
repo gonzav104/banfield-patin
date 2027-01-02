@@ -1,3 +1,4 @@
+import { tryToLeave, warnsBeforeLeaving } from '@/test/unsaved';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
@@ -338,5 +339,17 @@ describe('enrollment ficha while another account reads its modules (M14)', () =>
     expect(screen.queryByText('La presentación del apto no se abrió.')).not.toBeInTheDocument();
     modules.release();
     await waitFor(() => expect(screen.queryByText(CHECKING)).not.toBeInTheDocument());
+  });
+});
+
+describe('unsaved changes (M6)', () => {
+  it('asks before leaving a typed observation of the procedure', async () => {
+    const { season, athlete } = setup({ estado: 'PENDIENTE' });
+    await openFicha(athlete.id, season.id);
+    const user = userEvent.setup();
+    const box = await screen.findByLabelText(/^Observación/);
+    expect(warnsBeforeLeaving()).toBe(false);
+    await user.type(box, 'Nota');
+    expect(await tryToLeave(user)).toBeInTheDocument();
   });
 });

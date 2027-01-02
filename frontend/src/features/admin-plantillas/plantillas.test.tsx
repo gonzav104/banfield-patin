@@ -1,3 +1,4 @@
+import { tryToLeave, warnsBeforeLeaving } from '@/test/unsaved';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -589,5 +590,17 @@ describe('good-faith list templates', () => {
     open();
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Revisión 1' })).toBeNull();
+  });
+});
+
+describe('unsaved changes (M6)', () => {
+  it('asks before leaving a chosen file that was not sent', async () => {
+    list(none);
+    open(`?temporada=${season.id}&tipo=NACIONAL`);
+    const picker = await screen.findByLabelText(/^Elegir/);
+    const user = userEvent.setup();
+    expect(warnsBeforeLeaving()).toBe(false);
+    await user.upload(picker, new File(['x'], 'plantilla.xlsx', { type: XLSX }));
+    expect(await tryToLeave(user)).toBeInTheDocument();
   });
 });

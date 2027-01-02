@@ -1,4 +1,5 @@
-import { MemoryRouter, useNavigate } from 'react-router-dom';
+import { tryToLeave, warnsBeforeLeaving } from '@/test/unsaved';
+import { useNavigate } from 'react-router-dom';
 import { App } from '@/app/App';
 import { AppProviders, createQueryClient } from '@/app/providers';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -8,7 +9,7 @@ import { sessionKey } from '@/features/auth/session';
 import { getAthleteLinks } from './api';
 import { athleteLinksKey, familyAthletesKey } from './hooks';
 import type { FakeBackend } from '@/test/fakeBackend';
-import { admin, createBackend, renderApp } from '@/test/render';
+import { admin, createBackend, renderApp, TestRouter } from '@/test/render';
 let backend: FakeBackend;
 beforeEach(() => {
   backend = createBackend(); backend.signIn(admin.email);
@@ -141,10 +142,17 @@ describe('family athlete selection and linking', () => {
     const held = backend.hold('post', endpoint); const button = modal().getByRole('button', { name: 'Confirmar vinculación' });
     fireEvent.click(button); fireEvent.click(button); await waitFor(() => expect(posts()).toHaveLength(1)); expect(button).toBeDisabled(); held.release(); await screen.findByText(/Vinculación confirmada:/);
   });
+  it('does not hold the person while the link is being sent: leaving is allowed, as in every other save', async () => {
+    const { user, endpoint } = await start(); await select(user); await prepare(user);
+    expect(warnsBeforeLeaving()).toBe(true);
+    const held = backend.hold('post', endpoint); await confirm(user); await waitFor(() => expect(posts()).toHaveLength(1));
+    expect(warnsBeforeLeaving()).toBe(false);
+    held.release(); expect(await screen.findByText(/Vinculación confirmada:/)).toBeInTheDocument();
+  });
   it('keeps the pending lock across route unmount/remount', async () => {
     const data = seed(); const client = createQueryClient();
     function Navigator() { const navigate = useNavigate(); return <><button onClick={() => { void navigate('/admin/familias'); }}>Salir prueba</button><button onClick={() => { void navigate(`/admin/familias/${data.family.id}`); }}>Volver prueba</button><App /></>; }
-    render(<AppProviders client={client}><MemoryRouter initialEntries={[`/admin/familias/${data.family.id}`]}><Navigator /></MemoryRouter></AppProviders>);
+    render(<AppProviders client={client}><TestRouter initialEntries={[`/admin/familias/${data.family.id}`]}><Navigator /></TestRouter></AppProviders>);
     const user = userEvent.setup(); await user.click(await screen.findByRole('button', { name: 'Vincular deportistas' })); await screen.findByRole('checkbox', { name: /Persona 0/ }); await select(user); await prepare(user);
     const held = backend.hold('post', data.endpoint); await confirm(user); await waitFor(() => expect(posts()).toHaveLength(1));
     await user.click(screen.getByRole('button', { name: 'Salir prueba' })); await user.click(screen.getByRole('button', { name: 'Volver prueba' }));
@@ -160,7 +168,7 @@ describe('family athlete selection and linking', () => {
   it('stops preparation on a late read after changing family resource', async () => {
     const data = seed(); const next = backend.addFamily('Familia destino'); const client = createQueryClient();
     function Navigator() { const navigate = useNavigate(); return <><button onClick={() => { void navigate(`/admin/familias/${next.id}`); }}>Otra familia prueba</button><App /></>; }
-    render(<AppProviders client={client}><MemoryRouter initialEntries={[`/admin/familias/${data.family.id}`]}><Navigator /></MemoryRouter></AppProviders>);
+    render(<AppProviders client={client}><TestRouter initialEntries={[`/admin/familias/${data.family.id}`]}><Navigator /></TestRouter></AppProviders>);
     const user = userEvent.setup(); await user.click(await screen.findByRole('button', { name: 'Vincular deportistas' })); await screen.findByRole('checkbox', { name: /Persona 0/ }); await select(user); await select(user, 'Persona 1');
     const held = backend.hold('get', `/admin/deportistas/${data.athletes[0]!.id}/vinculos`);
     await user.click(screen.getByRole('button', { name: 'Revisar selección' }));
@@ -217,4 +225,13 @@ describe('family athlete selection and linking', () => {
     expect(queryClient.getQueryState(athleteLinksKey(athletes[0]!.id))?.isInvalidated).toBe(false); expect(screen.queryByRole('dialog')).not.toBeInTheDocument(); expect(posts()).toHaveLength(1);
   });
 
+});
+
+describe('unsaved changes (M6)', () => {
+  it('asks before leaving athletes selected to be linked', async () => {
+    const { user } = await start();
+    expect(warnsBeforeLeaving()).toBe(false);
+    await select(user);
+    expect(await tryToLeave(user)).toBeInTheDocument();
+  });
 });

@@ -1,3 +1,4 @@
+import { tryToLeave, warnsBeforeLeaving } from '@/test/unsaved';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { QueryClient } from '@tanstack/react-query';
@@ -515,5 +516,27 @@ describe('revisión administrativa de DNI', () => {
     await act(() => { held.release(); return Promise.resolve(); });
     expect(queryClient.getQueryData(['admin', 'athlete-documents', athlete.id])).toBeUndefined();
     expect(screen.queryByText('Documento aprobado.')).not.toBeInTheDocument();
+  });
+});
+
+describe('unsaved changes (M6)', () => {
+  it('asks before leaving a half-written observation, and keeps asking after it could not be confirmed', async () => {
+    const document = backend.seedDocument(athlete.id, { tipo: 'DNI_DEPORTISTA_FRENTE', estado: 'CARGADO' });
+    await openDetail();
+    const user = userEvent.setup();
+    await user.click(await within(section()).findByRole('button', { name: 'Observar documento: DNI – frente' }));
+    const dialog = screen.getByRole('dialog');
+    expect(warnsBeforeLeaving()).toBe(false);
+    await user.type(within(dialog).getByLabelText('Motivo de la observación'), 'Borrosa');
+    const panel = await tryToLeave(user);
+    expect(dialog).toContainElement(panel);
+    await user.click(within(panel).getByRole('button', { name: 'Seguir editando' }));
+
+    backend.override('post', `/admin/deportistas/${athlete.id}/documentos/${document.id}/revision`, 'network');
+    await user.click(within(dialog).getByRole('button', { name: 'Confirmar observación' }));
+    expect(await screen.findByText(/No se pudo confirmar la revisión/)).toBeInTheDocument();
+    // The dialog closed but the reason is kept: it is still unsaved work.
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(await tryToLeave(user)).toBeInTheDocument();
   });
 });

@@ -1,3 +1,4 @@
+import { tryToLeave, warnsBeforeLeaving } from '@/test/unsaved';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -357,5 +358,28 @@ describe('alta switched off (M14)', () => {
     expect(await screen.findByText('El alta de responsables no está habilitada por el momento.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Agregar responsable' })).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});
+
+describe('unsaved changes (M6)', () => {
+  it('asks before leaving a tutor chosen for a new responsibility', async () => {
+    const { athlete } = seed();
+    open(athlete.id);
+    const dialog = await openAlta();
+    const radio = await within(dialog).findByRole('radio', { name: /Ana Alvarez/ });
+    expect(warnsBeforeLeaving()).toBe(false);
+    await userEvent.click(radio);
+    expect(dialog).toContainElement(await tryToLeave(userEvent.setup()));
+  });
+
+  it('asks before leaving a change of type that was not confirmed', async () => {
+    const s = seed();
+    backend.addResponsable(s.athlete.id, s.family.id, { nombre: 'Ana', apellido: 'Alvarez', tipo: 'MADRE', tutorId: s.ana.id });
+    open(s.athlete.id);
+    await userEvent.click(await screen.findByRole('button', { name: 'Cambiar tipo: Ana Alvarez' }));
+    const dialog = screen.getByRole('dialog');
+    expect(warnsBeforeLeaving()).toBe(false);
+    await userEvent.selectOptions(within(dialog).getByRole('combobox'), 'PADRE');
+    expect(dialog).toContainElement(await tryToLeave(userEvent.setup()));
   });
 });

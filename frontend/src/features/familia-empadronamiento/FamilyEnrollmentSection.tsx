@@ -10,13 +10,14 @@ import { REQUIREMENT_LABELS } from '@/features/admin-empadronamiento/messages';
 import { DOCUMENTS_SECTION_ID } from '@/features/familia/DocumentsSection';
 import { ErrorBlock, LoadingBlock } from '@/features/familia/FamilyStates';
 import type { FamilyIdentity } from '@/features/familia/identity';
+import { leaving } from '@/features/admin-familias/useUnsavedChangesGuard';
 import { SeasonSelect } from '@/features/familia/SeasonSelect';
 import { StatusBadge } from '@/features/familia/StatusBadge';
 import { useFamilyEnrollment } from './hooks';
 import { FederationDocuments, goToFederationDocument, isFederationDocument, type UnfinishedUploads } from './FederationDocuments';
 import { LicensesBlock } from './LicensesBlock';
 import {
-  CONFIRMED_ON, DONE_REQUIREMENTS, NO_REQUIREMENTS, PENDING_REQUIREMENTS, PRESENTED_ON, PROCEDURE_LABELS, PROCEDURE_TEXTS, PROCEDURE_TONES, REQUIREMENTS_HELP, REQUIREMENTS_TITLE,
+  CONFIRMED_ON, DONE_REQUIREMENTS, ENROLLMENT_SEASON_VIEW, NO_REQUIREMENTS, PENDING_REQUIREMENTS, PRESENTED_ON, PROCEDURE_LABELS, PROCEDURE_TEXTS, PROCEDURE_TONES, REQUIREMENTS_HELP, REQUIREMENTS_TITLE,
   REQUIREMENT_STATE_LABELS, REQUIREMENT_STATE_TONES, SECTION_INTRO, SECTION_LOADING, SECTION_TITLE, progressText, ASK_CORRECTION, GO_TO_APTO, GO_TO_CONTACT, GO_TO_DOCUMENTS, SEASON_LOCKED, UPLOAD_DOCUMENT, UPLOAD_NEW_DOCUMENT,
 } from './messages';
 import type { FamilyEnrollment, FamilyRequirement } from './schemas';
@@ -200,7 +201,7 @@ export function FamilyEnrollmentSection({ identity, athleteId, birthDateMissing 
         <p className="text-sm leading-relaxed text-muted">{SECTION_INTRO}</p>
       </div>
       {seasons.isError ? <ErrorBlock error={seasons.error} onRetry={() => void seasons.refetch()} /> : null}
-      <SeasonSelect options={options} value={seasonId} onChange={setChosen} lockedReason={unfinished.length > 0 ? SEASON_LOCKED : null} />
+      <SeasonSelect options={options} value={seasonId} onChange={(id) => leaving(() => setChosen(id), ENROLLMENT_SEASON_VIEW)} lockedReason={unfinished.length > 0 ? SEASON_LOCKED : null} />
       {seasonId && enrollment.isPending ? <LoadingBlock label={SECTION_LOADING} /> : null}
       {seasonId && enrollment.isError ? <ErrorBlock error={enrollment.error} onRetry={() => void enrollment.refetch()} /> : null}
       {enrollment.data && seasonId ? <Detail key={seasonId} data={enrollment.data} identity={identity} athleteId={athleteId} uploadOff={uploadOff} birthDateMissing={birthDateMissing} onUnfinished={onUnfinished} /> : null}

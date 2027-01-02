@@ -1,3 +1,4 @@
+import { tryToLeave, warnsBeforeLeaving } from '@/test/unsaved';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -243,5 +244,29 @@ describe('Tutores por verificar (mock backend)', () => {
     // The backend always sends the state: a tutor the club loaded is VERIFICADO (origen ADMIN), never «observed» or «declared».
     expect(screen.getByText('Identidad verificada')).toBeInTheDocument();
     expect(screen.queryByText(/Datos observados|Datos declarados|Motivo que ve la familia/)).not.toBeInTheDocument();
+  });
+});
+
+describe('unsaved changes (M6)', () => {
+  it('asks before leaving a half-written observation, and not once it was sent', async () => {
+    backend.addAdult('fam-a', { nombre: 'Ana', apellido: 'Pérez' });
+    await open();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Observar a Ana Pérez' }));
+    expect(warnsBeforeLeaving()).toBe(false);
+    await user.type(screen.getByLabelText('Qué tiene que corregir la familia'), 'Falta');
+    expect(await tryToLeave(user)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Seguir editando' }));
+    await user.click(screen.getByRole('button', { name: 'Enviar observación' }));
+    await screen.findByText('Listo: la familia va a ver tu observación.');
+    expect(warnsBeforeLeaving()).toBe(false);
+  });
+
+  it('asks before leaving a selection of people to verify', async () => {
+    backend.addAdult('fam-a', { nombre: 'Ana', apellido: 'Pérez' });
+    await open();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('checkbox', { name: 'Seleccionar a Ana Pérez' }));
+    expect(await tryToLeave(user)).toBeInTheDocument();
   });
 });

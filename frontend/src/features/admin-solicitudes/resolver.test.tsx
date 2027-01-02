@@ -1,6 +1,7 @@
+import { tryToLeave, warnsBeforeLeaving } from '@/test/unsaved';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { describe, afterEach, beforeEach, expect, it } from 'vitest';
 import { apiGet } from '@/lib/http';
 import { admin, createBackend, family, renderApp } from '@/test/render';
 
@@ -143,4 +144,31 @@ it('relee el contador aunque la resolución falle porque la solicitud cambió', 
   await userEvent.click(screen.getByRole('button', { name: 'Confirmar creación y vínculo' }));
   expect(await screen.findByText('La solicitud cambió. Revisá los datos actualizados antes de volver a decidir.')).toBeVisible();
   await waitFor(() => expect(lecturas()).toBeGreaterThan(antes));
+});
+
+describe('unsaved changes (M6)', () => {
+  it('asks before leaving a half-written resolution', async () => {
+    await abrir();
+    await userEvent.click(screen.getByRole('button', { name: 'Pedir correcciones' }));
+    expect(warnsBeforeLeaving()).toBe(false);
+    await userEvent.type(screen.getByLabelText('Qué debe corregir la familia'), 'Revisá');
+    expect(await tryToLeave(userEvent.setup())).toBeInTheDocument();
+  });
+});
+
+describe('typed text after a recoverable failure', () => {
+  it.each<[string, 'network' | { status: number; body: object }]>([
+    ['a network failure', 'network'], ['a server error', { status: 500, body: {} }],
+  ])('keeps the written observation after %s and does not resend it', async (_what, reply) => {
+    backend.override('post', ruta + '/resolucion', reply);
+    await abrir();
+    await userEvent.click(screen.getByRole('button', { name: 'Pedir correcciones' }));
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Motivo' }), 'DATOS_INCOMPLETOS');
+    await userEvent.type(screen.getByLabelText('Qué debe corregir la familia'), 'Revisá el apellido');
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar observación' }));
+    expect(await screen.findByText(/No pudimos confirmar el resultado/)).toBeVisible();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Enviar observación' })).toBeEnabled());
+    expect(screen.getByLabelText('Qué debe corregir la familia')).toHaveValue('Revisá el apellido');
+    expect(escrituras()).toHaveLength(1);
+  });
 });

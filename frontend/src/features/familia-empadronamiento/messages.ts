@@ -91,3 +91,6 @@ export const NO_AMOUNT = 'Sin importe registrado';
 export const PAYMENT_LABEL = 'Pago';
 export const PAID_ON = 'Pago completo registrado el';
 export const NOT_PAID = 'Pago pendiente';
+
+/** The view the season picker of the family switches (see `leaving`). */
+export const ENROLLMENT_SEASON_VIEW = 'enrollment-season';

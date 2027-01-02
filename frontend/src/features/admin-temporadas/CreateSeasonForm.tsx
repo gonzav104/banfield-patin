@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from '@/features/admin-familias/useUnsavedChangesGuard';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -27,6 +28,7 @@ export function CreateSeasonForm({ disabled, refresh }: { disabled: boolean; ref
   const writePending = useSeasonWritePending();
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const busy = mutation.isPending || writePending || checking;
+  const guard = useUnsavedChangesGuard(text !== '');
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -74,6 +76,7 @@ export function CreateSeasonForm({ disabled, refresh }: { disabled: boolean; ref
   return (
     <section aria-labelledby="create-season-heading" data-feedback-scope className="space-y-4 rounded-2xl border border-line bg-surface p-5">
       <h2 id="create-season-heading" className="text-lg font-bold">{CREATE_HEADING}</h2>
+      {guard.panel}
       <form noValidate onSubmit={submit} className="space-y-4" aria-busy={busy}>
         <Field label={YEAR_LABEL} hint={YEAR_HINT} inputMode="numeric" autoComplete="off" value={text} error={fieldError || undefined}
           disabled={busy} onChange={(event) => { setText(event.target.value); setFieldError(''); }} />

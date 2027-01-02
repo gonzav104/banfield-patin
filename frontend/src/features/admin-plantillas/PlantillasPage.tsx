@@ -8,6 +8,7 @@ import { TYPE_LABELS } from '@/features/admin-competencias/messages';
 import { typeSchema, type CompetitionType } from '@/features/admin-competencias/schemas';
 import { useAllSeasons } from '@/features/admin-datos-deportivos/hooks';
 import type { Season } from '@/features/admin-datos-deportivos/schemas';
+import { leaving } from '@/features/admin-familias/useUnsavedChangesGuard';
 import { useSession } from '@/features/auth/session';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
 import { ApiError, isAccessDenied } from '@/lib/api-error';
@@ -106,7 +107,7 @@ function SeasonTemplates({ season, current, seasons, asked, onType }: {
       ) : null}
       {season.id === current.id && seasons.some((s) => s.anio < season.anio) && templates.data.every((t) => t.revisiones.length === 0)
         ? <EarlierTemplates season={season} seasons={seasons} /> : null}
-      <Tabs label="Tipo de competencia" value={type} disabled={busy} onValueChange={(id) => onType(id as CompetitionType)}
+      <Tabs label="Tipo de competencia" value={type} disabled={busy} onValueChange={(id) => { if (id !== type) onType(id as CompetitionType); }}
         items={TYPES.map((tipo) => ({ id: tipo, label: TYPE_LABELS[tipo]!, content: tipo === type ? <div key={tipo}>{panel(tipo)}</div> : null }))} />
     </div>
   );
@@ -124,7 +125,7 @@ function TemplatesScreen() {
   // A season of the address that does not exist is ignored.
   const season = read ? sorted.find((s) => s.id === params.get('temporada')) ?? sorted.find((s) => s.id === openedOn) ?? current : undefined;
   // Only a type somebody chose goes to the address: otherwise each season opens on what it has.
-  const go = (temporada: string, tipo: CompetitionType | undefined) => setParams(tipo ? { temporada, tipo } : { temporada });
+  const go = (temporada: string, tipo: CompetitionType | undefined) => leaving(() => setParams(tipo ? { temporada, tipo } : { temporada }));
   return (
     <div className="max-w-7xl space-y-3">
       <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">

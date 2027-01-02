@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from '@/features/admin-familias/useUnsavedChangesGuard';
 import { useEffect, useId, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -42,6 +43,8 @@ export function DocumentReviewDialog({ document, action, draft = '', draftDates 
     defaultValues: { motivo: draft, ...draftDates },
   });
   const expiry = watch('fechaVencimiento');
+  // A draft handed back by a failed attempt is still unsaved, so this compares with empty and not with the defaults.
+  const guard = useUnsavedChangesGuard((observing && watch('motivo') !== '') || (withDates && (watch('fechaEmision') !== '' || expiry !== '')));
 
   useEffect(() => {
     const element = dialog.current;
@@ -70,6 +73,7 @@ export function DocumentReviewDialog({ document, action, draft = '', draftDates 
           {observing && document.estado === 'APROBADO' ? 'Esta decisión revoca la aprobación del documento. ' : null}
           {observing ? 'La familia podrá leer el motivo de la observación.' : withDates ? WADA_DATES_HELP : 'Confirmá que el documento cumple los requisitos.'}
         </p>
+        {guard.panel}
         {observing ? (
           <div className="space-y-1">
             <label htmlFor={reason} className="block text-sm font-semibold">Motivo de la observación</label>

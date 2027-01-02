@@ -1,3 +1,4 @@
+import { tryToLeave, warnsBeforeLeaving } from '@/test/unsaved';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -280,5 +281,17 @@ describe('licenses page while another account reads its modules (M14)', () => {
     expect(await screen.findByText('Comprobando qué funciones están disponibles…')).toBeInTheDocument();
     modules.release();
     expect(await screen.findByRole('button', { name: 'Registrar licencia' })).toBeInTheDocument();
+  });
+});
+
+describe('unsaved changes (M6)', () => {
+  it('asks before leaving a typed federation observation', async () => {
+    const { season, athlete } = setup(() => [{ tipo: 'FEDERATIVA', estado: 'SOLICITADA' }]);
+    await openPage(athlete.id, season.id);
+    const user = userEvent.setup();
+    const box = await screen.findByLabelText(/Observación/);
+    expect(warnsBeforeLeaving()).toBe(false);
+    await user.type(box, 'Falta');
+    expect(await tryToLeave(user)).toBeInTheDocument();
   });
 });

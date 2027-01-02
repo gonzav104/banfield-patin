@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from '@/features/admin-familias/useUnsavedChangesGuard';
 import { ModulesChecking } from '@/features/modulos/Modules';
 import { useModules } from '@/features/modulos/modules';
 import { useId, useRef, useState, type FormEvent } from 'react';
@@ -112,16 +113,20 @@ function HeadingForm({ competitionId, heading, onError, onSaved }: {
 }) {
   const [organizer, setOrganizer] = useState(heading.organizador ?? '');
   const [label, setLabel] = useState(heading.categoriaEncabezado ?? '');
+  // What the server last accepted, until the reread replaces this form.
+  const [saved, setSaved] = useState([heading.organizador ?? '', heading.categoriaEncabezado ?? '']);
+  const guard = useUnsavedChangesGuard(organizer !== saved[0] || label !== saved[1], { insideView: true });
   const write = useWrite(() => saveHeading(competitionId, {
     organizador: organizer.trim() || null, categoriaEncabezado: label.trim() || null, versionEsperada: heading.version,
   }));
   function submit(event: FormEvent) {
     event.preventDefault();
     onError(null);
-    write.mutate(undefined, { onSuccess: () => onSaved('Encabezado guardado.'), onError: (e) => onError(errorText(e)) });
+    write.mutate(undefined, { onSuccess: () => { setSaved([organizer, label]); onSaved('Encabezado guardado.'); }, onError: (e) => onError(errorText(e)) });
   }
   return (
     <form onSubmit={submit} className="grid gap-3 rounded-2xl border border-line bg-surface p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+      {guard.panel ? <div className="sm:col-span-3">{guard.panel}</div> : null}
       <label className="text-sm font-semibold">Organizador
         <input className={inputClass} maxLength={150} value={organizer} onChange={(e) => setOrganizer(e.target.value)} />
       </label>
@@ -145,6 +150,9 @@ function StaffForm({ competitionId, role, current, onError, onSaved }: {
   const [dni, setDni] = useState(current?.dni ?? '');
   const [birth, setBirth] = useState(current?.fechaNacimiento ?? '');
   const [birthError, setBirthError] = useState(false);
+  const typed = JSON.stringify([last, first, dni, birth]);
+  const [saved, setSaved] = useState(typed);
+  const guard = useUnsavedChangesGuard(typed !== saved, { insideView: true });
   const birthRef = useRef<HTMLInputElement>(null);
   const birthErrorId = useId();
   const own = current?.origen === 'COMPETENCIA';
@@ -156,7 +164,7 @@ function StaffForm({ competitionId, role, current, onError, onSaved }: {
   const restore = useWrite(() => restoreStaff(competitionId, role, current?.version ?? '0'));
   const run = (competition: boolean) => {
     onError(null);
-    write.mutate(competition, { onSuccess: () => onSaved(`${ROLE_NAMES[role]} guardado.`), onError: (e) => onError(errorText(e)), onSettled: dialog.close });
+    write.mutate(competition, { onSuccess: () => { setSaved(typed); onSaved(`${ROLE_NAMES[role]} guardado.`); }, onError: (e) => onError(errorText(e)), onSettled: dialog.close });
   };
   const dialog = useDialog<true>();
   const withValidBirth = (action: () => void) => {
@@ -172,6 +180,7 @@ function StaffForm({ competitionId, role, current, onError, onSaved }: {
     <fieldset className="space-y-3 rounded-2xl border border-line bg-surface p-4">
       <legend className="px-1 font-bold">{ROLE_NAMES[role]}</legend>
       <p className="text-sm text-muted">{current ? (own ? 'Solo para esta competencia' : 'Predeterminado del club') : 'Sin designar'}</p>
+      {guard.panel}
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="text-sm font-semibold">Apellido<input className={inputClass} value={last} onChange={(e) => setLast(e.target.value)} /></label>
         <label className="text-sm font-semibold">Nombre<input className={inputClass} value={first} onChange={(e) => setFirst(e.target.value)} /></label>
@@ -212,16 +221,19 @@ function CategoryControl({ competitionId, participant: p, onError, onSaved }: { 
     setDraft(null);
   }
   const value = draft ?? saved;
+  const [sent, setSent] = useState<string | null>(null);
+  const guard = useUnsavedChangesGuard(value !== saved && value !== sent, { insideView: true });
   const write = useWrite(() => setCategory(competitionId, p.convocatoriaId, value || null, p.version));
   const name = fullName(p);
   function submit() {
     if (write.isPending) return;
     onError(null);
     select.current?.focus(); // the button leaves once it is saved
-    write.mutate(undefined, { onSuccess: () => onSaved(`Categoría de ${name} guardada.`), onError: (e) => onError(errorText(e)) });
+    write.mutate(undefined, { onSuccess: () => { setSent(value); onSaved(`Categoría de ${name} guardada.`); }, onError: (e) => onError(errorText(e)) });
   }
   return (
     <div className="space-y-2">
+      {guard.panel}
       <select ref={select} aria-label={`Categoría de ${name}`} aria-busy={write.isPending || undefined} className={selectClass} value={value} onChange={(e) => { if (!write.isPending) setDraft(e.target.value); }}>
         <option value="">{p.categoriaCalculada ? `Por edad: ${CATEGORY_LABELS[p.categoriaCalculada]}` : 'Sin categoría por edad'}</option>
         {CATEGORIES.map((c) => <option key={c} value={c}>Excepción: {CATEGORY_LABELS[c]}</option>)}

@@ -57,3 +57,6 @@ export function remainingText(until: string, today: string = schoolToday()): str
   if (days === 0) return 'Vence hoy.';
   return days === 1 ? 'Queda 1 día.' : `Quedan ${days} días.`;
 }
+
+/** The view the season picker of the family switches (see `leaving`). */
+export const APTO_SEASON_VIEW = 'apto-season';

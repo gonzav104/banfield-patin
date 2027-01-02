@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from '@/features/admin-familias/useUnsavedChangesGuard';
 import { useModules } from '@/features/modulos/modules';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -56,6 +57,8 @@ export function AltaResponsable({ athleteId, athleteActive, disabled, onDone }: 
   const pendingBlocked = pendingAttempt(linkIdentity(client), athleteId) !== undefined;
 
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  // A choice not sent yet, or a request whose outcome is unknown: the latter's key lives in memory and a reload would lose it.
+  const guard = useUnsavedChangesGuard(open && (step.name === 'choose' ? selected !== '' : step.name === 'confirm' || step.request !== null));
 
   function openDialog() {
     returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -137,6 +140,7 @@ export function AltaResponsable({ athleteId, athleteActive, disabled, onDone }: 
       {open ? (
         <ConfirmDialog title={ADD_TITLE} busy={busy} returnFocus={returnFocus.current} onCancel={close}
           description={<p className="text-sm text-muted">{TIPO_DISCLAIMER}</p>}>
+          {guard.panel}
           {step.name === 'choose' ? (
             <div className="space-y-4">
               {candidates.isPending ? <p role="status">{ADD_CANDIDATES_LOADING}</p> : null}

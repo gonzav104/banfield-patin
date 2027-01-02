@@ -30,13 +30,13 @@ E2E reales con `.github/scripts/frontend-e2e.sh` y CI.
   adecuación reglamentaria 2027, Fase 9-TER ni Fase 10. No actives banderas ni despliegues.»
 
 ## Tasks
-- [ ] T1 · S1, S2 · inline · Conexión. Rama `fix/9bis-u11-4-conexion`
-- [ ] T2 · S3 · inline · M6. Rama apilada sobre T1 (comparten formularios)
-- [ ] T3 · S4 · delegada (paralela a T1, superficie de backend y pruebas) · M16. Rama `test/9bis-u11-4-intermitentes`
-- [ ] T4 · S5 · inline · Reparto de grupos de CI. Rama `ci/9bis-u11-4-grupos`
+- [x] T1 · S1, S2 · inline · Conexión. Rama `fix/9bis-u11-4-conexion` · PR #213 · `09558d4`, `0280acf`, `1bdc4c7` · verificación independiente pendiente
+- [x] T2 · S3 · delegada (contexto) · M6, apilada sobre T1 · `1528a42`, `78b69c0` · verificación independiente pendiente
+- [x] T3 · S4 · delegada · M16. Rama `test/9bis-u11-4-intermitentes` · PR #211 · `c9b5a6e`, `74d34ef`, `6536add` · `V5OperacionDbTest` sin causa demostrada
+- [ ] T4 · S5 · inline · Reparto de grupos de CI. Rama `ci/9bis-u11-4-grupos` · PR #212 · falta la medición «después» en CI
 - [ ] T5 · S6 · por definir con la tabla de cobertura · Circuitos C1 a C10, sobre T4
 - [ ] T6 · S6 · inline · Firefox y WebKit
-- [ ] T7 · S7, S9 · inline · Checklist manual y registro de M17
+- [x] T7 · S7, S9 · inline · Checklist manual y registro de M17 · rama `docs/9bis-u11-4-pruebas-manuales` · `9e9199b`
 - [ ] T8 · S10 · inline · Demo, tiempos de CI e informe
 
 ## Log
@@ -64,3 +64,7 @@ Causas comprobadas en el código:
 - Existente actualizada por el cambio de regla: el lote de tutores ahora dice «No pudimos confirmar…» cuando el envío no tiene respuesta.
 - Risk: item 3 (configuración de consultas y mensajes compartidos por todas las pantallas), item 4 (recuperación y orden de relecturas).
 - `main` tras #210 (`65f6e37`): CI 9/9.
+- L4 (02/01/2027). T2: enrutador de datos, un solo `useBlocker` para Atrás, guards en los formularios pendientes y diálogos que conservan el texto ante errores recuperables. Vitest 2846/2846. Navegador real: Atrás, «Seguir editando», recarga, descartar y sin cambios, en ADMIN y FAMILIA.
+- L5. T3: causas de `Page crashed` (pestaña navegada mientras cargaba) y de `SupabaseAlmacenLecturaTest` (cierre sin cuerpo). Otras cinco intermitencias ya estaban corregidas en `main`. El tope de 50 de vínculos superaba 5 s con carga: la preparación ya no simula el puntero.
+- L6. T4: la causa del tiempo era ingresar como ADMIN en cada prueba (47 esperas de código de 30 s). Grupo 1 local con la configuración nueva: 184/184. Antes en `main`: 21 min 42 s, 25 min 50 s y 3 min 59 s.
+- L7. El shim de Docker de las herramientas locales borra `herramientas/e2epg`, que es la base de la demo M14: para correr E2E se usa una copia con otro directorio y una red aislada.

@@ -67,6 +67,11 @@ export function isUncertain(error: ApiError): boolean {
   return error.kind === 'network' || error.kind === 'server' || error.kind === 'unknown' || error.kind === 'unavailable';
 }
 
+/** Nothing says what was typed is outdated or not allowed: the dialog keeps it. */
+export function keepsTypedText(error: ApiError): boolean {
+  return isUncertain(error) || error.kind === 'csrf' || error.status === 429;
+}
+
 /** Fixed texts per error code: the backend message is never echoed. */
 export function writeErrorMessage(error: ApiError): string {
   switch (error.code) {

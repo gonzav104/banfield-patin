@@ -1,3 +1,4 @@
+import { tryToLeave, warnsBeforeLeaving } from '@/test/unsaved';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -292,5 +293,20 @@ describe('completing the registration (mock backend)', () => {
     document.body.innerHTML = '';
     renderApp(`/registro/invitacion#${token}`);
     expect(await screen.findByRole('heading', { name: UNAVAILABLE })).toBeInTheDocument();
+  });
+});
+
+describe('unsaved changes (M6)', () => {
+  it('asks before leaving a half-filled account, and not once it was created', async () => {
+    const token = backend.seedInvitation({ status: 'PENDIENTE' });
+    renderApp(`/registro/invitacion#${token}`);
+    await screen.findByLabelText(/^Nombre/);
+    expect(warnsBeforeLeaving()).toBe(false);
+    const user = await fillRegistration();
+    expect(await tryToLeave(user)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Seguir editando' }));
+    await user.click(screen.getByRole('button', { name: 'Crear mi cuenta' }));
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/login'));
+    expect(warnsBeforeLeaving()).toBe(false);
   });
 });

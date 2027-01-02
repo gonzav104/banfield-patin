@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { leaving } from '@/features/admin-familias/useUnsavedChangesGuard';
 import { Button } from '@/components/ui/button';
 import { ErrorBlock, LoadingBlock } from '@/features/familia/FamilyStates';
 import { PRIVACY_NOTE } from '@/features/familia/DocumentsSection';
@@ -8,7 +9,7 @@ import type { FamilyIdentity } from '@/features/familia/identity';
 import { AptoSummary } from './AptoSummary';
 import { AptoUploadForm } from './AptoUploadForm';
 import { useFamilyApto, useFamilySeasons } from './hooks';
-import { APTO_INFORMATIVE, APTO_TITLE, AVAILABILITY_UNKNOWN, NO_SEASONS_FAMILY, SEASON_LABEL, UPLOAD_DISABLED } from './messages';
+import { APTO_INFORMATIVE, APTO_SEASON_VIEW, APTO_TITLE, AVAILABILITY_UNKNOWN, NO_SEASONS_FAMILY, SEASON_LABEL, UPLOAD_DISABLED } from './messages';
 import type { Apto, SeasonOption } from './schemas';
 import { useAptoUpload } from './use-apto-upload';
 
@@ -59,7 +60,7 @@ export function FamilyAptoSection({ identity, athleteId }: { identity: FamilyIde
       {seasons.isPending ? <LoadingBlock label="Cargando el apto físico…" /> : null}
       {seasons.isError ? <ErrorBlock error={seasons.error} onRetry={() => void seasons.refetch()} /> : null}
       {seasons.data && options.length === 0 ? <p className="text-sm">{NO_SEASONS_FAMILY}</p> : null}
-      <SeasonSelect options={options} value={seasonId} onChange={setChosen} label={SEASON_LABEL} />
+      <SeasonSelect options={options} value={seasonId} onChange={(id) => leaving(() => setChosen(id), APTO_SEASON_VIEW)} label={SEASON_LABEL} />
       {seasonId && apto.isPending ? <LoadingBlock label="Cargando el apto físico…" /> : null}
       {seasonId && apto.isError ? <ErrorBlock error={apto.error} onRetry={() => void apto.refetch()} /> : null}
       {apto.data && seasonId ? (

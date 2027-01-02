@@ -1,8 +1,9 @@
+import { warnsBeforeLeaving } from '@/test/unsaved';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { describe, afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api-error';
 import { apiWrite } from '@/lib/http';
 import { ResponsabilidadesFamiliaPage } from './ResponsabilidadesFamiliaPage';
@@ -33,7 +34,7 @@ const abierta = {
 
 function abrir() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-  return render(<QueryClientProvider client={client}><DetalleResponsabilidadPropia cuenta="a:f" id={id} /></QueryClientProvider>);
+  return render(<QueryClientProvider client={client}><MemoryRouter><DetalleResponsabilidadPropia cuenta="a:f" id={id} /></MemoryRouter></QueryClientProvider>);
 }
 
 beforeEach(() => {
@@ -96,7 +97,7 @@ it('descarta una lectura previa que termina después del cambio de cuenta', asyn
   get.mockImplementationOnce(() => new Promise((resolver) => { entregarAnterior = resolver; }));
   const cliente = new QueryClient();
   const portal = (cuenta: string) => <QueryClientProvider client={cliente}>
-    <DetalleResponsabilidadPropia cuenta={cuenta} id={id} />
+    <MemoryRouter><DetalleResponsabilidadPropia cuenta={cuenta} id={id} /></MemoryRouter>
   </QueryClientProvider>;
   const vista = render(portal('anterior:f'));
   await waitFor(() => expect(get).toHaveBeenCalledTimes(1));
@@ -146,4 +147,15 @@ it('abre un detalle desde la lista con el teclado y sin consultar fichas', async
   // Only the own list: names travel in the responses, so neither the family nor an athlete sheet is read.
   expect(listar.mock.calls.map((llamada: unknown[]) => llamada[0]))
     .toEqual(['/familia/solicitudes/responsabilidades?page=0&size=20']);
+});
+
+describe('unsaved changes (M6)', () => {
+  it('warns before leaving a changed type that was not sent', async () => {
+    const usuario = userEvent.setup();
+    abrir();
+    await usuario.click(await screen.findByRole('button', { name: 'Corregir tipo declarado' }));
+    expect(warnsBeforeLeaving()).toBe(false);
+    await usuario.selectOptions(screen.getByRole('combobox', { name: 'Tipo de responsabilidad' }), 'PADRE');
+    expect(warnsBeforeLeaving()).toBe(true);
+  });
 });

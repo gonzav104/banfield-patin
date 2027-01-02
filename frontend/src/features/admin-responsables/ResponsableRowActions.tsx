@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from '@/features/admin-familias/useUnsavedChangesGuard';
 import { useId, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Alert } from '@/components/ui/alert';
@@ -43,6 +44,7 @@ export function ResponsableRowActions({ athleteId, row, disabled, onDone }: { at
   const tipoId = useId();
   const busy = update.isPending || revoke.isPending || pending;
   const name = `${row.nombreTutor} ${row.apellidoTutor}`;
+  const guard = useUnsavedChangesGuard(mode === 'edit' && tipo !== observed.tipo);
 
   function openDialog(next: Mode) {
     if (sending.current || busy || disabled) return;
@@ -90,6 +92,7 @@ export function ResponsableRowActions({ athleteId, row, disabled, onDone }: { at
         <ConfirmDialog title={mode === 'edit' ? EDIT_TITLE : REVOKE_TITLE} busy={busy} returnFocus={returnFocus.current}
           onCancel={() => { if (!sending.current) setMode(null); }}
           description={<><p className="break-words font-semibold">{name}</p>{mode === 'revoke' ? <p>{REVOKE_EXPLAIN}</p> : <p className="text-sm text-muted">Tipo actual: {tipoLabel(observed.tipo)}.</p>}</>}>
+          {guard.panel}
           {issue ? <Alert tone="error">{issue.message}</Alert> : null}
           {!issue && mode === 'edit' ? (
             <div className="space-y-1">
