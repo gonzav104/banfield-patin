@@ -6,6 +6,7 @@ import { Alert } from '@/components/ui/alert';
 import { Icon } from '@/components/ui/icon';
 import { TooltipProvider, useTooltip } from '@/components/ui/tooltip';
 import { commonErrorMessage } from '@/features/auth/messages';
+import { leavingEverything } from '@/features/admin-familias/useUnsavedChangesGuard';
 import { useLogout } from '@/features/auth/session';
 import { cn } from '@/lib/utils';
 import { AccountMenu, Identity, type ShellAccount } from './AccountMenu';
@@ -74,6 +75,11 @@ export function AppShell({ config, account, logoutRedirect, notice, contentWidth
   const pendingBehindMenu = drawer && !open
     ? config.groups.reduce((total, group) => total + group.items.reduce((sum, item) => sum + (item.badge ?? 0), 0), 0)
     : 0;
+  // What is typed is lost by signing out: asked first. An expired session redirects on its own, without asking.
+  const signOut = () => {
+    setOpen(false); // the question is on the page, behind the phone menu
+    leavingEverything(() => logout.mutate());
+  };
   const logoutError = logout.error ? (commonErrorMessage(logout.error) ?? 'No pudimos cerrar la sesión. Intentá de nuevo.') : null;
 
   return (
@@ -82,7 +88,7 @@ export function AppShell({ config, account, logoutRedirect, notice, contentWidth
       <a href="#contenido" className="fixed left-3 top-3 z-[80] inline-flex min-h-11 -translate-y-[200%] items-center rounded-lg bg-surface px-4 font-bold focus:translate-y-0">Saltar al contenido</a>
       <div className="flex min-h-dvh">
         {drawer ? (
-          <ShellAside {...{ config, account, compact, drawer, drawerOpen: open, isOpen, setFlag, fold, panelRef: panel, logout: { run: () => logout.mutate(), pending: logout.isPending } }} />
+          <ShellAside {...{ config, account, compact, drawer, drawerOpen: open, isOpen, setFlag, fold, panelRef: panel, logout: { run: signOut, pending: logout.isPending } }} />
         ) : (
           // The spacer keeps the layout width while an expanded tablet rail floats over the content.
           <div className={cn('shrink-0 transition-[width] duration-200 motion-reduce:transition-none', mode === 'desktop' && nav === 'expandido' ? 'w-[17rem]' : 'w-[4.5rem]')}>
@@ -114,7 +120,7 @@ export function AppShell({ config, account, logoutRedirect, notice, contentWidth
             )}
             <div className="flex shrink-0 items-center gap-1">
               <ThemeSelect />
-              <AccountMenu account={account} onLogout={() => logout.mutate()} pending={logout.isPending} />
+              <AccountMenu account={account} onLogout={signOut} pending={logout.isPending} />
             </div>
           </header>
           <main id="contenido" tabIndex={-1} className="min-w-0 flex-1 bg-paper px-4 py-6 focus:outline-none lg:px-10 lg:py-10">

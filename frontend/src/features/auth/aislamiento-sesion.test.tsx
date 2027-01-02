@@ -635,6 +635,7 @@ describe('R1: cierre de sesión', () => {
     h.on('post', '/auth/logout', { status: 204 }); // the held token is not one the fake backend issued
     const csrf = csrfRetenido();
     await salirPorMenu();
+    await userEvent.click(screen.getByRole('button', { name: 'Descartar y salir' })); // signing out with a draft asks first (M6)
     await alcanzado(csrf);
     await sinCodigo(queryClient);
     await screen.findByText(sinVerificar);
@@ -704,6 +705,7 @@ describe('R1: cierre de sesión', () => {
     h.on('post', '/auth/logout', 'network');
     const csrf = csrfRetenido();
     await salirPorMenu();
+    await userEvent.click(screen.getByRole('button', { name: 'Descartar y salir' })); // signing out with a draft asks first (M6)
     await alcanzado(csrf);
     await sinCodigo(queryClient);
     await csrf.release();

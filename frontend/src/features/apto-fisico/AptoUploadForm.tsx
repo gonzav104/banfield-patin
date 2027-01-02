@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { CHECK_BEFORE_SENDING, Pickers, Preview } from '@/features/familia/DniSlot';
 import { aptoFormSchema, EMISSION_MIN, schoolToday, type AptoData } from './form';
 import type { AptoUploadStep } from './use-apto-upload';
+import { APTO_SEASON_VIEW } from './messages';
 
 export interface AptoUpload {
   state: AptoUploadStep;
@@ -59,7 +60,7 @@ export function AptoUploadForm({ upload, replacing, today }: { upload: AptoUploa
   });
 
   // A chosen photo that was not sent is lost by leaving the screen.
-  const guard = useUnsavedChangesGuard(state.step === 'ready' || state.step === 'sending' || state.step === 'failed');
+  const guard = useUnsavedChangesGuard(state.step === 'ready' || state.step === 'sending' || state.step === 'failed', { insideView: APTO_SEASON_VIEW });
 
   if (state.step === 'sent') return <Alert tone="success">Apto enviado. El club lo va a revisar.</Alert>;
 

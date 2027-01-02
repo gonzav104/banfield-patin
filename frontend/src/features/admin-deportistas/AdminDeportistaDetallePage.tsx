@@ -8,6 +8,7 @@ import { Status } from '@/components/ui/status';
 import { Tabs } from '@/components/ui/tabs';
 import { forwardedListState } from '@/features/admin-datos-deportivos/navigation';
 import { SportsAccess } from '@/features/admin-datos-deportivos/SportsAccess';
+import { leaving } from '@/features/admin-familias/useUnsavedChangesGuard';
 import { useSession } from '@/features/auth/session';
 import { ResponsablesAccess } from '@/features/admin-responsables/ResponsablesAccess';
 import { AthleteLinksAccess } from '@/features/admin-vinculos/AthleteLinksAccess';
@@ -214,7 +215,7 @@ function Detail({ athlete, notice: initialNotice, reload }: { athlete: AthleteDe
           </Link>
         </Button>
       </header>
-      <Tabs label="Secciones de la ficha" items={items} value={tab} onValueChange={(id) => setTab(id as SheetTab)} />
+      <Tabs label="Secciones de la ficha" items={items} value={tab} onValueChange={(id) => { if (id !== tab) leaving(() => setTab(id as SheetTab)); }} />
       {/* Outside the tabs: an operation in progress, or one that must be verified, survives changing tab. */}
       <AthleteStatusControl athlete={athlete} onNotice={setNotice} reload={reload} />
     </div>

@@ -10,7 +10,7 @@ import { useAthleteDocuments, useUploadAvailability } from '@/features/familia/h
 import type { FamilyIdentity } from '@/features/familia/identity';
 import type { AthleteDocument } from '@/features/familia/schemas';
 import { useDocumentUpload } from '@/features/familia/use-document-upload';
-import { FEDERATION_DOCUMENTS_HELP, FEDERATION_DOCUMENTS_LOADING, FEDERATION_DOCUMENTS_TITLE, WADA_NEEDS_BIRTH_DATE } from './messages';
+import { ENROLLMENT_SEASON_VIEW, FEDERATION_DOCUMENTS_HELP, FEDERATION_DOCUMENTS_LOADING, FEDERATION_DOCUMENTS_TITLE, WADA_NEEDS_BIRTH_DATE } from './messages';
 import type { FamilyRequirement } from './schemas';
 
 const federationDocumentAnchor = (tipo: FederationDocumentType) => `documento-federativo-${tipo.toLowerCase()}`;
@@ -67,7 +67,7 @@ function Slot({ identity, athleteId, maxBytes, waiting, unavailableText, onUnfin
     onUnfinished(tipo, unfinished);
     return () => onUnfinished(tipo, false);
   }, [onUnfinished, tipo, unfinished]);
-  return <DniSlot {...props} upload={engaged || (waiting && maxBytes !== null) ? upload : null} unavailableText={unavailableText} />;
+  return <DniSlot {...props} upload={engaged || (waiting && maxBytes !== null) ? upload : null} unavailableText={unavailableText} insideView={ENROLLMENT_SEASON_VIEW} />;
 }
 
 const BLOCK_ID = 'documentos-federativos';

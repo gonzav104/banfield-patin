@@ -1,4 +1,4 @@
-import { useUnsavedChangesGuard } from '@/features/admin-familias/useUnsavedChangesGuard';
+import { leaving, useUnsavedChangesGuard } from '@/features/admin-familias/useUnsavedChangesGuard';
 import { useModules } from '@/features/modulos/modules';
 import { ScreenHeading } from '@/app/screen-titles';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -321,10 +321,10 @@ function Detail({ id }: { id: string }) {
       ) : null}
       {totals ? (
         <section aria-label="Resumen de la convocatoria">
-          <TotalsList totals={totals} cancelled={competition.estado === 'CANCELADA'} onPick={(response) => show({ tab: 'inscripciones', response })} />
+          <TotalsList totals={totals} cancelled={competition.estado === 'CANCELADA'} onPick={(response) => leaving(() => show({ tab: 'inscripciones', response }))} />
         </section>
       ) : null}
-      <Tabs label="Secciones de la competencia" value={tab} onValueChange={(next) => show({ tab: next as DetailTab })}
+      <Tabs label="Secciones de la competencia" value={tab} onValueChange={(next) => { if (next !== tab) leaving(() => show({ tab: next as DetailTab })); }}
         items={sections.map((section) => ({ id: section, label: SECTION_LABELS[section], content: section === tab ? content[section]() : null }))} />
 
       {writable && dialog.open ? (

@@ -1,4 +1,4 @@
-import { useUnsavedChangesGuard } from '@/features/admin-familias/useUnsavedChangesGuard';
+import { leaving, useUnsavedChangesGuard } from '@/features/admin-familias/useUnsavedChangesGuard';
 import { ReadFailure } from '@/components/ui/read-failure';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
@@ -48,7 +48,7 @@ function ObservePanel({ id, name, busy, sent, onSend, onCancel }: { id: string; 
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
   const trimmed = reason.trim();
-  const guard = useUnsavedChangesGuard(trimmed !== '' && !sent);
+  const guard = useUnsavedChangesGuard(trimmed !== '' && !sent, { insideView: true });
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -186,9 +186,12 @@ function PendingList() {
     const search = new URLSearchParams();
     if (nextFilter !== DEFAULT_FILTER) search.set('estado', nextFilter);
     if (nextPage > 0) search.set('pagina', String(nextPage + 1));
-    setSelected(new Set());
-    setNotice(null);
-    setParams(search);
+    // The rows of another filter or page are other rows, and the selection does not travel with them.
+    leaving(() => {
+      setSelected(new Set());
+      setNotice(null);
+      setParams(search);
+    });
   }
 
   function resolve(tutor: PendingTutor, decision: Decision, success: string) {
@@ -217,7 +220,7 @@ function PendingList() {
   const rows = data?.contenido ?? [];
   const selectable = rows.filter((row) => row.estado === 'DECLARADO');
   const chosen = selectable.filter((row) => selected.has(row.tutorId));
-  const selectionGuard = useUnsavedChangesGuard(chosen.length > 0);
+  const selectionGuard = useUnsavedChangesGuard(chosen.length > 0, { insideView: true });
 
   function verifySelected() {
     if (sending.current || chosen.length === 0 || chosen.length > BATCH_MAX) return;

@@ -115,7 +115,7 @@ function HeadingForm({ competitionId, heading, onError, onSaved }: {
   const [label, setLabel] = useState(heading.categoriaEncabezado ?? '');
   // What the server last accepted, until the reread replaces this form.
   const [saved, setSaved] = useState([heading.organizador ?? '', heading.categoriaEncabezado ?? '']);
-  const guard = useUnsavedChangesGuard(organizer !== saved[0] || label !== saved[1]);
+  const guard = useUnsavedChangesGuard(organizer !== saved[0] || label !== saved[1], { insideView: true });
   const write = useWrite(() => saveHeading(competitionId, {
     organizador: organizer.trim() || null, categoriaEncabezado: label.trim() || null, versionEsperada: heading.version,
   }));
@@ -152,7 +152,7 @@ function StaffForm({ competitionId, role, current, onError, onSaved }: {
   const [birthError, setBirthError] = useState(false);
   const typed = JSON.stringify([last, first, dni, birth]);
   const [saved, setSaved] = useState(typed);
-  const guard = useUnsavedChangesGuard(typed !== saved);
+  const guard = useUnsavedChangesGuard(typed !== saved, { insideView: true });
   const birthRef = useRef<HTMLInputElement>(null);
   const birthErrorId = useId();
   const own = current?.origen === 'COMPETENCIA';
@@ -222,7 +222,7 @@ function CategoryControl({ competitionId, participant: p, onError, onSaved }: { 
   }
   const value = draft ?? saved;
   const [sent, setSent] = useState<string | null>(null);
-  const guard = useUnsavedChangesGuard(value !== saved && value !== sent);
+  const guard = useUnsavedChangesGuard(value !== saved && value !== sent, { insideView: true });
   const write = useWrite(() => setCategory(competitionId, p.convocatoriaId, value || null, p.version));
   const name = fullName(p);
   function submit() {

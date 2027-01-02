@@ -68,7 +68,7 @@ export function UploadTemplate({ seasonId, type, known, file, disabled, inputRef
   const [progress, setProgress] = useState(0);
   const upload = useTemplateWrite(uploadTemplate);
   const busy = disabled || upload.isPending;
-  const guard = useUnsavedChangesGuard(file !== null);
+  const guard = useUnsavedChangesGuard(file !== null, { insideView: true });
 
   const drop = () => { onFile(null); if (inputRef.current) inputRef.current.value = ''; };
   const choose = (selected: File | undefined) => {

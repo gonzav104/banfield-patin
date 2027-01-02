@@ -38,7 +38,7 @@ export function useDocumentReview(athleteId: string, kind: DocumentOwnerKind = '
   const [draft, setDraft] = useState<{ documentId: string; reason: string; dates?: WadaDates | undefined } | null>(null);
 
   // With the dialog closed, what an unconfirmed attempt left written still exists only here. While it is open, the dialog guards it.
-  const guard = useUnsavedChangesGuard(selection === null && draft !== null && (draft.reason !== '' || draft.dates !== undefined));
+  const guard = useUnsavedChangesGuard(selection === null && draft !== null && (draft.reason !== '' || draft.dates !== undefined), { insideView: true });
 
   // The detail remounts for a different athlete or identity. Abort the old request; the server may already have confirmed it.
   useLayoutEffect(() => () => active.current?.abort(), [athleteId]);

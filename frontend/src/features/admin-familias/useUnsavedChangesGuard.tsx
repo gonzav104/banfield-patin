@@ -14,15 +14,38 @@ interface Pending {
 // none of them intercepts it again (they would otherwise take turns asking forever).
 let following = false;
 
+/** Asks before running `proceed`, which loses what the guard protects; `stay` gives up whatever is being held. */
+type Ask = (proceed: () => void, stay?: () => void) => void;
+
 // A router supports a single blocker: the active guards register here and <HistoryGuard> asks the most recently activated one
 // (a dialog opens after the screen behind it).
-const guards: ((proceed: () => void, stay: () => void) => void)[] = [];
+const guards: Ask[] = [];
+
+// The guards whose data lives inside a view that the screen switches (a tab, a filter, a page, a season).
+const inViews: { view: true | string; ask: Ask }[] = [];
+
+/**
+ * To be called by what switches a view that unmounts forms: asks the guard inside that view before `run`, or runs it at once
+ * when nothing would be lost. A screen with views that unmount different forms names them (`insideView: 'name'`).
+ */
+export function leaving(run: () => void, view: true | string = true): void {
+  const inside = inViews.filter((entry) => entry.view === view).at(-1);
+  if (inside) inside.ask(run);
+  else run();
+}
+
+/** Asks before something that leaves every screen and is not a link, such as signing out. */
+export function leavingEverything(run: () => void): void {
+  const ask = guards.at(-1);
+  if (ask) ask(run);
+  else run();
+}
 
 /** Holds the browser's Back and Forward buttons while there is unsaved work. Rendered once, inside the data router. */
 export function HistoryGuard() {
   // Only history traversal: links are intercepted by each guard, and the navigation that follows a save is never held.
   const blocker = useBlocker(
-    ({ historyAction, currentLocation, nextLocation }) => historyAction === NavigationType.Pop && currentLocation.pathname !== nextLocation.pathname && guards.length > 0,
+    ({ historyAction, currentLocation, nextLocation }) => historyAction === NavigationType.Pop && `${currentLocation.pathname}${currentLocation.search}` !== `${nextLocation.pathname}${nextLocation.search}` && guards.length > 0,
   );
   useEffect(() => {
     if (blocker.state !== 'blocked') return;
@@ -61,10 +84,10 @@ function AboveModals({ children }: { children: ReactNode }) {
 /**
  * Warns before unsaved work is lost: closing or reloading the tab (`beforeunload`), clicks on in-app links (the menu, «Volver
  * al listado»…), the browser's Back and Forward buttons (through `HistoryGuard`) and the editor's own «Cancelar» (through
- * `ask`). Known limit: leaving the app by traversing to another site or document only gets the browser's own `beforeunload`
+ * `ask`). `insideView` opts into `leaving`, for data that a view change of the same screen would unmount. Known limit: leaving the app by traversing to another site or document only gets the browser's own `beforeunload`
  * warning. The panel returned is plain, inline and focus-managed (no modal, no extra dependency).
  */
-export function useUnsavedChangesGuard(active: boolean): { ask: (run: () => void, leaveLabel?: string) => void; panel: ReactNode } {
+export function useUnsavedChangesGuard(active: boolean, { insideView = false }: { insideView?: boolean | string } = {}): { ask: (run: () => void, leaveLabel?: string) => void; panel: ReactNode } {
   const navigate = useNavigate();
   const [pending, setPending] = useState<Pending | null>(null);
   const navigateRef = useRef(navigate);
@@ -99,18 +122,21 @@ export function useUnsavedChangesGuard(active: boolean): { ask: (run: () => void
       };
       setPending({ run, leaveLabel: 'Descartar y salir' });
     };
-    const onHistory = (proceed: () => void, stay: () => void) => setPending({ run: proceed, stay, leaveLabel: 'Descartar y salir' });
-    guards.push(onHistory);
+    const onLeave: Ask = (proceed, stay) => setPending({ run: proceed, ...(stay ? { stay } : {}), leaveLabel: 'Descartar y salir' });
+    guards.push(onLeave);
+    const inside = insideView === false ? null : { view: insideView, ask: (run: () => void) => setPending({ run, leaveLabel: 'Descartar cambios' }) };
+    if (inside) inViews.push(inside);
     window.addEventListener('beforeunload', onBeforeUnload);
     document.addEventListener('click', onClick, true);
     return () => {
-      guards.splice(guards.indexOf(onHistory), 1);
+      guards.splice(guards.indexOf(onLeave), 1);
+      if (inside) inViews.splice(inViews.indexOf(inside), 1);
       // Saved, or the form is gone, while the question was on screen: the traversal is given up.
       pendingRef.current?.stay?.();
       window.removeEventListener('beforeunload', onBeforeUnload);
       document.removeEventListener('click', onClick, true);
     };
-  }, [active]);
+  }, [active, insideView]);
 
   const panel = pending ? (
     <AboveModals>
