@@ -26,7 +26,7 @@ Supuesto: el alcance es Plantillas; las demás pantallas usan la misma bibliotec
 - [x] T1 · S1-S4, S6 · en línea · aviso, reintento y recuperación (`Connection.tsx`, ruta).
 - [x] T2 · S5 · en línea · lecturas nuevas antes de mostrar (`PlantillasPage.tsx`).
 - [x] T3 · S7, S8 · en línea · `conexion.test.tsx` y recorrido en navegador.
-- [ ] T4 · verificador independiente, revisión nativa, PR y CI.
+- [ ] T4 · verificador independiente (hecho), revisión nativa (no exigida: medium, under_budget), PR y CI.
 
 ## Log
 
@@ -50,3 +50,6 @@ El recheque dio por corregidas la respuesta perdida y la prueba faltante, y el t
 reaparecía tras otro corte o al cambiar de temporada por el enlace: corregido con sus pruebas. Salir de Plantillas con algo en curso sigue perdiendo su
 respuesta, como antes de este cambio. El verificador mutó por error dos archivos del worktree en una repetición y los restauró: árbol limpio comprobado.
 
+### L5 — 2027-01-02 — Sobre `main`
+Commits pasados sin conflictos sobre `076a950` (#209 integrado). `gentle-ai review assess` sobre el PR: medium, 569 líneas, `under_budget`: no se inicia
+revisión; el límite queda pendiente y puede pedirse. Fuera de alcance y comprobado en navegador: las otras 11 pantallas de ADMIN quedan cargando sin red.
