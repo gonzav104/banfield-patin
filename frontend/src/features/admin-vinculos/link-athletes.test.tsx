@@ -94,7 +94,8 @@ describe('family athlete selection and linking', () => {
   it('enforces the fifty-athlete selection cap across pagination', async () => {
     const { user } = await start(51);
     for (let page = 0; page < 3; page++) {
-      for (const box of screen.getAllByRole('checkbox').slice(0, page === 2 ? 10 : 20)) await user.click(box);
+      // Fifty picks only build up the state under test: userEvent's pointer simulation made them most of this test's time.
+      for (const box of screen.getAllByRole('checkbox').slice(0, page === 2 ? 10 : 20)) fireEvent.click(box);
       if (page < 2) { await user.click(screen.getByRole('button', { name: 'Siguiente' })); await screen.findByText(new RegExp(`Página ${page + 2} de 3`)); }
     }
     expect(screen.getByText('50 seleccionados de 50')).toBeInTheDocument();
