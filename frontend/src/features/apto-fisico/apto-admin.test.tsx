@@ -305,3 +305,40 @@ describe('unsaved changes (M6)', () => {
     expect(dialog).toContainElement(await tryToLeave(user));
   });
 });
+
+describe('typed text after a recoverable failure', () => {
+  it('keeps the correction dialog after an unconfirmed save and never overwrites a later change on resending', async () => {
+    const apto = backend.seedApto(athlete.id, season.id, { estado: 'CARGADO', uploaderFamilyId: 'familia-1' });
+    backend.override('put', `/admin/deportistas/${athlete.id}/documentos/${apto.id}/datos-apto`, 'network', { once: true });
+    const user = userEvent.setup();
+    const { region } = await openDetail();
+    await user.click(await within(region).findByRole('button', { name: 'Corregir los datos del apto físico' }));
+    const dialog = screen.getByRole('dialog');
+    await user.clear(within(dialog).getByLabelText('Matrícula'));
+    await user.type(within(dialog).getByLabelText('Matrícula'), 'MP 0321');
+    backend.changeAptoBehindTheScenes(apto.id, { medicoNombre: 'Medico De Otro Admin' });
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar corrección' }));
+    expect(await within(dialog).findByText(/Verificá el estado del apto antes de volver a intentar/)).toBeInTheDocument();
+    expect(within(dialog).getByLabelText('Matrícula')).toHaveValue('MP 0321');
+    expect(correctionRequests()).toHaveLength(1);
+    await waitFor(() => expect(region).toHaveTextContent('Medico De Otro Admin'));
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar corrección' }));
+    expect(await within(region).findByText(/El apto cambió mientras lo editabas/)).toBeInTheDocument();
+    expect(backend.aptosOf(athlete.id)[0]!.medicoNombre).toBe('Medico De Otro Admin');
+  });
+
+  it('keeps the warning on the page when an unconfirmed correction is cancelled', async () => {
+    const apto = backend.seedApto(athlete.id, season.id, { estado: 'CARGADO', uploaderFamilyId: 'familia-1' });
+    backend.override('put', `/admin/deportistas/${athlete.id}/documentos/${apto.id}/datos-apto`, { status: 500, body: {} }, { once: true });
+    const user = userEvent.setup();
+    const { region } = await openDetail();
+    await user.click(await within(region).findByRole('button', { name: 'Corregir los datos del apto físico' }));
+    const dialog = screen.getByRole('dialog');
+    await user.type(within(dialog).getByLabelText('Matrícula'), ' bis');
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar corrección' }));
+    await within(dialog).findByText(/Verificá el estado del apto/);
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(within(region).getByText(/Verificá el estado del apto/)).toBeInTheDocument();
+  });
+});

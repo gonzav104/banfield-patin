@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 import { answer, uncall, type ConsolidatedParams } from './api';
 import { formatInstant } from './datetime';
 import { useCallHistory, useConsolidated, useWrite } from './hooks';
-import { EVENT_LABELS, REPEATED_OBSERVATION, RESPONSE_LABELS, ROLE_LABELS, WARNINGS_NOTICE, writeErrorMessage } from './messages';
+import { EVENT_LABELS, REPEATED_OBSERVATION, RESPONSE_LABELS, ROLE_LABELS, WARNINGS_NOTICE, keepsTypedText, writeErrorMessage } from './messages';
 import { RESPONSES, type AnswerableResponse, type CompetitionState, type Response, type Row, type Totals } from './schemas';
 import { PagedList, ResponseBadge, selectClass, textareaClass, useDialog, Warnings } from './ui';
 
@@ -76,6 +76,7 @@ function ActionDialog({ competitionId, action, trigger, onClose, onFailure }: {
   const [response, setResponse] = useState<AnswerableResponse | ''>('');
   const [text, setText] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
   const write = useWrite<void, unknown>(() =>
     kind === 'answer'
       ? answer(competitionId, row.id, { respuesta: response as AnswerableResponse, observacion: text.trim(), versionEsperada: row.version })
@@ -90,18 +91,26 @@ function ActionDialog({ competitionId, action, trigger, onClose, onFailure }: {
     if (text.trim() === '') return setProblem(kind === 'answer' ? 'Escribí la observación.' : 'Escribí el motivo.');
     if (kind === 'answer' && text.trim() === row.observacion) return setProblem(REPEATED_OBSERVATION);
     setProblem(null);
+    setFailure(null);
     write.mutate(undefined, {
       onSuccess: onClose,
       onError: (error) => {
         if (error.kind === 'validation') return setProblem(kind === 'answer' ? REPEATED_OBSERVATION : writeErrorMessage(error));
+        if (keepsTypedText(error)) return setFailure(writeErrorMessage(error));
         onFailure(writeErrorMessage(error));
         onClose();
       },
     });
   }
 
+  // Closing a kept dialog leaves its warning on the section: the attempt may have been applied.
+  function cancel() {
+    if (failure) onFailure(failure);
+    onClose();
+  }
+
   return (
-    <ConfirmDialog title={kind === 'answer' ? `Registrar respuesta de ${name}` : `Desconvocar a ${name}`} busy={write.isPending} returnFocus={trigger} onCancel={onClose}
+    <ConfirmDialog title={kind === 'answer' ? `Registrar respuesta de ${name}` : `Desconvocar a ${name}`} busy={write.isPending} returnFocus={trigger} onCancel={cancel}
       description={<p className="text-sm text-muted">{kind === 'answer'
         ? 'La respuesta queda registrada como de administración, con tu observación en el historial.'
         : 'La desconvocatoria queda en el historial y conserva la respuesta. La familia verá que ya no está convocado, sin el motivo.'}</p>}>
@@ -122,6 +131,7 @@ function ActionDialog({ competitionId, action, trigger, onClose, onFailure }: {
             aria-invalid={problem ? true : undefined} aria-describedby={problem ? 'action-problem' : undefined} />
         </div>
         {guard.panel}
+        {failure ? <Alert tone="error">{failure}</Alert> : null}
         {problem ? <p id="action-problem" role="alert" className="text-sm font-medium text-red-800">{problem}</p> : null}
         <Button type="submit" disabled={write.isPending}>{kind === 'answer' ? 'Guardar respuesta' : 'Desconvocar'}</Button>
       </form>

@@ -433,3 +433,18 @@ describe('borrador, acceso y privacidad', () => {
     consola.forEach((m) => m.mockRestore());
   });
 });
+
+describe('observación escrita ante una falla recuperable', () => {
+  it.each<[string, Reply]>([['una caída de red', 'network'], ['un error del servidor', fail(500)]])(
+    'ante %s conserva el texto y no lo reenvía', async (_, respuesta) => {
+      const h = preparar();
+      h.on('post', resolucion, respuesta);
+      renderApp(ruta);
+      await observar('Falta el apellido');
+      await click('Enviar observación');
+      expect(await screen.findByText('No pudimos confirmar el resultado. Revisá el estado antes de volver a decidir.')).toBeVisible();
+      await settle();
+      expect(campo()).toHaveValue('Falta el apellido');
+      expect(h.find('post', resolucion)).toHaveLength(1);
+    });
+});

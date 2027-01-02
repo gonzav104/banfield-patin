@@ -471,3 +471,54 @@ describe('unsaved changes (M6)', () => {
     expect(await tryToLeave(user)).toBeInTheDocument();
   });
 });
+
+describe('typed text after a recoverable failure', () => {
+  it('keeps the response dialog and its text when the answer is unconfirmed, sends nothing else and leaves the warning on closing', async () => {
+    stubDetail(competition());
+    backend.override('put', `${BASE}/convocatorias/i-1/respuesta`, 'network');
+    const user = open(BASE);
+    await user.click(await screen.findByRole('button', { name: 'Registrar respuesta de Alfa, Ana' }));
+    const dialog = screen.getByRole('dialog');
+    await user.selectOptions(within(dialog).getByLabelText('Respuesta'), 'PARTICIPA');
+    await user.type(within(dialog).getByLabelText(/Observación/), 'Avisó por teléfono');
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar respuesta' }));
+    expect(await within(dialog).findByText(/revisalo antes de repetir la acción/)).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(/Observación/)).toHaveValue('Avisó por teléfono');
+    expect(within(dialog).getByLabelText('Respuesta')).toHaveValue('PARTICIPA');
+    expect(writes()).toHaveLength(1);
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    expect(screen.getByText(/revisalo antes de repetir la acción/)).toBeInTheDocument();
+  });
+
+  it('keeps the cancellation motive when the server fails', async () => {
+    stubDetail(competition());
+    backend.override('post', `${BASE}/cancelar`, { status: 500, body: {} });
+    const user = open(BASE);
+    await user.click(await screen.findByRole('button', { name: 'Cancelar competencia' }));
+    const dialog = screen.getByRole('dialog');
+    await user.type(within(dialog).getByLabelText('Motivo (obligatorio)'), 'Suspendida por lluvia');
+    await user.click(within(dialog).getByRole('button', { name: 'Confirmar cancelación' }));
+    expect(await within(dialog).findByText(/revisalo antes de repetir la acción/)).toBeInTheDocument();
+    expect(within(dialog).getByLabelText('Motivo (obligatorio)')).toHaveValue('Suspendida por lluvia');
+    expect(writes()).toHaveLength(1);
+  });
+
+  it('puts the question of the Back button inside an open dialog that has nothing typed', async () => {
+    // The first stub of a route wins: the candidates go before the rest of the detail.
+    get(`${BASE}/candidatos?page=0&size=20`, page([{ deportistaId: 'd-2', nombre: 'Bea', apellido: 'Beta', categoria: null, divisional: null, elegible: true, motivo: null, convocado: false, advertencias: [] }]));
+    stubDetail(competition({ estado: 'BORRADOR' }));
+    backend.signIn('marcos@example.com');
+    const { back } = renderApp(BASE, '/admin/competencias');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('checkbox', { name: /Beta, Bea/ }));
+    await user.click(screen.getByRole('button', { name: 'Cancelar competencia' }));
+    const dialog = screen.getByRole('dialog');
+    await back();
+    const panel = await screen.findByRole('group', { name: 'Cambios sin guardar' });
+    expect(dialog).toContainElement(panel);
+    expect(within(panel).getByRole('button', { name: 'Seguir editando' })).toHaveFocus();
+    // Closing the dialog does not lose the question.
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    expect(await screen.findByRole('group', { name: 'Cambios sin guardar' })).toBeInTheDocument();
+  });
+});

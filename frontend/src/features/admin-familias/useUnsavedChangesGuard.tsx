@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { NavigationType, useBlocker, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 
@@ -30,6 +31,31 @@ export function HistoryGuard() {
     else blocker.proceed();
   }, [blocker]);
   return null;
+}
+
+/**
+ * An open modal makes the rest of the page inert: a question asked from outside it is shown inside it, or nobody could answer.
+ * It goes back to its place when the modal closes.
+ */
+function AboveModals({ children }: { children: ReactNode }) {
+  const anchor = useRef<HTMLSpanElement>(null);
+  const [modal, setModal] = useState<Element | null>(null);
+  useLayoutEffect(() => {
+    const place = () => {
+      const top = Array.from(document.querySelectorAll('dialog[open]')).at(-1);
+      setModal(top && !top.contains(anchor.current) ? top : null);
+    };
+    place();
+    const observer = new MutationObserver(place);
+    observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['open'] });
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <>
+      <span ref={anchor} hidden />
+      {modal ? createPortal(children, modal) : children}
+    </>
+  );
 }
 
 /**
@@ -87,36 +113,38 @@ export function useUnsavedChangesGuard(active: boolean): { ask: (run: () => void
   }, [active]);
 
   const panel = pending ? (
-    <div role="group" aria-label="Cambios sin guardar" className="space-y-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
-      <p>
-        <strong>Tenés cambios sin guardar.</strong> Si salís ahora, se pierden.
-      </p>
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <Button
-          type="button"
-          autoFocus
-          onClick={() => {
-            pending.stay?.();
-            pendingRef.current = null;
-            setPending(null);
-          }}
-        >
-          Seguir editando
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => {
-            const current = pending;
-            pendingRef.current = null;
-            setPending(null);
-            current.run();
-          }}
-        >
-          {pending.leaveLabel}
-        </Button>
+    <AboveModals>
+      <div role="group" aria-label="Cambios sin guardar" className="space-y-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+        <p>
+          <strong>Tenés cambios sin guardar.</strong> Si salís ahora, se pierden.
+        </p>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Button
+            type="button"
+            autoFocus
+            onClick={() => {
+              pending.stay?.();
+              pendingRef.current = null;
+              setPending(null);
+            }}
+          >
+            Seguir editando
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              const current = pending;
+              pendingRef.current = null;
+              setPending(null);
+              current.run();
+            }}
+          >
+            {pending.leaveLabel}
+          </Button>
+        </div>
       </div>
-    </div>
+    </AboveModals>
   ) : null;
 
   return {

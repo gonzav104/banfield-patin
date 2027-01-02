@@ -23,7 +23,7 @@ import { formatDay, formatInstant } from './datetime';
 import { useDetailParams, type DetailTab } from './detail-params';
 import { useChanges, useCompetition, useConsolidated, useCurrentTotals, useListVersions, useWrite } from './hooks';
 import { backToListPath } from './list-params';
-import { FIELD_LABELS, REPEATED_REASON, STATE_LABELS, TYPE_LABELS, writeErrorMessage } from './messages';
+import { FIELD_LABELS, REPEATED_REASON, STATE_LABELS, TYPE_LABELS, keepsTypedText, writeErrorMessage } from './messages';
 import type { Change, Competition, CompetitionState } from './schemas';
 import { deadlinePassed, PagedList, ReadFailure, StateBadge, textareaClass, useDialog } from './ui';
 
@@ -115,6 +115,7 @@ function TransitionDialog({ competition, transition, trigger, onClose, onFailure
   const [motivo, setMotivo] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const [version] = useState(competition.version);
+  const [failure, setFailure] = useState<string | null>(null);
   const run = useWrite((observed: string) => changeState(competition.id, transition, observed, transition === 'cancelar' ? motivo.trim() : undefined));
 
   const guard = useUnsavedChangesGuard(motivo !== '' && !run.isSuccess);
@@ -122,19 +123,28 @@ function TransitionDialog({ competition, transition, trigger, onClose, onFailure
   function submit(observed: string) {
     if (run.isPending) return;
     if (transition === 'cancelar' && motivo.trim() === '') return setProblem('Escribí el motivo.');
+    setFailure(null);
     run.mutate(observed, {
       onSuccess: onClose,
       onError: (error) => {
+        // Only the cancellation has typed text to keep.
+        if (transition === 'cancelar' && keepsTypedText(error)) return setFailure(writeErrorMessage(error));
         onFailure(writeErrorMessage(error));
         onClose();
       },
     });
   }
 
+  // Closing a kept dialog leaves its warning on the page: the attempt may have been applied.
+  function cancel() {
+    if (failure) onFailure(failure);
+    onClose();
+  }
+
   const confirm = (observed: string) => <Button disabled={run.isPending} onClick={() => submit(observed)}>{texts.confirm}</Button>;
 
   return (
-    <ConfirmDialog title={texts.title} busy={run.isPending} returnFocus={trigger} onCancel={onClose} description={<p className="text-sm">{texts.text}</p>}>
+    <ConfirmDialog title={texts.title} busy={run.isPending} returnFocus={trigger} onCancel={cancel} description={<p className="text-sm">{texts.text}</p>}>
       {transition === 'cerrar' ? <ClosingTotals competitionId={competition.id} onReady={confirm} /> : null}
       {transition === 'finalizar' ? <ConfirmedVersions competitionId={competition.id} /> : null}
       {transition === 'cancelar' && competition.estado === 'CERRADA' ? <p className="text-sm">Tampoco se podrán generar nuevas versiones de la lista de buena fe.</p> : null}
@@ -147,6 +157,7 @@ function TransitionDialog({ competition, transition, trigger, onClose, onFailure
         </div>
       ) : null}
       {guard.panel}
+      {failure ? <Alert tone="error">{failure}</Alert> : null}
       {transition === 'cerrar' ? null : confirm(version)}
     </ConfirmDialog>
   );

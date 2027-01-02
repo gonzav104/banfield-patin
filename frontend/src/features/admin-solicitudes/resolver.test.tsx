@@ -155,3 +155,20 @@ describe('unsaved changes (M6)', () => {
     expect(await tryToLeave(userEvent.setup())).toBeInTheDocument();
   });
 });
+
+describe('typed text after a recoverable failure', () => {
+  it.each<[string, 'network' | { status: number; body: object }]>([
+    ['a network failure', 'network'], ['a server error', { status: 500, body: {} }],
+  ])('keeps the written observation after %s and does not resend it', async (_what, reply) => {
+    backend.override('post', ruta + '/resolucion', reply);
+    await abrir();
+    await userEvent.click(screen.getByRole('button', { name: 'Pedir correcciones' }));
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Motivo' }), 'DATOS_INCOMPLETOS');
+    await userEvent.type(screen.getByLabelText('Qué debe corregir la familia'), 'Revisá el apellido');
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar observación' }));
+    expect(await screen.findByText(/No pudimos confirmar el resultado/)).toBeVisible();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Enviar observación' })).toBeEnabled());
+    expect(screen.getByLabelText('Qué debe corregir la familia')).toHaveValue('Revisá el apellido');
+    expect(escrituras()).toHaveLength(1);
+  });
+});
