@@ -157,8 +157,8 @@ jobs:
           E2E_COMPETENCIAS: ${{ matrix.shard == '3' && 'false' || 'true' }}
           # U10-BIS good-faith list templates, off in shard 3 as in production.
           E2E_PLANTILLAS: ${{ matrix.shard == '3' && 'false' || 'true' }}
-          # C3 se prueba encendido en el shard 2 y apagado en el 3, sin cambiar el valor por defecto del backend.
-          E2E_SOLICITUDES: ${{ matrix.shard == '2' && 'true' || 'false' }}
+          # C3, con la separación de roles de producción, encendido en los shards 1 y 2 y apagado en el 3; el valor por defecto del backend no cambia.
+          E2E_SOLICITUDES: ${{ matrix.shard != '3' && 'true' || 'false' }}
         run: bash .github/scripts/frontend-e2e.sh
 
       # Red de seguridad, en CADA shard: los artefactos de texto no deben contener contraseñas, secreto TOTP ni enlaces de invitación.

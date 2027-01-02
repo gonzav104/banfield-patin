@@ -35,7 +35,7 @@
 #               apaga, como en produccion: lo usa el shard 3. El valor por defecto del backend sigue siendo false.
 #   E2E_PLANTILLAS (true por defecto SOLO en esta base descartable de E2E): enciende LISTA_PLANTILLAS_HABILITADAS (U10-BIS, plantillas de
 #               las listas de buena fe); false la apaga, como en produccion: lo usa el shard 3. El valor por defecto del backend sigue siendo false.
-#   E2E_SOLICITUDES (true solo en la base E2E del shard 2 o en ejecución local sin shard, por defecto).
+#   E2E_SOLICITUDES (true en las bases E2E de los shards 1 y 2 o en ejecución local sin shard, por defecto).
 #               false prueba el valor por defecto de producción en el shard 3.
 #   E2E_RESPONSABILIDADES (por defecto, el mismo valor que E2E_SOLICITUDES): enciende AUTOSERVICIO_RESPONSABILIDADES_HABILITADO
 #               (U21-BIS C4) solo en la base descartable. Requiere la separación de roles de C3.
@@ -115,7 +115,7 @@ fi
 DB_PASSWORD="$(openssl rand -hex 16)"
 C3="${E2E_SOLICITUDES:-}"
 if [ -z "$C3" ]; then
-  case "$SHARD" in ""|2) C3=true;; *) C3=false;; esac
+  case "$SHARD" in ""|1|2) C3=true;; *) C3=false;; esac
 fi
 case "$C3" in true|false) ;; *) echo "E2E_SOLICITUDES debe ser true o false." >&2; exit 1;; esac
 C4="${E2E_RESPONSABILIDADES:-$C3}"
