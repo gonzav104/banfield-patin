@@ -36,7 +36,10 @@ function Card({ title, status, children }: { title: string; status: string; chil
   );
 }
 
-const LINK = `${TOUCH_TARGET} text-sm font-semibold text-accent-fg underline`;
+const LINK_TEXT = 'text-sm font-semibold text-accent-fg underline';
+const LINK = `${TOUCH_TARGET} ${LINK_TEXT}`;
+/** A link in a list of rows keeps its own height: taken back with a margin, it would cover the link of the next row. */
+const ROW_LINK = `inline-flex min-h-11 items-center ${LINK_TEXT}`;
 
 function Blocks({ athleteId, data, onJump }: { athleteId: string; data: AthleteSummaryData; onJump?: (tab: SheetTab, sectionId: string) => void }) {
   const season = data.temporadaId;
@@ -94,8 +97,8 @@ function Blocks({ athleteId, data, onJump }: { athleteId: string; data: AthleteS
           {data.participaciones.length === 0 ? <p className="text-sm text-muted">Sin convocatorias en esta temporada.</p> : null}
           <ul className="divide-y divide-line">
             {data.participaciones.map((p) => (
-              <li key={p.competenciaId} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-                <Link className={`${LINK} min-w-0 break-words`} to={`/admin/competencias/${encodeURIComponent(p.competenciaId)}`}>
+              <li key={p.competenciaId} className="flex flex-wrap items-center justify-between gap-x-2 py-0.5 text-sm">
+                <Link className={`${ROW_LINK} min-w-0 break-words`} to={`/admin/competencias/${encodeURIComponent(p.competenciaId)}`}>
                   {p.nombre}
                 </Link>
                 <span>

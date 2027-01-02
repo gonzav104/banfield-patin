@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expectSeparateTargets } from './support/basics';
 import { AdminSeed, loginAdminUi } from './support/seed';
 
 // REAL browser -> backend -> disposable PostgreSQL. Only the explicitly labelled lost-response scenario intercepts transport.
@@ -53,6 +54,8 @@ test.afterAll(async () => { await context.close(); });
 
 test('both confirmations explain consequences; cancellation and Escape do not write; modal traps and restores focus', async () => {
   await page.goto(path(athlete));
+  await expect(row(names.two).getByRole('button', { name: 'Revocar vínculo' })).toBeEnabled();
+  await expectSeparateTargets(page, 'athlete links');
   for (const action of ['Revocar vínculo', 'Cambiar principal']) {
     const trigger = row(names.two).getByRole('button', { name: action });
     await expect(trigger).toBeEnabled();
