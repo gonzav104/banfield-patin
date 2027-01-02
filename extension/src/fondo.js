@@ -46,6 +46,32 @@ async function tocar(pestana, registro, cambios = {}) {
   await guardar(pestana, { ...registro, ...cambios, vence: registro.entrega ? Date.now() + VIGENCIA_MS : 0 });
 }
 
+const PLAZO_DE_CARGA_MS = 10_000;
+
+/**
+ * Resuelve cuando la pestaña terminó de cargar (o ya no existe). Navegar una pestaña recién creada mientras su página en blanco
+ * todavía carga puede cerrar Chromium con una violación de segmento («Page crashed» en las pruebas). Si el aviso de carga no
+ * llega, sigue pasado el plazo: el panel está esperando la respuesta.
+ */
+function cargada(pestana) {
+  return new Promise((listo) => {
+    let plazo;
+    const terminar = () => {
+      clearTimeout(plazo);
+      chrome.tabs.onUpdated.removeListener(alCambiar);
+      chrome.tabs.onRemoved.removeListener(alCerrar);
+      listo();
+    };
+    const alCambiar = (id, cambios) => { if (id === pestana && cambios.status === 'complete') terminar(); };
+    const alCerrar = (id) => { if (id === pestana) terminar(); };
+    chrome.tabs.onUpdated.addListener(alCambiar);
+    chrome.tabs.onRemoved.addListener(alCerrar);
+    plazo = setTimeout(terminar, PLAZO_DE_CARGA_MS);
+    // Puede haber terminado antes de escuchar: se consulta después de suscribirse.
+    chrome.tabs.get(pestana).then((actual) => { if (actual.status === 'complete') terminar(); }, terminar);
+  });
+}
+
 async function abrir(entrega, panel) {
   const id = ENLACE.exec(entrega?.formulario?.enlace ?? '')?.[1];
   if (!id || id !== entrega.formulario.id || !Array.isArray(entrega.paginas)) return { ok: false, mensaje: 'Entrega no válida.' };
@@ -61,6 +87,7 @@ async function abrir(entrega, panel) {
     panel, envioId: entrega.envioId, formId: id, entrega, corriendo: false, avances: {}, vence: Date.now() + VIGENCIA_MS,
   });
   await chrome.alarms.create('vencer', { periodInMinutes: 1 });
+  await cargada(pestana.id);
   await chrome.tabs.update(pestana.id, { url: entrega.formulario.enlace });
   return { ok: true };
 }
