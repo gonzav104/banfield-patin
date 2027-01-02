@@ -34,7 +34,7 @@ export interface LoggedRequest {
 }
 
 /** `lost`: the server PROCESSES the request (side effects happen) but the client gets a network error instead of the answer. */
-type Override = { status: number; body?: unknown; /** A `hold` on the same request delays this answer too. */ held?: boolean } | 'network' | 'lost';
+type Override = { status: number; body?: unknown; /** A `hold` on the same request delays this answer too. */ held?: boolean } | 'network' | 'timeout' | 'lost';
 
 export type FakeDocumentStatus = 'PENDIENTE' | 'CARGADO' | 'APROBADO' | 'OBSERVADO' | 'VENCIDO';
 
@@ -3518,6 +3518,19 @@ export class FakeBackend {
     return this;
   }
 
+  private outage: { filter: (url: string) => boolean; code: 'ERR_NETWORK' | 'ECONNABORTED' } | null = null;
+
+  /** Every request the filter accepts gets no answer at all, until `up()`. */
+  down(filter: (url: string) => boolean = () => true, how: 'unreachable' | 'timeout' = 'unreachable'): this {
+    this.outage = { filter, code: how === 'timeout' ? 'ECONNABORTED' : 'ERR_NETWORK' };
+    return this;
+  }
+
+  up(): this {
+    this.outage = null;
+    return this;
+  }
+
   clearOverrides(): void {
     this.overrides = [];
     this.holds = [];
@@ -3555,12 +3568,15 @@ export class FakeBackend {
     const idempotencyKey = (config.headers.get('Idempotency-Key') as string | null | undefined) ?? null;
     this.requests.push({ method, url, csrfHeader, idempotencyKey, body });
 
+    if (this.outage?.filter(url)) return Promise.reject(new AxiosError('No answer', this.outage.code, config));
+
     let forced: { status: number; body?: unknown } | undefined;
     const index = this.overrides.findIndex((o) => o.method === method && o.url === url);
     if (index >= 0) {
       const override = this.overrides[index]!;
       if (override.once) this.overrides.splice(index, 1);
       if (override.value === 'network') return Promise.reject(new AxiosError('Network Error', 'ERR_NETWORK', config));
+      if (override.value === 'timeout') return Promise.reject(new AxiosError('timeout of 15000ms exceeded', 'ECONNABORTED', config));
       if (override.value === 'lost') {
         this.route(method, url, body, csrfHeader, idempotencyKey);
         return Promise.reject(new AxiosError('Network Error', 'ERR_NETWORK', config));

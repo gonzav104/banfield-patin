@@ -205,7 +205,7 @@ describe('Tutores por verificar (mock backend)', () => {
     backend.override('post', '/admin/tutores/verificacion-lote', 'network');
     await userEvent.click(within(inbox()).getByRole('checkbox', { name: 'Seleccionar a Ana Uno' }));
     await userEvent.click(screen.getByRole('button', { name: 'Verificar seleccionados (1)' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos conectar con el servidor');
+    expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos confirmar si se llegó a guardar');
   });
 
   it('paginates the inbox', async () => {

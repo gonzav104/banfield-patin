@@ -5,6 +5,7 @@ import { Alert } from '@/components/ui/alert';
 import { ErrorNotice } from '@/components/ui/error-notice';
 import { useAllSeasons } from '@/features/admin-datos-deportivos/hooks';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
+import { readLost } from '@/lib/api-error';
 import { createCompetition } from './api';
 import { CompetenciaForm, type CompetitionSubmit } from './CompetenciaForm';
 import { useWrite } from './hooks';
@@ -37,14 +38,14 @@ export function CompetenciaNuevaPage() {
         <p className="mt-2 text-muted">Se crea como borrador: las familias no la ven hasta que la publiques.</p>
       </header>
       {message ? <ErrorNotice>{message}</ErrorNotice> : null}
-      {seasons.isError ? (
+      {readLost(seasons) ? (
         <ReadFailure error={seasons.error} onRetry={() => void seasons.refetch()} />
       ) : !seasons.data ? (
         <LoadingBlock label="Cargando temporadas…" />
       ) : seasons.data.length === 0 ? (
         <Alert>Primero creá una temporada desde <Link to="/admin/temporadas" className="underline">Temporadas</Link>.</Alert>
       ) : (
-        <CompetenciaForm seasons={seasons.data} busy={create.isPending || uncertain} submitLabel="Crear competencia" onSubmit={submit} />
+        <CompetenciaForm seasons={seasons.data} busy={create.isPending} blocked={uncertain} submitLabel="Crear competencia" onSubmit={submit} />
       )}
     </div>
   );

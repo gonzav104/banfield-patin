@@ -4,15 +4,17 @@ import { SesionSinVerificar } from '@/features/auth/api';
 import { clearPrivateState, endSession, identityInDoubt, resetSessionCache, sessionKey } from '@/features/auth/session';
 import { subscribeSessionSignals } from '@/features/auth/sessionSync';
 import { modulesKey } from '@/features/modulos/modules';
+import { reportAnswer } from '@/lib/connection';
 import { setModuleOffListener, setSessionEventListener, setWriteBarrier } from '@/lib/http';
 import { ThemeProvider } from '@/lib/theme';
 
 export function createQueryClient(): QueryClient {
   return new QueryClient({
     defaultOptions: {
-      queries: { retry: false, refetchOnWindowFocus: true },
+      // `always`: nothing is paused while offline. A paused read loads forever, and a paused write is sent on its own later.
+      queries: { retry: false, refetchOnWindowFocus: true, refetchOnReconnect: true, networkMode: 'always' },
       // Mutation variables hold passwords, TOTP codes and the enrolment secret: never keep them cached after use.
-      mutations: { retry: false, gcTime: 0 },
+      mutations: { retry: false, gcTime: 0, networkMode: 'always' },
     },
   });
 }
@@ -53,6 +55,7 @@ export function AppProviders({ children, client }: { children: ReactNode; client
       setWriteBarrier(null);
       setModuleOffListener(null);
       unsubscribe();
+      reportAnswer();
     };
   }, [queryClient]);
 

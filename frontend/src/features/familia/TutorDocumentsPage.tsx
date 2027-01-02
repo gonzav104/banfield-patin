@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { readLost } from '@/lib/api-error';
 import { useFamilyAccount } from './account';
 import { isAthleteId, isFamilyUnavailable } from './api';
 import { DocumentsSection } from './DocumentsSection';
@@ -22,7 +23,7 @@ function TutorDocuments({ identity, tutorId }: { identity: FamilyIdentity | null
   if (!identity.familyId) body = <NoFamilyNotice />;
   else if (!isAthleteId(tutorId)) body = <TutorNotFoundNotice />;
   else if (family.isPending) body = <LoadingBlock label="Cargando tu familia…" />;
-  else if (family.isError) {
+  else if (readLost(family)) {
     body = isFamilyUnavailable(family.error) ? <FamilyUnavailableNotice /> : <ErrorBlock error={family.error} onRetry={() => void family.refetch()} />;
   } else if (!tutor) body = <TutorNotFoundNotice />;
   else {

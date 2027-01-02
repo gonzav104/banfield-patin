@@ -2,6 +2,8 @@ import type { ApiError } from '@/lib/api-error';
 
 /** User-facing copy for failures common to every form. Returns null when the caller must decide. */
 export function commonErrorMessage(error: ApiError): string | null {
+  if (error.unconfirmed) return 'No pudimos confirmar si se llegó a guardar. Revisalo antes de volver a intentar.';
+  if (error.timedOut) return 'El servidor tardó demasiado en responder. Intentá de nuevo.';
   switch (error.kind) {
     case 'network':
       return 'No pudimos conectar con el servidor. Revisá tu conexión e intentá de nuevo.';

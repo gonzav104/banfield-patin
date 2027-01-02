@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { ApiError } from '@/lib/api-error';
+import { noneWhen, type ApiError } from '@/lib/api-error';
 import { getChecklist, getEnrollment, getPanel, openEnrollment, transition, type PanelParams, type TransitionInput } from './api';
 import type { Enrollment } from './schemas';
 
@@ -20,9 +20,15 @@ export function usePanel(params: PanelParams | null) {
 export const enrollmentKey = (athleteId: string, seasonId: string) => ['admin', 'enrollment', athleteId, seasonId] as const;
 export const checklistKey = (athleteId: string, seasonId: string) => ['admin', 'enrollment-checklist', athleteId, seasonId] as const;
 
-/** A 404 here is an answer («not opened yet»), not a failure to retry. */
+/** A 404 here is an answer («not opened yet»): it is data (`null`), which an outage on a later reading does not take away. */
 export function useEnrollment(athleteId: string, seasonId: string, enabled: boolean) {
-  return useQuery<Enrollment, ApiError>({ queryKey: enrollmentKey(athleteId, seasonId), queryFn: () => getEnrollment(athleteId, seasonId), enabled, gcTime: 0, retry: false });
+  return useQuery<Enrollment | null, ApiError>({
+    queryKey: enrollmentKey(athleteId, seasonId),
+    queryFn: () => getEnrollment(athleteId, seasonId).catch(noneWhen('EMPADRONAMIENTO_NO_ENCONTRADO')),
+    enabled,
+    gcTime: 0,
+    retry: false,
+  });
 }
 
 export function useChecklist(athleteId: string, seasonId: string, enabled: boolean) {

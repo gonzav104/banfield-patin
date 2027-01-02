@@ -10,7 +10,7 @@ import { useSession } from '@/features/auth/session';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
 import { Pagination } from '@/features/familia/Pagination';
 import { StatusBadge } from '@/features/familia/StatusBadge';
-import { ApiError } from '@/lib/api-error';
+import { ApiError, readLost } from '@/lib/api-error';
 import { BATCH_MAX, familyTutorPath, listPendingTutors, PAGE_SIZE, resolveTutor, verificationFilterSchema, verifyBatch, type BatchResult, type Decision, type PendingTutor, type VerificationFilter } from './api';
 import { batchResultOk, batchResultText, classify, DNI_IMAGE_NOTE, documentState, failureText, LIST_ERROR_TEXT, OBSERVE_MAX, OBSERVE_WARNING } from './messages';
 
@@ -271,7 +271,7 @@ function PendingList() {
       {outcome ? <BatchResults outcome={outcome} onClose={() => setOutcome(null)} /> : null}
 
       <section aria-label="Resultados" aria-busy={query.isFetching} className="space-y-3">
-        {query.isError ? (
+        {readLost(query) ? (
           <div className="space-y-3">
             <ReadFailure error={query.error} fallback={ApiError.from(query.error).kind === 'forbidden' ? 'No tenés permiso para ver los tutores por verificar.' : LIST_ERROR_TEXT} onRetry={() => void query.refetch()} />
           </div>

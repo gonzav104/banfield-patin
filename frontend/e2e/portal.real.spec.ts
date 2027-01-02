@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { AdminSeed, birthDateForAge, dateForms, loginAdminUi, type SeededFamily } from './support/seed';
 import { accountButton, expectSignedIn, logoutFromMenu } from './support/menu';
+import { holdHealthCheck } from './support/outage';
 
 /**
  * REAL flows of the family portal (FE-03, first unit): browser -> Vite proxy -> Spring backend -> PostgreSQL.
@@ -356,13 +357,14 @@ test.describe('family portal (real backend)', () => {
     const { context, page } = await newContext();
     await loginFamilyUi(page, familyA);
     await page.route('**/api/familia/deportistas?page=0&size=10', (route) => route.abort('connectionrefused'));
+    await holdHealthCheck(page); // until the context closes
     await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Deportistas', exact: true }).click();
 
     await expect(page.getByText(/No pudimos conectar con el servidor/)).toBeVisible();
     await expectSignedIn(page); // still signed in
 
     await page.unroute('**/api/familia/deportistas?page=0&size=10');
-    await page.getByRole('button', { name: 'Reintentar' }).click();
+    await page.getByRole('button', { name: 'Reintentar', exact: true }).click();
     await expect(page.getByText('Página 1 de 2 · 12 en total')).toBeVisible();
     await context.close();
   });

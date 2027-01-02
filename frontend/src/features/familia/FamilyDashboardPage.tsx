@@ -6,6 +6,7 @@ import { CompetitionsHomeCard } from '@/features/familia-competencias/Competitio
 import { AthleteStates } from '@/features/familia-pendientes/AthleteStates';
 import { FamilyPendingTasks, useFamilyPending } from '@/features/familia-pendientes/FamilyPendingTasks';
 import { useModules } from '@/features/modulos/modules';
+import { readLost } from '@/lib/api-error';
 import { AthleteCard } from './AthleteCard';
 import { useFamilyAccount } from './account';
 import { ATHLETES_EXPANDED_SIZE, ATHLETES_PREVIEW_SIZE, isFamilyUnavailable } from './api';
@@ -17,7 +18,7 @@ import { identityKey, type FamilyIdentity } from './identity';
 function FamilyCard({ identity }: { identity: FamilyIdentity }) {
   const family = useMyFamily(identity);
   if (family.isPending) return <LoadingBlock label="Cargando tu familia…" />;
-  if (family.isError) return <ErrorBlock error={family.error} onRetry={() => void family.refetch()} />;
+  if (!family.data || readLost(family)) return <ErrorBlock error={family.error} onRetry={() => void family.refetch()} />;
   const { nombreReferencia, tutores } = family.data;
 
   return (
@@ -90,7 +91,7 @@ function AthletesSummary({ identity }: { identity: FamilyIdentity }) {
   const uploadEnabled = modules.active('cargaDocumentos');
   const uploadOff = modules.status === 'ready' && !uploadEnabled && !!states?.some((state) => state.estadoDni || state.apto);
   if (athletes.isPending) return <LoadingBlock label="Cargando deportistas…" />;
-  if (athletes.isError) return <ErrorBlock error={athletes.error} onRetry={() => (expanded ? setExpanded(false) : void athletes.refetch())} />;
+  if (!athletes.data || readLost(athletes)) return <ErrorBlock error={athletes.error} onRetry={() => (expanded ? setExpanded(false) : void athletes.refetch())} />;
   const { contenido, totalElementos } = athletes.data;
   if (totalElementos === 0) return <NoAthletesNotice />;
 

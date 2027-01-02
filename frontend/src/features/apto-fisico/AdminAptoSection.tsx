@@ -1,3 +1,4 @@
+import { readLost } from '@/lib/api-error';
 import { ReadFailure } from '@/components/ui/read-failure';
 import { useId } from 'react';
 import { Alert } from '@/components/ui/alert';
@@ -57,7 +58,7 @@ export function AdminAptoSection({ athleteId }: { athleteId: string }) {
         {APTO_TITLE}
       </h2>
       {seasons.isPending ? <p role="status" className="text-sm text-muted">Cargando el apto físico…</p> : null}
-      {seasons.isError ? (
+      {readLost(seasons) ? (
         <ReadFailure error={seasons.error} fallback="No se pudieron cargar las temporadas." onRetry={() => void seasons.refetch()} />
       ) : null}
       {seasons.data && options.length === 0 ? <p className="text-sm">La escuela todavía no tiene temporadas.</p> : null}
@@ -72,7 +73,7 @@ export function AdminAptoSection({ athleteId }: { athleteId: string }) {
         </div>
       ) : null}
       {seasonId && apto.isPending ? <p role="status" className="text-sm text-muted">Cargando el apto físico…</p> : null}
-      {seasonId && apto.isError ? (
+      {seasonId && readLost(apto) ? (
         <div className="space-y-3">
           <Alert tone="error">No se pudo cargar el apto físico.</Alert>
           <Button variant="outline" onClick={() => void apto.refetch()}>Reintentar</Button>

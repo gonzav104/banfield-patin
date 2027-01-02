@@ -1,6 +1,6 @@
 import { DocumentChecklistView } from '@/features/documentos-checklist/DocumentChecklistView';
 import { checklistErrorMessage } from '@/features/documentos-checklist/messages';
-import { ApiError } from '@/lib/api-error';
+import { ApiError, readLost } from '@/lib/api-error';
 import { DOCUMENTS_SECTION_ID } from './DocumentsSection';
 import { useDocumentChecklist, useUploadAvailability } from './hooks';
 import type { FamilyIdentity } from './identity';
@@ -13,7 +13,7 @@ export function FamilyDocumentChecklist({ identity, athleteId }: { identity: Fam
     <DocumentChecklistView
       checklist={checklist.data}
       loading={checklist.isPending}
-      error={checklist.isError ? checklistErrorMessage(ApiError.from(checklist.error).kind) : null}
+      error={readLost(checklist) ? checklistErrorMessage(ApiError.from(checklist.error).kind) : null}
       onRetry={() => void checklist.refetch()}
       actionsId={uploadOff ? undefined : DOCUMENTS_SECTION_ID}
       actionsLabel="Ir a los documentos"

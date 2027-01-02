@@ -162,8 +162,8 @@ const avisosAdulto = new Map([
   ['AUTOSERVICIO_CORRECCIONES_DESHABILITADO', 'Las solicitudes de corrección no están disponibles por ahora.'],
 ]);
 
-export function ResolverAdminSolicitud({ detalle, cuenta, lecturaBloqueada, accesoRetirado, puedeConfirmarResponsabilidad }: {
-  detalle: DetalleAdminSolicitud; cuenta: string; lecturaBloqueada: boolean; accesoRetirado: boolean;
+export function ResolverAdminSolicitud({ detalle, cuenta, lecturaBloqueada, lecturaPerdida, accesoRetirado, puedeConfirmarResponsabilidad }: {
+  detalle: DetalleAdminSolicitud; cuenta: string; lecturaBloqueada: boolean; lecturaPerdida: boolean; accesoRetirado: boolean;
   puedeConfirmarResponsabilidad: boolean;
 }) {
   const cliente = useQueryClient();
@@ -208,9 +208,10 @@ export function ResolverAdminSolicitud({ detalle, cuenta, lecturaBloqueada, acce
   const { solicitud, coincidencia } = detalle;
   const key = claveAdminSolicitudes(cuenta);
   const detalleKey = [...key, 'detalle', solicitud.id];
-  // A correction keeps its panel mounted during a reread, so nothing typed is lost; sending waits for the reading.
+  // A correction keeps its panel mounted during a reread, and so does an incorporation, whose draft lives only in the panel, also through
+  // an outage: nothing typed is lost; sending waits for the reading. A responsibility hides its panel and restores the kept draft.
   const disponible = solicitud.estado === 'PENDIENTE' && (cuidadosa || Boolean(detalle.datosDeclarados))
-    && (!lecturaBloqueada || Boolean(deCorreccion && intencion)) && !sesionCambiada && !tipoApagado;
+    && (!lecturaBloqueada || Boolean(intencion && (deCorreccion || (!cuidadosa && !lecturaPerdida)))) && !sesionCambiada && !tipoApagado;
   const confirmable = esResponsabilidad(detalle) && detalle.elegible && puedeConfirmarResponsabilidad && !altaApagada && !sinAlta;
   const aprobable = (adulto ? adultoAprobable(adulto) : Boolean(correccion?.vinculoActivo && !correccion.coincidencias.length && !nacimientoInvalido(correccion)))
     && !altaApagada;

@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Status, type StatusTone } from '@/components/ui/status';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
 import { Pagination } from '@/features/familia/Pagination';
-import { ApiError } from '@/lib/api-error';
+import { ApiError, readLost } from '@/lib/api-error';
 import { PAGE_SIZE } from './api';
 import { readErrorMessage, RESPONSE_LABELS, STATE_LABELS, WARNING_LABELS } from './messages';
 import type { Competition, CompetitionState, Response } from './schemas';
@@ -55,7 +55,7 @@ export function PagedList<T>({ query, page, onPage, label, empty, children }: {
   empty: ReactNode;
   children: (items: T[]) => ReactNode;
 }) {
-  if (query.isError) return <CompetitionReadFailure error={query.error} onRetry={() => void query.refetch()} />;
+  if (readLost(query)) return <CompetitionReadFailure error={query.error} onRetry={() => void query.refetch()} />;
   if (query.isPending || !query.data) return <LoadingBlock label={label} />;
   const { contenido, totalElementos } = query.data;
   if (contenido.length === 0 && totalElementos > 0) {

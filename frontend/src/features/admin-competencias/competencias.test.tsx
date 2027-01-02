@@ -170,7 +170,9 @@ describe('competition creation', () => {
     const user = open('/admin/competencias/nueva');
     await fill(user, '2027-05-09T10:00');
     expect(await screen.findByText(/No pudimos confirmar si la competencia se creó/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Guardando…' })).toBeDisabled();
+    // Nothing is being sent any more: it stays blocked, but it does not look like it is still saving.
+    expect(screen.getByRole('button', { name: 'Crear competencia' })).toBeDisabled();
+    expect(screen.queryByText('Guardando…')).not.toBeInTheDocument();
     expect(writes()).toHaveLength(1);
   });
 });

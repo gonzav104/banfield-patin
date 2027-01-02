@@ -9,7 +9,7 @@ import { uploadDate } from '@/features/admin-deportistas/AthleteDocumentsView';
 import { useSession } from '@/features/auth/session';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
 import { Pagination } from '@/features/familia/Pagination';
-import { ApiError } from '@/lib/api-error';
+import { ApiError, readLost } from '@/lib/api-error';
 import { fichaPath, listPendingDocuments, PENDING_PAGE_SIZE, type PendingDocument, type PendingOwnerFilter } from './api';
 import { queueQuery, readQueueFilters } from './review-queue';
 
@@ -81,7 +81,7 @@ function PendingList() {
       </FilterPanel>
 
       <section aria-label="Resultados" aria-busy={pending.isFetching} className="space-y-3">
-        {pending.isError ? (
+        {readLost(pending) ? (
           <div className="space-y-3">
             <ReadFailure error={pending.error} message={documentsListErrorMessage(ApiError.from(pending.error))} onRetry={() => void pending.refetch()} />
           </div>

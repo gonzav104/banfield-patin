@@ -11,7 +11,7 @@ import { useSession } from '@/features/auth/session';
 import { Pagination } from '@/features/familia/Pagination';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
 import { useDebouncedValue } from '@/features/invitations/useDebouncedValue';
-import { ApiError } from '@/lib/api-error';
+import { ApiError, readLost } from '@/lib/api-error';
 import { ATHLETE_PAGE_SIZE, SEARCH_MAX_LENGTH } from './api';
 import { AthleteStatusBadge } from './AthleteStatusBadge';
 import { useAthleteList } from './hooks';
@@ -251,7 +251,7 @@ function AthleteList() {
       {seasonList.isError && !seasonList.data ? <ReadFailure error={seasonList.error} message="No pudimos cargar las temporadas del filtro." fallback="No pudimos cargar las temporadas del filtro." onRetry={() => void seasonList.refetch()} /> : null}
 
       <section aria-label="Resultados" aria-busy={athletes.isFetching} className="space-y-3">
-        {athletes.isError ? (
+        {readLost(athletes) ? (
           <div className="space-y-3">
             <Alert tone="error">{listErrorMessage(ApiError.from(athletes.error))}</Alert>
             <div className="flex flex-wrap gap-2">

@@ -5,6 +5,7 @@ import { dbQuery, hasDisposableDb, updatedRows } from './support/db';
 import { leakPattern } from './support/leak';
 import { AdminSeed, birthDateForAge, dateForms, loginAdminUi, schoolToday, type SeededFamily } from './support/seed';
 import { expectSignedIn, logoutFromMenu, openMenuLink } from './support/menu';
+import { holdHealthCheck } from './support/outage';
 
 /**
  * REAL flows of the athlete sheet (FE-04): browser -> Vite proxy -> Spring backend -> PostgreSQL. Requires the
@@ -616,6 +617,7 @@ test.describe('sessions and identity changes', () => {
     const { context, page } = await newContext();
     await loginFamilyUi(page, familyA);
     await page.route(`**${fichaApi(ids.complete)}`, (route) => route.abort('connectionrefused'));
+    await holdHealthCheck(page); // until the context closes
     await page.goto(sheetUrl('complete'));
 
     await expect(page.getByText(/No pudimos conectar con el servidor/)).toBeVisible();
@@ -623,7 +625,7 @@ test.describe('sessions and identity changes', () => {
     expect(await page.locator('main').innerText()).not.toContain(CASES.complete.name);
 
     await page.unroute(`**${fichaApi(ids.complete)}`);
-    await page.getByRole('button', { name: 'Reintentar' }).click();
+    await page.getByRole('button', { name: 'Reintentar', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1 })).toContainText(CASES.complete.name);
     await closeContext(context);
   });

@@ -7,6 +7,7 @@ import { listFamilies, SEARCH_MAX_LENGTH } from '@/features/admin-familias/api';
 import { useDebouncedValue } from '@/features/invitations/useDebouncedValue';
 import { Pagination } from '@/features/familia/Pagination';
 import { LoadingBlock } from '@/features/familia/FamilyStates';
+import { readLost } from '@/lib/api-error';
 import { claveAdminSolicitudes, uuidSolicitud } from './api';
 
 export function FiltroFamilia({ cuenta, elegir, cerrar }: {
@@ -27,7 +28,7 @@ export function FiltroFamilia({ cuenta, elegir, cerrar }: {
       <Field label="Buscar familia por nombre" type="search" maxLength={SEARCH_MAX_LENGTH} autoComplete="off" value={busqueda}
         onChange={(evento) => { cambiarBusqueda(evento.target.value); cambiarPagina(0); }} />
       {familias.isPending ? <LoadingBlock label="Buscando familias…" />
-        : familias.isError ? <ReadFailure error={familias.error} fallback="No pudimos cargar las familias." onRetry={() => void familias.refetch()} />
+        : readLost(familias) ? <ReadFailure error={familias.error} fallback="No pudimos cargar las familias." onRetry={() => void familias.refetch()} />
         : (
           <>
             {resultados?.contenido.length ? (
