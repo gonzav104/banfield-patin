@@ -1,5 +1,5 @@
 {
-  "comentario": "Reparto de los specs E2E reales entre runners de CI. Cada shard usa su propia base PostgreSQL descartable, backend, frontend y credenciales. El shard que contiene auth.real.spec.ts enrola al administrador con ese spec; los demas lo enrolan con e2e/support/enrol-admin.ts antes de empezar. Reparto balanceado por el tiempo medido de cada archivo. Cada ingreso de administrador espera su ventana TOTP, asi que las pruebas de un archivo comparten la sesion (adminPageFrom). Los shards 1 y 2 usan el rol restringido de produccion (E2E_SOLICITUDES=true): un spec puede pasar de uno a otro sin perder esa garantia. Un spec nuevo debe agregarse aqui: `npm test` y el arranque de cada shard fallan si falta, sobra o se repite alguno. El shard 3 corre con la bandera de altas de responsables APAGADA (E2E_ALTA_RESPONSABLES=false, como en produccion); los demas la encienden solo en su base descartable para sembrar.",
+  "comentario": "Reparto de los specs E2E reales entre runners de CI. Cada shard usa su propia base PostgreSQL descartable, backend, frontend y credenciales. El shard que contiene auth.real.spec.ts enrola al administrador con ese spec; los demas lo enrolan con e2e/support/enrol-admin.ts antes de empezar. Reparto balanceado por el tiempo medido de cada archivo (dominado por los inicios de sesion de administrador, uno por ventana TOTP). Un spec nuevo debe agregarse aqui: `npm test` y el arranque de cada shard fallan si falta, sobra o se repite alguno. El shard 3 corre con la bandera de altas de responsables APAGADA (E2E_ALTA_RESPONSABLES=false, como en produccion); los demas la encienden solo en su base descartable para sembrar.",
   "shards": {
     "1": [
       "auth.real.spec.ts",
@@ -19,9 +19,7 @@
       "cuentas-familia.real.spec.ts",
       "mis-datos.real.spec.ts",
       "contacto-deportista.real.spec.ts",
-      "empadronamiento-admin.real.spec.ts",
-      "familias-detalle-alta.real.spec.ts",
-      "familias-tutores.real.spec.ts"
+      "empadronamiento-admin.real.spec.ts"
     ],
     "2": [
       "deportistas-consulta-alta.real.spec.ts",
@@ -31,7 +29,9 @@
       "documentos-tutor.real.spec.ts",
       "documentos-pendientes.real.spec.ts",
       "documentos-checklist.real.spec.ts",
+      "familias-detalle-alta.real.spec.ts",
       "familias-listado.real.spec.ts",
+      "familias-tutores.real.spec.ts",
       "vinculos-consulta.real.spec.ts",
       "vinculos-gestion.real.spec.ts",
       "vinculos-vinculacion.real.spec.ts",
